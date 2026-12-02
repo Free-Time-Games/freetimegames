@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play: {site}</title>
+<meta name="theme-color" content="#0f1530">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="site.config.js"></script>
+</head>
+<body>
+<header id="site-header"></header>
+
+<main id="main">
+  <div class="game-wrap">
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="index.html">Games</a></nav>
+
+    <div class="player" id="player">
+      <iframe id="frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+    </div>
+
+    <div class="player-bar">
+      <div>
+        <h1 id="title">Loading</h1>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="actions" id="actions">
+        <button class="btn ghost sm" id="restart" type="button">Restart</button>
+        <button class="btn ghost sm" id="copy" type="button">Copy class link</button>
+        <button class="btn sm" id="fs" type="button">Full screen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-wrap" style="padding-top:0">
+    <section class="shots" id="shots" aria-label="Screenshots" hidden></section>
+    <div class="ad-slot" id="ad-play"></div>
+
+    <div class="info">
+      <div class="panel">
+        <h2>About this game</h2>
+        <div id="about"></div>
+      </div>
+      <div class="panel">
+        <dl class="details" id="details"></dl>
+        <div class="tags" id="tags"></div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="sec-head"><h2>More games like this</h2><a class="see-all" id="more-link" href="index.html#all">See all</a></div>
+      <div class="row" id="more"></div>
+    </section>
+  </div>
+</main>
+<dialog class="lightbox" id="lightbox"><img alt=""><button type="button" aria-label="Close">✕</button></dialog>
+
+<footer id="site-footer"></footer>
+
+<script src="games.js"></script>
+<script src="assets/site.js"></script>
+<script>
+window.addEventListener("hashchange", () => location.reload());
+(async function () {
+  const A = Arcade, { S, esc, params } = A;
+  const games = await A.loadGames();
+  const slug = params.get("g") || decodeURIComponent(location.hash.slice(1));
+  const g = games.find((x) => x.slug === slug);
+  if (!g) {
+    document.getElementById("main").innerHTML =
+      `<div class="wrap"><div class="empty" style="margin:60px 0"><h1>That game isn't here</h1><p>It may have been renamed or removed.</p><p><a class="btn" href="index.html">Browse all games</a></p></div></div>`;
+    return;
+  }
+  document.title = `${g.title}: play free on ${S.name}`;
+  const md = document.querySelector('meta[name="description"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "description" }));
+  md.content = g.description;
+
+  const gen = A.genresOf(g)[0];
+  document.getElementById("crumbs").innerHTML =
+    `<a href="index.html">Games</a> / <a href="index.html?genre=${encodeURIComponent(gen)}#all">${esc(gen)}</a> / ${esc(g.title)}`;
+  document.getElementById("title").textContent = g.title;
+  document.getElementById("chips").innerHTML = A.chipsHTML(g);
+  document.getElementById("about").innerHTML =
+    `<p>${esc(g.description)}</p>` + (g.learn ? `<p><strong>What students practise:</strong> ${esc(g.learn)}</p>` : "") +
+    `<p>Playing in class? <strong>Copy class link</strong> gives you a link that opens this game with <a href="teachers.html" style="color:var(--gold)">Classroom mode</a> on, so students see no ads.</p>`;
+  document.getElementById("details").innerHTML =
+    `<dt>Game type</dt><dd>${A.genresOf(g).map((s) => `<a href="index.html?genre=${encodeURIComponent(s)}#all">${esc(s)}</a>`).join(", ")}</dd>` +
+    `<dt>Subjects</dt><dd>${g.subjects.map((s) => `<a href="index.html?subject=${encodeURIComponent(s)}#all">${esc(s)}</a>`).join(", ")}</dd>` +
+    `<dt>Year levels</dt><dd>${esc(A.yearsText(g))}</dd>` +
+    (g.author ? `<dt>Made by</dt><dd>${esc(g.author)}</dd>` : "") +
+    `<dt>Added</dt><dd>${esc(A.fmtDate(g.added))}</dd>` +
+    `<dt>Price</dt><dd><span class="free">Free</span>${g.purchases ? ' <span style="color:var(--muted);font-weight:700">with optional in-game purchases</span>' : ""}</dd>`;
+  document.getElementById("tags").innerHTML = (g.tags || [])
+    .map((t) => `<a class="tag" href="index.html?q=${encodeURIComponent(t)}#all">${esc(t)}</a>`).join("");
+
+  const player = document.getElementById("player");
+  if (g.external && !g.embed) {
+    player.innerHTML = `<div class="launch" style="--c:${A.colorOf(g)}">
+      <div class="bg ${g.thumb ? "" : "fb"}" ${g.thumb ? `style="background-image:url('${esc(g.thumb)}')"` : ""}></div>
+      <div class="inner">
+        ${g.thumb ? `<div class="shot"><img src="${esc(g.thumb)}" alt=""></div>` : ""}
+        <h2>${esc(g.title)}</h2>
+        <p>${esc(g.description)}</p>
+        <a class="btn" href="${esc(g.path)}" target="_blank" rel="noopener">${A.playIcon} Play on ${esc(g.host)}</a>
+        <p class="note">Opens in a new tab. ${esc(g.title)} runs on its own website, with its own accounts and privacy policy${g.purchases ? " and optional in-game purchases" : ""}.</p>
+      </div></div>`;
+    document.getElementById("restart").remove();
+    document.getElementById("fs").remove();
+  } else {
+    const frame = document.getElementById("frame");
+    frame.title = g.title;
+    // hide bits of a game's own page that don't belong on the site (e.g. teacher settings)
+    const hideBits = () => {
+      const css = (g.hide && g.hide.length ? g.hide.join(",") + "{display:none!important}" : "") + (g.css || "");
+      if (!css) return;
+      try { const d = frame.contentDocument; if (!d || d.getElementById("ftg-hide")) return; const st = d.createElement("style"); st.id = "ftg-hide"; st.textContent = css; (d.head || d.documentElement).appendChild(st); } catch (e) {}
+    };
+    frame.addEventListener("load", () => { hideBits(); frame.focus(); });
+    const start = () => { if (!frame.getAttribute("src")) frame.src = g.path; };
+    document.getElementById("restart").onclick = () => { frame.src = g.path; frame.focus(); };
+    // Phones and small tablets: the game opens as a full-screen layer so it gets the whole screen
+    const compact = () => matchMedia("(max-width: 900px), (max-height: 560px)").matches;
+    const enterFocus = () => {
+      start(); player.classList.add("focus"); document.documentElement.classList.add("game-focus");
+      try { const req = player.requestFullscreen || player.webkitRequestFullscreen; if (req && !/iPhone|iPod/.test(navigator.userAgent)) req.call(player).catch?.(() => {}); } catch (e) {}
+      setTimeout(() => frame.focus(), 100);
+    };
+    const exitFocus = () => {
+      player.classList.remove("focus"); document.documentElement.classList.remove("game-focus");
+      try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    };
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "focus-close"; closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "Exit game"); closeBtn.textContent = "✕";
+    closeBtn.onclick = exitFocus; player.appendChild(closeBtn);
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && player.classList.contains("focus") && !compact()) exitFocus(); });
+    if (compact()) {
+      const bg = (g.shots && g.shots[0]) || g.thumb;
+      const card = document.createElement("button");
+      card.className = "tap-play"; card.type = "button";
+      const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
+      card.innerHTML = `${bg ? `<img src="${esc(bg)}" alt="">` : ""}<span class="tp-in">${g.keyboard && touchOnly ? `<span class="kb-note">⌨️ ${esc(g.title)} needs a keyboard, so it's best on a laptop or computer.</span>` : ""}<span class="btn">${A.playIcon} ${g.keyboard && touchOnly ? "Try it anyway" : "Play " + esc(g.title)}</span><small>Opens full screen. Tap ✕ to come back.</small></span>`;
+      card.onclick = () => { card.remove(); enterFocus(); };
+      player.appendChild(card);
+    } else start();
+    document.getElementById("fs").onclick = () => {
+      if (compact()) return enterFocus();
+      const req = player.requestFullscreen || player.webkitRequestFullscreen;
+      if (req) { player.classList.add("focus"); document.documentElement.classList.add("game-focus"); req.call(player); }
+      else enterFocus();
+    };
+  }
+  const copyBtn = document.getElementById("copy");
+  copyBtn.onclick = async () => {
+    const url = location.origin + location.pathname + "?g=" + encodeURIComponent(g.slug) + "&classroom=1";
+    try { await navigator.clipboard.writeText(url); copyBtn.textContent = "Link copied"; setTimeout(() => (copyBtn.textContent = "Copy class link"), 2500); }
+    catch { window.prompt("Copy this link:", url); }
+  };
+
+  // screenshots of real gameplay, tap one to see it big
+  if (g.shots && g.shots.length) {
+    const sh = document.getElementById("shots"), lb = document.getElementById("lightbox");
+    sh.hidden = false;
+    sh.innerHTML = `<h2>Screenshots</h2><div class="shot-row">${g.shots.map((src, k) => `<button type="button" data-k="${k}"><img src="${esc(src)}" alt="${esc(g.title)} screenshot ${k + 1}" loading="lazy"></button>`).join("")}</div>`;
+    sh.querySelectorAll("button").forEach((b) => (b.onclick = () => { lb.querySelector("img").src = g.shots[+b.dataset.k]; lb.showModal(); }));
+    lb.querySelector("button").onclick = () => lb.close();
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+  }
+  A.renderAd(document.getElementById("ad-play"), S.ads.slots.play);
+
+  document.getElementById("more-link").href = `index.html?genre=${encodeURIComponent(gen)}#all`;
+  const others = games.filter((x) => x.slug !== g.slug)
+    .map((x) => [x, A.genresOf(x).filter((s) => A.genresOf(g).includes(s)).length * 2 + x.subjects.filter((s) => g.subjects.includes(s)).length])
+    .sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 8);
+  document.getElementById("more").innerHTML = others.map(A.tileHTML).join("");
+})();
+</script>
+</body>
+</html>

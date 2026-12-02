@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{site}: free learning games made by teachers</title>
+<meta name="description" content="Free browser learning games for primary students, made by classroom teachers in WA. Maths, English, Science, Digital Technologies and more. No logins, no downloads.">
+<meta name="theme-color" content="#0f1530">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="site.config.js"></script>
+</head>
+<body>
+<header id="site-header"></header>
+
+<main>
+  <section class="hero" id="hero" aria-label="Featured games">
+    <div class="hero-bg" id="hero-bg"></div>
+    <div class="wrap">
+      <div class="hero-copy" id="hero-copy"></div>
+      <div class="hero-picks" id="hero-picks" role="tablist" aria-label="Choose a featured game"></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="ad-slot" id="ad-home"></div>
+
+    <section class="section" style="margin-top:34px" aria-labelledby="genre-h">
+      <h2 class="sr-only" id="genre-h">Game types</h2>
+      <div class="genres" id="genres"></div>
+    </section>
+
+    <section class="section" id="big-sec">
+      <div class="sec-head"><div><h2>Big adventures</h2><p>3D worlds to explore, for when you've got a whole lesson.</p></div></div>
+      <div class="row big" id="row-big"></div>
+    </section>
+
+    <section class="section" id="new-sec">
+      <div class="sec-head"><h2>New games</h2><a class="see-all" href="?sort=new#all">See all</a></div>
+      <div class="row" id="row-new"></div>
+    </section>
+
+    <section class="section" id="physics-sec">
+      <div class="sec-head"><div><h2>Fling, swing and slice</h2><p>Physics games where every throw and swing counts.</p></div><a class="see-all" href="?genre=Physics#all">See all</a></div>
+      <div class="row" id="row-physics"></div>
+    </section>
+
+    <section class="section" id="arcade-sec">
+      <div class="sec-head"><div><h2>Arcade</h2><p>Quick reflex games. How far can you get?</p></div><a class="see-all" href="?genre=Arcade#all">See all</a></div>
+      <div class="row" id="row-arcade"></div>
+    </section>
+
+    <section class="section" id="puzzle-sec">
+      <div class="sec-head"><div><h2>Puzzles</h2><p>Brain teasers to crack on your own or race your class.</p></div><a class="see-all" href="?genre=Puzzle#all">See all</a></div>
+      <div class="row" id="row-puzzle"></div>
+    </section>
+
+    <section class="section" id="classic-sec">
+      <div class="sec-head"><div><h2>Board and card games</h2><p>Chess, checkers, cards and other favourites, against the computer or a friend.</p></div><a class="see-all" href="?genre=Board%20%26%20Card#all">See all</a></div>
+      <div class="row" id="row-classic"></div>
+    </section>
+
+    <section class="section" id="all">
+      <div class="sec-head"><h2 id="all-title">All games</h2><span class="count" id="count"></span></div>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </div>
+</main>
+
+<footer id="site-footer"></footer>
+
+<script src="games.js"></script>
+<script src="assets/site.js"></script>
+<script>
+(async function () {
+  const A = Arcade, { S, esc, params } = A;
+  const games = await A.loadGames();
+  A.renderAd(document.getElementById("ad-home"), S.ads.slots.home);
+  const byNew = games.slice().sort((a, b) => b.added.localeCompare(a.added));
+  const gens = Object.keys(S.genres).filter((s) => games.some((g) => A.genresOf(g).includes(s)));
+  const is3D = (g) => (g.tags || []).some((t) => /3d/i.test(t)) || g.external;
+  const has = (name) => (g) => A.genresOf(g).includes(name);
+  const bigOnes = games.filter((g) => has("Adventure")(g) || (is3D(g) && has("Strategy")(g)) || g.external);
+
+  /* ----- Hero: console-style featured picker ----- */
+  const feat = (games.some((g) => g.featured) ? games.filter((g) => g.featured).concat(byNew) : byNew)
+    .filter((g, i, a) => a.indexOf(g) === i).slice(0, 5);
+  const hero = document.getElementById("hero");
+  if (!feat.length) hero.style.display = "none";
+  const shotsOf = (g) => (g.shots && g.shots.length ? g.shots : g.thumb ? [g.thumb] : []);
+  document.getElementById("hero-bg").innerHTML = feat.map((g, i) =>
+    `<div class="layer ${i === 0 ? "on" : ""}">${shotsOf(g).length ? shotsOf(g).map((src, k) => `<img class="shot" src="${esc(src)}" alt="" ${i || k ? 'loading="lazy"' : ""}>`).join("") : `<div class="fb" style="--c:${A.colorOf(g)}"></div>`}</div>`).join("");
+  const picks = document.getElementById("hero-picks");
+  picks.innerHTML = feat.length > 1 ? feat.map((g, i) => `
+    <button class="hpick ${i === 0 ? "on" : ""}" role="tab" aria-selected="${i === 0}" data-i="${i}">
+      <span class="art">${g.thumb ? `<img src="${esc(g.thumb)}" alt="">` : `<span class="fb" style="--c:${A.colorOf(g)};display:block"></span>`}</span>
+      <b>${esc(g.title)}</b><span class="bar"><i></i></span>
+    </button>`).join("") : "";
+  const copy = document.getElementById("hero-copy");
+  let cur = -1, timer, shotTimer, shotIdx = 0;
+  const DUR = 7500;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function showShot(k) {
+    const layer = document.querySelectorAll("#hero-bg .layer")[cur]; if (!layer) return;
+    const imgs = layer.querySelectorAll(".shot"); if (!imgs.length) return;
+    shotIdx = (k + imgs.length) % imgs.length;
+    imgs.forEach((im, n) => { im.classList.remove("on"); if (n === shotIdx) { void im.offsetWidth; im.classList.add("on"); } });
+    document.querySelectorAll("#hero-strip button").forEach((b, n) => b.classList.toggle("on", n === shotIdx));
+  }
+  function show(i) {
+    if (i === cur) return;
+    cur = (i + feat.length) % feat.length;
+    const g = feat[cur], shots = (g.shots || []);
+    document.querySelectorAll("#hero-bg .layer").forEach((l, n) => l.classList.toggle("on", n === cur));
+    picks.querySelectorAll(".hpick").forEach((b, n) => { b.classList.toggle("on", n === cur); b.setAttribute("aria-selected", n === cur); });
+    copy.innerHTML = `<div class="hero-chips">${A.chipsHTML(g)}</div>
+      <h1>${esc(g.title)}</h1>
+      <p>${esc(g.description)}</p>
+      ${shots.length > 1 ? `<div class="hero-strip" id="hero-strip" aria-label="Screenshots">${shots.map((src, k) => `<button type="button" aria-label="Screenshot ${k + 1}"><img src="${esc(src)}" alt=""></button>`).join("")}</div>` : ""}
+      <div class="hero-actions">
+        <a class="btn" href="${A.playUrl(g)}">${A.playIcon} Play ${esc(g.title)}</a>
+      </div>`;
+    copy.querySelectorAll("#hero-strip button").forEach((b, k) => (b.onclick = () => { showShot(k); auto(); }));
+    showShot(0);
+    clearInterval(shotTimer);
+    if (!reduce && shots.length > 1) shotTimer = setInterval(() => showShot(shotIdx + 1), DUR / shots.length);
+  }
+  function next() { show(cur + 1); }
+  function auto() { clearInterval(timer); if (feat.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(next, DUR); }
+  picks.querySelectorAll(".hpick").forEach((b) => (b.onclick = () => { cur = -1; show(+b.dataset.i); auto(); }));
+  hero.addEventListener("mouseenter", () => { clearInterval(timer); hero.classList.add("paused"); });
+  // swipe the banner on phones
+  let sx0 = null; hero.addEventListener("touchstart", (e) => (sx0 = e.touches[0].clientX), { passive: true });
+  hero.addEventListener("touchend", (e) => { if (sx0 == null) return; const dx = e.changedTouches[0].clientX - sx0; sx0 = null; if (Math.abs(dx) > 50) { show(cur + (dx < 0 ? 1 : -1)); auto(); } });
+  hero.addEventListener("mouseleave", () => { hero.classList.remove("paused"); picks.querySelectorAll(".hpick.on .bar i").forEach((el) => { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; }); auto(); });
+  hero.style.setProperty("--dur", DUR + "ms");
+  show(0); auto();
+
+  /* ----- Game type buttons ----- */
+  document.getElementById("genres").innerHTML = gens.map((s) => {
+    const n = games.filter(has(s)).length;
+    return `<a class="genre" style="--c:${A.genreInfo(s).color}" href="?genre=${encodeURIComponent(s)}#all">${A.genreIcon(s)}<b>${esc(s)}</b><small>${n} game${n === 1 ? "" : "s"}</small></a>`;
+  }).join("");
+
+  /* ----- Rows ----- */
+  const fill = (id, list, secId) => {
+    document.getElementById(id).innerHTML = list.map(A.tileHTML).join("");
+    if (!list.length) document.getElementById(secId).style.display = "none";
+  };
+  fill("row-big", bigOnes, "big-sec");
+  fill("row-new", byNew.slice(0, 12), "new-sec");
+  fill("row-physics", byNew.filter(has("Physics")), "physics-sec");
+  fill("row-arcade", byNew.filter(has("Arcade")), "arcade-sec");
+  fill("row-puzzle", byNew.filter(has("Puzzle")), "puzzle-sec");
+  fill("row-classic", games.filter(has("Board & Card")), "classic-sec");
+
+  /* ----- All games with filters ----- */
+  // ?genre= is what the site uses; ?subject= still works for teacher links
+  let genre = params.get("genre") || "All", subject = params.get("subject") || "", year = params.get("year") || "All", sort = params.get("sort") || "new";
+  const q = document.getElementById("hq");
+  const years = [...new Set(games.flatMap((g) => g.yearList || []))].sort((a, b) => a - b);
+  const yName = (y) => (y === 0 ? "Pre-primary" : "Year " + y);
+  document.getElementById("filters").innerHTML =
+    `<button class="chip" data-s="All">All</button>` +
+    gens.map((s) => `<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join("") +
+    `<div class="push"><label class="sr-only" for="yr">Year level</label><select class="select" id="yr"><option value="All">Any year level</option>${years.map((y) => `<option value="${y}">${yName(y)}</option>`).join("")}</select>
+     <label class="sr-only" for="sort">Sort</label><select class="select" id="sort"><option value="new">Newest first</option><option value="az">A to Z</option></select></div>`;
+  const yr = document.getElementById("yr"), so = document.getElementById("sort");
+  yr.value = year; so.value = sort;
+  yr.onchange = () => { year = yr.value; render(); };
+  so.onchange = () => { sort = so.value; render(); };
+  document.querySelectorAll("#filters .chip").forEach((b) => (b.onclick = () => { genre = b.dataset.s; subject = ""; render(); }));
+  q.addEventListener("input", () => { render(); });
+
+  function render() {
+    document.querySelectorAll("#filters .chip").forEach((b) => b.setAttribute("aria-pressed", !subject && b.dataset.s === genre));
+    const term = q.value.trim().toLowerCase();
+    let list = games.filter((g) =>
+      (genre === "All" || A.genresOf(g).includes(genre)) &&
+      (!subject || g.subjects.includes(subject)) &&
+      (year === "All" || (g.yearList || []).includes(+year)) &&
+      (!term || [g.title, g.description, g.learn, A.genresOf(g).join(" "), g.subjects.join(" "), (g.tags || []).join(" ")].join(" ").toLowerCase().includes(term)));
+    list.sort(sort === "az" ? (a, b) => a.title.localeCompare(b.title) : (a, b) => b.added.localeCompare(a.added));
+    document.getElementById("all-title").textContent = term ? `Results for "${q.value.trim()}"` : subject ? `Games for ${subject}` : genre === "All" ? "All games" : `${genre} games`;
+    document.getElementById("count").textContent = `${list.length} game${list.length === 1 ? "" : "s"}`;
+    document.getElementById("grid").innerHTML = list.length ? list.map(A.tileHTML).join("")
+      : `<div class="empty"><h2>No games match that search</h2><p>Try a different word, or clear the filters.</p></div>`;
+  }
+  render();
+  if (location.hash === "#all" || params.get("q") || params.get("subject") || params.get("genre")) document.getElementById("all").scrollIntoView();
+})();
+</script>
+</body>
+</html>

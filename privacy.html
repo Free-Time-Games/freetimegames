@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy — {site}</title>
+<meta name="description" content="Privacy policy.">
+<meta name="theme-color" content="#0f1530">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="site.config.js"></script>
+</head>
+<body>
+<header id="site-header"></header>
+
+<main>
+  <article class="prose">
+    <h1>Privacy policy</h1>
+    <div class="callout"><strong>Template — review before launch.</strong> This is a plain-English starting point, not legal advice. Have it checked, and update it when you turn on advertising or analytics.</div>
+    <p><em>Last updated: <span id="updated">November 2026</span></em></p>
+
+    <h2>The short version</h2>
+    <p>Our games are designed for children. On this website we don't ask players for names, emails, logins or any other personal information, and our games don't include chat or ways to contact other players.</p>
+
+    <h2>Playing with friends online</h2>
+    <p>Many games let one player <strong>host</strong> and others join with a 4-letter code. To do this, the game sends the moves, scores and the <strong>name</strong> each player types between the players' devices, through a connection service (PeerJS, or our own Supabase server if we have set one up). These services see the devices' internet addresses so they can connect them. We don't keep any of this after the game ends. There is no chat, and players can't send each other messages. Players can only join a game if they have its 4-letter code.</p>
+
+    <h2>Games on other websites</h2>
+    <p>A few games listed here (marked ↗) run on their own websites and open in a new tab. Those sites have their own privacy policies, which apply when you play there. Please read them before letting students sign up for anything.</p>
+
+    <h2>What the games store</h2>
+    <p>Some games save things like high scores or progress in your own browser (called "local storage"). This stays on your device, is never sent to us, and you can clear it at any time by clearing your browser data.</p>
+
+    <h2>Advertising</h2>
+    <p>To help cover hosting costs, some pages may show advertising from Google AdSense. Because our audience includes children, we ask Google to treat every ad request as child-directed, which turns off interest-based (personalised) advertising and remarketing. Google may still use cookies or similar technology to show and measure ads, prevent fraud and limit how often an ad appears. You can read how Google uses information at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</p>
+    <p>Ads never appear inside the games themselves, and teachers can switch on <a href="teachers.html">Classroom mode</a> to hide all ads on a device.</p>
+
+    <h2>Hosting</h2>
+    <p>Like every website, our hosting provider automatically processes basic technical information (such as IP address and browser type) to deliver pages and keep the site secure.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy? Email <a data-email href="#"></a>.</p>
+  </article>
+</main>
+<footer id="site-footer"></footer>
+<script src="games.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  document.querySelectorAll("[data-email]").forEach((e) => { e.href = "mailto:" + SITE.contactEmail; e.textContent = SITE.contactEmail; });
+</script>
+</body>
+</html>
