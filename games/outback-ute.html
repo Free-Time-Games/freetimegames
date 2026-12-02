@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outback Ute</title>
+<meta name="arcade:title"       content="Outback Ute">
+<meta name="arcade:description" content="Drive Roo's ute as far as you can across five stages: red dirt, beach dunes, icy mountains, rainforest gorges and the moon. Grab fuel cans and don't flip over!">
+<meta name="arcade:genre"       content="Racing, Physics">
+<meta name="arcade:subject"     content="Maths, Science">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Reading a fuel gauge in quarters, speed in km/h and distance in metres, plus balance and momentum on slopes">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="driving, physics, hills, fractions, measurement">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<script src="lib/matter.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.pedal{position:fixed;bottom:18px;z-index:10;display:none;width:110px;height:110px;border-radius:26px;border:0;font:700 20px Fredoka,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.pedal.brake{left:18px;bottom:78px;background:#ff5a5f;box-shadow:0 7px 0 #c22a36}
+.pedal.gas{right:18px;background:#5fd068;box-shadow:0 7px 0 #138a49}
+.pedal.on{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
+.stages button{border:0;border-radius:18px;padding:12px 10px;text-align:left;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25);font:700 18px Fredoka,sans-serif;background:var(--sc)}
+.stages button small{display:block;font:800 12px Nunito,sans-serif;opacity:.9;margin-top:3px}
+.stages button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.keys{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .6s;pointer-events:none;white-space:nowrap}
+@media (pointer:coarse){.keys{display:none}.pedal{display:block}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Outback Ute driving game"></canvas>
+<div class="hud">
+  <div class="name">Outback Ute</div>
+  <div class="stat"><b id="dist">0 m</b><span>DISTANCE</span></div>
+  <div class="stat"><b id="best">0 m</b><span>BEST</span></div>
+  <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
+</div>
+<button class="pedal brake" id="brake" aria-label="Brake and reverse">BRAKE</button>
+<button class="pedal gas" id="gas" aria-label="Accelerate">GAS</button>
+<div class="keys" id="keys">→ gas &nbsp; ← brake. In the air, they tilt the ute.</div>
+<div class="overlay" id="stagePick"><div class="card-box" style="max-width:560px"><h2>Pick a stage</h2><p>Drive 300 m on a stage to unlock the next one.</p><div class="stages" id="stages"></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Crash!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Drive again</button><button class="btn ghost big" id="stageBtn">Change stage</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const { Engine, Bodies, Body, Composite, Constraint } = Matter;
+const PX_PER_M = 40, SEG = 40, FUEL_MAX = 100;
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W, H, Z = 1;
+function resize() { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Z = Math.max(0.55, Math.min(1, Math.min(W / 1100, H / 650))); }
+addEventListener("resize", resize); resize();
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- stages: each one drives differently ---------- */
+const STAGES = [
+  { name: "Red Centre", color: "#e8653a", desc: "Red dirt hills. Watch your fuel.", sky: ["#ffb36b", "#ffd9a0", "#fff0d0"], sun: "#fff6d8", far: "#e8875a", dirt: "#c8562e", spot: "#a8441f", plant: "spinifex", grav: 1, fric: 1, amp: 1, fuel: 1 },
+  { name: "Beach Dunes", color: "#14b8c8", desc: "Soft sand and big jumps. Land on your wheels!", sky: ["#6fd3ff", "#c9f1ff", "#fff4d6"], sun: "#fffbe0", far: "#1fa3c4", dirt: "#f2cf7a", spot: "#e0b85a", plant: "dunegrass", grav: 1, fric: 0.8, amp: 0.7, fuel: 1, ramps: true },
+  { name: "Snowy Mountains", color: "#6f84e8", desc: "Icy slopes make your tyres slip. Go easy on the gas.", sky: ["#8fb4f0", "#dbe8ff", "#ffffff"], sun: "#ffffff", far: "#c9d8f0", dirt: "#f4f8ff", spot: "#d6e2f5", plant: "pine", grav: 1, fric: 0.32, amp: 1.3, fuel: 1 },
+  { name: "Rainforest Gorge", color: "#2f9e44", desc: "Jump the gaps! Keep your speed up.", sky: ["#2f7a4f", "#6fbf7f", "#cfe8b0"], sun: "#f7ffcf", far: "#1f5a3a", dirt: "#6b4a2a", spot: "#4a3018", plant: "fern", grav: 1, fric: 0.9, amp: 0.8, fuel: 1, gaps: true },
+  { name: "Moon Base", color: "#8b5cf6", desc: "Low gravity means huge, floaty jumps.", sky: ["#05061a", "#151a4a", "#2a2f6a"], sun: "#9fd0ff", far: "#3a3f6a", dirt: "#b8bdd0", spot: "#8f95ad", plant: "crater", grav: 0.35, fric: 1, amp: 1.2, fuel: 0.7 }
+];
+let stage = 0, ST = STAGES[0];
+let bests = [];
+try { bests = JSON.parse(localStorage.getItem("ftg.ute.bests") || "[]"); } catch (e) {}
+const stageBest = (i) => bests[i] || 0;
+const unlockedStage = (i) => i === 0 || stageBest(i - 1) >= 300;
+
+/* ---------- the land (same hills for everyone in a race) ---------- */
+let waves, items, segs, genX, ramps = [], gaps = [];
+function makeLand(seed) {
+  const r = mulberry(seed);
+  waves = [[0.0016, 120], [0.0041, 46], [0.0093, 16], [0.00055, 170]].map(([f, a]) => ({ f: f * (0.8 + r() * 0.4), a, p: r() * 6.28 }));
+  ramps = []; gaps = [];
+  if (ST.ramps) for (let rx = 1500; rx < 200000; rx += 1100 + r() * 900) ramps.push({ x: rx, h: 60 + r() * 50 });
+  if (ST.gaps) for (let gx = 1500; gx < 200000; gx += 1500 + r() * 900) gaps.push({ x: gx, w: 110 + Math.min(110, gx / 300) + r() * 40 });
+  items = []; let x = 900;
+  // fuel cans get further apart the further you go; coins sit on the hills
+  while (x < 200000) { if (!inGap(x)) items.push({ type: "fuel", x }); x += 1300 + Math.min(2600, x * 0.08) + r() * 500; }
+  for (let cx = 500; cx < 200000; cx += 260 + r() * 500) if (!items.some((i) => Math.abs(i.x - cx) < 150) && !inGap(cx) && !inGap(cx + 120)) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: cx + k * 34 });
+  items.sort((a, b) => a.x - b.x);
+}
+const inGap = (x) => gaps.find((g) => x > g.x && x < g.x + g.w);
+function rawY(x) {
+  if (x < 300) return 0;
+  const k = Math.min(1, (x - 300) / 1800) * (1 + Math.max(0, x - 2000) / 9000) * ST.amp;
+  let y = 0; for (const w of waves) y += Math.sin((x - 300) * w.f + w.p) * w.a - Math.sin(w.p) * w.a;
+  return Math.max(-900, Math.min(900, y * k));
+}
+// flatten the land around each gorge so the take-off and landing are level and fair
+function baseY(x) {
+  let y = rawY(x);
+  for (const g of gaps) { if (g.x > x + 400) break; const d = Math.max(g.x - 220 - x, x - (g.x + g.w + 220)); if (d < 160) { const t = Math.max(0, Math.min(1, d / 160)); y = y * t + rawY(g.x) * (1 - t); } }
+  return y;
+}
+function groundY(x) {
+  if (inGap(x)) return 5000; // a gorge: nothing to land on
+  let y = baseY(x);
+  for (const r of ramps) { if (r.x - 180 > x) break; if (x > r.x - 180 && x <= r.x) { const t = (x - (r.x - 180)) / 180; y -= r.h * t * t; } }
+  for (const g of gaps) { if (g.x - 140 > x) break; if (x > g.x - 140 && x <= g.x) { const t = (x - (g.x - 140)) / 140; y -= 34 * t * t; } }
+  return y;
+}
+
+/* ---------- physics ---------- */
+let engine, car, wheels, driverHead, fuel, dist, best = 0, running = false, alive, deadT, coins, upsideT, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, seed = 1, camX = 0, camY = 0, signs = [], fx = [], lastSent = 0, idleT = 0;
+try { best = +localStorage.getItem("ftg.ute.best") || 0; } catch (e) {}
+$("best").textContent = best + " m";
+const keys = { gas: false, brake: false };
+
+function buildSegs(upTo) {
+  while (genX < upTo) {
+    const x1 = genX, x2 = genX + SEG;
+    if (inGap(x1 + 1) || inGap(x2 - 1)) { genX = x2; continue; }
+    const y1 = groundY(x1), y2 = groundY(x2);
+    const ang = Math.atan2(y2 - y1, SEG), len = Math.hypot(SEG, y2 - y1) + 2;
+    const cx = (x1 + x2) / 2 - Math.sin(ang) * -15, cy = (y1 + y2) / 2 + Math.cos(ang) * 15;
+    const b = Bodies.rectangle(cx, cy, len, 30, { isStatic: true, angle: ang, friction: 1, label: "ground" });
+    Composite.add(engine.world, b); segs.push(b); genX = x2;
+  }
+  while (segs.length && segs[0].position.x < camX - 1400) { Composite.remove(engine.world, segs.shift()); }
+}
+function startRun() {
+  ST = STAGES[stage];
+  makeLand(seed);
+  engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
+  engine.gravity.y = ST.grav;
+  $("best").textContent = (online ? 0 : stageBest(stage)) + " m";
+  segs = []; genX = -400; camX = 150; // reset the camera first, or the new ground gets tidied away as 'behind' us
+  buildSegs(2400);
+  const group = Body.nextGroup(true);
+  const y0 = groundY(150) - 70;
+  car = Bodies.rectangle(150, y0, 132, 30, { collisionFilter: { group }, density: 0.0016, friction: 0.5, label: "car" });
+  wheels = [-44, 46].map((dx) => Bodies.circle(150 + dx, y0 + 26, 21, { collisionFilter: { group }, density: 0.0022, friction: ST.fric, frictionStatic: 3 * ST.fric, restitution: 0.05, label: "wheel" }));
+  const springs = [];
+  for (const [i, dx] of [[0, -44], [1, 46]]) {
+    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx, y: 18 }, bodyB: wheels[i], stiffness: 0.25, damping: 0.18, length: 8 }));
+    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx + (i ? -30 : 30), y: 0 }, bodyB: wheels[i], stiffness: 0.12, damping: 0.1 }));
+  }
+  Composite.add(engine.world, [car, ...wheels, ...springs]);
+  fuel = FUEL_MAX; dist = 0; coins = 0; alive = true; deadT = 0; upsideT = 0; idleT = 0; running = true; fx = [];
+  items.forEach((i) => (i.got = false));
+  camX = 150; camY = y0;
+  $("over").classList.remove("on"); hud();
+  setTimeout(() => ($("keys").style.opacity = 0), 6000);
+}
+function hud() {
+  $("dist").textContent = dist + " m";
+  $("runsBox").style.display = online ? "" : "none";
+  $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + 1)}/${runsTotal}`;
+}
+function crash(why) {
+  if (!alive) return; alive = false; deadT = 0;
+  setTimeout(() => {
+    running = false;
+    if (online) {
+      raceBest = Math.max(raceBest, dist); runsLeft--;
+      kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 1500), text: raceBest + " m" });
+      if (runsLeft > 0) { $("overT").textContent = `${dist} metres!`; $("overP").textContent = `${runsLeft} go${runsLeft > 1 ? "es" : ""} left. Your best distance counts.`; $("again").textContent = "Next go"; $("over").classList.add("on"); }
+      else kit.finish({ score: raceBest, text: raceBest + " m" });
+      return;
+    }
+    const prevBest = stageBest(stage), nb = dist > prevBest;
+    if (nb) { bests[stage] = dist; try { localStorage.setItem("ftg.ute.bests", JSON.stringify(bests)); } catch (e) {} $("best").textContent = dist + " m"; }
+    const unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;
+    $("overT").textContent = unlockedNow ? `${STAGES[stage + 1].name} unlocked!` : nb ? "New record!" : why === "fuel" ? "Out of fuel!" : why === "gap" ? "Into the gorge!" : "Crash!";
+    $("overP").textContent = `You drove ${dist} metres${dist >= 1000 ? ` (that's ${(dist / 1000).toFixed(2)} km)` : ""} and grabbed ${coins} coin${coins === 1 ? "" : "s"}. ` + (why === "fuel" ? "Grab the red fuel cans to keep the tank topped up." : why === "gap" ? "Hit the lip of the gap with plenty of speed." : "Ease off the gas going over big hills!");
+    $("again").textContent = "Drive again"; $("over").classList.add("on");
+  }, why === "fuel" ? 400 : 1100);
+}
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running && engine) {
+    acc += dt; let n = 0;
+    while (acc >= 1 / 60 && n < 4) { tick(1 / 60); acc -= 1 / 60; n++; }
+    if (n >= 4) acc = 0;
+  }
+  draw(dt); requestAnimationFrame(frame);
+}
+function tick(dt) {
+  const grounded = wheels.some((w) => w.position.y > groundY(w.position.x) - 26);
+  if (alive && fuel > 0) {
+    if (keys.gas) { for (const w of wheels) Body.setAngularVelocity(w, Math.min(0.42, w.angularVelocity + 0.025)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity - 0.0026); }
+    if (keys.brake) { for (const w of wheels) Body.setAngularVelocity(w, Math.max(-0.22, w.angularVelocity - 0.03)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity + 0.0026); }
+  }
+  Engine.update(engine, 1000 / 60);
+  buildSegs(car.position.x + 2400);
+  if (!alive) return;
+  // fuel: you burn more with your foot down
+  fuel -= dt * (keys.gas ? 4.2 : 1.6) * ST.fuel;
+  if (inGap(car.position.x) && car.position.y > baseY(car.position.x) + 450) { fx.push({ t: 0, x: car.position.x, y: car.position.y - 60, text: "Into the gorge!" }); crash("gap"); }
+  if (fuel <= 0) { fuel = 0; const sp = Math.hypot(car.velocity.x, car.velocity.y); idleT = sp < 0.3 ? idleT + dt : 0; if (idleT > 1.2) crash("fuel"); }
+  const d = Math.max(0, Math.floor((car.position.x - 150) / PX_PER_M));
+  if (d > dist) { dist = d; hud(); }
+  if (online && performance.now() - lastSent > 500) { lastSent = performance.now(); const s = Math.max(raceBest, dist); kit.progress({ score: s, pct: Math.min(1, s / 1500), text: s + " m" }); }
+  // the driver's head hitting the dirt means a crash
+  const c = Math.cos(car.angle), s = Math.sin(car.angle);
+  const hx = car.position.x + (6 * c - -36 * s), hy = car.position.y + (6 * s + -36 * c);
+  driverHead = { x: hx, y: hy };
+  if (hy > groundY(hx) - 6) { fx.push({ t: 0, x: hx, y: hy, text: "Bonk!" }); crash("flip"); }
+  const ang = Math.atan2(s, c);
+  upsideT = Math.abs(ang) > 2 ? upsideT + dt : 0; if (upsideT > 1.5) crash("flip");
+  // pick-ups
+  for (const it of items) {
+    if (it.got || it.x < car.position.x - 120) continue; if (it.x > car.position.x + 120) break;
+    const iy = groundY(it.x) - (it.type === "fuel" ? 30 : 46);
+    if (Math.hypot(it.x - car.position.x, iy - car.position.y) < 80) {
+      it.got = true;
+      if (it.type === "fuel") { fuel = FUEL_MAX; fx.push({ t: 0, x: it.x, y: iy - 30, text: "Full tank!" }); }
+      else { coins++; }
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+function draw(dt) {
+  // sky
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, ST.sky[0]); g.addColorStop(0.5, ST.sky[1]); g.addColorStop(1, ST.sky[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (ST.plant === "crater") { ctx.fillStyle = "#fff"; for (let i = 0; i < 70; i++) { ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(i * 3.1)); ctx.fillRect((i * 137) % W, (i * 71) % (H * 0.6), 2, 2); } ctx.globalAlpha = 1; ctx.fillStyle = "#3d7bd9"; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 40, 0, 7); ctx.fill(); ctx.fillStyle = "#5fd068"; ctx.beginPath(); ctx.ellipse(W * 0.8 - 10, H * 0.2 - 8, 16, 11, 0.5, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = ST.sun; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 46, 0, 7); ctx.fill(); }
+  if (!engine) return;
+  const tx = car.position.x + car.velocity.x * 18 + 120, ty = car.position.y - 40;
+  camX += (tx - camX) * Math.min(1, dt * 4); camY += (ty - camY) * Math.min(1, dt * 3);
+  // far mesas (parallax)
+  ctx.fillStyle = ST.far;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let sx = 0; sx <= W + 40; sx += 40) { const wx = sx + camX * 0.2; ctx.lineTo(sx, H * 0.62 + Math.sin(wx * 0.004) * 30 + (Math.sin(wx * 0.0011) > 0.6 ? -60 : 0)); }
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.save(); ctx.translate(W * 0.4, H * 0.58); ctx.scale(Z, Z); ctx.translate(-camX, -camY);
+  const x0 = camX - W * 0.4 / Z - 80, x1 = camX + W * 0.6 / Z + 80;
+  // dirt
+  // the ground, drawn in pieces so gorges show as gaps
+  const bottom = camY + H / Z + 50, xs = [];
+  for (let x = Math.floor(x0 / 20) * 20; x <= x1; x += 20) xs.push(x);
+  const runs = []; let cur = [];
+  for (const x of xs) { if (inGap(x)) { if (cur.length) runs.push(cur); cur = []; const g = inGap(x); if (!cur.length && !runs.some((r) => r.gap === g)) runs.push({ gap: g }); continue; } cur.push(x); }
+  if (cur.length) runs.push(cur);
+  for (const run of runs) {
+    if (run.gap) { const g = run.gap; ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(g.x, baseY(g.x), g.w, bottom - baseY(g.x)); continue; }
+    if (run.length < 2) continue;
+    ctx.fillStyle = ST.dirt; ctx.beginPath(); ctx.moveTo(run[0], bottom);
+    for (const x of run) ctx.lineTo(x, groundY(x)); ctx.lineTo(run[run.length - 1], bottom); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 5; ctx.beginPath(); run.forEach((x, i) => (i ? ctx.lineTo(x, groundY(x)) : ctx.moveTo(x, groundY(x)))); ctx.stroke();
+    if (ST.plant === "pine") { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 10; ctx.beginPath(); run.forEach((x, i) => (i ? ctx.lineTo(x, groundY(x) + 6) : ctx.moveTo(x, groundY(x) + 6))); ctx.stroke(); }
+  }
+  ctx.fillStyle = ST.spot; for (let x = Math.floor(x0 / 90) * 90; x <= x1; x += 90) { if (inGap(x + 30)) continue; ctx.beginPath(); ctx.ellipse(x + 30, groundY(x + 30) + 40 + (x % 7) * 6, ST.plant === "crater" ? 22 : 14, ST.plant === "crater" ? 8 : 6, 0, 0, 7); ctx.fill(); }
+  // plants for each stage
+  for (let x = Math.floor(x0 / 170) * 170; x <= x1; x += 170) {
+    const px = x + 60; if (inGap(px) || inGap(px + 10)) continue; const gy = groundY(px);
+    if (ST.plant === "spinifex" || ST.plant === "dunegrass") { ctx.fillStyle = ST.plant === "spinifex" ? "#b5b44a" : "#8fbf5a"; ctx.beginPath(); for (let k = -3; k <= 3; k++) { ctx.moveTo(px, gy); ctx.lineTo(px + k * 9, gy - (ST.plant === "spinifex" ? 26 : 36) + Math.abs(k) * 5); ctx.lineTo(px + 4, gy); } ctx.fill(); }
+    if (ST.plant === "pine" && (x / 170) % 2 === 0) { ctx.fillStyle = "#2f6b5a"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(px - 26 + k * 5, gy - 10 - k * 22); ctx.lineTo(px, gy - 50 - k * 22); ctx.lineTo(px + 26 - k * 5, gy - 10 - k * 22); ctx.fill(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(px - 8, gy - 82); ctx.lineTo(px, gy - 96); ctx.lineTo(px + 8, gy - 82); ctx.fill(); }
+    if (ST.plant === "fern") { ctx.strokeStyle = "#2f9e44"; ctx.lineWidth = 5; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + k * 14, gy - 40, px + k * 26, gy - 30 + Math.abs(k) * 4); ctx.stroke(); } }
+  }
+  // distance signs every 100 m
+  for (let m = Math.ceil((x0 - 150) / PX_PER_M / 100) * 100; m * PX_PER_M + 150 <= x1; m += 100) {
+    if (m <= 0) continue; const sx = m * PX_PER_M + 150, sy = groundY(sx);
+    ctx.fillStyle = "#8a5a34"; ctx.fillRect(sx - 4, sy - 70, 8, 70);
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sx - 42, sy - 104, 84, 38, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d2147"; ctx.font = "700 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", sx, sy - 77);
+  }
+  // pick-ups
+  for (const it of items) {
+    if (it.x < x0) continue; if (it.x > x1) break; if (it.got) continue;
+    const gy = groundY(it.x);
+    if (it.type === "fuel") {
+      ctx.save(); ctx.translate(it.x, gy - 30 + Math.sin(performance.now() / 300) * 4);
+      ctx.fillStyle = "#ff4f5a"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.roundRect(-18, -22, 36, 44, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1d2147"; ctx.fillRect(-6, -30, 12, 8); ctx.fillStyle = "#fff"; ctx.font = "700 14px Fredoka"; ctx.textAlign = "center"; ctx.fillText("FUEL", 0, 5); ctx.restore();
+    } else {
+      ctx.fillStyle = "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, gy - 46, 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
+    }
+  }
+  drawUte();
+  for (const f of fx) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(f.text, f.x, f.y - f.t * 40); ctx.fillStyle = "#fff"; ctx.fillText(f.text, f.x, f.y - f.t * 40); }
+  ctx.globalAlpha = 1; fx = fx.filter((f) => f.t < 1);
+  ctx.restore();
+  drawDash();
+}
+function drawUte() {
+  // wheels
+  for (const w of wheels) {
+    ctx.save(); ctx.translate(w.position.x, w.position.y); ctx.rotate(w.angle);
+    ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill();
+    ctx.fillStyle = "#c9cde6"; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save(); ctx.translate(car.position.x, car.position.y); ctx.rotate(car.angle);
+  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
+  // roo driver
+  ctx.fillStyle = "#c98a52"; ctx.beginPath(); ctx.ellipse(6, -36, 13, 15, 0, 0, 7); ctx.fill(); ctx.stroke();
+  for (const ex of [-1, 7]) { ctx.beginPath(); ctx.ellipse(ex, -56, 5, 11, ex < 0 ? -0.3 : 0.3, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(12, -39, 2.8, 0, 7); ctx.fill();
+  ctx.fillStyle = "#c98a52"; ctx.beginPath(); ctx.ellipse(19, -32, 8, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // cab and tray
+  ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.roundRect(-14, -30, 46, 26, [10, 14, 0, 0]); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#d6f3ff"; ctx.beginPath(); ctx.roundRect(-6, -25, 32, 14, 5); ctx.fill(); ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 4;
+  ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.roundRect(-66, -8, 132, 24, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2f45c8"; ctx.fillRect(-60, -16, 44, 10); ctx.strokeRect(-60, -16, 44, 10);
+  ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(60, 2, 5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#ff5a5f"; ctx.fillRect(-66, -2, 6, 8);
+  ctx.restore();
+}
+function drawDash() {
+  // fuel gauge marked in quarters
+  const cx = W / 2 - 80, cy = H - 30, r = 54;
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(cx, cy, r + 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const zones = [["#ff5a5f", 0, 0.25], ["#ffc93c", 0.25, 0.5], ["#5fd068", 0.5, 1]];
+  for (const [col, a, b] of zones) { ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx, cy, r - 6, Math.PI + a * Math.PI, Math.PI + b * Math.PI); ctx.stroke(); }
+  ctx.fillStyle = "#1d2147"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center";
+  [["E", 0], ["¼", 0.25], ["½", 0.5], ["¾", 0.75], ["F", 1]].forEach(([t, k]) => { const a = Math.PI + k * Math.PI; ctx.fillText(t, cx + Math.cos(a) * (r - 22), cy + Math.sin(a) * (r - 22) + 4); });
+  const f = (fuel || 0) / FUEL_MAX, na = Math.PI + f * Math.PI;
+  ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * (r - 4), cy + Math.sin(na) * (r - 4)); ctx.stroke();
+  ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
+  const label = f <= 0.02 ? "Empty!" : f < 0.125 ? "Nearly empty" : f < 0.375 ? "About ¼ tank" : f < 0.625 ? "About ½ tank" : f < 0.875 ? "About ¾ tank" : "Full tank";
+  ctx.font = "700 15px Fredoka, sans-serif"; ctx.fillStyle = f < 0.25 && (performance.now() / 300 | 0) % 2 ? "#ff5a5f" : "#1d2147"; ctx.fillText(label, cx, cy - r - 18 + 0);
+  // speedometer
+  const kmh = engine ? Math.round(Math.hypot(car.velocity.x, car.velocity.y) * 60 / PX_PER_M * 3.6) : 0;
+  const sx = W / 2 + 80;
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(sx - 60, cy - 58, 120, 62, 16); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d2147"; ctx.font = "700 30px Fredoka, sans-serif"; ctx.fillText(kmh, sx, cy - 20); ctx.font = "800 12px Nunito, sans-serif"; ctx.fillText("km/h", sx, cy - 4);
+}
+requestAnimationFrame(frame);
+
+/* ---------- controls ---------- */
+const setKey = (k, v) => { keys[k] = v; $(k).classList.toggle("on", v); };
+addEventListener("keydown", (e) => {
+  if (!document.querySelector(".ftg-title.hide")) return;
+  if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) { e.preventDefault(); setKey("gas", true); }
+  if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) { e.preventDefault(); setKey("brake", true); }
+  if ((e.key === " " || e.key === "Enter") && $("over").classList.contains("on")) { e.preventDefault(); $("again").click(); }
+});
+addEventListener("keyup", (e) => {
+  if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) setKey("gas", false);
+  if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) setKey("brake", false);
+});
+for (const k of ["gas", "brake"]) {
+  const el = $(k);
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); setKey(k, true); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => setKey(k, false));
+}
+$("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+$("stageBtn").onclick = () => { $("over").classList.remove("on"); showStages(); };
+function showStages() {
+  running = false;
+  $("stages").innerHTML = STAGES.map((st, i) => `<button style="--sc:${st.color}" ${unlockedStage(i) ? "" : "disabled"} data-i="${i}">${i + 1}. ${st.name}<small>${unlockedStage(i) ? st.desc + (stageBest(i) ? ` Best: ${stageBest(i)} m` : "") : `Drive 300 m on ${STAGES[i - 1].name} to unlock`}</small></button>`).join("");
+  $("stages").querySelectorAll("button").forEach((b) => (b.onclick = () => { stage = +b.dataset.i; $("stagePick").classList.remove("on"); startRun(); }));
+  $("stagePick").classList.add("on");
+}
+
+kit = FTGKit.create({
+  slug: "outback-ute", title: "Outback Ute", kind: "race", multiplayer: false, rank: "high",
+  blurb: "Drive Roo's ute as far as you can over the red-dirt hills. Grab fuel before the tank runs dry, and don't flip!",
+  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse.</p><p>In the air, gas tips the ute back and brake tips it forward. Land on your wheels!</p><p>Keep an eye on the <b>fuel gauge</b>. It's marked in quarters: when it gets near ¼, look out for a red fuel can.</p><p>Five stages each drive differently: big jumps on the beach, slippery ice, gorges to leap and low gravity on the moon. Drive 300 m on a stage to unlock the next.</p>",
+  hostOptions: [
+    { key: "stage", label: "Stage", value: 0, choices: STAGES.map((st, i) => [i, st.name]) },
+    { key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }
+  ],
+  onSolo() { online = false; seed = (Math.random() * 1e9) | 0; $("stageBtn").style.display = ""; showStages(); },
+  onStart(ctx) { online = true; seed = ctx.seed; stage = ctx.opts.stage; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; $("stageBtn").style.display = "none"; startRun(); }
+});
+window.__ftgState = () => engine && ({ x: car.position.x, y: car.position.y, ang: car.angle, vx: car.velocity.x, fuel, dist, alive, gy: groundY(car.position.x) });
+window.__ftgKeys = keys;
+})();
+</script>
+</body>
+</html>

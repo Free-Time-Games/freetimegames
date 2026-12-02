@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Binary Bulbs</title>
+<meta name="arcade:title"       content="Binary Bulbs">
+<meta name="arcade:description" content="Switch the light bulbs on and off to make the target number, and discover how computers count using only 1s and 0s.">
+<meta name="arcade:genre"       content="Puzzle">
+<meta name="arcade:subject"     content="Digital Tech, Maths">
+<meta name="arcade:years"       content="4-6">
+<meta name="arcade:learn"       content="How digital systems represent whole numbers using binary">
+<meta name="arcade:author"      content="Mr J">
+<meta name="arcade:tags"        content="binary, data representation, coding, computers, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.box{width:min(94vw,780px);background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center}
+.target{font:700 22px Fredoka,sans-serif;margin:0 0 18px}
+.target b{display:inline-block;background:var(--gold);color:#5a3500;border-radius:18px;padding:4px 22px;font-size:2.4em;vertical-align:middle;margin-left:8px;box-shadow:0 5px 0 #d58e12}
+.bulbs{display:flex;gap:clamp(6px,2vw,16px);justify-content:center}
+.bulb{flex:1;max-width:110px;cursor:pointer;border:0;background:none;padding:0;color:var(--ink)}
+.glass{aspect-ratio:3/4;border-radius:50% 50% 40% 40%;background:#e9edfb;border:4px solid #1d2147;display:grid;place-items:center;
+  font:700 clamp(20px,5vw,36px) Fredoka,sans-serif;transition:.2s;color:#8a90b8;box-shadow:inset 0 -8px 0 rgba(29,33,71,.08)}
+.on .glass{background:radial-gradient(circle at 50% 40%,#fffbe0,#ffe27a 55%,#ffb300);color:#5a3500;box-shadow:0 0 36px #ffd84a,inset 0 -8px 0 rgba(160,90,0,.2)}
+.base{height:20px;width:52%;margin:3px auto 0;background:#4b5078;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
+.bit{margin-top:6px;font:700 28px Fredoka,ui-monospace,monospace}
+.total{margin:18px 0 6px;font-size:20px}
+.msg{min-height:1.8em;font:700 22px Fredoka,sans-serif;color:#13995a}
+.row2{display:flex;gap:10px;justify-content:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Binary Bulbs<small>Make the number with 1s and 0s</small></h1>
+  <div class="stat"><b id="lvl">1</b><span>LEVEL</span></div>
+  <div class="stat"><b id="solved">0</b><span>SOLVED</span></div>
+</div>
+<div class="stage"><div class="box">
+  <p>Each bulb is worth a number. Turn bulbs <b>on</b> (1) or <b>off</b> (0) so they add up to the target.</p>
+  <div class="target">Make <b id="target">0</b></div>
+  <div class="bulbs" id="bulbs"></div>
+  <div class="total">Your total: <b id="total">0</b> &nbsp;·&nbsp; Binary: <b id="bin" style="font-family:ui-monospace,monospace">0000</b></div>
+  <div class="msg" id="msg"></div>
+  <div class="row2"><button class="btn ghost" id="hint">Hint</button><button class="btn" id="skip">New number</button></div>
+</div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+let bits = 4, state = [], target = 0, solved = 0, online = false, kit;
+function build() {
+  state = Array(bits).fill(0);
+  $("bulbs").innerHTML = state.map((_, i) => { const v = 2 ** (bits - 1 - i); return `<button class="bulb" data-i="${i}" aria-label="Bulb worth ${v}"><div class="glass">${v}</div><div class="base"></div><div class="bit">0</div></button>`; }).join("");
+  $("bulbs").querySelectorAll(".bulb").forEach((b) => (b.onclick = () => { state[b.dataset.i] ^= 1; draw(); }));
+}
+const totalOf = () => state.reduce((s, b, i) => s + b * 2 ** (bits - 1 - i), 0);
+function newTarget() {
+  const max = 2 ** bits - 1;
+  do { target = 1 + Math.floor(Math.random() * max); } while (target === totalOf());
+  state.fill(0); $("target").textContent = target; $("msg").textContent = ""; draw();
+}
+function draw() {
+  $("bulbs").querySelectorAll(".bulb").forEach((b, i) => { b.classList.toggle("on", !!state[i]); b.querySelector(".bit").textContent = state[i]; });
+  const t = totalOf(); $("total").textContent = t; $("bin").textContent = state.join("");
+  if (t === target) {
+    solved++; $("solved").textContent = solved;
+    if (online) kit.progress({ score: solved, pct: Math.min(1, solved / 20), text: String(solved) });
+    $("msg").textContent = ["Brilliant!", "You think like a computer!", "Nailed it!", "Binary boss!"][solved % 4];
+    if (solved % 5 === 0 && bits < 7) { bits++; $("lvl").textContent = bits - 3; $("msg").textContent += " New bulb unlocked!"; setTimeout(() => { build(); newTarget(); }, 1200); }
+    else setTimeout(newTarget, 900);
+  } else if (t > target) $("msg").textContent = "Too big. Try turning one off.";
+  else $("msg").textContent = "";
+}
+function reset() { bits = 4; solved = 0; $("solved").textContent = 0; $("lvl").textContent = 1; build(); newTarget(); }
+$("skip").onclick = newTarget;
+$("hint").onclick = () => { $("msg").textContent = `Hint: the biggest bulb you need is ${2 ** Math.floor(Math.log2(target))}.`; };
+kit = FTGKit.create({
+  slug: "binary-bulbs", title: "Binary Bulbs", kind: "race", rank: "high",
+  blurb: "Computers count with only 1s and 0s. Switch the bulbs on and off to make each number, then race your class!",
+  howTo: "<p>Each bulb is worth a number: 1, 2, 4, 8 and so on. Tap bulbs to turn them on. The <b>on</b> bulbs add up to your total.</p><p>Make the total match the target. Every 5 you solve unlocks a bigger bulb.</p><p><b>Class race:</b> most numbers solved before time runs out wins. Everyone gets the same numbers.</p>",
+  hostOptions: [{ key: "time", label: "Time limit", value: 120, choices: [[60, "1 min"], [120, "2 min"], [180, "3 min"]] }],
+  onSolo() { online = false; $("skip").style.display = ""; $("hint").style.display = ""; reset(); },
+  onStart() { online = true; $("skip").style.display = "none"; $("hint").style.display = ""; reset(); },
+  onTimeUp() { kit.finish({ score: solved, text: String(solved) }); }
+});
+reset();
+})();
+</script>
+</body>
+</html>

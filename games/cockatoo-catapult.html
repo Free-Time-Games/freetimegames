@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cockatoo Catapult</title>
+<meta name="arcade:title"       content="Cockatoo Catapult">
+<meta name="arcade:description" content="The cane toads have built forts from the backyard to the outback! Pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.">
+<meta name="arcade:genre"       content="Physics, Strategy">
+<meta name="arcade:subject"     content="Maths, Science">
+<meta name="arcade:years"       content="2-6">
+<meta name="arcade:learn"       content="Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="physics, slingshot, angles, forces, destruction">
+<meta name="arcade:featured"    content="true">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<script src="lib/matter.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .btn{padding:8px 14px}
+.worlds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0 12px}
+.worlds button{font:700 14px Fredoka,sans-serif;border:0;border-radius:12px;padding:8px 10px;background:#eef3ff;color:#1d2147;box-shadow:0 3px 0 #c9cde6;cursor:pointer}
+.worlds button[aria-pressed="true"]{background:var(--wc,#1d2147);color:#fff}
+.worlds button:disabled{opacity:.4;cursor:default}
+.wdesc{font-weight:800;color:#4a4f7a;margin:-4px 0 10px;font-size:14px}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 4px}
+.rotate{display:none;position:fixed;inset:0;z-index:4400;place-items:center;background:rgba(15,21,48,.82);color:#fff;text-align:center;padding:30px;font:700 22px/1.3 Fredoka,sans-serif}
+.rotate span{display:block;font-size:64px;margin-bottom:10px;animation:rot 1.6s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:600px){.rotate{display:grid}}
+.tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:#fff;border-radius:999px;padding:8px 18px;font-weight:800;color:#1d2147;box-shadow:0 5px 0 rgba(29,33,71,.25);max-width:92vw;text-align:center;transition:opacity .4s;pointer-events:none}
+.levels button{font:700 22px Fredoka,sans-serif;border:0;border-radius:16px;padding:10px 0 6px;background:#eef3ff;color:#1d2147;box-shadow:0 4px 0 #c9cde6;cursor:pointer}
+.levels button small{display:block;font-size:13px;letter-spacing:1px;color:#ffb020;min-height:16px}
+.levels button:disabled{opacity:.4;cursor:default}
+.starsBig{font-size:46px;letter-spacing:6px;margin:-4px 0 10px}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Cockatoo Catapult game. Drag the cockatoo back and let go to fling it."></canvas>
+<div class="hud">
+  <div class="name">Cockatoo Catapult</div>
+  <button class="btn ghost" id="lvBtn" type="button">Levels</button>
+  <button class="btn ghost" id="redo" type="button" aria-label="Restart level">↺</button>
+  <div class="stat"><b id="lvl">1-1</b><span>LEVEL</span></div>
+  <div class="stat"><b id="score">0</b><span>SCORE</span></div>
+</div>
+<div class="rotate" aria-live="polite"><div><span>📱</span>Turn your device sideways to play.</div></div>
+<div class="tip" id="tip" style="opacity:0"></div>
+<div class="overlay" id="pick"><div class="card-box" style="max-width:560px"><h2>Choose a level</h2><div class="worlds" id="worlds"></div><p class="wdesc" id="wdesc"></p><div class="levels" id="levels"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pickClose">Close</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Toads gone!</h2><div class="starsBig" id="overS"></div><p id="overP"></p><div class="row"><button class="btn ghost big" id="retry">Try again</button><button class="btn gold big" id="next">Next level</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const { Engine, Bodies, Body, Composite, Events, Sleeping } = Matter;
+const WW = 1280, WH = 720, GY = 640, SX = 210, SY = 520, MAXPULL = 115, POWER = 0.155;
+const cv = $("cv"), ctx = cv.getContext("2d");
+let sc = 1, ox = 0, oy = 0;
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  sc = Math.min(innerWidth / WW, innerHeight / WH); ox = (innerWidth - WW * sc) / 2; oy = (innerHeight - WH * sc);
+  ctx.setTransform(sc * dpr, 0, 0, sc * dpr, ox * dpr, oy * dpr);
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- worlds and levels ----------
+   items: w wood, s stone, i glass, x firework crate (explodes), g solid hill,
+          t toad, h toad in a hard hat, T king toad
+   birds: c cockatoo (tap: speed boost), g galah (tap: splits in three),
+          k kookaburra (tap: big laugh blast), m magpie (heavy, tap: dive bomb) */
+const WORLDS = [
+  { name: "Backyard", color: "#3fb050", desc: "Cockatoos: tap in the air for a speed boost." },
+  { name: "Beach Bash", color: "#14b8c8", desc: "New: galahs split into three when you tap. Glass breaks easily." },
+  { name: "Outback Boom", color: "#e8653a", desc: "New: kookaburras laugh so loud they blast things apart. Firework crates explode!" },
+  { name: "Night Raid", color: "#3d5afe", desc: "New: heavy magpies dive-bomb when you tap. Some toads wear hard hats." },
+  { name: "Toad Kingdom", color: "#c56cf0", desc: "Every bird, every block and the biggest toads of all." }
+];
+const BIRD_INFO = {
+  c: { name: "Cockatoo", r: 18, density: 0.006, tip: "Tap in the air: speed boost" },
+  g: { name: "Galah", r: 16, density: 0.005, tip: "Tap in the air: split into three" },
+  k: { name: "Kookaburra", r: 20, density: 0.006, tip: "Tap in the air: laugh blast" },
+  m: { name: "Magpie", r: 19, density: 0.011, tip: "Tap in the air: dive bomb" }
+};
+const W1 = [
+  { name: "First flight", birds: "ccc", items: [["w", 860, 580, 20, 120], ["w", 960, 580, 20, 120], ["w", 910, 510, 170, 20], ["t", 910, 478], ["t", 1080, 618]] },
+  { name: "Two towers", birds: "ccc", items: [["w", 770, 580, 20, 120], ["w", 850, 580, 20, 120], ["w", 810, 510, 130, 20], ["t", 810, 478],
+      ["w", 1000, 550, 20, 180], ["w", 1090, 550, 20, 180], ["w", 1045, 450, 140, 20], ["s", 1045, 415, 50, 50], ["t", 1045, 368], ["t", 1045, 618]] },
+  { name: "Stone wall", birds: "cccc", items: [["s", 700, 560, 34, 160], ["w", 900, 590, 20, 100], ["w", 1000, 590, 20, 100], ["w", 950, 530, 150, 20], ["w", 915, 480, 20, 80], ["w", 985, 480, 20, 80], ["w", 950, 430, 110, 20],
+      ["t", 950, 618], ["t", 950, 498], ["t", 950, 398]] },
+  { name: "Hill fort", birds: "ccccc", items: [["g", 1010, 580, 340, 120], ["w", 900, 460, 20, 120], ["w", 1000, 460, 20, 120], ["w", 950, 390, 140, 20], ["w", 1040, 460, 20, 120], ["w", 1130, 460, 20, 120], ["w", 1085, 390, 130, 20],
+      ["s", 1010, 370, 260, 20], ["t", 950, 498], ["t", 1085, 498], ["t", 1010, 338]] },
+  { name: "Sandstone stack", birds: "cccc", items: [["s", 860, 615, 50, 50], ["s", 920, 615, 50, 50], ["s", 1040, 615, 50, 50], ["s", 1100, 615, 50, 50], ["w", 980, 580, 300, 20],
+      ["s", 890, 545, 50, 50], ["s", 1070, 545, 50, 50], ["w", 980, 510, 260, 20], ["s", 980, 475, 50, 50], ["t", 980, 618], ["t", 980, 548], ["t", 920, 478], ["t", 1040, 478]] },
+  { name: "King toad", birds: "ccccc", items: [["s", 820, 570, 30, 140], ["s", 1160, 570, 30, 140], ["w", 990, 490, 380, 20], ["w", 900, 590, 20, 100], ["w", 1080, 590, 20, 100], ["T", 990, 606],
+      ["w", 900, 420, 20, 120], ["w", 1080, 420, 20, 120], ["s", 990, 350, 230, 20], ["t", 990, 458], ["t", 990, 318], ["t", 840, 458], ["t", 1140, 458]] }
+];
+const MORE = /*GEN_LEVELS*/[{"name":"Boardwalk","world":1,"birds":"cgg","items":[["i",700,617,46,46],["w",752,617,46,46],["i",804,617,46,46],["w",726,571,46,46],["w",778,571,46,46],["w",752,525,46,46],["t",752,480],["s",939,580,26,120],["s",1019,580,26,120],["i",979,510,130,20],["t",979,618],["t",979,478]]},{"name":"Sandcastle","world":1,"birds":"cggc","items":[["i",684,590,20,100],["i",754,590,20,100],["t",719,618],["i",719,530,110,20],["t",719,498],["w",852,590,20,100],["w",937,590,20,100],["i",894.5,530,125,20],["w",852,470,20,100],["w",937,470,20,100],["w",894.5,410,125,20],["t",894.5,378]]},{"name":"Seagull's nest","world":1,"birds":"cggc","items":[["s",694,580,26,120],["s",812,580,26,120],["w",753,510,168,20],["t",753,618],["t",753,478],["s",932,580,26,120],["s",1016,580,26,120],["i",974,510,134,20],["t",974,618],["t",974,478]]},{"name":"Sunscreen","world":1,"birds":"cggc","items":[["i",700,617,46,46],["t",752,618],["w",804,617,46,46],["i",726,571,46,46],["i",778,571,46,46],["i",752,525,46,46],["t",752,480],["w",933,580,20,120],["w",1022,580,20,120],["t",977.5,618],["w",977.5,510,129,20],["t",977.5,478]]},{"name":"Beach hut","world":1,"birds":"cggc","items":[["w",684,600,20,80],["w",808,600,20,80],["t",746,618],["w",746,550,164,20],["t",746,518],["w",931,617,46,46],["t",983,618],["w",1035,617,46,46],["i",957,571,46,46],["i",1009,571,46,46],["w",983,525,46,46],["t",983,480]]},{"name":"Surf's up","world":1,"birds":"cggc","items":[["i",684,580,20,120],["i",801,580,20,120],["t",742.5,618],["w",742.5,510,157,20],["i",890,590,20,100],["i",1016,590,20,100],["t",953,618],["w",953,530,166,20],["w",890,470,20,100],["w",1016,470,20,100],["w",953,410,166,20],["t",953,378],["i",1138,617,46,46],["i",1190,617,46,46],["i",1164,571,46,46],["t",1164,526]]},{"name":"Glass house","world":1,"birds":"cggc","items":[["i",684,600,20,80],["i",756,600,20,80],["t",720,618],["i",720,550,112,20],["t",720,518],["i",867,617,46,46],["t",919,618],["i",971,617,46,46],["w",893,571,46,46],["w",945,571,46,46],["i",919,525,46,46],["t",919,480],["i",1104,600,20,80],["i",1199,600,20,80],["w",1151.5,550,135,20],["t",1151.5,518]]},{"name":"Lifeguard tower","world":1,"birds":"cggc","items":[["s",694,580,26,120],["s",807,580,26,120],["w",750.5,510,163,20],["t",750.5,618],["t",750.5,478],["i",879,600,20,80],["i",1006,600,20,80],["t",942.5,618],["i",942.5,550,167,20],["t",942.5,518],["w",1085,580,20,120],["w",1204,580,20,120],["w",1144.5,510,159,20],["w",1085,450,20,100],["w",1204,450,20,100],["t",1144.5,478],["i",1144.5,390,159,20]]},{"name":"Billabong boom","world":2,"birds":"ckk","items":[["w",715,600,20,80],["w",804,600,20,80],["t",759.5,618],["w",759.5,550,129,20],["w",933,617,46,46],["w",985,617,46,46],["w",959,571,46,46],["h",959,526],["x",1131,620]]},{"name":"Dust storm","world":2,"birds":"ckk","items":[["w",716,590,20,100],["w",812,590,20,100],["x",764,620],["w",764,530,136,20],["h",764,498],["w",928,580,20,120],["w",1027,580,20,120],["t",977.5,618],["w",977.5,510,139,20],["w",928,440,20,120],["w",1027,440,20,120],["h",977.5,478],["s",977.5,370,139,20]]},{"name":"Big bang","world":2,"birds":"ckk","items":[["w",755,617,46,46],["t",807,618],["w",859,617,46,46],["w",781,571,46,46],["w",833,571,46,46],["w",807,525,46,46],["t",807,480],["w",979,600,20,80],["w",1082,600,20,80],["t",1030.5,618],["w",1030.5,550,143,20],["w",979,500,20,80],["w",1082,500,20,80],["t",1030.5,518],["w",1030.5,450,143,20],["w",979,400,20,80],["w",1082,400,20,80],["t",1030.5,418],["s",1030.5,350,143,20],["h",1030.5,318],["x",895,620]]},{"name":"Mesa mayhem","world":2,"birds":"ckkc","items":[["w",715,580,20,120],["w",806,580,20,120],["x",760.5,620],["w",760.5,510,131,20],["s",715,450,20,100],["s",806,450,20,100],["t",760.5,478],["w",760.5,390,131,20],["w",715,330,20,100],["w",806,330,20,100],["t",760.5,358],["w",760.5,270,131,20],["t",760.5,238],["s",905,590,20,100],["s",987,590,20,100],["t",946,618],["w",946,530,122,20],["w",905,470,20,100],["w",987,470,20,100],["s",946,410,122,20],["t",946,378],["w",1105,590,20,100],["w",1178,590,20,100],["x",1141.5,620],["w",1141.5,530,113,20],["t",1141.5,498]]},{"name":"Laughing hill","world":2,"birds":"ckkc","items":[["s",715,590,20,100],["s",785,590,20,100],["h",750,618],["w",750,530,110,20],["w",715,480,20,80],["w",785,480,20,80],["t",750,498],["w",750,430,110,20],["w",715,370,20,100],["w",785,370,20,100],["h",750,398],["w",750,310,110,20],["t",750,278],["s",900,580,20,120],["s",1018,580,20,120],["t",959,618],["w",959,510,158,20],["s",900,450,20,100],["s",1018,450,20,100],["h",959,478],["w",959,390,158,20],["t",959,358],["x",1036,620]]},{"name":"Kaboom ridge","world":2,"birds":"ckkck","items":[["w",760,617,46,46],["w",812,617,46,46],["s",786,571,46,46],["t",786,526],["w",942,617,46,46],["h",994,618],["w",1046,617,46,46],["s",968,571,46,46],["w",1020,571,46,46],["w",994,525,46,46],["t",994,480],["w",1161,580,20,120],["w",1251,580,20,120],["t",1206,618],["s",1206,510,130,20],["w",1161,440,20,120],["w",1251,440,20,120],["x",1206,480],["w",1206,370,130,20],["w",1161,300,20,120],["w",1251,300,20,120],["t",1206,338],["w",1206,230,130,20],["t",1206,198]]},{"name":"Termite mound","world":2,"birds":"ckkckk","items":[["w",689,600,20,80],["w",783,600,20,80],["t",736,618],["s",736,550,134,20],["w",689,500,20,80],["w",783,500,20,80],["h",736,518],["w",736,450,134,20],["s",689,390,20,100],["s",783,390,20,100],["w",736,330,134,20],["t",736,298],["s",862,580,26,120],["s",992,580,26,120],["s",927,510,180,20],["h",927,618],["x",898,620],["h",927,478]]},{"name":"Red rocks","world":2,"birds":"ckkckk","items":[["w",732,580,20,120],["w",847,580,20,120],["h",789.5,618],["w",789.5,510,155,20],["s",732,440,20,120],["s",847,440,20,120],["t",789.5,478],["w",789.5,370,155,20],["s",732,320,20,80],["s",847,320,20,80],["h",789.5,338],["s",789.5,270,155,20],["t",789.5,238],["s",962,580,26,120],["s",1092,580,26,120],["w",1027,510,180,20],["t",1027,618],["x",998,620],["t",1027,478]]},{"name":"Moonlit fort","world":3,"birds":"mm","items":[["i",747,590,20,100],["i",876,590,20,100],["t",811.5,618],["s",811.5,530,169,20],["i",747,480,20,80],["i",876,480,20,80],["h",811.5,498],["w",811.5,430,169,20],["w",747,370,20,100],["w",876,370,20,100],["i",811.5,310,169,20],["h",811.5,278],["s",975,617,46,46],["s",1027,617,46,46],["i",1001,571,46,46],["h",1001,526]]},{"name":"Swoop season","world":3,"birds":"mm","items":[["w",700,590,20,100],["w",810,590,20,100],["i",755,530,150,20],["i",700,460,20,120],["i",810,460,20,120],["t",755,498],["w",755,390,150,20],["s",700,340,20,80],["s",810,340,20,80],["t",755,358],["s",755,290,150,20],["h",755,258],["i",886,617,46,46],["h",938,618],["s",990,617,46,46],["i",912,571,46,46],["s",964,571,46,46],["s",938,525,46,46],["t",938,480]]},{"name":"Night shift","world":3,"birds":"mmk","items":[["s",762,617,46,46],["t",814,618],["s",866,617,46,46],["w",788,571,46,46],["i",840,571,46,46],["w",814,525,46,46],["t",814,480],["s",996,617,46,46],["s",1048,617,46,46],["i",1022,571,46,46],["h",1022,526]]},{"name":"Night watch","world":3,"birds":"mmk","items":[["s",762,617,46,46],["t",814,618],["w",866,617,46,46],["s",788,571,46,46],["i",840,571,46,46],["s",814,525,46,46],["t",814,480],["w",999,617,46,46],["w",1051,617,46,46],["i",1103,617,46,46],["i",1025,571,46,46],["i",1077,571,46,46],["i",1051,525,46,46],["h",1051,480]]},{"name":"Midnight raid","world":3,"birds":"mmk","items":[["s",728,580,26,120],["s",836,580,26,120],["s",782,510,158,20],["t",782,618],["h",782,478],["g",1036,577,224,126],["s",991,474,20,80],["s",1081,474,20,80],["t",1036,492],["i",1036,424,130,20],["h",1036,392]]},{"name":"Starry stack","world":3,"birds":"mmk","items":[["s",763,617,46,46],["i",815,617,46,46],["w",789,571,46,46],["t",789,526],["s",904,590,20,100],["s",977,590,20,100],["h",940.5,618],["i",940.5,530,113,20],["w",1071,580,20,120],["w",1200,580,20,120],["h",1135.5,618],["w",1135.5,510,169,20],["t",1135.5,478]]},{"name":"Hard hats","world":3,"birds":"mmk","items":[["g",783,577.5,220,125],["s",734,465,20,100],["s",832,465,20,100],["t",783,493],["s",783,405,138,20],["h",783,373],["i",973,590,20,100],["i",1053,590,20,100],["h",1013,618],["w",1013,530,120,20],["s",973,470,20,100],["s",1053,470,20,100],["t",1013,498],["s",1013,410,120,20],["t",1013,378]]},{"name":"Street lights","world":3,"birds":"mmk","items":[["s",746,600,20,80],["s",868,600,20,80],["h",807,618],["w",807,550,162,20],["i",746,480,20,120],["i",868,480,20,120],["h",807,518],["w",807,410,162,20],["s",746,360,20,80],["s",868,360,20,80],["h",807,378],["w",807,310,162,20],["h",807,278],["s",949,580,20,120],["s",1069,580,20,120],["t",1009,618],["w",1009,510,160,20],["s",949,450,20,100],["s",1069,450,20,100],["h",1009,478],["s",1009,390,160,20]]},{"name":"Throne room","world":4,"birds":"cg","items":[["s",701,580,20,120],["s",805,580,20,120],["h",753,618],["i",753,510,144,20],["t",753,478],["s",909,590,20,100],["s",1034,590,20,100],["i",971.5,530,165,20]]},{"name":"Toad palace","world":4,"birds":"cgk","items":[["g",796.5,582.5,223,115],["s",753,465,20,120],["s",840,465,20,120],["h",796.5,503],["s",796.5,395,127,20],["s",753,325,20,120],["s",840,325,20,120],["t",796.5,363],["w",796.5,255,127,20],["i",983,617,46,46],["t",1035,618],["s",1087,617,46,46],["w",1009,571,46,46],["i",1061,571,46,46],["i",1035,525,46,46],["h",1035,480]]},{"name":"Royal guard","world":4,"birds":"cgkm","items":[["s",713,617,46,46],["s",765,617,46,46],["i",739,571,46,46],["h",739,526],["i",869,600,20,80],["i",991,600,20,80],["h",930,618],["s",930,550,162,20],["T",930,506]]},{"name":"Crown jewels","world":4,"birds":"cgkm","items":[["s",706,580,26,120],["s",819,580,26,120],["s",762.5,510,163,20],["t",762.5,618],["t",762.5,478],["i",917,617,46,46],["h",969,618],["s",1021,617,46,46],["s",943,571,46,46],["i",995,571,46,46],["s",969,525,46,46],["h",969,480]]},{"name":"Castle crash","world":4,"birds":"cgkm","items":[["s",732,580,26,120],["s",857,580,26,120],["s",794.5,510,175,20],["h",794.5,618],["t",794.5,478],["s",962,600,20,80],["s",1046,600,20,80],["t",1004,618],["i",1004,550,124,20],["s",962,490,20,100],["s",1046,490,20,100],["t",1004,518],["i",1004,430,124,20],["i",962,360,20,120],["i",1046,360,20,120],["h",1004,398],["s",1004,290,124,20]]},{"name":"Kingdom come","world":4,"birds":"cgkm","items":[["w",747,590,20,100],["w",841,590,20,100],["t",794,618],["i",794,530,134,20],["t",794,498],["w",946,617,46,46],["s",998,617,46,46],["w",972,571,46,46],["h",972,526],["w",1104,580,20,120],["w",1184,580,20,120],["h",1144,618],["s",1144,510,120,20],["i",1104,460,20,80],["i",1184,460,20,80],["t",1144,478],["s",1144,410,120,20],["h",1144,378]]},{"name":"Castle keep","world":4,"birds":"cgkm","items":[["s",732,580,20,120],["s",810,580,20,120],["t",771,618],["w",771,510,118,20],["w",732,460,20,80],["w",810,460,20,80],["t",771,478],["w",771,410,118,20],["h",771,378],["i",891,600,20,80],["i",1002,600,20,80],["h",946.5,618],["w",946.5,550,151,20],["s",891,490,20,100],["s",1002,490,20,100],["t",946.5,518],["w",946.5,430,151,20],["h",946.5,398],["s",1121,600,20,80],["s",1245,600,20,80],["t",1183,618],["i",1183,550,164,20]]},{"name":"Royal mess","world":4,"birds":"cgkmc","items":[["s",697,600,20,80],["s",824,600,20,80],["h",760.5,618],["i",760.5,550,167,20],["s",697,490,20,100],["s",824,490,20,100],["h",760.5,518],["s",760.5,430,167,20],["i",697,380,20,80],["i",824,380,20,80],["h",760.5,398],["s",760.5,330,167,20],["g",1005,580,212,120],["i",950,480,20,80],["i",1060,480,20,80],["h",1005,498],["w",1005,430,150,20],["s",950,360,20,120],["s",1060,360,20,120],["h",1005,398],["i",1005,290,150,20],["t",1005,258]]}]/*END_GEN*/;
+const LEVELS = W1.map((L) => ({ ...L, world: 0 })).concat(MORE);
+const worldOf = (i) => LEVELS[i].world || 0;
+const labelOf = (i) => `${worldOf(i) + 1}-${i - LEVELS.findIndex((L, j) => worldOf(j) === worldOf(i)) + 1}`;
+const birdsOf = (L) => (typeof L.birds === "number" ? "c".repeat(L.birds) : L.birds).split("");
+
+/* ---------- game state ---------- */
+let engine, toads, blocks, bird, queue, phase, settleT, score, levelIdx = 0, curL, drag = null, trail = [], lastTrail = [], parts = [], pops = [], rings = [], online = false, kit, progress = {}, raceDone = {}, raceStart = 0, time = 0, ending = false, pickWorld = 0;
+try { progress = JSON.parse(localStorage.getItem("ftg.cockatoo") || "{}"); } catch (e) {}
+const saveProg = () => { try { localStorage.setItem("ftg.cockatoo", JSON.stringify(progress)); } catch (e) {} };
+
+const MAT = {
+  w: { kind: "wood", density: 0.0012, hp: 14, pts: 50, col: "#d89a5c", line: "#a8693a" },
+  s: { kind: "stone", density: 0.004, hp: 40, pts: 80, col: "#b8bdd0", line: "#8f95ad" },
+  i: { kind: "glass", density: 0.0009, hp: 5, pts: 30, col: "rgba(170,230,255,.75)", line: "#ffffff" },
+  x: { kind: "crate", density: 0.0012, hp: 4, pts: 100, col: "#ff5a5f", line: "#c22a36" }
+};
+function load(i) { levelIdx = i; build(LEVELS[i]); $("lvl").textContent = labelOf(i); hud(); $("over").classList.remove("on"); $("pick").classList.remove("on"); showTip(); }
+function build(L) {
+  curL = L;
+  engine = Engine.create({ positionIterations: 10, velocityIterations: 8, enableSleeping: true });
+  engine.gravity.y = 1;
+  const ground = Bodies.rectangle(WW / 2, GY + 60, WW * 3, 120, { isStatic: true, friction: 1, label: "ground" });
+  const wallR = Bodies.rectangle(WW + 200, 300, 40, 1200, { isStatic: true });
+  Composite.add(engine.world, [ground, wallR]);
+  toads = []; blocks = [];
+  for (const it of L.items) {
+    const [k, x, y, w, h] = it;
+    if (k === "t" || k === "T" || k === "h") {
+      const r = k === "T" ? 34 : 22, hp = k === "T" ? 18 : k === "h" ? 13 : 5, b = Bodies.circle(x, y, r, { density: 0.0018, friction: 0.8, restitution: 0.1, label: "toad" });
+      b.plugin = { kind: "toad", hp, max: hp, r, big: k === "T", helmet: k === "h" }; toads.push(b); Composite.add(engine.world, b);
+    } else if (k === "g") {
+      const b = Bodies.rectangle(x, y, w, h, { isStatic: true, friction: 1, label: "hill" }); b.plugin = { kind: "hill", w, h }; blocks.push(b); Composite.add(engine.world, b);
+    } else {
+      const m = MAT[k], bw = k === "x" ? 40 : w, bh = k === "x" ? 40 : h;
+      const b = Bodies.rectangle(x, y, bw, bh, { density: m.density, friction: 0.9, frictionStatic: 1, restitution: 0.02, label: k });
+      b.plugin = { kind: m.kind, hp: m.hp, max: m.hp, w: bw, h: bh, m }; blocks.push(b); Composite.add(engine.world, b);
+    }
+  }
+  for (const b of [...toads, ...blocks]) { b.plugin.x0 = b.position.x; b.plugin.y0 = b.position.y; }
+  Events.on(engine, "collisionStart", onHit);
+  queue = birdsOf(L); bird = null; score = 0; phase = "settle"; settleT = 0.9; time = 0; parts = []; pops = []; rings = []; trail = []; lastTrail = []; ending = false;
+}
+function hud() { $("score").textContent = score; }
+function addPoints(n, x, y, col) { score += n; pops.push({ x, y, text: "+" + n, life: 1, col: col || "#fff" }); hud(); sendRace(); }
+let tipT; function showTip() {
+  const el = $("tip"), L = curL, seen = new Set(LEVELS.slice(0, levelIdx).flatMap((x) => birdsOf(x)));
+  const fresh = [...new Set(birdsOf(L))].find((b) => !seen.has(b));
+  const msg = L.tip || (fresh && fresh !== "c" ? `New bird: the ${BIRD_INFO[fresh].name}! ${BIRD_INFO[fresh].tip}.` : "");
+  clearTimeout(tipT); if (!msg) { el.style.opacity = 0; return; } el.textContent = msg; el.style.opacity = 1; tipT = setTimeout(() => (el.style.opacity = 0), 6500);
+}
+
+function onHit(ev) {
+  if (phase === "settle") return;
+  for (const p of ev.pairs) {
+    const a = p.bodyA, b = p.bodyB;
+    const rv = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+    for (const [me, other] of [[a, b], [b, a]]) {
+      const pl = me.plugin; if (!pl || !pl.hp || pl.dead) continue;
+      const otherMass = other.isStatic ? me.mass * 2 : other.mass;
+      const th = pl.kind === "toad" ? 1.8 : pl.kind === "glass" ? 1.6 : pl.kind === "crate" ? 2 : 3.2;
+      const dmg = Math.max(0, rv - th) * Math.min(3, Math.max(0.4, otherMass / me.mass)) * (pl.kind === "toad" ? 1.6 : 1);
+      if (dmg <= 0) continue;
+      pl.hp -= dmg;
+      if (pl.hp <= 0) kill(me);
+    }
+  }
+}
+function kill(b) {
+  const pl = b.plugin; if (pl.dead) return; pl.dead = true;
+  Composite.remove(engine.world, b);
+  wakeAll();
+  const { x, y } = b.position;
+  if (pl.kind === "toad") { addPoints(pl.big ? 2000 : pl.helmet ? 800 : 500, x, y - 30, "#ffc93c"); burst(x, y, "#8a7a3a", 16); toads = toads.filter((t) => t !== b); return; }
+  blocks = blocks.filter((t) => t !== b);
+  addPoints(pl.m.pts, x, y - 20);
+  burst(x, y, pl.kind === "glass" ? "#cfefff" : pl.kind === "stone" ? "#b8bdd0" : pl.kind === "crate" ? "#ffc93c" : "#c98a52", pl.kind === "glass" ? 16 : 10);
+  if (pl.kind === "crate") explode(x, y, 150, 14, "BOOM!");
+}
+// blasts push everything away and hurt what's close
+function explode(x, y, R, power, label) {
+  rings.push({ x, y, r: 10, R, life: 0.45 });
+  if (label) pops.push({ x, y: y - 40, text: label, life: 0.9, col: "#ffc93c" });
+  for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 150 + Math.random() * 350; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, col: i % 2 ? "#ffc93c" : "#ff4fa3" }); }
+  wakeAll();
+  for (const b of [...toads, ...blocks]) {
+    if (b.isStatic || b.plugin.dead) continue;
+    const dx = b.position.x - x, dy = b.position.y - y, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const k = 1 - d / R, ux = dx / (d || 1), uy = dy / (d || 1) - 0.3;
+    Body.setVelocity(b, { x: b.velocity.x + ux * power * k * Math.min(2.5, 0.02 / b.mass + 0.6), y: b.velocity.y + uy * power * k * Math.min(2.5, 0.02 / b.mass + 0.6) });
+    b.plugin.hp -= power * k * (b.plugin.kind === "toad" ? 1.6 : b.plugin.kind === "stone" ? 1.2 : 2);
+  }
+  for (const b of [...toads, ...blocks]) if (!b.isStatic && !b.plugin.dead && b.plugin.hp <= 0) kill(b);
+}
+function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 100, life: 0.7, col }); } }
+
+function loadBird() {
+  if (!queue.length) return false;
+  const type = queue.shift();
+  bird = { type, bodies: [], launched: false, used: false, t: 0, rest: 0 }; phase = "aim"; return true;
+}
+function launch(dx, dy) {
+  const info = BIRD_INFO[bird.type];
+  const b = Bodies.circle(SX, SY, info.r, { density: info.density, friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
+  b.plugin = { kind: "bird" };
+  Composite.add(engine.world, b);
+  Body.setVelocity(b, { x: -dx * POWER, y: -dy * POWER });
+  bird.bodies = [b]; bird.launched = true; phase = "fly"; lastTrail = trail; trail = [];
+}
+function ability() {
+  if (!bird || !bird.launched || bird.used || !bird.bodies.length) return;
+  const b = bird.bodies[0]; bird.used = true;
+  const { x, y } = b.position, v = b.velocity;
+  if (bird.type === "c") { Body.setVelocity(b, { x: v.x * 1.7, y: v.y * 1.1 }); pops.push({ x, y: y - 30, text: "SCREECH!", life: 0.9, col: "#ffc93c" }); }
+  if (bird.type === "g") {
+    pops.push({ x, y: y - 30, text: "SPLIT!", life: 0.9, col: "#ff9ab0" });
+    for (const da of [-0.22, 0.22]) {
+      const c = Bodies.circle(x, y + da * 30, BIRD_INFO.g.r, { density: BIRD_INFO.g.density, friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
+      c.plugin = { kind: "bird" }; const ca = Math.cos(da), sa = Math.sin(da);
+      Composite.add(engine.world, c); Body.setVelocity(c, { x: v.x * ca - v.y * sa, y: v.x * sa + v.y * ca }); bird.bodies.push(c);
+    }
+  }
+  if (bird.type === "k") { Composite.remove(engine.world, b); bird.bodies = []; explode(x, y, 130, 13, "HA HA HA!"); }
+  if (bird.type === "m") { Body.setVelocity(b, { x: v.x * 0.15, y: 19 }); pops.push({ x, y: y - 30, text: "SWOOP!", life: 0.9, col: "#fff" }); }
+}
+
+/* ---------- aiming ---------- */
+const toWorld = (e) => ({ x: (e.clientX - ox) / sc, y: (e.clientY - oy) / sc });
+cv.addEventListener("pointerdown", (e) => {
+  const p = toWorld(e);
+  if (phase === "aim" && Math.hypot(p.x - SX, p.y - SY) < 80) { drag = { x: SX, y: SY }; cv.setPointerCapture(e.pointerId); }
+  else if (phase === "fly") ability();
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!drag) return; const p = toWorld(e);
+  let dx = p.x - SX, dy = p.y - SY; const d = Math.hypot(dx, dy);
+  if (d > MAXPULL) { dx *= MAXPULL / d; dy *= MAXPULL / d; }
+  drag = { x: SX + dx, y: SY + dy };
+});
+const release = () => {
+  if (!drag) return; const dx = drag.x - SX, dy = drag.y - SY; drag = null;
+  if (Math.hypot(dx, dy) < 20) return;
+  launch(dx, dy);
+};
+cv.addEventListener("pointerup", release); cv.addEventListener("pointercancel", () => (drag = null));
+addEventListener("keydown", (e) => { if (!document.querySelector(".ftg-title.hide")) return; if (e.key === " " && phase === "fly") { e.preventDefault(); ability(); } });
+const aimInfo = () => { if (!drag) return null; const dx = SX - drag.x, dy = SY - drag.y; return { power: Math.round(Math.hypot(dx, dy) / MAXPULL * 100), dx, dy }; };
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (engine && document.querySelector(".ftg-title.hide") && !$("pick").classList.contains("on")) {
+    acc += dt; let steps = 0;
+    while (acc >= 1 / 60 && steps < 4) { tick(); acc -= 1 / 60; steps++; }
+    if (steps >= 4) acc = 0;
+  }
+  for (const p of parts) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; } parts = parts.filter((p) => p.life > 0);
+  for (const p of pops) { p.y -= 40 * dt; p.life -= dt; } pops = pops.filter((p) => p.life > 0);
+  for (const r of rings) { r.life -= dt; r.r += (r.R - r.r) * Math.min(1, dt * 12); } rings = rings.filter((r) => r.life > 0);
+  draw(); requestAnimationFrame(frame);
+}
+// Resting bodies "sleep" so towers stand still while you aim. Anything that was holding them up
+// can disappear, so wake everything whenever something breaks and while a shot is playing out.
+function wakeAll() { for (const b of Composite.allBodies(engine.world)) if (!b.isStatic && b.isSleeping) Sleeping.set(b, false); }
+function tick() { if (phase === "fly" || phase === "wait") wakeAll(); Engine.update(engine, 1000 / 60); logic(1 / 60); }
+function logic(dt) {
+  time += dt;
+  if (phase === "settle") { settleT -= dt; if (settleT <= 0) loadBird(); return; }
+  for (const b of [...toads, ...blocks]) if (!b.isStatic && !b.plugin.dead && (b.position.y > WH + 100 || b.position.x > WW + 150)) kill(b);
+  if (phase === "fly" && bird) {
+    bird.t += dt;
+    const lead = bird.bodies[0];
+    if (lead && bird.t % 0.05 < dt) trail.push({ x: lead.position.x, y: lead.position.y });
+    const done = bird.bodies.every((b) => Math.hypot(b.velocity.x, b.velocity.y) < 0.6 || b.position.x > WW + 80 || b.position.x < -80);
+    if ((done && bird.t > 1.2) || bird.t > 7 || !bird.bodies.length) bird.rest += dt;
+    if (bird.rest > 0.6) {
+      for (const b of bird.bodies) { burst(b.position.x, b.position.y, "#fff", 8); Composite.remove(engine.world, b); }
+      bird = null; phase = "wait"; settleT = 1.2;
+    }
+  }
+  if (toads.length === 0 && !ending) { ending = true; if (!window.__ftgQuiet) setTimeout(win, 1300); return; }
+  if (phase === "wait") {
+    settleT -= dt;
+    const moving = [...toads, ...blocks].some((b) => !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.3);
+    if (settleT <= 0 && (!moving || settleT < -3)) { if (!loadBird() && !ending) { ending = true; if (!window.__ftgQuiet) setTimeout(lose, 400); } }
+  }
+}
+const leftOver = () => queue.length + (bird && !bird.launched ? 1 : 0);
+const starsFor = () => { const left = leftOver(); return left >= 2 ? 3 : left >= 1 ? 2 : 1; };
+function win() {
+  const left = leftOver(), lastLevel = levelIdx + 1 >= LEVELS.length, worldEnd = !lastLevel && worldOf(levelIdx + 1) !== worldOf(levelIdx);
+  if (left) addPoints(left * 1000, SX + 60, SY - 80, "#5fd068");
+  const st = starsFor();
+  if (online) {
+    raceDone[levelIdx] = Math.max(raceDone[levelIdx] || 0, score); sendRace();
+    if (lastLevel) kit.finish({ score: raceScore(), text: raceScore().toLocaleString() });
+  } else { const p = progress[levelIdx] || { s: 0, st: 0 }; progress[levelIdx] = { s: Math.max(p.s, score), st: Math.max(p.st, st) }; saveProg(); }
+  $("overT").textContent = worldEnd ? `${WORLDS[worldOf(levelIdx)].name} cleared!` : "Toads gone!";
+  $("overS").textContent = "⭐".repeat(st) + "☆".repeat(3 - st);
+  $("overP").textContent = worldEnd ? `Next up: ${WORLDS[worldOf(levelIdx + 1)].name}. ${WORLDS[worldOf(levelIdx + 1)].desc}` : `Score ${score.toLocaleString()}. ${left ? `${left} bird${left > 1 ? "s" : ""} left over = bonus points!` : "Finish with birds to spare for more stars."}`;
+  $("next").style.display = lastLevel ? "none" : ""; $("next").textContent = worldEnd ? "Next world" : "Next level"; $("retry").textContent = "Replay"; $("retry").style.display = "";
+  if (online && lastLevel) { $("overP").textContent = "That's every level! Wait for the others to finish."; $("retry").style.display = "none"; }
+  $("over").classList.add("on");
+}
+function lose() {
+  $("overT").textContent = "Out of birds!"; $("overS").textContent = "";
+  $("overP").textContent = `${toads.length} toad${toads.length > 1 ? "s" : ""} still standing. Try a different angle, more power, or use your bird's tap power.`;
+  $("next").style.display = "none"; $("retry").style.display = ""; $("retry").textContent = "Try again";
+  $("over").classList.add("on");
+}
+const raceScore = () => Object.values(raceDone).reduce((a, b) => a + b, 0) + (online && !raceDone[levelIdx] ? score : 0);
+function sendRace() { if (online) kit.progress({ score: raceScore(), pct: Object.keys(raceDone).length / (LEVELS.length - raceStart), text: raceScore().toLocaleString() }); }
+
+/* ---------- drawing: each world has its own scenery ---------- */
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function skyFill(stops) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createLinearGradient(0, 0, 0, cv.height); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }
+function clouds(a) { ctx.fillStyle = `rgba(255,255,255,${a})`; for (const [x, y, s] of [[300, 140, 40], [760, 90, 55], [1120, 170, 38]]) { ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.arc(x + s, y + 8, s * 0.8, 0, 7); ctx.arc(x - s, y + 10, s * 0.7, 0, 7); ctx.fill(); } }
+function hills(cols, base) { cols.forEach(([col, y0, a, f, ph]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-600, GY); for (let x = -600; x <= WW + 600; x += 30) ctx.lineTo(x, (base || 0) + y0 - Math.sin(x / WW * Math.PI * f + ph) * a); ctx.lineTo(WW + 600, GY); ctx.fill(); }); }
+function ground(top, body, spot) { ctx.fillStyle = top; ctx.fillRect(-600, GY, WW + 1200, 14); ctx.fillStyle = body; ctx.fillRect(-600, GY + 14, WW + 1200, 300); ctx.fillStyle = spot; for (let x = -580; x < WW + 600; x += 70) ctx.fillRect(x, GY + 40 + (x % 3) * 12, 26, 8); }
+const T0 = performance.now();
+const THEMES = [
+  () => { skyFill(["#8fdcff", "#d9f4ff"]); clouds(0.85); hills([["#8fe08a", 560, 60, 1.4, 0], ["#5fd068", 600, 40, 2.2, 2]]);
+    ctx.strokeStyle = "rgba(29,33,71,.35)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(560, GY); ctx.lineTo(560, 470); ctx.moveTo(480, 470); ctx.lineTo(640, 470); ctx.moveTo(500, 480); ctx.lineTo(620, 460); ctx.stroke();
+    ground("#3fb050", "#b07a4a", "#9a6638"); },
+  () => { skyFill(["#6fd3ff", "#c9f1ff", "#fff4d6"]); clouds(0.9);
+    ctx.fillStyle = "#1fa3c4"; ctx.fillRect(-600, 520, WW + 1200, GY - 520); ctx.fillStyle = "#4cc9f0"; ctx.fillRect(-600, 520, WW + 1200, 10);
+    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3; const t = (performance.now() - T0) / 1000; for (let i = 0; i < 12; i++) { const x = (i * 140 + t * 20) % (WW + 200) - 100, y = 545 + (i % 4) * 22; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 20, y - 6, x + 40, y); ctx.stroke(); }
+    ctx.fillStyle = "#ff5a5f"; ctx.beginPath(); ctx.moveTo(500, 560); ctx.quadraticCurveTo(560, 480, 620, 560); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(560, 515); ctx.lineTo(560, GY); ctx.stroke();
+    ground("#ffe08a", "#f2cf7a", "#e0b85a"); },
+  () => { skyFill(["#ff9a5a", "#ffc36b", "#ffe6b0"]);
+    ctx.fillStyle = "#fff1c0"; ctx.beginPath(); ctx.arc(980, 250, 70, 0, 7); ctx.fill();
+    hills([["#d96a3a", 540, 30, 1, 1], ["#c8562e", 590, 22, 2, 3]]);
+    ctx.fillStyle = "#b8452a"; ctx.beginPath(); ctx.moveTo(430, 600); ctx.quadraticCurveTo(440, 520, 520, 515); ctx.lineTo(680, 518); ctx.quadraticCurveTo(730, 530, 740, 600); ctx.fill();
+    ground("#c8562e", "#a8441f", "#8a3518"); },
+  () => { skyFill(["#0b1240", "#1f2a7a", "#3b3f8f"]);
+    ctx.fillStyle = "#fff"; for (let i = 0; i < 60; i++) { ctx.globalAlpha = 0.4 + 0.4 * Math.abs(Math.sin(i * 7.3 + (performance.now() - T0) / 900)); ctx.fillRect((i * 211) % WW, (i * 97) % 420, 2.5, 2.5); } ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(1080, 120, 44, 0, 7); ctx.fill();
+    hills([["#1c2466", 560, 50, 1.4, 0], ["#141a4f", 600, 30, 2.2, 2]]);
+    ctx.fillStyle = "#2a2f5f"; ctx.fillRect(556, 430, 8, 210); ctx.fillStyle = "#ffe48a"; ctx.beginPath(); ctx.arc(560, 430, 14, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,228,138,.15)"; ctx.beginPath(); ctx.moveTo(560, 430); ctx.lineTo(480, GY); ctx.lineTo(640, GY); ctx.fill();
+    ground("#2f7a3a", "#3a2a4f", "#2a1f3f"); },
+  () => { skyFill(["#3a1a5a", "#8b5cf6", "#ff9ab0"]); clouds(0.25);
+    ctx.fillStyle = "#4a2a6a"; for (const [x, w, h] of [[380, 60, 200], [470, 90, 260], [590, 60, 180], [680, 40, 150]]) { ctx.fillRect(x, GY - h, w, h); for (let k = 0; k < w; k += 20) ctx.fillRect(x + k, GY - h - 14, 12, 14); }
+    ctx.fillStyle = "#ffc93c"; ctx.fillRect(500, GY - 290, 4, 40); ctx.beginPath(); ctx.moveTo(504, GY - 290); ctx.lineTo(530, GY - 282); ctx.lineTo(504, GY - 274); ctx.fill();
+    ground("#6b4fc8", "#4a3a8a", "#3a2a6a"); }
+];
+function drawBlock(b) {
+  const pl = b.plugin; ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+  const w = pl.w, h = pl.h, wd = worldOf(levelIdx);
+  if (pl.kind === "hill") { ctx.fillStyle = ["#5fd068", "#ffe08a", "#c8562e", "#2f7a3a", "#6b4fc8"][wd]; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; rr(-w / 2, -h / 2, w, h, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = ["#b07a4a", "#f2cf7a", "#a8441f", "#3a2a4f", "#4a3a8a"][wd]; rr(-w / 2 + 2, -h / 2 + 18, w - 4, h - 20, 10); ctx.fill(); ctx.restore(); return; }
+  const m = pl.m; ctx.fillStyle = m.col; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5;
+  rr(-w / 2, -h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = m.line; ctx.lineWidth = 2;
+  if (pl.kind === "wood") { ctx.beginPath(); if (w > h) { ctx.moveTo(-w / 2 + 6, -2); ctx.lineTo(w / 2 - 6, -2); } else { ctx.moveTo(-2, -h / 2 + 6); ctx.lineTo(-2, h / 2 - 6); } ctx.stroke(); }
+  else if (pl.kind === "stone") { ctx.beginPath(); ctx.moveTo(-w / 4, -h / 2 + 4); ctx.lineTo(-w / 6, h / 4); ctx.stroke(); }
+  else if (pl.kind === "glass") { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-w / 2 + 6, -h / 2 + 10); ctx.lineTo(-w / 2 + 14, -h / 2 + 4); ctx.stroke(); }
+  else if (pl.kind === "crate") { ctx.fillStyle = "#ffc93c"; ctx.font = "700 13px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("BANG", 0, 1); ctx.textBaseline = "alphabetic"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.quadraticCurveTo(8, -h / 2 - 10, 4, -h / 2 - 14); ctx.stroke(); }
+  if (pl.hp < pl.max * 0.55) { ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w / 3, -h / 3); ctx.lineTo(0, 0); ctx.lineTo(-w / 8, h / 3); ctx.moveTo(0, 0); ctx.lineTo(w / 4, -h / 6); ctx.stroke(); }
+  ctx.restore();
+}
+function drawToad(b) {
+  const pl = b.plugin, r = pl.r; ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle * 0.3);
+  ctx.lineWidth = 3.5; ctx.strokeStyle = "#1d2147";
+  ctx.fillStyle = "#9a8a42"; ctx.beginPath(); ctx.ellipse(0, 2, r, r * 0.86, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e4d58c"; ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.6, r * 0.36, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#6f6228"; for (const [x, y] of [[-0.5, -0.1], [0.45, 0.05], [0.1, -0.35], [-0.2, 0.15]]) { ctx.beginPath(); ctx.arc(x * r, y * r, r * 0.1, 0, 7); ctx.fill(); }
+  for (const s of [-1, 1]) { ctx.fillStyle = "#c8b25a"; ctx.beginPath(); ctx.arc(s * r * 0.42, -r * 0.62, r * 0.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.ellipse(s * r * 0.42, -r * 0.6, r * 0.15, r * 0.1, 0, 0, 7); ctx.fill(); }
+  if (pl.big) { ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.95); ctx.lineTo(-r * 0.45, -r * 1.35); ctx.lineTo(-r * 0.15, -r * 1.1); ctx.lineTo(0, -r * 1.45); ctx.lineTo(r * 0.15, -r * 1.1); ctx.lineTo(r * 0.45, -r * 1.35); ctx.lineTo(r * 0.5, -r * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (pl.helmet) { ctx.fillStyle = pl.hp < pl.max * 0.5 ? "#c8a030" : "#ffc93c"; ctx.beginPath(); ctx.ellipse(0, -r * 0.72, r * 0.95, r * 0.55, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(-r * 1.1, -r * 0.78, r * 2.2, r * 0.22, 4); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-r * 0.35, r * 0.05); ctx.quadraticCurveTo(0, r * (pl.hp < pl.max * 0.6 ? -0.05 : 0.22), r * 0.35, r * 0.05); ctx.stroke();
+  ctx.restore();
+}
+function drawBird(type, x, y, ang, scale = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(scale, scale);
+  ctx.lineWidth = 3.5; ctx.strokeStyle = "#1d2147";
+  const r = BIRD_INFO[type].r;
+  if (type === "c") { ctx.fillStyle = "#ffd84a"; ctx.beginPath(); ctx.moveTo(-6, -14); ctx.quadraticCurveTo(-22, -40, -2, -30); ctx.quadraticCurveTo(-6, -46, 8, -28); ctx.quadraticCurveTo(10, -18, 4, -14); ctx.fill(); ctx.stroke(); }
+  const body = { c: "#fff", g: "#ff8fb8", k: "#e8d2a8", m: "#1d2147" }[type], belly = { c: "#e8ecf8", g: "#c9cde6", k: "#fff6e0", m: "#fff" }[type];
+  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  if (type === "g") { ctx.fillStyle = "#c9cde6"; ctx.beginPath(); ctx.arc(0, -2, r, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); ctx.fillStyle = "#ffc4dc"; ctx.beginPath(); ctx.arc(-2, -r + 2, 6, 0, 7); ctx.fill(); }
+  if (type === "k") { ctx.fillStyle = "#6b4a2a"; ctx.beginPath(); ctx.ellipse(-6, -4, 9, 11, 0.3, 0, 7); ctx.fill(); ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.ellipse(-8, 6, 9, 5, 0.4, 0, 7); ctx.fill(); ctx.strokeStyle = "#6b4a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(2, -3); ctx.lineTo(16, -3); ctx.stroke(); ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; }
+  if (type === "m") { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-4, 4, 10, 6, 0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(-12, -6, 6, 4, -0.3, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(-6, 6, r * 0.55, r * 0.42, 0.4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = type === "m" ? "#ff5a5f" : "#1d2147"; ctx.beginPath(); ctx.arc(r * 0.4, -r * 0.28, 3.2, 0, 7); ctx.fill();
+  ctx.fillStyle = { c: "#3a3f5c", g: "#e8ecf8", k: "#3a3f5c", m: "#c9cde6" }[type];
+  ctx.beginPath(); if (type === "k") { ctx.moveTo(r * 0.7, -4); ctx.lineTo(r + 16, 0); ctx.lineTo(r * 0.7, 5); } else { ctx.moveTo(r * 0.78, -2); ctx.quadraticCurveTo(r + 8, 2, r * 0.83, 9); } ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function draw() {
+  const wd = worldOf(levelIdx);
+  THEMES[wd]();
+  if (!engine) return;
+  ctx.lineWidth = 12; ctx.lineCap = "round"; ctx.strokeStyle = "#1d2147";
+  ctx.beginPath(); ctx.moveTo(SX, GY); ctx.lineTo(SX, SY + 40); ctx.lineTo(SX - 22, SY - 8); ctx.moveTo(SX, SY + 40); ctx.lineTo(SX + 22, SY - 8); ctx.stroke();
+  ctx.lineWidth = 7; ctx.strokeStyle = "#a86b3c"; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.55)"; for (const p of lastTrail) { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "rgba(255,255,255,.9)"; for (const p of trail) { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); }
+  for (const b of blocks) drawBlock(b);
+  for (const t of toads) drawToad(t);
+  queue.forEach((t, i) => drawBird(t, SX - 60 - i * 42, GY - 16, 0, 0.8));
+  if (bird && !bird.launched) {
+    const bx = drag ? drag.x : SX, by = drag ? drag.y : SY;
+    ctx.strokeStyle = "#5a2d1a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(SX - 22, SY - 8); ctx.lineTo(bx, by); ctx.lineTo(SX + 22, SY - 8); ctx.stroke();
+    drawBird(bird.type, bx, by, drag ? Math.atan2(SY - by, SX - bx) : 0);
+    const a = aimInfo();
+    if (a && a.power > 15) {
+      const ang = Math.atan2(-a.dy, a.dx);
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(SX, SY); ctx.arc(SX, SY, 80, 0, -ang, ang > 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(SX, SY); ctx.lineTo(SX + 100, SY); ctx.stroke();
+      ctx.lineWidth = 2; for (let d = 0; d <= 90; d += 15) { const r = d * Math.PI / 180; ctx.beginPath(); ctx.moveTo(SX + Math.cos(r) * 72, SY - Math.sin(r) * 72); ctx.lineTo(SX + Math.cos(r) * 84, SY - Math.sin(r) * 84); ctx.stroke(); }
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(SX, SY, 80, 0, -Math.PI / 2, true); ctx.stroke();
+      ctx.fillStyle = "#fff";
+      let vx = a.dx * POWER, vy = a.dy * POWER, x = SX, y = SY;
+      for (let i = 0; i < 22; i++) { for (let k = 0; k < 2; k++) { vy += 0.278; x += vx; y += vy; } ctx.globalAlpha = 1 - i / 30; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      const label = `Angle ${Math.round(ang * 180 / Math.PI)}°   Power ${a.power}%`;
+      ctx.font = "700 24px Fredoka, sans-serif"; const tw = ctx.measureText(label).width;
+      ctx.fillStyle = "#fff"; rr(SX - 30, SY - 170, tw + 30, 40, 20); ctx.fill(); ctx.fillStyle = "#1d2147"; ctx.textAlign = "left"; ctx.fillText(label, SX - 15, SY - 142);
+    } else if (!drag) { ctx.font = "700 18px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(29,33,71,.75)"; ctx.fillText(BIRD_INFO[bird.type].name, SX, SY - 34); }
+  }
+  if (bird) for (const b of bird.bodies) drawBird(bird.type, b.position.x, b.position.y, b.angle);
+  for (const r of rings) { ctx.globalAlpha = Math.max(0, r.life * 2); ctx.strokeStyle = "#ffc93c"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke(); ctx.fillStyle = "rgba(255,201,60,.25)"; ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 1.4); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); }
+  ctx.globalAlpha = 1;
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y); }
+  ctx.globalAlpha = 1;
+  if (time < 2.4) { ctx.globalAlpha = Math.min(1, (2.4 - time) * 2); ctx.font = "700 40px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 9; ctx.strokeStyle = "#1d2147"; const t = `${labelOf(levelIdx)}. ${curL.name}`; ctx.strokeText(t, WW / 2, 130); ctx.fillStyle = "#fff"; ctx.fillText(t, WW / 2, 130); ctx.globalAlpha = 1; }
+  if (phase === "aim" && !drag && time < 8 && levelIdx === 0) { ctx.font = "700 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1d2147"; ctx.fillText("Drag the cockatoo back, then let go!", SX + 40, SY - 70); }
+}
+requestAnimationFrame(frame);
+
+/* ---------- menus ---------- */
+$("retry").onclick = () => load(levelIdx);
+$("next").onclick = () => load(levelIdx + 1);
+$("redo").onclick = () => load(levelIdx);
+$("lvBtn").onclick = () => { if (online) { kit.toast("In a race you play the levels in order."); return; } pickWorld = worldOf(levelIdx); showPick(); };
+$("pickClose").onclick = () => $("pick").classList.remove("on");
+const unlocked = (i) => i === 0 || !!progress[i - 1] || !!progress[i];
+function showPick() {
+  const firstOf = (w) => LEVELS.findIndex((L, i) => worldOf(i) === w);
+  const starsIn = (w) => LEVELS.reduce((a, L, i) => a + (worldOf(i) === w && progress[i] ? progress[i].st : 0), 0);
+  $("worlds").innerHTML = WORLDS.map((w, k) => firstOf(k) < 0 ? "" : `<button style="--wc:${w.color}" aria-pressed="${k === pickWorld}" ${unlocked(firstOf(k)) ? "" : "disabled"} data-w="${k}">${k + 1}. ${w.name}<br><small>★ ${starsIn(k)}/${LEVELS.filter((L, i) => worldOf(i) === k).length * 3}</small></button>`).join("");
+  $("worlds").querySelectorAll("button").forEach((b) => (b.onclick = () => { pickWorld = +b.dataset.w; showPick(); }));
+  $("wdesc").textContent = WORLDS[pickWorld].desc;
+  $("levels").innerHTML = LEVELS.map((L, i) => worldOf(i) !== pickWorld ? "" : `<button ${unlocked(i) ? "" : "disabled"} data-i="${i}" title="${L.name}">${labelOf(i).split("-")[1]}<small>${progress[i] ? "★".repeat(progress[i].st) : ""}</small></button>`).join("");
+  $("levels").querySelectorAll("button").forEach((b) => (b.onclick = () => load(+b.dataset.i)));
+  $("pick").classList.add("on");
+}
+kit = FTGKit.create({
+  slug: "cockatoo-catapult", title: "Cockatoo Catapult", kind: "race", multiplayer: false, rank: "high",
+  blurb: "The cane toads have built forts from the backyard to the outback! Fling birds with the slingshot to knock them all out.",
+  howTo: "<p><b>Drag</b> the bird back from the slingshot and <b>let go</b>. The further you pull, the more power. Watch the <b>angle</b> in degrees while you aim.</p><p><b>Tap</b> (or press space) while a bird is flying to use its power: cockatoos speed up, galahs split into three, kookaburras laugh so loud things blast apart, and magpies dive-bomb.</p><p>Glass breaks easily, stone is tough, and red <b>BANG</b> crates explode. Toads in hard hats take extra hits.</p>",
+  hostOptions: [
+    { key: "world", label: "Start at", value: 0, choices: WORLDS.map((w, i) => [i, `${i + 1}. ${w.name}`]) },
+    { key: "time", label: "Time", value: 300, choices: [[180, "3 min"], [300, "5 min"], [600, "10 min"]] }
+  ],
+  onSolo() { online = false; let i = 0; while (i < LEVELS.length - 1 && progress[i]) i++; load(i); $("lvBtn").style.display = ""; },
+  onStart(ctx) { online = true; raceDone = {}; raceStart = Math.max(0, LEVELS.findIndex((L, i) => worldOf(i) === ctx.opts.world)); $("lvBtn").style.display = "none"; load(raceStart); sendRace(); },
+  onTimeUp() { $("over").classList.remove("on"); kit.finish({ score: raceScore(), text: raceScore().toLocaleString() }); }
+});
+
+/* ---------- test hooks (used to check every level can be beaten) ---------- */
+window.__ftgFire = (deg, power) => { if (phase !== "aim") return false; const a = deg * Math.PI / 180, d = power / 100 * MAXPULL; launch(-Math.cos(a) * d, Math.sin(a) * d); return true; };
+// shots: [angle, power, tapAfterFrames or null]
+window.__ftgRunLevel = (L, shots) => {
+  window.__ftgQuiet = true; build(L); let i = 0, n = 0, tapAt = -1, f = 0;
+  while (n++ < 60 * 100) {
+    tick(); f++;
+    if (toads.length === 0) break;
+    if (phase === "fly" && tapAt >= 0 && f >= tapAt) { ability(); tapAt = -1; }
+    if (phase === "aim") { if (i >= shots.length) break; window.__ftgFire(shots[i][0], shots[i][1]); tapAt = shots[i][2] != null ? f + shots[i][2] : -1; i++; }
+    if (ending) break;
+  }
+  window.__ftgQuiet = false;
+  return { toads: toads.length, used: i, score, birdsLeft: queue.length };
+};
+window.__ftgRun = (lv, shots) => { const r = window.__ftgRunLevel(LEVELS[lv], shots); levelIdx = lv; return r; };
+window.__ftgFloaters = () => {
+  const all = Composite.allBodies(engine.world); let n = 0;
+  for (const b of [...toads, ...blocks]) {
+    if (b.isStatic) continue;
+    const y = b.bounds.max.y + 5; if (y >= GY) continue;
+    const xs = []; for (let x = b.bounds.min.x + 3; x <= b.bounds.max.x - 3; x += 5) xs.push(x);
+    const others = all.filter((o) => o !== b);
+    if (!xs.some((x) => Matter.Query.point(others, { x, y }).length)) n++;
+  }
+  return n;
+};
+window.__ftgDrift = () => { let m = 0; for (const b of [...toads, ...blocks]) if (!b.isStatic) m = Math.max(m, Math.hypot(b.position.x - b.plugin.x0, b.position.y - b.plugin.y0)); return { drift: Math.round(m * 10) / 10, toads: toads.length, blocks: blocks.length }; };
+window.__ftgSettle = (n) => { window.__ftgQuiet = true; for (let i = 0; i < n; i++) tick(); window.__ftgQuiet = false; };
+window.__ftgState = () => ({ phase, toads: toads ? toads.length : 0, queue: queue ? queue.length : 0, score, level: levelIdx });
+window.__cc = { LEVELS, W1, WORLDS };
+})();
+</script>
+</body>
+</html>

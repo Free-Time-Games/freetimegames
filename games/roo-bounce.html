@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roo Bounce</title>
+<meta name="arcade:title"       content="Roo Bounce">
+<meta name="arcade:description" content="Bounce a kangaroo up and up through the clouds. Hop on springs, dodge the swooping magpies, and don't miss a platform!">
+<meta name="arcade:genre"       content="Arcade, Action">
+<meta name="arcade:subject"     content="Brain Breaks">
+<meta name="arcade:years"       content="PP-6">
+<meta name="arcade:learn"       content="Timing, hand-eye coordination and planning a path">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="arcade, jumping, quick, reflexes">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.05) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.05) 23px 24px) #1d1640!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
+.wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
+canvas{display:block;border-radius:0;image-rendering:pixelated;box-shadow:0 0 0 6px #fff,0 0 0 12px #ff4fa3,12px 12px 0 12px #0b0820;touch-action:none;background:#8fdcff}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="name">Roo Bounce</div>
+  <div class="stat"><b id="score">0</b><span>METRES</span></div>
+  <div class="stat"><b id="best">0</b><span>BEST</span></div>
+  <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>RUN</span></div>
+</div>
+<div class="wrap"><canvas id="cv" aria-label="Roo Bounce game"></canvas></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Oops!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Bounce again</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const W = 420, VH = 640; // world width, view height in world units
+// retro pixel style: the scene is drawn small, then blown up with crisp square pixels
+const PIX = 4;
+const cv = $("cv"), screen = cv.getContext("2d");
+const pix = document.createElement("canvas"); pix.width = Math.round(W / PIX); pix.height = Math.round(VH / PIX);
+const ctx = pix.getContext("2d"); ctx.setTransform(1 / PIX, 0, 0, 1 / PIX, 0, 0);
+let scale = 1;
+function resize() {
+  const availH = innerHeight - 90, availW = innerWidth - 20;
+  scale = Math.min(availH / VH, availW / W);
+  const dpr = devicePixelRatio || 1;
+  cv.style.width = W * scale + "px"; cv.style.height = VH * scale + "px";
+  cv.width = W * scale * dpr; cv.height = VH * scale * dpr;
+}
+addEventListener("resize", resize); resize();
+
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+let rng, plats, birds, roo, camY, topGen, maxH, alive, running = false, keys = { L: 0, R: 0 }, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, lastSent = 0, particles = [];
+try { best = +localStorage.getItem("ftg.roo.best") || 0; } catch (e) {}
+$("best").textContent = best;
+
+function gen(upTo) {
+  while (topGen > upTo) {
+    const hgt = 600 - topGen, d = Math.max(0, Math.min(1, hgt / 12000));
+    topGen -= 58 + d * 60 + rng() * (30 + d * 30);
+    const r = rng();
+    const type = hgt < 600 ? "wood" : r < 0.1 + d * 0.08 ? "spring" : r < 0.3 + d * 0.15 ? "move" : r < 0.42 + d * 0.2 ? "crumble" : "wood";
+    const w = 74 - d * 16;
+    plats.push({ x: 20 + rng() * (W - 40 - w), y: topGen, w, type, vx: type === "move" ? (rng() < 0.5 ? -1 : 1) * (50 + d * 90) : 0, gone: false, crumble: 0 });
+    if (type === "crumble" && rng() < 0.6) { // a safe one nearby so it's always possible
+      plats.push({ x: 20 + rng() * (W - 40 - w), y: topGen - 28, w, type: "wood", vx: 0, gone: false, crumble: 0 });
+    }
+    if (hgt > 2500 && rng() < 0.05 + d * 0.06) birds.push({ x: rng() * W, y: topGen - 40, vx: (rng() < 0.5 ? -1 : 1) * (70 + d * 80), dead: false, flap: 0 });
+  }
+}
+function startRun() {
+  rng = mulberry(seed); plats = []; birds = []; particles = [];
+  plats.push({ x: W / 2 - 50, y: 600, w: 100, type: "wood", vx: 0, gone: false, crumble: 0 });
+  topGen = 600; gen(-VH);
+  roo = { x: W / 2, y: 560, vx: 0, vy: -760, face: 1, squash: 0 };
+  camY = 0; maxH = 0; alive = true; running = true; $("over").classList.remove("on"); hud();
+}
+function die(msg) {
+  alive = false; running = false;
+  const m = Math.floor(maxH / 10);
+  if (online) {
+    raceBest = Math.max(raceBest, m); runsLeft--;
+    kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 1500), text: raceBest + "m" });
+    if (runsLeft > 0) { $("overT").textContent = `${m} metres!`; $("overP").textContent = `${runsLeft} bounce${runsLeft > 1 ? "s" : ""} left. Your best counts.`; $("again").textContent = "Next go"; $("over").classList.add("on"); }
+    else kit.finish({ score: raceBest, text: raceBest + "m" });
+    hud(); return;
+  }
+  const nb = m > best; if (nb) { best = m; try { localStorage.setItem("ftg.roo.best", best); } catch (e) {} $("best").textContent = best; }
+  $("overT").textContent = nb ? "New best!" : msg; $("overP").textContent = `You bounced ${m} metres high.`; $("again").textContent = "Bounce again";
+  $("over").classList.add("on");
+}
+function hud() {
+  $("score").textContent = Math.floor((maxH || 0) / 10);
+  $("runsBox").style.display = online ? "" : "none";
+  $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
+}
+function puff(x, y, c) { for (let i = 0; i < 8; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 160, life: 0.5, c }); }
+
+function step(dt) {
+  const dir = keys.R - keys.L;
+  roo.vx += (dir * 1600 - roo.vx * 6) * dt; roo.vx = Math.max(-380, Math.min(380, roo.vx));
+  if (dir) roo.face = dir;
+  roo.x += roo.vx * dt; if (roo.x < -20) roo.x += W + 40; if (roo.x > W + 20) roo.x -= W + 40;
+  const prevY = roo.y;
+  roo.vy += 1500 * dt; roo.y += roo.vy * dt;
+  roo.squash = Math.max(0, roo.squash - dt * 4);
+  for (const p of plats) {
+    if (p.vx) { p.x += p.vx * dt; if (p.x < 6 || p.x + p.w > W - 6) p.vx *= -1; }
+    if (p.crumble) p.crumble += dt;
+    if (p.gone || roo.vy <= 0) continue;
+    if (prevY <= p.y && roo.y >= p.y && roo.x > p.x - 14 && roo.x < p.x + p.w + 14) {
+      roo.y = p.y; roo.squash = 1;
+      if (p.type === "spring") { roo.vy = -1350; puff(roo.x, p.y, "#ffc93c"); }
+      else roo.vy = -800;
+      if (p.type === "crumble") { p.gone = true; puff(p.x + p.w / 2, p.y, "#c98a52"); }
+    }
+  }
+  for (const b of birds) {
+    if (b.dead) { b.y += 500 * dt; continue; }
+    b.x += b.vx * dt; b.flap += dt * 10; if (b.x < 10 || b.x > W - 10) b.vx *= -1;
+    const dx = roo.x - b.x, dy = roo.y - 20 - b.y;
+    if (Math.abs(dx) < 30 && Math.abs(dy) < 28) {
+      if (roo.vy > 0 && dy < -4) { b.dead = true; roo.vy = -900; puff(b.x, b.y, "#1d2147"); }
+      else return die("Swooped!");
+    }
+  }
+  for (const pa of particles) { pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.vy += 600 * dt; pa.life -= dt; }
+  particles = particles.filter((p) => p.life > 0);
+  // camera only moves up
+  const target = roo.y - VH * 0.42;
+  if (target < camY) camY = target;
+  maxH = Math.max(maxH, 560 - roo.y);
+  gen(camY - VH);
+  plats = plats.filter((p) => p.y < camY + VH + 60);
+  birds = birds.filter((b) => b.y < camY + VH + 60);
+  if (roo.y > camY + VH + 40) die("Oops, you fell!");
+  $("score").textContent = Math.floor(maxH / 10);
+  if (online && performance.now() - lastSent > 500) { lastSent = performance.now(); const s = Math.max(raceBest, Math.floor(maxH / 10)); kit.progress({ score: s, pct: Math.min(1, s / 1500), text: s + "m" }); }
+}
+
+/* ---------- drawing ---------- */
+const INK = "#1d2147";
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function draw(t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, VH);
+  const alt = Math.min(1, (maxH || 0) / 15000);
+  sky.addColorStop(0, `hsl(${200 + alt * 40},${80 - alt * 30}%,${72 - alt * 40}%)`); sky.addColorStop(1, `hsl(${195 + alt * 30},90%,${85 - alt * 35}%)`);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, VH);
+  // parallax clouds
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  for (let i = 0; i < 7; i++) {
+    const cy = ((i * 173 - (camY || 0) * 0.3) % (VH + 200) + VH + 200) % (VH + 200) - 100, cx = (i * 97) % W;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 46, 18, 0, 0, 7); ctx.ellipse(cx + 30, cy - 10, 30, 16, 0, 0, 7); ctx.fill();
+  }
+  if (!roo) return;
+  ctx.save(); ctx.translate(0, -camY);
+  // ground at the start
+  if (camY > -40) { ctx.fillStyle = "#57c26a"; ctx.fillRect(0, 620, W, 200); ctx.fillStyle = "#33994a"; ctx.fillRect(0, 640, W, 200); }
+  for (const p of plats) {
+    if (p.gone) continue;
+    const col = { wood: ["#c98a52", "#5fd068"], move: ["#4a90ff", "#9fd0ff"], crumble: ["#d9a36b", "#e8c49a"], spring: ["#c98a52", "#5fd068"] }[p.type];
+    ctx.fillStyle = INK; rr(p.x - 2, p.y - 2, p.w + 4, 20, 9); ctx.fill();
+    ctx.fillStyle = col[0]; rr(p.x, p.y, p.w, 15, 7); ctx.fill();
+    ctx.fillStyle = col[1]; rr(p.x, p.y, p.w, 6, 5); ctx.fill();
+    if (p.type === "crumble") { ctx.strokeStyle = "rgba(29,33,71,.5)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x + p.w * 0.3, p.y + 2); ctx.lineTo(p.x + p.w * 0.4, p.y + 13); ctx.moveTo(p.x + p.w * 0.7, p.y + 3); ctx.lineTo(p.x + p.w * 0.62, p.y + 13); ctx.stroke(); }
+    if (p.type === "spring") {
+      const sx = p.x + p.w / 2 - 12;
+      ctx.fillStyle = INK; rr(sx - 2, p.y - 18, 28, 20, 6); ctx.fill();
+      ctx.fillStyle = "#ffc93c"; rr(sx, p.y - 16, 24, 8, 4); ctx.fill();
+      ctx.strokeStyle = "#9aa3d4"; ctx.lineWidth = 3; ctx.beginPath(); for (let k = 0; k < 3; k++) { ctx.moveTo(sx + 3, p.y - 6 + k * 2); ctx.lineTo(sx + 21, p.y - 4 + k * 2); } ctx.stroke();
+    }
+  }
+  for (const b of birds) drawBird(b);
+  for (const pa of particles) { ctx.globalAlpha = Math.max(0, pa.life * 2); ctx.fillStyle = pa.c; ctx.beginPath(); ctx.arc(pa.x, pa.y, 5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  drawRoo();
+  ctx.restore();
+}
+function drawBird(b) {
+  ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.vx < 0 ? -1 : 1, 1); if (b.dead) ctx.rotate(2.6);
+  const wing = Math.sin(b.flap) * 10;
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 22, 14, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(-4, 2, 10, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-20, -14 - wing); ctx.lineTo(4, -6); ctx.fill();
+  ctx.fillStyle = "#cfd6e8"; ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(30, 2); ctx.lineTo(18, 5); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(12, -4, 4, 0, 7); ctx.fill(); ctx.fillStyle = "#c22"; ctx.beginPath(); ctx.arc(13, -4, 2, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawRoo() {
+  const r = roo, sq = r.squash, sy = 1 - sq * 0.25, sx = 1 + sq * 0.2;
+  ctx.save(); ctx.translate(r.x, r.y); ctx.scale(r.face * sx, sy);
+  const legUp = r.vy < 0 ? -6 : 4;
+  ctx.lineJoin = "round";
+  // tail
+  ctx.fillStyle = "#e07b39"; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-10, -14); ctx.quadraticCurveTo(-34, -6, -36, 2); ctx.quadraticCurveTo(-24, -2, -8, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // legs
+  ctx.beginPath(); ctx.ellipse(-2, -6 + legUp * 0.3, 14, 8, 0.3, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(6, -1, 12, 4, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // body
+  ctx.beginPath(); ctx.ellipse(0, -28, 15, 22, 0.15, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f6c49a"; ctx.beginPath(); ctx.ellipse(5, -25, 8, 14, 0.15, 0, 7); ctx.fill();
+  // head
+  ctx.fillStyle = "#e07b39"; ctx.beginPath(); ctx.ellipse(8, -52, 13, 11, 0.2, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(18, -49, 8, 6, 0.1, 0, 7); ctx.fill(); ctx.stroke();
+  // ears
+  for (const ex of [0, 7]) { ctx.beginPath(); ctx.ellipse(ex, -66, 4, 9, -0.2, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(12, -55, 2.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(25, -49, 2.4, 0, 7); ctx.fill();
+  // arm
+  ctx.fillStyle = "#e07b39"; ctx.beginPath(); ctx.ellipse(12, -30, 7, 3.5, 0.6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (running && alive) step(dt);
+  draw(t);
+  screen.setTransform(1, 0, 0, 1, 0, 0); screen.imageSmoothingEnabled = false; screen.drawImage(pix, 0, 0, cv.width, cv.height);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- controls ---------- */
+const KM = { ArrowLeft: "L", a: "L", A: "L", ArrowRight: "R", d: "R", D: "R" };
+addEventListener("keydown", (e) => {
+  if (!document.querySelector(".ftg-title.hide")) return;
+  if (KM[e.key]) { keys[KM[e.key]] = 1; e.preventDefault(); }
+  if ((e.key === " " || e.key === "Enter") && $("over").classList.contains("on")) { e.preventDefault(); $("again").click(); }
+});
+addEventListener("keyup", (e) => { if (KM[e.key]) keys[KM[e.key]] = 0; });
+const touches = new Map();
+function touchKeys() { keys.L = keys.R = 0; const r = cv.getBoundingClientRect(); for (const x of touches.values()) { if (x < r.left + r.width / 2) keys.L = 1; else keys.R = 1; } }
+cv.addEventListener("pointerdown", (e) => { touches.set(e.pointerId, e.clientX); touchKeys(); });
+cv.addEventListener("pointermove", (e) => { if (touches.has(e.pointerId)) { touches.set(e.pointerId, e.clientX); touchKeys(); } });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) cv.addEventListener(ev, (e) => { touches.delete(e.pointerId); touchKeys(); });
+$("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+
+kit = FTGKit.create({
+  slug: "roo-bounce", title: "Roo Bounce", kind: "race", multiplayer: false, rank: "high",
+  blurb: "Bounce a kangaroo up through the clouds! Land on platforms, boing off springs and stomp the swooping magpies.",
+  howTo: "<p>The roo bounces by itself. Use <b>← →</b>, or hold the left or right side of the screen, to steer.</p><p>Go off one side and you come back on the other. Yellow <b>springs</b> launch you high. Cracked platforms break after one bounce.</p><p>Land on a magpie from above to knock it out, but don't touch it any other way!</p>",
+  hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
+  onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
+  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
+});
+seed = 3; rng = mulberry(seed); plats = []; birds = []; topGen = 600; plats.push({ x: W / 2 - 50, y: 600, w: 100, type: "wood", vx: 0, gone: false, crumble: 0 }); gen(-VH); roo = { x: W / 2, y: 600, vx: 0, vy: 0, face: 1, squash: 0 }; camY = 0; maxH = 0;
+})();
+</script>
+</body>
+</html>

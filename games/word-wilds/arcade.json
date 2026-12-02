@@ -1,0 +1,25 @@
+{
+  "title": "Word Wilds",
+  "description": "Explore the school, befriend 151 creatures by answering English questions, take on gym leaders and teachers, and finish the story. Trade and battle with friends online.",
+  "genre": [
+    "Adventure",
+    "Strategy"
+  ],
+  "subject": [
+    "English"
+  ],
+  "years": "3-4",
+  "learn": "Spelling, homophones, word classes, prefixes and suffixes, punctuation and vocabulary, with teacher-chosen topics and difficulty",
+  "author": "FreeTimeGames",
+  "tags": [
+    "creature collecting",
+    "story",
+    "battles",
+    "trading",
+    "play online"
+  ],
+  "featured": true,
+  "hideOnSite": [
+    "[data-act=\"settings\"]"
+  ]
+}

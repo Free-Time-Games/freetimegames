@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fruit Chop</title>
+<meta name="arcade:title"       content="Fruit Chop">
+<meta name="arcade:description" content="Swipe to chop flying fruit, but only the ones that match the rule! Even numbers, multiples of 7, prime numbers... and never chop a cane toad.">
+<meta name="arcade:genre"       content="Action, Arcade">
+<meta name="arcade:subject"     content="Maths, Brain Breaks">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Odd and even, multiples, factors, primes, square numbers and comparing numbers, at speed">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="slicing, swipe, number sense, multiples, primes, class race">
+<meta name="arcade:featured"    content="true">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:#8a5530 repeating-linear-gradient(0deg,#8a5530 0 90px,#7d4b29 90px 93px)!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hearts{font-size:26px;letter-spacing:2px;filter:drop-shadow(0 3px 0 rgba(29,33,71,.3))}
+.rule{position:fixed;left:50%;top:74px;transform:translateX(-50%) rotate(-1.5deg);z-index:10;background:#2c4a3c;border:8px solid #a8693a;border-radius:10px;padding:10px 26px 12px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 8px 0 rgba(60,30,10,.35),0 16px 30px rgba(40,20,5,.3);text-align:center;pointer-events:none;transition:transform .25s}
+.rule small{display:block;font:700 13px Fredoka,sans-serif;color:rgba(255,255,255,.65);letter-spacing:.08em}
+.rule b{font:600 clamp(24px,4.2vw,36px)/1.1 Fredoka,sans-serif;color:#fffbe8;text-shadow:0 0 1px #fff,1px 1px 0 rgba(255,255,255,.25),-1px 0 0 rgba(255,255,255,.15)}
+.rule.pop{transform:translateX(-50%) rotate(-1.5deg) scale(1.15)}
+.rule .bar2{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}
+.rule .bar2 i{display:block;height:100%;background:#fffbe8;width:100%;opacity:.8}
+.hud .name{-webkit-text-stroke-color:#5a2d12!important;text-shadow:0 4px 0 #5a2d12!important}
+.pick{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.pick .btn{justify-content:center}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Fruit Chop game. Swipe across fruit to chop it."></canvas>
+<div class="hud">
+  <div class="name">Fruit Chop</div>
+  <div class="stat"><b id="score">0</b><span>SCORE</span></div>
+  <div class="stat"><b class="hearts" id="hearts">❤️❤️❤️</b><span>LIVES</span></div>
+</div>
+<div class="rule" id="rule" style="display:none"><small>CHOP ONLY</small><b id="ruleT">even numbers</b><span class="bar2"><i id="ruleBar"></i></span></div>
+<div class="overlay" id="pickBox"><div class="card-box"><h2>Pick your level</h2><p>The rules get trickier as you go up.</p>
+  <div class="pick"><button class="btn green big" data-lv="1">Years 1 and 2</button><button class="btn big" data-lv="2">Years 3 and 4</button><button class="btn pink big" data-lv="3">Years 5 and 6</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Out of lives!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Play again</button><button class="btn ghost big" id="lvl">Change level</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, R = 40;
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  R = Math.max(30, Math.min(52, Math.min(W, H) / 13));
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- the rules (the sneaky maths) ---------- */
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+let rng = Math.random; // game content uses its own seeded random, so everyone in a race gets the same fruit
+const ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
+const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+const mult = (k, max) => ({ text: `multiples of ${k}`, test: (n) => n % k === 0, yes: () => k * ri(1, Math.floor(max / k)), no: () => { let n; do n = ri(1, max); while (n % k === 0); return n; }, why: (n) => `${n} isn't in the ${k} times table` });
+const RULES = {
+  1: [
+    { text: "even numbers", test: (n) => n % 2 === 0, yes: () => 2 * ri(1, 10), no: () => 2 * ri(0, 9) + 1, why: (n) => `${n} is odd` },
+    { text: "odd numbers", test: (n) => n % 2 === 1, yes: () => 2 * ri(0, 9) + 1, no: () => 2 * ri(1, 10), why: (n) => `${n} is even` },
+    { text: "numbers bigger than 10", test: (n) => n > 10, yes: () => ri(11, 20), no: () => ri(1, 10), why: (n) => `${n} isn't bigger than 10` },
+    { text: "numbers smaller than 6", test: (n) => n < 6, yes: () => ri(0, 5), no: () => ri(6, 15), why: (n) => `${n} isn't smaller than 6` },
+    { text: "tens: 10, 20, 30...", test: (n) => n % 10 === 0, yes: () => 10 * ri(1, 9), no: () => { let n; do n = ri(11, 99); while (n % 10 === 0); return n; }, why: (n) => `${n} isn't a ten` },
+    { text: "numbers that make 10 with 3", test: (n) => n === 7, yes: () => 7, no: () => [1, 2, 3, 4, 5, 6, 8, 9][ri(0, 7)], why: (n) => `3 + ${n} = ${3 + n}` },
+    mult(5, 50)
+  ],
+  2: [
+    mult(3, 36), mult(4, 48), mult(6, 60), mult(9, 90),
+    { text: "numbers between 20 and 40", test: (n) => n > 20 && n < 40, yes: () => ri(21, 39), no: () => (rng() < 0.5 ? ri(1, 20) : ri(40, 70)), why: (n) => `${n} isn't between 20 and 40` },
+    { text: "numbers with a 7 in them", test: (n) => String(n).includes("7"), yes: () => [7, 17, 27, 37, 47, 57, 67, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 87, 97][ri(0, 18)], no: () => { let n; do n = ri(1, 99); while (String(n).includes("7")); return n; }, why: (n) => `${n} has no 7` },
+    { text: "numbers that round to 50", test: (n) => n >= 45 && n < 55, yes: () => ri(45, 54), no: () => (rng() < 0.5 ? ri(20, 44) : ri(55, 80)), why: (n) => `${n} rounds to ${Math.round(n / 10) * 10}` }
+  ],
+  3: [
+    mult(7, 84), mult(8, 96), mult(12, 144),
+    { text: "prime numbers", test: isPrime, yes: () => [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47][ri(0, 14)], no: () => [1, 4, 6, 8, 9, 10, 12, 15, 21, 25, 27, 33, 35, 39, 49, 51][ri(0, 15)], why: (n) => (n === 1 ? "1 isn't prime" : `${n} can be divided by ${[2, 3, 5, 7].find((d) => n % d === 0 && n !== d)}`) },
+    { text: "square numbers", test: (n) => Number.isInteger(Math.sqrt(n)), yes: () => ri(1, 12) ** 2, no: () => { let n; do n = ri(2, 140); while (Number.isInteger(Math.sqrt(n))); return n; }, why: (n) => `${n} isn't a square number` },
+    { text: "factors of 36", test: (n) => 36 % n === 0, yes: () => [1, 2, 3, 4, 6, 9, 12, 18, 36][ri(0, 8)], no: () => [5, 7, 8, 10, 11, 13, 14, 15, 16, 24, 27][ri(0, 10)], why: (n) => `36 ÷ ${n} doesn't divide evenly` },
+    { text: "factors of 48", test: (n) => 48 % n === 0, yes: () => [2, 3, 4, 6, 8, 12, 16, 24, 48][ri(0, 8)], no: () => [5, 7, 9, 10, 14, 18, 20, 36, 30][ri(0, 8)], why: (n) => `48 ÷ ${n} doesn't divide evenly` }
+  ]
+};
+
+/* ---------- fruit looks ---------- */
+const FRUITS = [
+  { name: "melon", skin: "#3fb050", inner: "#ff5a6e", ring: "#e6ffd9", dots: "#1d2147" },
+  { name: "orange", skin: "#ff9f1c", inner: "#ffc35a", ring: "#fff1cc" },
+  { name: "apple", skin: "#ff4f5a", inner: "#fff4d6", ring: "#fff4d6", dots: "#6b3a1c" },
+  { name: "mango", skin: "#ffc93c", inner: "#ffb020", ring: "#ffe48a" },
+  { name: "kiwi", skin: "#9a6b3a", inner: "#8fd14f", ring: "#e9f7c9", dots: "#1d2147" },
+  { name: "plum", skin: "#8b5cf6", inner: "#ffd36b", ring: "#ffe9a8" }
+];
+
+/* ---------- state ---------- */
+let level = 1, rules, rule, ruleIdx, ruleT, RULE_LEN = 22, items = [], halves = [], parts = [], popups = [], trail = [], score = 0, lives, combo, running = false, online = false, kit, spawnT, t, slowFlash = 0, best = {};
+try { best = JSON.parse(localStorage.getItem("ftg.fruit.best") || "{}"); } catch (e) {}
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function start(seed) {
+  rng = mulberry(seed ?? (Math.random() * 1e9) | 0);
+  rules = shuffle(RULES[level].slice()); ruleIdx = -1; nextRule();
+  items = []; halves = []; parts = []; popups = []; trail = []; score = 0; lives = 3; combo = 0; spawnT = 1; t = 0;
+  running = true; $("over").classList.remove("on"); $("pickBox").classList.remove("on"); $("rule").style.display = "";
+  hud();
+}
+function nextRule() {
+  ruleIdx = (ruleIdx + 1) % rules.length; rule = rules[ruleIdx]; ruleT = RULE_LEN;
+  $("ruleT").textContent = rule.text;
+  const el = $("rule"); el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 300);
+  if (items) items.forEach((f) => { if (!f.toad) f.fade = true; }); // clear the old fruit
+}
+function hud() {
+  $("score").textContent = score;
+  $("hearts").textContent = online ? "∞" : "❤️".repeat(Math.max(0, lives)) + "🤍".repeat(Math.max(0, 3 - lives));
+}
+
+function spawnWave() {
+  const n = 1 + Math.floor(rng() * Math.min(4, 2 + t / 20));
+  for (let i = 0; i < n; i++) {
+    const toad = rng() < Math.min(0.16, 0.05 + t / 600);
+    const good = rng() < 0.55;
+    const x = W * (0.18 + rng() * 0.64), peak = H * (0.22 + rng() * 0.3);
+    const vy = -Math.sqrt(2 * G() * (H + R - peak));
+    const vx = (W / 2 - x) * (0.25 + rng() * 0.5) / (Math.abs(vy) / G()) + (rng() - 0.5) * 60;
+    items.push({ x, y: H + R, vx, vy, rot: rng() * 6, vr: (rng() - 0.5) * 3, toad, n: toad ? null : good ? rule.yes() : rule.no(), look: FRUITS[Math.floor(rng() * FRUITS.length)], delay: i * 0.18, rule });
+  }
+}
+const G = () => H * 1.15;
+
+/* ---------- chopping ---------- */
+let down = false, lastP = null;
+function ptr(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; }
+cv.addEventListener("pointerdown", (e) => { down = true; lastP = ptr(e); trail = [lastP]; cutCount = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", (e) => { if (!down || !running) return; const p = ptr(e); cutSeg(lastP, p); lastP = p; trail.push(p); if (trail.length > 14) trail.shift(); });
+const endSwipe = () => { down = false; if (cutCount >= 3) { const bonus = cutCount * 5; score += bonus; popup(lastP.x, lastP.y - 30, `${cutCount} fruit combo! +${bonus}`, "#ff4fd8"); hud(); sendProg(); } cutCount = 0; };
+cv.addEventListener("pointerup", endSwipe); cv.addEventListener("pointercancel", endSwipe);
+let cutCount = 0;
+function segHit(a, b, c, r) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+  const k = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l2));
+  return Math.hypot(a.x + dx * k - c.x, a.y + dy * k - c.y) < r;
+}
+function cutSeg(a, b) {
+  if (Math.hypot(b.x - a.x, b.y - a.y) < 4) return;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  for (const f of items) {
+    if (f.dead || f.delay > 0 || f.fade) continue;
+    if (!segHit(a, b, f, R * (f.toad ? 0.95 : 1))) continue;
+    f.dead = true; chop(f, ang);
+  }
+}
+function chop(f, ang) {
+  if (f.toad) {
+    burst(f.x, f.y, "#6aa84f", 18); popup(f.x, f.y - R, "Ribbit! Not the toad!", "#ff4f5a"); hurt(); return;
+  }
+  for (const s of [-1, 1]) halves.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang + s * Math.PI / 2) * 160, vy: f.vy * 0.4 - 80, rot: ang, vr: s * 4, look: f.look, side: s, n: f.n });
+  burst(f.x, f.y, f.look.inner, 14);
+  if (f.rule.test(f.n)) {
+    combo++; cutCount++;
+    const pts = 10 + Math.min(20, (combo - 1) * 2); score += pts;
+    popup(f.x, f.y - R, `+${pts}`, "#1fc47a");
+  } else {
+    combo = 0; popup(f.x, f.y - R, f.rule.why(f.n), "#ff4f5a"); hurt();
+  }
+  hud(); sendProg();
+}
+function hurt() {
+  combo = 0; slowFlash = 0.35;
+  if (online) { score = Math.max(0, score - 15); popup(W / 2, H / 2, "−15", "#ff4f5a"); hud(); sendProg(); return; }
+  lives--; hud();
+  if (lives <= 0) gameOver();
+}
+function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 80 + Math.random() * 260; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: 0.6 + Math.random() * 0.4, col, r: 3 + Math.random() * 5 }); } }
+function popup(x, y, text, col) { popups.push({ x, y, text, col, life: 1.3 }); }
+
+function sendProg() { if (online) kit.progress({ score, pct: Math.min(1, score / 600), text: String(score) }); }
+function gameOver() {
+  running = false;
+  const k = "lv" + level, nb = score > (best[k] || 0);
+  if (nb) { best[k] = score; try { localStorage.setItem("ftg.fruit.best", JSON.stringify(best)); } catch (e) {} }
+  $("overT").textContent = nb ? "New best!" : "Out of lives!";
+  $("overP").textContent = `You scored ${score}. ${nb ? "" : `Your best at this level is ${best[k]}.`}`;
+  $("over").classList.add("on");
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+function update(dt) {
+  t += dt;
+  ruleT -= dt; $("ruleBar").style.width = Math.max(0, ruleT / RULE_LEN) * 100 + "%";
+  if (ruleT <= 0) nextRule();
+  spawnT -= dt;
+  if (spawnT <= 0 && ruleT > 1.5) { spawnWave(); spawnT = Math.max(0.9, 1.8 - t / 60); }
+  const g = G();
+  for (const f of items) {
+    if (f.delay > 0) { f.delay -= dt; continue; }
+    f.vy += g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+    if (f.fade) f.alpha = (f.alpha ?? 1) - dt * 3;
+    if (f.y > H + R * 2 && f.vy > 0) { f.dead = true; if (!f.toad && !f.fade && f.rule.test(f.n)) combo = 0; }
+  }
+  items = items.filter((f) => !f.dead && (f.alpha ?? 1) > 0);
+  for (const h of halves) { h.vy += g * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt; }
+  halves = halves.filter((h) => h.y < H + R * 3);
+  for (const p of parts) { p.vy += g * 0.6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  parts = parts.filter((p) => p.life > 0);
+  for (const p of popups) { p.y -= 40 * dt; p.life -= dt; }
+  popups = popups.filter((p) => p.life > 0);
+  if (slowFlash > 0) slowFlash -= dt;
+  const now = performance.now(); trail = trail.filter((p) => now - p.t < 140);
+}
+
+// a kitchen bench: wooden boards with a big round chopping block
+let grainCache = null;
+function drawBg() {
+  if (!grainCache || grainCache.w !== W || grainCache.h !== H) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    const plank = Math.max(90, Math.round(H / 7)), cols = ["#c98a52", "#bf7f48", "#d3955c", "#c48650"];
+    for (let i = 0, y = 0; y < H; i++, y += plank) {
+      g.fillStyle = cols[i % cols.length]; g.fillRect(0, y, W, plank);
+      g.strokeStyle = "rgba(90,45,18,.18)"; g.lineWidth = 2;
+      for (let k = 0; k < 6; k++) { g.beginPath(); const yy = y + 10 + k * plank / 6; g.moveTo(0, yy); for (let x = 0; x <= W; x += 40) g.lineTo(x, yy + Math.sin(x / 90 + i * 3 + k) * 3); g.stroke(); }
+      for (let k = 0; k < 3; k++) { const kx = ((i * 337 + k * 521) % W), ky = y + plank * (0.3 + 0.2 * k); g.fillStyle = "rgba(90,45,18,.25)"; g.beginPath(); g.ellipse(kx, ky, 14, 6, 0, 0, 7); g.fill(); }
+      g.fillStyle = "rgba(60,25,8,.45)"; g.fillRect(0, y + plank - 3, W, 3);
+    }
+    // chopping board
+    const bx = W / 2, by = H * 0.62, br = Math.min(W, H) * 0.42;
+    g.fillStyle = "rgba(60,25,8,.3)"; g.beginPath(); g.ellipse(bx + 8, by + 14, br, br * 0.62, 0, 0, 7); g.fill();
+    g.fillStyle = "#e8b67a"; g.beginPath(); g.ellipse(bx, by, br, br * 0.62, 0, 0, 7); g.fill();
+    g.strokeStyle = "#a8693a"; g.lineWidth = 6; g.stroke();
+    g.strokeStyle = "rgba(168,105,58,.35)"; g.lineWidth = 2; for (let k = 1; k < 6; k++) { g.beginPath(); g.ellipse(bx, by, br * k / 6, br * 0.62 * k / 6, 0, 0, 7); g.stroke(); }
+    g.strokeStyle = "rgba(120,60,20,.25)"; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const a = k * 0.45, l = br * (0.3 + (k % 4) * 0.12); g.beginPath(); g.moveTo(bx + Math.cos(a) * 20, by + Math.sin(a) * 12); g.lineTo(bx + Math.cos(a) * l, by + Math.sin(a) * l * 0.62); g.stroke(); }
+    grainCache = { w: W, h: H, c };
+  }
+  ctx.drawImage(grainCache.c, 0, 0);
+}
+function cloud(x, y, s) { ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.arc(x + s, y + s * 0.2, s * 0.8, 0, 7); ctx.arc(x - s, y + s * 0.25, s * 0.7, 0, 7); ctx.fill(); }
+function hills(y, col, f, ph) {
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y - Math.sin(x / W * Math.PI * f * 2 + ph) * H * 0.04 - Math.sin(x / W * 13 + ph) * H * 0.01);
+  ctx.lineTo(W, H); ctx.fill();
+}
+function drawFruit(f, half) {
+  const L = f.look;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.globalAlpha = f.alpha ?? 1;
+  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
+  if (half) {
+    ctx.beginPath(); ctx.arc(0, 0, R, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath();
+    ctx.fillStyle = L.skin; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.8, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath(); ctx.fillStyle = L.ring; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.68, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath(); ctx.fillStyle = L.inner; ctx.fill();
+    if (L.dots) { ctx.fillStyle = L.dots; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.ellipse(Math.cos(i * 0.6) * R * 0.45 * (half > 0 ? 1 : -1), half * R * 0.32, 2.5, 4, 0, 0, 7); ctx.fill(); } }
+    ctx.restore(); return;
+  }
+  // shadowed body
+  ctx.fillStyle = "rgba(29,33,71,.18)"; ctx.beginPath(); ctx.arc(3, 6, R, 0, 7); ctx.fill();
+  ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.stroke();
+  if (L.name === "melon") { ctx.strokeStyle = "#1f8a3a"; ctx.lineWidth = 5; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(i * R * 0.32, 0, R * 0.1, R * 0.92, 0, 0, 7); ctx.stroke(); } ctx.strokeStyle = "#1d2147"; }
+  ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.22, R * 0.14, -0.6, 0, 7); ctx.fill();
+  // leaf
+  ctx.fillStyle = "#3fb050"; ctx.beginPath(); ctx.ellipse(R * 0.25, -R * 1.02, R * 0.28, R * 0.12, -0.5, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  // number badge stays upright so it's easy to read
+  ctx.save(); ctx.globalAlpha = f.alpha ?? 1;
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(f.x, f.y, R * 0.62, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#1d2147"; ctx.stroke();
+  ctx.fillStyle = "#1d2147"; ctx.font = `700 ${Math.round(R * (String(f.n).length > 2 ? 0.55 : 0.72))}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(f.n, f.x, f.y + 2);
+  ctx.restore();
+}
+function drawToad(f) {
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(f.rot) * 0.4); ctx.globalAlpha = f.alpha ?? 1;
+  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
+  ctx.fillStyle = "#8a7a3a"; ctx.beginPath(); ctx.ellipse(0, R * 0.1, R, R * 0.8, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#6b5a2a"; for (const [x, y] of [[-0.4, 0.2], [0.3, 0.4], [0.1, -0.1], [-0.1, 0.55], [0.55, 0]]) { ctx.beginPath(); ctx.arc(x * R, y * R, R * 0.09, 0, 7); ctx.fill(); }
+  for (const s of [-1, 1]) { ctx.fillStyle = "#c8b25a"; ctx.beginPath(); ctx.arc(s * R * 0.42, -R * 0.55, R * 0.26, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(s * R * 0.42, -R * 0.55, R * 0.11, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(-R * 0.4, R * 0.05); ctx.quadraticCurveTo(0, R * 0.25, R * 0.4, R * 0.05); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = f.alpha ?? 1; ctx.fillStyle = "#ff4f5a"; ctx.font = `700 ${Math.round(R * 0.5)}px Fredoka`; ctx.textAlign = "center"; ctx.fillText("✖", f.x, f.y + R * 1.25); ctx.restore();
+}
+function draw() {
+  drawBg();
+  for (const h of halves) drawFruit(h, h.side);
+  if (items) for (const f of items) if (f.delay <= 0) (f.toad ? drawToad : drawFruit)(f);
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (trail.length > 1) {
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? "#fffbe8" : "rgba(60,25,8,.45)"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = 1; i < trail.length; i++) { ctx.lineWidth = (pass ? 3 : 7) + (i / trail.length) * (pass ? 7 : 9); ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke(); }
+    }
+  }
+  for (const p of popups) {
+    ctx.globalAlpha = Math.min(1, p.life * 2); ctx.font = `700 ${Math.round(R * 0.55)}px Fredoka, sans-serif`; ctx.textAlign = "center";
+    ctx.lineWidth = 6; ctx.strokeStyle = "#fffbe8"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+  if (slowFlash > 0) { ctx.fillStyle = `rgba(200,40,40,${slowFlash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+}
+requestAnimationFrame(frame);
+
+/* ---------- menus ---------- */
+document.querySelectorAll("#pickBox [data-lv]").forEach((b) => (b.onclick = () => { level = +b.dataset.lv; start(); }));
+$("again").onclick = () => start();
+$("lvl").onclick = () => { $("over").classList.remove("on"); $("pickBox").classList.add("on"); };
+
+kit = FTGKit.create({
+  slug: "fruit-chop", title: "Fruit Chop", kind: "race", rank: "high",
+  blurb: "Swipe to chop the flying fruit, but only the fruit that matches the rule. And whatever you do, don't chop the cane toads!",
+  howTo: "<p><b>Swipe</b> with your mouse or finger to chop fruit.</p><p>Check the rule at the top, like <b>even numbers</b> or <b>multiples of 7</b>. Only chop fruit whose number matches it. The rule changes every 22 seconds.</p><p>Chopping the wrong fruit or a <b>cane toad</b> costs a life. Chop 3 or more good fruit in one swipe for a combo bonus.</p><p><b>Class race:</b> everyone gets the same rules. Wrong chops cost 15 points instead of a life, and the top score when time runs out wins.</p>",
+  hostOptions: [
+    { key: "lv", label: "Level", value: 2, choices: [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]] },
+    { key: "time", label: "Time", value: 90, choices: [[60, "1 min"], [90, "1½ min"], [180, "3 min"]] }
+  ],
+  onSolo() { online = false; running = false; items = []; $("rule").style.display = "none"; $("pickBox").classList.add("on"); },
+  onStart(ctx) { online = true; level = ctx.opts.lv; start(ctx.seed); sendProg(); },
+  onTimeUp() { running = false; $("rule").style.display = "none"; kit.finish({ score, text: String(score) }); }
+});
+window.__ftgState = () => ({ items: (items || []).filter((f) => f.delay <= 0).map((f) => ({ x: f.x, y: f.y, n: f.n, toad: f.toad, good: !f.toad && f.rule.test(f.n), fade: !!f.fade })), score, lives, rule: rule && rule.text, R });
+})();
+</script>
+</body>
+</html>

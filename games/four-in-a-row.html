@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Four in a Row</title>
+<meta name="arcade:title"       content="Four in a Row">
+<meta name="arcade:description" content="Drop your counters and be first to line up four, across, down or diagonally. Play the computer or a friend.">
+<meta name="arcade:genre"       content="Strategy, Board & Card">
+<meta name="arcade:subject"     content="Brain Breaks, Maths">
+<meta name="arcade:years"       content="PP-6">
+<meta name="arcade:learn"       content="Spotting patterns, lines and diagonals, and thinking a move ahead">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="classic, strategy, quick, 2 player, patterns, online multiplayer">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.game{--w:min(94vw,calc((100vh - 200px) * 7 / 6.6),640px);width:var(--w)}
+.drops{display:grid;grid-template-columns:repeat(7,1fr);height:calc(var(--w) / 7 * .6)}
+.drops button{border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.drops button span{width:56%;aspect-ratio:1;border-radius:50%;opacity:0;transition:opacity .15s,transform .15s;transform:translateY(-6px)}
+.drops button:hover span,.drops button:focus-visible span{opacity:1;transform:none}
+.grid{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:calc(var(--w) * .014);padding:calc(var(--w) * .022);
+  background:linear-gradient(180deg,#4a7bff,#2f5be0);border-radius:24px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.35)}
+.cell{aspect-ratio:1;border-radius:50%;background:#bfe9ff;box-shadow:inset 0 6px 0 rgba(29,33,71,.35);position:relative;overflow:visible;cursor:pointer}
+.disc{position:absolute;inset:4%;border-radius:50%}
+.p1{background:radial-gradient(circle at 35% 30%,#ffe28a,#ffc93c 55%,#d99a00);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.p2{background:radial-gradient(circle at 35% 30%,#ff9fe9,#ff4fd8 55%,#c21ea4);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.disc.fall{animation:fall var(--t,.4s) cubic-bezier(.5,0,1,.6)}
+@keyframes fall{from{transform:translateY(var(--from))}to{transform:none}}
+.disc.win{animation:win .7s ease-in-out infinite alternate;box-shadow:0 0 0 4px #fff,0 0 18px #fff}
+@keyframes win{to{transform:scale(.86)}}
+.who{display:inline-flex;align-items:center;gap:8px}
+.who i{width:18px;height:18px;border-radius:50%;display:inline-block}
+@media (max-height:560px){.game{--w:min(94vw,calc((100vh - 110px) * 7 / 6.6),640px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Four in a Row<small id="sub">You are gold and go first</small></h1>
+  <div class="seg" id="mode" role="group" aria-label="Opponent">
+    <button class="btn" data-m="2" aria-pressed="true">Easy</button>
+    <button class="btn" data-m="5">Medium</button>
+    <button class="btn" data-m="8">Hard</button>
+    <button class="btn" data-m="0">2 players</button>
+  </div>
+  <div class="stat"><b id="s1">0</b><span>GOLD</span></div>
+  <div class="stat"><b id="s2">0</b><span>PINK</span></div>
+  <button class="btn gold" id="new">New game</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="stage"><div class="game"><div class="drops" id="drops"></div><div class="grid" id="grid" role="grid" aria-label="Game board"></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Play again</button><button class="btn" id="look">Look at board</button></div></div></div>
+<script>
+(() => {
+const R = 6, C = 7;
+let b, turn, mode = 2, over, busy, wins = { 1: 0, 2: 0 }, lastMove = null;
+let online = false, mine = 1, kit;
+const canPlay = () => !busy && !over && (online ? turn === mine : !(mode && turn === 2));
+const gridEl = document.getElementById("grid"), dropsEl = document.getElementById("drops");
+
+function newGame() { b = Array.from({ length: R }, () => Array(C).fill(0)); turn = 1; over = false; busy = false; lastMove = null; document.getElementById("over").classList.remove("on"); draw(); }
+const rowFor = (bd, c) => { for (let r = R - 1; r >= 0; r--) if (!bd[r][c]) return r; return -1; };
+function lineAt(bd, r, c) {
+  const p = bd[r][c]; if (!p) return null;
+  for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const cells = [[r, c]];
+    for (const s of [1, -1]) { let rr = r + dr * s, cc = c + dc * s; while (rr >= 0 && rr < R && cc >= 0 && cc < C && bd[rr][cc] === p) { cells.push([rr, cc]); rr += dr * s; cc += dc * s; } }
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+/* ---------- computer ---------- */
+function scoreWindow(w, p) {
+  const o = 3 - p, mine = w.filter((x) => x === p).length, theirs = w.filter((x) => x === o).length, empty = 4 - mine - theirs;
+  if (mine === 4) return 1000; if (mine === 3 && empty === 1) return 6; if (mine === 2 && empty === 2) return 2;
+  if (theirs === 3 && empty === 1) return -5; return 0;
+}
+function heur(bd, p) {
+  let s = 0;
+  for (let r = 0; r < R; r++) s += (bd[r][3] === p ? 3 : 0);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const er = r + dr * 3, ec = c + dc * 3; if (er < 0 || er >= R || ec < 0 || ec >= C) continue;
+    s += scoreWindow([0, 1, 2, 3].map((i) => bd[r + dr * i][c + dc * i]), p);
+  }
+  return s;
+}
+const ORDER = [3, 2, 4, 1, 5, 0, 6];
+function negamax(bd, depth, a, beta, p, moves) {
+  if (moves === R * C) return 0;
+  if (depth === 0) return heur(bd, p) - heur(bd, 3 - p);
+  for (const c of ORDER) {
+    const r = rowFor(bd, c); if (r < 0) continue;
+    bd[r][c] = p;
+    const v = lineAt(bd, r, c) ? 100000 + depth : -negamax(bd, depth - 1, -beta, -a, 3 - p, moves + 1);
+    bd[r][c] = 0;
+    if (v >= beta) return v; if (v > a) a = v;
+  }
+  return a;
+}
+function aiMove() {
+  const filled = b.flat().filter(Boolean).length;
+  let best = -Infinity, choices = [];
+  for (const c of ORDER) {
+    const r = rowFor(b, c); if (r < 0) continue;
+    b[r][c] = 2;
+    let v = lineAt(b, r, c) ? 1e6 : -negamax(b, mode - 1, -Infinity, Infinity, 1, filled + 1);
+    b[r][c] = 0;
+    if (mode <= 2) v += Math.random() * 12;
+    if (v > best) { best = v; choices = [c]; } else if (v === best) choices.push(c);
+  }
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+/* ---------- UI ---------- */
+function draw(anim) {
+  dropsEl.innerHTML = Array.from({ length: C }, (_, c) => `<button aria-label="Drop in column ${c + 1}" data-c="${c}"><span class="${turn === 1 ? "p1" : "p2"}"></span></button>`).join("");
+  let h = "";
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const p = b[r][c], isLast = anim && lastMove && lastMove[0] === r && lastMove[1] === c;
+    h += `<div class="cell" data-c="${c}">${p ? `<div class="disc p${p} ${isLast ? "fall" : ""}" style="${isLast ? `--from:${-(r + 1) * 110}%;--t:${0.18 + r * 0.06}s` : ""}" data-r="${r}" data-c="${c}"></div>` : ""}</div>`;
+  }
+  gridEl.innerHTML = h;
+  document.getElementById("s1").textContent = wins[1]; document.getElementById("s2").textContent = wins[2];
+  const name = turn === 1 ? "Gold" : "Pink";
+  const opp = online ? kit.players.find((x) => x.id !== kit.me) : null;
+  document.getElementById("status").innerHTML = over ? "" : busy ? "Computer is thinking…" : `<span class="who"><i class="p${turn}"></i>${online ? (turn === mine ? "Your turn" : `${opp ? opp.name : "Opponent"}'s turn`) : mode ? (turn === 1 ? "Your turn" : "Computer's turn") : name + "'s turn"}</span>`;
+  document.getElementById("sub").textContent = online ? `Online: you are ${mine === 1 ? "gold" : "pink"}` : mode ? "You are gold and go first" : "Two players, gold goes first";
+  document.getElementById("new").disabled = online && !kit.isHost;
+}
+function drop(c, remote) {
+  if (over) return false;
+  const r = rowFor(b, c); if (r < 0) return false;
+  if (online && !remote) kit.send({ col: c });
+  b[r][c] = turn; lastMove = [r, c];
+  const line = lineAt(b, r, c);
+  const full = b.flat().every(Boolean);
+  if (line || full) {
+    over = true; draw(true);
+    if (line) { wins[turn]++; line.forEach(([rr, cc]) => gridEl.querySelector(`.disc[data-r="${rr}"][data-c="${cc}"]`).classList.add("win")); }
+    document.getElementById("s1").textContent = wins[1]; document.getElementById("s2").textContent = wins[2];
+    document.getElementById("overT").textContent = line ? (online ? (turn === mine ? "You win!" : `${kit.nameOf(kit.players.find((x) => x.id !== kit.me)?.id)} wins!`) : mode ? (turn === 1 ? "You win!" : "Computer wins") : `${turn === 1 ? "Gold" : "Pink"} wins!`) : "It's a draw";
+    document.getElementById("overP").textContent = line ? (mode && turn === 2 ? "It found four in a row. Watch out for diagonals!" : "Four in a row. Nice work!") : "The board is full.";
+    setTimeout(() => document.getElementById("over").classList.add("on"), 1100);
+    return true;
+  }
+  turn = 3 - turn; draw(true);
+  if (mode && !online && turn === 2) { busy = true; draw(); lastMove && setTimeout(() => { const cm = aiMove(); busy = false; drop(cm); }, 450); }
+  return true;
+}
+function humanCol(e) { const el = e.target.closest("[data-c]"); if (!el || !canPlay()) return; drop(+el.dataset.c); }
+gridEl.addEventListener("click", humanCol); dropsEl.addEventListener("click", humanCol);
+addEventListener("keydown", (e) => { if (!document.querySelector(".ftg-title.hide")) return; const n = +e.key; if (n >= 1 && n <= 7 && canPlay()) drop(n - 1); });
+document.getElementById("mode").addEventListener("click", (e) => { const bt = e.target.closest(".btn"); if (!bt) return; mode = +bt.dataset.m; wins = { 1: 0, 2: 0 }; document.querySelectorAll("#mode .btn").forEach((x) => x.setAttribute("aria-pressed", x === bt)); newGame(); });
+const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart(); else kit.toast("Waiting for the host to start a rematch"); };
+document.getElementById("new").onclick = again; document.getElementById("again").onclick = again;
+document.getElementById("look").onclick = () => document.getElementById("over").classList.remove("on");
+kit = FTGKit.create({
+  slug: "four-in-a-row", title: "Four in a Row", kind: "versus",
+  blurb: "Drop your counters and line up four before your opponent does. Play the computer, a friend, or host an online game.",
+  howTo: "<p>Take turns dropping a counter into a column. It falls to the lowest empty space.</p><p>First to get <b>four in a row</b> across, up and down, or diagonally wins!</p><p><b>Online:</b> the host is gold and goes first. Wins are counted across rematches.</p>",
+  onSolo() { online = false; mode = +document.querySelector('#mode .btn[aria-pressed="true"]').dataset.m; document.getElementById("mode").style.display = ""; newGame(); },
+  onStart(ctx) { if (!online) wins = { 1: 0, 2: 0 }; online = true; mine = ctx.myIndex === 0 ? 1 : 2; mode = 0; document.getElementById("mode").style.display = "none"; newGame(); },
+  onData(d) { if (typeof d.col === "number") drop(d.col, true); },
+  onLeave() { if (online && !over) { over = true; document.getElementById("overT").textContent = "Opponent left"; document.getElementById("overP").textContent = "Your opponent left the game."; document.getElementById("over").classList.add("on"); } }
+});
+newGame();
+})();
+</script>
+</body>
+</html>

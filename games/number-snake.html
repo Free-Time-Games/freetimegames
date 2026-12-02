@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Snake</title>
+<meta name="arcade:title"       content="Number Snake">
+<meta name="arcade:description" content="Steer the snake to gobble the right answer. Every correct answer makes it longer, and every wrong one costs a life.">
+<meta name="arcade:genre"       content="Arcade, Action">
+<meta name="arcade:subject"     content="Maths">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Quick recall of addition, subtraction and times-table facts">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="addition, subtraction, times tables, arcade, quick, number facts, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.q{font:700 clamp(26px,5vw,40px)/1 Fredoka,sans-serif;text-align:center;margin:4px 0 8px;min-height:1em}
+.q b{color:var(--gold)}
+.field{position:relative}
+canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3);touch-action:none;background:#ffe7b0}
+.start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(29,33,71,.55);border-radius:22px;text-align:center;padding:20px}
+.start>div{background:#fff;border-radius:26px;padding:22px 26px;box-shadow:var(--sh)}
+.q{background:#fff;border-radius:999px;padding:8px 26px;box-shadow:var(--sh-sm);width:max-content;margin:4px auto 10px!important}
+.start.hide{display:none}
+.start h2{font:700 34px Fredoka,sans-serif;margin:0 0 6px}
+.start p{color:var(--muted);font-weight:700;margin:0 0 16px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:6px;justify-content:center;margin:12px auto 0}
+.pad .btn{font-size:22px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+@media (pointer:fine){.pad{display:none}}
+.lives{letter-spacing:2px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Number Snake<small>Eat the right answer</small></h1>
+  <div class="stat"><b id="score">0</b><span>SCORE</span></div>
+  <div class="stat"><b id="lives" class="lives">♥♥♥</b><span>LIVES</span></div>
+  <div class="stat"><b id="best">0</b><span>BEST</span></div>
+</div>
+<div class="q" id="q" aria-live="polite"></div>
+<div class="stage" style="flex-direction:column">
+  <div class="field">
+    <canvas id="cv" aria-label="Snake game"></canvas>
+    <div class="start" id="start"><div>
+      <h2 id="stT">Number Snake</h2>
+      <p id="stP">Arrow keys or swipe to steer. Eat the answer to the sum.</p>
+      <div class="seg" id="topic" role="group" aria-label="Topic" style="margin-bottom:12px;flex-wrap:wrap;justify-content:center">
+        <button class="btn" data-t="add" aria-pressed="true">Adding</button>
+        <button class="btn" data-t="sub">Taking away</button>
+        <button class="btn" data-t="mul">Times tables</button>
+        <button class="btn" data-t="mix">Mix it up</button>
+      </div><br>
+      <button class="btn gold" id="go" style="font-size:20px;padding:12px 28px">Start</button>
+    </div></div>
+  </div>
+  <div class="pad"><button class="btn u" data-k="up" aria-label="Up">▲</button><button class="btn l" data-k="left" aria-label="Left">◀</button><button class="btn d" data-k="down" aria-label="Down">▼</button><button class="btn r" data-k="right" aria-label="Right">▶</button></div>
+</div>
+<script>
+(() => {
+const COLS = 18, ROWS = 13;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let cell, snake, dir, nextDir, foods, question, answer, score, lives, best = 0, topic = "add", loop, speed, running = false, grow = 0, flash = 0;
+try { best = +localStorage.getItem("ftg.snake.best") || 0; } catch (e) {}
+document.getElementById("best").textContent = best;
+
+function size() {
+  const w = Math.min(innerWidth * 0.94, (innerHeight - (innerHeight < 560 ? 110 : 230)) * COLS / ROWS, 760);
+  cell = Math.floor(w / COLS); const dpr = devicePixelRatio || 1;
+  cv.width = cell * COLS * dpr; cv.height = cell * ROWS * dpr; cv.style.width = cell * COLS + "px"; cv.style.height = cell * ROWS + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+}
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function makeQuestion() {
+  const t = topic === "mix" ? ["add", "sub", "mul"][rnd(0, 2)] : topic;
+  let a, b;
+  if (t === "add") { a = rnd(1, 12 + Math.floor(score / 5)); b = rnd(1, 10); question = `${a} + ${b}`; answer = a + b; }
+  else if (t === "sub") { a = rnd(5, 15 + Math.floor(score / 5)); b = rnd(1, a - 1); question = `${a} − ${b}`; answer = a - b; }
+  else { a = rnd(2, 10 + Math.min(2, Math.floor(score / 8))); b = rnd(1, 10); question = `${a} × ${b}`; answer = a * b; }
+  document.getElementById("q").innerHTML = `${question} = <b>?</b>`;
+  const wrong = new Set();
+  while (wrong.size < 3) { const w = answer + [-1, 1, -2, 2, -10, 10, rnd(-5, 5)][rnd(0, 6)]; if (w !== answer && w >= 0) wrong.add(w); }
+  foods = [];
+  for (const v of [answer, ...wrong]) foods.push(Object.assign(freeCell(), { v }));
+}
+function freeCell() {
+  while (true) {
+    const x = rnd(1, COLS - 2), y = rnd(1, ROWS - 2);
+    if (snake.some((s) => Math.abs(s.x - x) + Math.abs(s.y - y) < 2) || foods.some((f) => f.x === x && f.y === y)) continue;
+    if (Math.abs(snake[0].x - x) + Math.abs(snake[0].y - y) < 4) continue;
+    return { x, y };
+  }
+}
+function start() {
+  snake = [{ x: 5, y: 6 }, { x: 4, y: 6 }, { x: 3, y: 6 }]; dir = nextDir = { x: 1, y: 0 }; foods = []; score = 0; lives = 3; speed = 190; grow = 0;
+  makeQuestion(); hud(); running = true; document.getElementById("start").classList.add("hide");
+  clearTimeout(loop); step();
+}
+function hud() { document.getElementById("score").textContent = score; document.getElementById("lives").textContent = "♥".repeat(lives) + "♡".repeat(3 - lives); }
+function step() {
+  if (!running) return;
+  dir = nextDir;
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+  if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS || snake.some((s, i) => i < snake.length - 1 && s.x === head.x && s.y === head.y)) {
+    lives--; hud(); flash = { c: "#ff5a5f", t: 10 };
+    if (!lives) return end("Bonk! Out of lives");
+    snake = [{ x: 5, y: 6 }, { x: 4, y: 6 }, { x: 3, y: 6 }]; dir = nextDir = { x: 1, y: 0 }; grow = 0;
+    foods = foods.filter((f) => f.y !== 6 || f.x < 3 || f.x > 9);
+    draw(); loop = setTimeout(step, 700); return;
+  }
+  snake.unshift(head);
+  const f = foods.find((o) => o.x === head.x && o.y === head.y);
+  if (f) {
+    if (f.v === answer) { score++; grow += 2; speed = Math.max(85, speed - 5); flash = { c: "#5fd068", t: 8 }; makeQuestion(); if (online) kit.progress({ score, pct: Math.min(1, score / 20), text: String(score) }); }
+    else { lives--; foods = foods.filter((o) => o !== f); flash = { c: "#ff5a5f", t: 8 }; document.getElementById("q").innerHTML = `${question} = <b>?</b> &nbsp;<span style="color:#ff5a5f;font-size:.6em">Not ${f.v}!</span>`; if (!lives) { hud(); return end("Out of lives"); } }
+    hud();
+  }
+  if (grow > 0) grow--; else snake.pop();
+  draw(); loop = setTimeout(step, speed);
+}
+function end(msg) {
+  running = false; draw(); clearTimeout(loop);
+  if (online) { kit.finish({ score, text: String(score) }); return; }
+  if (score > best) { best = score; try { localStorage.setItem("ftg.snake.best", best); } catch (e) {} document.getElementById("best").textContent = best; }
+  document.getElementById("stT").textContent = msg;
+  document.getElementById("stP").innerHTML = `You answered <b style="color:#ffc93c">${score}</b> correctly. ${answer !== undefined ? `The last one was ${question} = ${answer}.` : ""}`;
+  document.getElementById("go").textContent = "Play again";
+  document.getElementById("start").classList.remove("hide");
+}
+function draw() {
+  if (!cell) return;
+  const W = cell * COLS, H = cell * ROWS;
+  ctx.fillStyle = "#ffe7b0"; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if ((x + y) % 2) { ctx.fillStyle = "#ffdc96"; ctx.fillRect(x * cell, y * cell, cell, cell); }
+  if (flash && flash.t > 0) { ctx.strokeStyle = flash.c; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); flash.t--; }
+  if (!snake) return;
+  for (const f of foods || []) {
+    const cx = f.x * cell + cell / 2, cy = f.y * cell + cell / 2;
+    ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(cx, cy + cell * 0.06, cell * 0.47, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ff4fd8"; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.44, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(cx - cell * 0.14, cy - cell * 0.18, cell * 0.12, cell * 0.07, -0.5, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = `700 ${cell * (String(f.v).length > 2 ? 0.38 : 0.5)}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(f.v, cx, cy + 1);
+  }
+  snake.slice().reverse().forEach((s, ri) => {
+    const i = snake.length - 1 - ri, k = 1 - i / (snake.length + 4);
+    ctx.fillStyle = i === 0 ? "#7be07f" : `hsl(${125 + i * 2}, 55%, ${38 + k * 14}%)`;
+    const p = cell * (i === 0 ? 0.04 : 0.1), r = cell * 0.32;
+    ctx.beginPath(); ctx.roundRect(s.x * cell + p, s.y * cell + p, cell - 2 * p, cell - 2 * p, r); ctx.fill();
+  });
+  const h = snake[0], ex = dir.x, ey = dir.y;
+  for (const side of [-1, 1]) {
+    const cx = h.x * cell + cell / 2 + ex * cell * 0.15 + (ey ? side * cell * 0.2 : 0), cy = h.y * cell + cell / 2 + ey * cell * 0.15 + (ex ? side * cell * 0.2 : 0);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.13, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0f1530"; ctx.beginPath(); ctx.arc(cx + ex * cell * 0.04, cy + ey * cell * 0.04, cell * 0.065, 0, 7); ctx.fill();
+  }
+}
+function turn(k) {
+  const d = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[k];
+  if (d && !(d.x === -dir.x && d.y === -dir.y)) nextDir = d;
+}
+addEventListener("keydown", (e) => {
+  const k = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" }[e.key];
+  if (k) { e.preventDefault(); turn(k); }
+  if (e.key === "Enter" && !running && !online && document.querySelector(".ftg-title.hide")) start();
+});
+let sx, sy;
+cv.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
+cv.addEventListener("pointermove", (e) => {
+  if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); sx = e.clientX; sy = e.clientY;
+});
+addEventListener("pointerup", () => (sx = null));
+document.querySelector(".pad").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) turn(b.dataset.k); });
+document.getElementById("topic").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; topic = b.dataset.t; document.querySelectorAll("#topic .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+document.getElementById("go").onclick = start;
+let online = false, kit;
+kit = FTGKit.create({
+  slug: "number-snake", title: "Number Snake", kind: "race", rank: "high",
+  blurb: "Steer the snake to gobble the right answer. Play on your own, or race your class to answer the most!",
+  howTo: "<p>A sum appears at the top. Steer the snake with the arrow keys or by swiping, and eat the bubble with the <b>right answer</b>.</p><p>Right answers make you longer and faster. Wrong answers and crashes cost a life. You have 3!</p><p><b>Class race:</b> most correct answers before time runs out wins.</p>",
+  hostOptions: [
+    { key: "topic", label: "Questions", value: "add", choices: [["add", "Adding"], ["sub", "Taking away"], ["mul", "Times tables"], ["mix", "Mix"]] },
+    { key: "time", label: "Time limit", value: 120, choices: [[60, "1 min"], [120, "2 min"], [180, "3 min"]] }
+  ],
+  onSolo() { online = false; running = false; clearTimeout(loop); document.getElementById("start").classList.remove("hide"); },
+  onStart(ctx) { online = true; topic = ctx.opts.topic; start(); },
+  onTimeUp() { running = false; clearTimeout(loop); kit.finish({ score, text: String(score) }); }
+});
+addEventListener("resize", size);
+snake = null; size();
+})();
+</script>
+</body>
+</html>

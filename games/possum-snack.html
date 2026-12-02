@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Possum Snack</title>
+<meta name="arcade:title"       content="Possum Snack">
+<meta name="arcade:description" content="Pip the possum is hungry! Cut vines, bounce off lily pads, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. 50 levels across five worlds.">
+<meta name="arcade:genre"       content="Physics, Puzzle">
+<meta name="arcade:subject"     content="Science, Brain Breaks">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Forces and motion: gravity, swinging pendulums and predicting where a falling object will land">
+<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:tags"        content="physics, puzzle, cutting, swipe, forces">
+<meta name="arcade:featured"    content="true">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(#3b3f8f,#8b5cf6 60%,#ff9ab0);transition:background .6s}
+.wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
+canvas{display:block;border-radius:26px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,10,50,.35);touch-action:none;cursor:crosshair}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .btn{padding:8px 14px}
+.worlds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0 12px}
+.worlds button{font:700 14px Fredoka,sans-serif;border:0;border-radius:12px;padding:8px 10px;background:#eef3ff;color:#1d2147;box-shadow:0 3px 0 #c9cde6;cursor:pointer}
+.worlds button[aria-pressed="true"]{background:var(--wc,#1d2147);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.worlds button:disabled{opacity:.4;cursor:default}
+.wdesc{font-weight:800;color:#4a4f7a;margin:-4px 0 10px;font-size:14px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 4px}
+.levels button{font:700 20px Fredoka,sans-serif;border:0;border-radius:14px;padding:8px 0 4px;background:#eef3ff;color:#1d2147;box-shadow:0 4px 0 #c9cde6;cursor:pointer}
+.levels button small{display:block;font-size:12px;letter-spacing:1px;color:#ffb020;min-height:15px}
+.levels button:disabled{opacity:.4;cursor:default}
+.levels button.cur{background:#ffc93c}
+.starsBig{font-size:46px;letter-spacing:6px;margin:-4px 0 10px}
+.tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:#fff;border-radius:999px;padding:8px 18px;font-weight:800;color:#1d2147;box-shadow:0 5px 0 rgba(29,33,71,.25);max-width:92vw;text-align:center;transition:opacity .4s;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="name">Possum Snack</div>
+  <button class="btn ghost" id="lvBtn" type="button">Levels</button>
+  <button class="btn ghost" id="redo" type="button" aria-label="Restart level">↺</button>
+  <div class="stat"><b id="lvl">1-1</b><span>LEVEL</span></div>
+  <div class="stat"><b id="stars">0</b><span>STARS</span></div>
+</div>
+<div class="wrap"><canvas id="cv" aria-label="Possum Snack game. Swipe across vines to cut them, tap things to use them."></canvas></div>
+<div class="tip" id="tip" style="opacity:0"></div>
+<div class="overlay" id="pick"><div class="card-box" style="max-width:520px"><h2>Choose a level</h2><div class="worlds" id="worlds"></div><p class="wdesc" id="wdesc"></p><div class="levels" id="levels"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pickClose">Close</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Yum!</h2><div class="starsBig" id="overS"></div><p id="overP"></p><div class="row"><button class="btn ghost big" id="retry">Try again</button><button class="btn gold big" id="next">Next level</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const W = 400, VH = 640, DT = 1 / 60, GRAV = 1500, CR = 20; // CR = mango radius
+const cv = $("cv"), ctx = cv.getContext("2d");
+let scale = 1;
+function resize() {
+  const availH = innerHeight - 90, availW = innerWidth - 20;
+  scale = Math.min(availH / VH, availW / W);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.style.width = W * scale + "px"; cv.style.height = VH * scale + "px";
+  cv.width = W * scale * dpr; cv.height = VH * scale * dpr;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- worlds ----------
+   Each world adds a new thing to play with. Level format (all optional except candy, possum, stars):
+   pins [x,y,slack,tx,ty,T]  a vine anchor (tx,ty,T = slides to tx,ty and back every T seconds)
+   hooks [x,y,r]   grabs the mango with a new vine when it comes within r
+   bubbles [x,y]   floats the mango the opposite way to gravity (tap to pop)
+   spikes [x1,y1,x2,y2,mx,my,T]  prickles (mx,my,T = wobble back and forth)
+   pads [x1,y1,x2,y2]   bouncy drums     blocks [x,y,w,h]  solid crates
+   puffers [x,y,deg]    tap to blow the mango    portals [ax,ay,bx,by]  hollow logs that link up
+   gswitch [x,y]   tap to flip gravity    possumUp: Pip hangs from a branch */
+const WORLDS = [
+  { name: "Dusk Gums", color: "#8b5cf6", desc: "Cut vines, swing, grab and float your way to Pip.", body: "linear-gradient(#3b3f8f,#8b5cf6 60%,#ff9ab0)" },
+  { name: "Billabong Bounce", color: "#14b8c8", desc: "New: bouncy drums and puffers you tap to blow the mango.", body: "linear-gradient(#0f3a5a,#147a8c 60%,#7fe0c8)" },
+  { name: "Rainforest Rails", color: "#2f9e44", desc: "New: vine anchors that slide on rails, and prickles that move.", body: "linear-gradient(#0d3b24,#1f7a3f 60%,#9bd96b)" },
+  { name: "Hollow Logs", color: "#e8653a", desc: "New: hollow logs that warp the mango across the screen, and solid crates.", body: "linear-gradient(#2a1240,#a8441f 60%,#ffb36b)" },
+  { name: "Upside Down", color: "#3d5afe", desc: "New: the gravity switch. Tap it to make everything fall up!", body: "linear-gradient(#070b2e,#2a2f8a 60%,#7a5cff)" }
+];
+const W1 = [
+  { name: "Snack time", candy: [200, 230], pins: [[200, 80]], possum: [200, 560], stars: [[200, 320], [200, 400], [200, 480]] },
+  { name: "Two vines", candy: [200, 200], pins: [[90, 90], [310, 90]], possum: [310, 560], stars: [[275, 232], [310, 330], [310, 450]] },
+  { name: "Big swing", candy: [330, 120], pins: [[150, 90]], possum: [90, 560], stars: [[150, 268], [62, 210], [92, 440]] },
+  { name: "Bubble up", candy: [200, 360], pins: [[200, 250]], bubbles: [[200, 470]], possum: [200, 90], possumUp: true, stars: [[200, 420], [200, 300], [200, 190]] },
+  { name: "Prickle patch", candy: [200, 230], pins: [[130, 100], [270, 100]], spikes: [[110, 400, 290, 400]], possum: [330, 560], stars: [[300, 240], [340, 330], [335, 470]] },
+  { name: "Grab it", candy: [100, 240], pins: [[100, 90]], hooks: [[180, 380, 95]], possum: [300, 560], stars: [[100, 320], [180, 470], [285, 450]] },
+  { name: "Three vines", candy: [200, 250], pins: [[90, 110], [310, 110], [200, 60]], possum: [100, 570], spikes: [[220, 470, 400, 470]], stars: [[150, 280], [100, 360], [100, 470]] },
+  { name: "Bubble swing", candy: [330, 170], pins: [[200, 100]], bubbles: [[90, 300]], possum: [58, 72], possumUp: true, stars: [[200, 250], [140, 275], [63, 205]] },
+  { name: "Hook hop", candy: [200, 200], pins: [[200, 80]], hooks: [[130, 320, 90], [290, 400, 90]], possum: [330, 570], spikes: [[40, 520, 230, 520]], stars: [[135, 405], [215, 420], [330, 480]] },
+  { name: "Pip's feast", candy: [200, 180], pins: [[120, 90], [280, 90]], bubbles: [[110, 420]], possum: [110, 80], possumUp: true, spikes: [[0, 625, 400, 625], [200, 330, 400, 330]], stars: [[120, 240], [110, 330], [110, 180]] }
+];
+const MORE = /*GEN_LEVELS*/[{"candy":[238,181],"pins":[[279,114,0]],"stars":[[299,190],[319,272],[327,350]],"pads":[[225,391,297,435]],"possum":[340,555],"puffers":[[30,335,-15]],"spikes":[[178,474,298,494]],"name":"Ripple jump","world":1},{"candy":[234,211],"pins":[[138,115,0],[148,98,29]],"stars":[[180,245],[119,250],[123,337]],"pads":[[239,369,303,321]],"possum":[118,468],"spikes":[[0,625,400,625]],"puffers":[[368,401,181]],"name":"Reed runner","world":1},{"candy":[298,196],"pins":[[167,68,0],[178,113,0]],"stars":[[246,233],[185,259],[125,249]],"puffers":[[344,405,201]],"possum":[107,559],"spikes":[[238,478,358,467]],"name":"Boing boing","world":1},{"candy":[156,181],"pins":[[41,100,0]],"stars":[[29,241],[110,222],[48,330]],"pads":[[127,379,204,347]],"possum":[60,532],"spikes":[[0,625,400,625]],"name":"Big bounce","world":1},{"candy":[166,299],"pins":[[183,195,0]],"stars":[[231,288],[169,234],[223,194]],"bubbles":[[161,349]],"puffers":[[58,299,-11]],"possum":[281,84],"possumUp":true,"name":"Wind in the reeds","world":1},{"candy":[265,227],"pins":[[256,99,0],[105,130,0]],"stars":[[203,217],[91,314],[154,312]],"pads":[[233,347,307,317]],"possum":[105,554],"spikes":[[0,625,400,625],[205,486,325,464]],"puffers":[[358,213,193]],"name":"Froggy hop","world":1},{"candy":[162,195],"pins":[[144,124,0],[304,120,0]],"stars":[[213,247],[294,278],[365,269]],"puffers":[[63,207,4]],"possum":[330,558],"spikes":[[102,462,222,451]],"name":"Splash down","world":1},{"candy":[249,197],"pins":[[300,114,0]],"stars":[[337,204],[269,275],[209,343]],"puffers":[[370,251,186]],"possum":[93,557],"spikes":[[189,440,309,472]],"name":"Drum roll","world":1},{"candy":[282,166],"pins":[[212,84,0]],"stars":[[200,192],[241,259],[240,332]],"pads":[[261,469,349,425],[122,291,212,335]],"possum":[135,521],"spikes":[[0,625,400,625]],"name":"Croc dodge","world":1},{"candy":[298,223],"pins":[[167,99,0]],"stars":[[115,180],[73,255],[253,269]],"pads":[[222,421,330,391],[76,282,173,308]],"possum":[120,473],"spikes":[[0,625,400,625]],"name":"Puff puff","world":1},{"name":"Slide along","candy":[200,250],"pins":[[60,90,0,340,90,3]],"possum":[320,565],"stars":[[132,301],[64,265],[282,470]],"world":2},{"candy":[190,229],"pins":[[139,118,15,288,141,3.175433961581439]],"stars":[[251,275],[332,256],[98,245]],"possum":[103,557],"spikes":[[26,620,397,620]],"name":"Canopy cruise","world":2},{"candy":[183,215],"pins":[[90,101,27,289,128,3.01890666813124]],"stars":[[185,275],[347,223],[20,257]],"possum":[153,563],"spikes":[[78,620,358,620]],"name":"Prickle parade","world":2},{"candy":[134,202],"pins":[[95,113,3,327,87,4.299408321455121]],"stars":[[319,183],[254,194],[93,259]],"hooks":[[255,365,70]],"possum":[80,570],"name":"Swing and slide","world":2},{"candy":[138,233],"pins":[[110,83,14,281,71,4.2508983827196065]],"stars":[[198,241],[287,238],[283,328]],"possum":[276,563],"spikes":[[67,620,359,620]],"name":"Vine rider","world":2},{"candy":[142,249],"pins":[[139,111,30,263,124,2.3447269879980013],[263,137,0,139,147,3.31907952320762]],"stars":[[190,286],[278,302],[97,299]],"possum":[221,564],"name":"Moving prickles","world":2},{"candy":[279,258],"pins":[[126,70,12,358,76,3.8265393347945063]],"stars":[[195,325],[78,269],[106,353]],"possum":[161,561],"spikes":[[253,416,331,416,0,0,2.3032626062631607],[31,620,302,620]],"name":"Firefly flight","world":2},{"candy":[237,223],"pins":[[60,111,7,300,100,2.431814405042678],[300,189,0,60,152,3.2454417675035074]],"stars":[[163,230],[27,182],[298,233]],"possum":[290,556],"name":"Tangle town","world":2},{"candy":[165,263],"pins":[[105,107,29,314,113,2.557589005609043]],"stars":[[234,293],[328,212],[39,164]],"possum":[265,559],"spikes":[[196,418,263,418,79,0,3.485397832468152],[98,620,308,620]],"name":"Monkey vine","world":2},{"candy":[234,256],"pins":[[71,109,14,288,118,3.601157996803522]],"stars":[[22,291],[289,355],[374,275]],"possum":[176,559],"spikes":[[80,414,161,414,0,0,2.951240169815719]],"name":"Slippery slope","world":2},{"name":"Log jump","candy":[100,200],"pins":[[100,80]],"portals":[[100,380,300,200]],"possum":[300,565],"stars":[[100,300],[300,330],[300,450]],"world":3},{"candy":[270,150],"pins":[[141,134,0]],"stars":[[52,223],[202,249],[105,263]],"portals":[[224,446,99,155]],"possum":[68,559],"blocks":[[162,461,25,255]],"name":"Stack attack","world":3},{"candy":[297,150],"pins":[[235,111,16]],"stars":[[259,197],[197,192],[171,375]],"portals":[[271,412,57,146]],"possum":[60,552],"blocks":[[164,506,30,223]],"name":"Through the log","world":3},{"candy":[88,201],"pins":[[221,65,29]],"stars":[[341,249],[132,267],[277,279]],"portals":[[121,421,303,248]],"possum":[286,554],"blocks":[[212,494,20,180]],"name":"Log jam","world":3},{"candy":[233,189],"pins":[[156,131,0]],"stars":[[152,228],[190,292],[295,158]],"portals":[[192,373,298,166]],"possum":[302,550],"name":"Rock hop","world":3},{"candy":[116,153],"pins":[[102,95,0],[200,118,15]],"stars":[[165,218],[229,221],[273,272]],"portals":[[143,436,324,169]],"possum":[315,560],"name":"Red dirt run","world":3},{"candy":[212,177],"pins":[[317,71,0],[160,53,0]],"stars":[[149,188],[130,269],[114,347]],"portals":[[245,444,103,202]],"possum":[94,557],"name":"Sand slide","world":3},{"candy":[89,159],"pins":[[204,96,16],[296,123,0]],"stars":[[201,290],[222,349],[281,463]],"possum":[327,565],"blocks":[[114,419,164,22],[252,494,124,22]],"spikes":[[0,625,400,625]],"name":"Warp speed","world":3},{"candy":[191,187],"pins":[[334,61,16],[149,75,0]],"stars":[[131,194],[140,336],[185,392]],"possum":[245,570],"blocks":[[84,367,134,22],[293,442,131,22]],"name":"Crate escape","world":3},{"candy":[279,211],"pins":[[280,127,13],[147,70,15]],"stars":[[224,263],[158,276],[88,269]],"portals":[[296,364,107,293]],"possum":[60,563],"spikes":[[226,424,366,424],[30,420,70,420]],"name":"Hollow hop","world":3},{"name":"Falling up","candy":[120,450],"pins":[[120,300]],"gswitch":[330,330],"possum":[120,80],"possumUp":true,"stars":[[120,330],[120,240],[120,160]],"world":4},{"candy":[289,271],"pins":[[251,110,0]],"stars":[[221,274],[225,338],[222,408]],"gswitch":[50,287],"bubbles":[[289,428]],"possum":[181,570],"spikes":[[0,15,400,15]],"name":"Flip out","world":4},{"candy":[292,282],"pins":[[175,115,0]],"stars":[[85,300],[232,312],[148,319]],"gswitch":[342,355],"pads":[[204,161,314,184]],"possum":[118,558],"name":"Topsy turvy","world":4},{"candy":[121,292],"pins":[[200,137,0]],"stars":[[128,354],[126,122],[126,188]],"gswitch":[39,321],"bubbles":[[121,407]],"possum":[95,560],"spikes":[[0,15,400,15]],"name":"Sky drop","world":4},{"candy":[144,356],"pins":[[228,88,0]],"stars":[[293,364],[206,371],[198,308]],"gswitch":[358,360],"possum":[196,559],"spikes":[[0,437,176,437],[273,445,400,426],[0,15,400,15]],"name":"Wobble world","world":4},{"candy":[221,286],"pins":[[115,64,0]],"stars":[[61,306],[128,312],[193,356]],"gswitch":[37,333],"possum":[179,561],"spikes":[[0,456,163,456],[255,431,400,417],[0,15,400,15]],"name":"Head over heels","world":4},{"candy":[105,328],"pins":[[327,62,0]],"stars":[[154,149],[219,26],[236,132]],"gswitch":[54,374],"portals":[[105,121,298,358]],"possum":[300,558],"name":"Moon swing","world":4},{"candy":[293,294],"pins":[[84,123,17]],"stars":[[293,361],[293,226],[293,429]],"gswitch":[49,280],"bubbles":[[293,440]],"possum":[296,569],"spikes":[[0,15,400,15]],"name":"Night flip","world":4},{"candy":[284,326],"pins":[[350,560,0]],"stars":[[371,316],[337,265],[346,200]],"gswitch":[51,364],"possum":[331,78],"possumUp":true,"name":"Upside snack","world":4},{"candy":[291,366],"pins":[[150,110,0]],"stars":[[98,400],[159,406],[229,419]],"gswitch":[357,380],"pads":[[240,171,350,184]],"possum":[340,565],"name":"Gravity games","world":4}]/*END_GEN*/;
+const LEVELS = W1.map((L) => ({ ...L, world: 0 })).concat(MORE);
+const PER_WORLD = 10;
+const worldOf = (i) => LEVELS[i].world ?? Math.floor(i / PER_WORLD);
+const labelOf = (i) => `${worldOf(i) + 1}-${i - LEVELS.findIndex((L, j) => worldOf(j) === worldOf(i)) + 1}`;
+const TIPS = { pads: "Drums are bouncy! Drop the mango onto one to bounce it.", puffers: "Tap a puffer to blow the mango the way it's pointing.", rail: "Some vine anchors slide on rails. Time your cut!", portals: "Hollow logs are linked: in one end, out the other.", blocks: "Crates are solid. The mango bounces off them.", gswitch: "Tap the gravity switch to flip which way things fall." };
+
+/* ---------- physics (Verlet rope, fixed time step, so the same moves always do the same thing) ---------- */
+function makeState(L, lv = -1) {
+  const S = { lv, L, t: 0, f: 0, g: 1, ropes: [], scraps: [], puffFx: [],
+    pins: (L.pins || []).map((p) => ({ x0: p[0], y0: p[1], slack: p[2] || 0, tx: p[3], ty: p[4], T: p[5] || 0, x: p[0], y: p[1] })),
+    stars: L.stars.map((s) => ({ x: s[0], y: s[1], got: false })),
+    bubbles: (L.bubbles || []).map((b) => ({ x: b[0], y: b[1], used: false })), hooks: (L.hooks || []).map((h) => ({ x: h[0], y: h[1], r: h[2], used: false })),
+    spikes: (L.spikes || []).map((s) => ({ x1: s[0], y1: s[1], x2: s[2], y2: s[3], mx: s[4] || 0, my: s[5] || 0, T: s[6] || 0, ox: 0, oy: 0 })),
+    pads: (L.pads || []).map((p) => ({ x1: p[0], y1: p[1], x2: p[2], y2: p[3], hit: 0 })),
+    blocks: (L.blocks || []).map((b) => ({ x: b[0], y: b[1], w: b[2], h: b[3] })),
+    puffers: (L.puffers || []).map((p) => ({ x: p[0], y: p[1], a: p[2] * Math.PI / 180, fx: 0 })),
+    portals: (L.portals || []).map((p) => ({ ax: p[0], ay: p[1], bx: p[2], by: p[3] })), cool: 0,
+    gswitch: L.gswitch ? { x: L.gswitch[0], y: L.gswitch[1] } : null,
+    candy: { x: L.candy[0], y: L.candy[1], px: L.candy[0], py: L.candy[1], bubble: false }, got: 0, result: null, mouth: 0 };
+  movers(S);
+  S.pins.forEach((p, i) => addRope(S, p.x, p.y, p.slack, i));
+  return S;
+}
+function addRope(S, x, y, slack, pin = -1) {
+  const c = S.candy, dist = Math.hypot(c.x - x, c.y - y), len = dist + slack;
+  const n = Math.max(6, Math.round(len / 16)), seg = len / n, pts = [];
+  for (let i = 0; i <= n; i++) { const k = i / n; const px = x + (c.x - x) * k, py = y + (c.y - y) * k; pts.push({ x: px, y: py, px, py }); }
+  S.ropes.push({ pts, seg, ax: x, ay: y, pin });
+}
+function movers(S) {
+  for (const p of S.pins) if (p.T) { const k = 0.5 - 0.5 * Math.cos(2 * Math.PI * S.t / p.T); p.x = p.x0 + (p.tx - p.x0) * k; p.y = p.y0 + (p.ty - p.y0) * k; }
+  for (const s of S.spikes) if (s.T) { const k = Math.sin(2 * Math.PI * S.t / s.T); s.ox = s.mx * k; s.oy = s.my * k; }
+}
+const segDist = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, k = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1))); const cx = x1 + dx * k, cy = y1 + dy * k; return [Math.hypot(px - cx, py - cy), cx, cy]; };
+function step(S) {
+  S.t += DT; S.f++;
+  if (S.result) return;
+  movers(S);
+  const c = S.candy, G = GRAV * S.g, g = c.bubble ? -G * 0.22 : G;
+  const damp = c.bubble ? 0.97 : 0.998;
+  const vx = (c.x - c.px) * damp, vy = (c.y - c.py) * damp; c.px = c.x; c.py = c.y; c.x += vx; c.y += vy + g * DT * DT;
+  for (const r of S.ropes) for (let i = 1; i < r.pts.length; i++) { const p = r.pts[i]; const ux = (p.x - p.px) * 0.99, uy = (p.y - p.py) * 0.99; p.px = p.x; p.py = p.y; p.x += ux; p.y += uy + G * DT * DT; }
+  for (const s of S.scraps) { s.life -= DT; for (let i = 0; i < s.pts.length; i++) { if (i === 0 && s.pinned) continue; const p = s.pts[i]; const ux = (p.x - p.px) * 0.99, uy = (p.y - p.py) * 0.99; p.px = p.x; p.py = p.y; p.x += ux; p.y += uy + G * DT * DT; } }
+  S.scraps = S.scraps.filter((s) => s.life > 0);
+  for (const r of S.ropes) if (r.pin >= 0) { r.ax = S.pins[r.pin].x; r.ay = S.pins[r.pin].y; }
+  for (let it = 0; it < 24; it++) {
+    for (const r of S.ropes) {
+      const P = r.pts; P[0].x = r.ax; P[0].y = r.ay;
+      for (let i = 0; i < P.length - 1; i++) {
+        const a = P[i], b = i === P.length - 2 ? c : P[i + 1], isCandy = b === c;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6;
+        if (d <= r.seg) continue; // vines pull, they never push
+        const diff = (d - r.seg) / d, wa = i === 0 ? 0 : 1, wb = isCandy ? 0.25 : 1, sum = wa + wb || 1;
+        a.x += dx * diff * (wa / sum); a.y += dy * diff * (wa / sum);
+        b.x -= dx * diff * (wb / sum); b.y -= dy * diff * (wb / sum);
+      }
+      P[P.length - 1].x = c.x; P[P.length - 1].y = c.y;
+    }
+    for (const s of S.scraps) for (let i = 0; i < s.pts.length - 1; i++) {
+      const a = s.pts[i], b = s.pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6; if (d <= s.seg) continue;
+      const diff = (d - s.seg) / d, wa = i === 0 && s.pinned ? 0 : 0.5, wb = wa === 0 ? 1 : 0.5;
+      a.x += dx * diff * wa; a.y += dy * diff * wa; b.x -= dx * diff * wb; b.y -= dy * diff * wb;
+    }
+  }
+  // solid crates: the mango bumps off them
+  for (const b of S.blocks) {
+    const cx = Math.max(b.x - b.w / 2, Math.min(c.x, b.x + b.w / 2)), cy = Math.max(b.y - b.h / 2, Math.min(c.y, b.y + b.h / 2));
+    let dx = c.x - cx, dy = c.y - cy, d = Math.hypot(dx, dy);
+    if (d < CR) {
+      if (d < 1e-6) { dx = 0; dy = -1; d = 1; }
+      const nx = dx / d, ny = dy / d, push = CR - d; c.x += nx * push; c.y += ny * push;
+      let ux = c.x - c.px, uy = c.y - c.py; const vn = ux * nx + uy * ny;
+      if (vn < 0) { ux -= 1.3 * vn * nx; uy -= 1.3 * vn * ny; ux *= 0.92; uy *= 0.92; c.px = c.x - ux; c.py = c.y - uy; }
+    }
+  }
+  // bouncy drums
+  for (const p of S.pads) {
+    const [d, qx, qy] = segDist(c.x, c.y, p.x1, p.y1, p.x2, p.y2);
+    if (d < CR + 6) {
+      let nx = (c.x - qx) / (d || 1), ny = (c.y - qy) / (d || 1);
+      if (d < 1e-6) { nx = -(p.y2 - p.y1); ny = p.x2 - p.x1; const l = Math.hypot(nx, ny); nx /= l; ny /= l; }
+      let ux = c.x - c.px, uy = c.y - c.py; const vn = ux * nx + uy * ny;
+      c.x = qx + nx * (CR + 6); c.y = qy + ny * (CR + 6);
+      if (vn < 0) { const out = Math.min(17, Math.max(-vn, 11.5)); ux += (-vn + out) * nx; uy += (-vn + out) * ny; c.px = c.x - ux; c.py = c.y - uy; p.hit = 0.3; S.fx && S.fx("boing", p); }
+    }
+    if (p.hit > 0) p.hit -= DT;
+  }
+  // hollow logs (only when the mango is flying free)
+  if (S.cool > 0) S.cool--;
+  else if (!S.ropes.length) for (const p of S.portals) for (const [ax, ay, bx, by] of [[p.ax, p.ay, p.bx, p.by], [p.bx, p.by, p.ax, p.ay]]) {
+    if (Math.hypot(c.x - ax, c.y - ay) < 26) { const ux = c.x - c.px, uy = c.y - c.py; c.x = bx + (c.x - ax); c.y = by + (c.y - ay); c.px = c.x - ux; c.py = c.y - uy; S.cool = 30; S.fx && S.fx("warp", { x: bx, y: by }); break; }
+  }
+  for (const pf of S.puffers) if (pf.fx > 0) pf.fx -= DT;
+  for (const s of S.stars) if (!s.got && Math.hypot(s.x - c.x, s.y - c.y) < CR + 14) { s.got = true; S.got++; S.fx && S.fx("star", s); }
+  for (const b of S.bubbles) if (!b.used && Math.hypot(b.x - c.x, b.y - c.y) < CR + 26) { b.used = true; c.bubble = true; c.py = c.y - (c.y - c.py) * 0.3; c.px = c.x - (c.x - c.px) * 0.3; S.fx && S.fx("bubble", b); }
+  for (const h of S.hooks) if (!h.used && Math.hypot(h.x - c.x, h.y - c.y) < h.r) { h.used = true; addRope(S, h.x, h.y, 0); S.fx && S.fx("hook", h); }
+  for (const sp of S.spikes) if (segDist(c.x, c.y, sp.x1 + sp.ox, sp.y1 + sp.oy, sp.x2 + sp.ox, sp.y2 + sp.oy)[0] < CR + 9) { S.result = "spike"; S.fx && S.fx("lose"); return; }
+  const [mx, my] = S.L.possum, md = Math.hypot(mx - c.x, my - (S.L.possumUp ? 8 : -8) - c.y);
+  S.mouth = Math.max(0, Math.min(1, (150 - md) / 90));
+  if (md < 38) { S.result = "win"; S.fx && S.fx("win"); return; }
+  if (c.y > VH + 60 || c.y < -60 || c.x < -60 || c.x > W + 60) { S.result = "lost"; S.fx && S.fx("lose"); }
+}
+function cutRope(S, ri, at) {
+  const r = S.ropes[ri]; if (!r) return;
+  S.ropes.splice(ri, 1);
+  const k = Math.max(1, Math.min(r.pts.length - 2, at ?? Math.floor(r.pts.length / 2)));
+  S.scraps.push({ pts: r.pts.slice(0, k + 1).map((p) => ({ ...p })), seg: r.seg, pinned: true, life: 1.4 });
+  S.scraps.push({ pts: r.pts.slice(k + 1).map((p) => ({ ...p })), seg: r.seg, pinned: false, life: 1.0 });
+  S.fx && S.fx("cut");
+}
+function popBubble(S) { if (S.candy.bubble) { S.candy.bubble = false; S.fx && S.fx("pop"); } }
+function puff(S, k) {
+  const p = S.puffers[k]; if (!p || S.result) return; p.fx = 0.35;
+  const c = S.candy, dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy);
+  let da = Math.atan2(dy, dx) - p.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+  if (d < 300 && Math.abs(da) < 0.6) { const f = 8.5 * (1 - d / 360); c.px -= Math.cos(p.a) * f; c.py -= Math.sin(p.a) * f; }
+  S.fx && S.fx("puff", p);
+}
+function flipGravity(S) { if (S.result) return; S.g *= -1; S.fx && S.fx("grav"); }
+function swipeCut(S, a, b) {
+  for (let ri = S.ropes.length - 1; ri >= 0; ri--) {
+    const P = S.ropes[ri].pts;
+    for (let i = 0; i < P.length - 1; i++) if (segX(a, b, P[i], P[i + 1])) { cutRope(S, ri, i); break; }
+  }
+}
+function segX(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+}
+// plans: [frame, "cut", ropeIndex] [frame, "pop"] [frame, "puff", k] [frame, "grav"]
+function simulate(L, plan, frames = 900) {
+  const S = makeState(L), path = []; let f = 0;
+  for (; f < frames && !S.result; f++) {
+    for (const [pf, act, arg] of plan) if (pf === f) act === "cut" ? cutRope(S, arg) : act === "pop" ? popBubble(S) : act === "puff" ? puff(S, arg) : flipGravity(S);
+    step(S); if (f % 4 === 0) path.push([Math.round(S.candy.x), Math.round(S.candy.y)]);
+  }
+  return { result: S.result, stars: S.got, frames: f, path, ropes: S.ropes.length };
+}
+window.__ftgSim = (lv, plan, frames) => simulate(LEVELS[lv], plan, frames);
+window.__ps = { simulate, LEVELS, W1, WORLDS };
+
+/* ---------- game flow ---------- */
+let S, acc = 0, online = false, kit, cur = 0, progress = {}, raceDone = {}, raceStart = 0, effects = [], blink = 0, pickWorld = 0;
+try { progress = JSON.parse(localStorage.getItem("ftg.possum") || "{}"); } catch (e) {}
+const saveProg = () => { try { localStorage.setItem("ftg.possum", JSON.stringify(progress)); } catch (e) {} };
+const unlocked = (i) => i === 0 || progress[i - 1] != null || progress[i] != null;
+function load(i) {
+  cur = i; S = makeState(LEVELS[i], i); S.fx = fx; effects = []; acc = 0;
+  $("lvl").textContent = labelOf(i); $("stars").textContent = "0/3";
+  $("over").classList.remove("on"); $("pick").classList.remove("on");
+  document.body.style.background = WORLDS[worldOf(i)].body;
+  const L = LEVELS[i], tip = L.tip || (L.pads && !LEVELS.slice(0, i).some((x) => x.pads) && TIPS.pads) || (L.puffers && !LEVELS.slice(0, i).some((x) => x.puffers) && TIPS.puffers) ||
+    (L.pins || []).some((p) => p[5]) && !LEVELS.slice(0, i).some((x) => (x.pins || []).some((p) => p[5])) && TIPS.rail || (L.portals && !LEVELS.slice(0, i).some((x) => x.portals) && TIPS.portals) ||
+    (L.blocks && !LEVELS.slice(0, i).some((x) => x.blocks) && TIPS.blocks) || (L.gswitch && !LEVELS.slice(0, i).some((x) => x.gswitch) && TIPS.gswitch);
+  showTip(tip);
+}
+let tipT; function showTip(t) { clearTimeout(tipT); const el = $("tip"); if (!t) { el.style.opacity = 0; return; } el.textContent = t; el.style.opacity = 1; tipT = setTimeout(() => (el.style.opacity = 0), 6500); }
+function fx(kind, o) {
+  if (kind === "star") { $("stars").textContent = S.got + "/3"; for (let i = 0; i < 10; i++) effects.push({ x: o.x, y: o.y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300, life: 0.6, col: "#ffc93c" }); }
+  if (kind === "win") setTimeout(win, 900);
+  if (kind === "lose") setTimeout(lose, 700);
+  if (kind === "pop" || kind === "bubble" || kind === "warp") for (let i = 0; i < 10; i++) effects.push({ x: o ? o.x ?? S.candy.x : S.candy.x, y: o ? o.y ?? S.candy.y : S.candy.y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, life: 0.45, col: kind === "warp" ? "#ffc93c" : "#bfefff" });
+  if (kind === "puff") for (let i = 0; i < 12; i++) { const a = o.a + (Math.random() - 0.5) * 0.8, s = 200 + Math.random() * 200; effects.push({ x: o.x + Math.cos(o.a) * 20, y: o.y + Math.sin(o.a) * 20, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.4, col: "rgba(255,255,255,.9)" }); }
+}
+function win() {
+  if (!S || S.result !== "win") return;
+  const st = S.got, last = cur + 1 >= LEVELS.length, worldEnd = !last && worldOf(cur + 1) !== worldOf(cur);
+  if (online) {
+    raceDone[cur] = Math.max(raceDone[cur] ?? 0, st); sendRace();
+    if (last) { kit.finish({ score: raceScore(), text: raceScore() + " pts" }); $("overT").textContent = "Every level done!"; $("overS").textContent = "⭐".repeat(st) + "☆".repeat(3 - st); $("overP").textContent = "Wait for the others to finish."; $("next").style.display = "none"; $("retry").style.display = "none"; $("over").classList.add("on"); return; }
+  } else { progress[cur] = Math.max(progress[cur] ?? 0, st); saveProg(); }
+  $("overT").textContent = worldEnd ? `${WORLDS[worldOf(cur)].name} complete!` : ["Yum!", "Yum!", "Delicious!", "Perfect snack!"][st];
+  $("overS").textContent = "⭐".repeat(st) + "☆".repeat(3 - st);
+  $("overP").textContent = worldEnd ? `Next up: ${WORLDS[worldOf(cur + 1)].name}. ${WORLDS[worldOf(cur + 1)].desc}` : st < 3 ? "Can you grab all 3 stars on the way?" : "Pip is one happy possum.";
+  if (!online && last) $("overP").textContent = "You've finished every level! Go back and collect any stars you missed.";
+  $("next").style.display = last ? "none" : ""; $("next").textContent = worldEnd ? "Next world" : "Next level";
+  $("retry").style.display = ""; $("retry").textContent = "Replay";
+  $("over").classList.add("on");
+}
+function lose() {
+  if (!S || !S.result || S.result === "win") return;
+  $("overT").textContent = S.result === "spike" ? "Ouch, prickles!" : "Missed!";
+  $("overS").textContent = "";
+  $("overP").textContent = S.result === "spike" ? "The mango got squashed. Try a different moment." : "Pip didn't get the snack. Watch how the mango moves and try again.";
+  $("next").style.display = "none"; $("retry").style.display = ""; $("retry").textContent = "Try again";
+  $("over").classList.add("on");
+}
+const raceScore = () => Object.values(raceDone).reduce((a, s) => a + 3 + s, 0);
+function sendRace() { if (online) kit.progress({ score: raceScore(), pct: Object.keys(raceDone).length / (LEVELS.length - raceStart), text: raceScore() + " pts" }); }
+$("retry").onclick = () => load(cur);
+$("next").onclick = () => load(cur + 1);
+$("redo").onclick = () => load(cur);
+$("lvBtn").onclick = () => { if (online) { kit.toast("In a race you play the levels in order."); return; } pickWorld = worldOf(cur); showPick(); };
+$("pickClose").onclick = () => $("pick").classList.remove("on");
+function showPick() {
+  const starsIn = (w) => LEVELS.reduce((a, L, i) => a + (worldOf(i) === w ? progress[i] || 0 : 0), 0);
+  const firstOf = (w) => LEVELS.findIndex((L, i) => worldOf(i) === w);
+  $("worlds").innerHTML = WORLDS.map((w, k) => firstOf(k) < 0 ? "" : `<button style="--wc:${w.color}" aria-pressed="${k === pickWorld}" ${unlocked(firstOf(k)) ? "" : "disabled"} data-w="${k}">${k + 1}. ${w.name}<br><small>★ ${starsIn(k)}/${LEVELS.filter((L, i) => worldOf(i) === k).length * 3}</small></button>`).join("");
+  $("worlds").querySelectorAll("button").forEach((b) => (b.onclick = () => { pickWorld = +b.dataset.w; showPick(); }));
+  $("wdesc").textContent = WORLDS[pickWorld].desc;
+  $("levels").innerHTML = LEVELS.map((L, i) => worldOf(i) !== pickWorld ? "" : `<button ${unlocked(i) ? "" : "disabled"} class="${i === cur ? "cur" : ""}" data-i="${i}" title="${L.name}">${labelOf(i).split("-")[1]}<small>${progress[i] != null ? "★".repeat(progress[i]) : ""}</small></button>`).join("");
+  $("levels").querySelectorAll("button").forEach((b) => (b.onclick = () => load(+b.dataset.i)));
+  $("pick").classList.add("on");
+}
+
+/* ---------- input: swipe to cut, tap things to use them ---------- */
+let down = false, lastP = null, trail = [];
+const wpt = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale, t: performance.now() }; };
+cv.addEventListener("pointerdown", (e) => {
+  if (!S) return; down = true; lastP = wpt(e); trail = [lastP]; cv.setPointerCapture(e.pointerId);
+  if (S.result) return;
+  if (S.candy.bubble && Math.hypot(lastP.x - S.candy.x, lastP.y - S.candy.y) < CR + 34) return popBubble(S);
+  const k = S.puffers.findIndex((p) => Math.hypot(lastP.x - p.x, lastP.y - p.y) < 36); if (k >= 0) return puff(S, k);
+  if (S.gswitch && Math.hypot(lastP.x - S.gswitch.x, lastP.y - S.gswitch.y) < 36) return flipGravity(S);
+});
+cv.addEventListener("pointermove", (e) => { if (!down || !S || S.result) return; const p = wpt(e); swipeCut(S, lastP, p); lastP = p; trail.push(p); if (trail.length > 12) trail.shift(); });
+const up = () => (down = false); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+addEventListener("keydown", (e) => { if (!document.querySelector(".ftg-title.hide")) return; if (e.key === "r" || e.key === "R") load(cur); });
+
+/* ---------- drawing: each world has its own look ---------- */
+const moon = document.createElement("canvas"); moon.width = moon.height = 160;
+{ const m = moon.getContext("2d"); m.fillStyle = "#fff6c8"; m.beginPath(); m.arc(80, 80, 68, 0, 7); m.fill(); m.globalCompositeOperation = "destination-out"; m.beginPath(); m.arc(56, 64, 60, 0, 7); m.fill(); }
+function grad(stops) { const g = ctx.createLinearGradient(0, 0, 0, VH); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; }
+function stars(n, maxY, a = 0.8) { ctx.fillStyle = "#fff"; for (let i = 0; i < n; i++) { const x = (i * 97 + 13) % W, y = (i * 53 + 7) % maxY; ctx.globalAlpha = (0.3 + 0.5 * Math.abs(Math.sin(blink + i))) * a; ctx.fillRect(x, y, 2.5, 2.5); } ctx.globalAlpha = 1; }
+function wave(col, base, amp, f, ph) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, VH); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, base - Math.sin(x / f + ph) * amp); ctx.lineTo(W, VH); ctx.fill(); }
+const THEMES = [
+  () => { ctx.fillStyle = grad(["#2b2f7a", "#6b4fc8", "#ff9ab0"]); ctx.fillRect(0, 0, W, VH); ctx.drawImage(moon, 290, 30, 80, 80); stars(26, 300); wave("#3a2f7a", VH - 70, 16, 60, 0); wave("#2a2160", VH - 36, 10, 45, 2); },
+  () => { // billabong at night: water, reeds and lily pads
+    ctx.fillStyle = grad(["#0e2f4e", "#16627a", "#3fb0a8"]); ctx.fillRect(0, 0, W, VH); stars(18, 220, 0.6);
+    ctx.fillStyle = "rgba(255,246,200,.9)"; ctx.beginPath(); ctx.arc(70, 80, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0b4a5c"; ctx.fillRect(0, VH - 120, W, 120);
+    ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2; for (let i = 0; i < 7; i++) { const y = VH - 105 + i * 15, o = Math.sin(blink * 0.8 + i) * 10; ctx.beginPath(); ctx.moveTo(30 + o + i * 20, y); ctx.lineTo(120 + o + i * 25, y); ctx.stroke(); }
+    ctx.fillStyle = "#1f7a5a"; for (let i = 0; i < 9; i++) { const x = 10 + i * 46 + (i % 2) * 12, h = 70 + (i % 3) * 30; ctx.beginPath(); ctx.moveTo(x, VH - 110); ctx.quadraticCurveTo(x + 6 + Math.sin(blink + i) * 3, VH - 110 - h / 2, x + 3, VH - 110 - h); ctx.lineTo(x + 8, VH - 110); ctx.fill(); }
+  },
+  () => { // rainforest: layers of leaves and fireflies
+    ctx.fillStyle = grad(["#08301c", "#17603a", "#4fa84e"]); ctx.fillRect(0, 0, W, VH);
+    for (const [col, y, s] of [["#0f4a2a", 120, 1.3], ["#145c33", 320, 1], ["#1a6e3c", 520, 0.8]]) { ctx.fillStyle = col; for (let i = 0; i < 6; i++) { const x = (i * 83 + y) % (W + 60) - 30; ctx.beginPath(); ctx.ellipse(x, y + (i % 2) * 30, 50 * s, 22 * s, (i % 3) - 1, 0, 7); ctx.fill(); } }
+    ctx.strokeStyle = "#0b3a20"; ctx.lineWidth = 6; for (const x of [30, 370]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x + 20, 300, x - 10, VH); ctx.stroke(); }
+    for (let i = 0; i < 14; i++) { const x = (i * 71 + Math.sin(blink * 0.7 + i) * 20) % W, y = (i * 113) % VH; ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(blink * 2 + i)); ctx.fillStyle = "#f7ff8a"; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  },
+  () => { // red centre at dusk
+    ctx.fillStyle = grad(["#2a1240", "#7a2f4a", "#ff8a4a", "#ffc36b"]); ctx.fillRect(0, 0, W, VH); stars(16, 160, 0.5);
+    ctx.fillStyle = "#b8452a"; ctx.beginPath(); ctx.moveTo(60, VH - 120); ctx.quadraticCurveTo(70, VH - 200, 140, VH - 205); ctx.lineTo(290, VH - 200); ctx.quadraticCurveTo(340, VH - 190, 350, VH - 120); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.lineWidth = 3; for (let x = 120; x < 320; x += 28) { ctx.beginPath(); ctx.moveTo(x, VH - 198); ctx.lineTo(x + 8, VH - 125); ctx.stroke(); }
+    wave("#c8562e", VH - 110, 8, 70, 1); wave("#a8441f", VH - 50, 6, 50, 3);
+  },
+  () => { // upside-down sky with auroras
+    ctx.fillStyle = grad(["#070b2e", "#1a1f6a", "#4a3ab8"]); ctx.fillRect(0, 0, W, VH); stars(50, VH);
+    for (const [col, y, a] of [["rgba(95,208,104,.25)", 160, 40], ["rgba(20,196,184,.22)", 230, 30], ["rgba(255,79,216,.15)", 420, 36]]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x / 50 + blink * 0.6) * a); for (let x = W; x >= 0; x -= 20) ctx.lineTo(x, y + 40 + Math.sin(x / 50 + blink * 0.6 + 1) * a); ctx.fill(); }
+    ctx.fillStyle = "rgba(255,255,255,.12)"; for (const [x, y] of [[80, 90], [300, 540], [330, 150]]) { ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.arc(x + 30, y + 6, 22, 0, 7); ctx.arc(x - 28, y + 8, 20, 0, 7); ctx.fill(); }
+  }
+];
+const VINES = [["#5fd068", "#3fb050"], ["#4fd6a8", "#2fae8a"], ["#7bd94f", "#4fa83a"], ["#e8b04a", "#c88a2a"], ["#9fb4ff", "#6f84e8"]];
+function vine(P, alpha, w) {
+  const [c1, c2] = VINES[w] || VINES[0];
+  ctx.globalAlpha = alpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const [lw, col] of [[9, "#1d2147"], [5, c1]]) { ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i].x, P[i].y); ctx.stroke(); }
+  ctx.fillStyle = c2; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 2;
+  for (let i = 2; i < P.length - 1; i += 3) { const a = Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x) + (i % 2 ? 1 : -1) * 0.9; ctx.beginPath(); ctx.ellipse(P[i].x + Math.cos(a) * 6, P[i].y + Math.sin(a) * 6, 6, 3, a, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function pin(x, y) { ctx.fillStyle = "#8a5a34"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
+function star(x, y, r, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2) * 0.15); ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fillStyle = "#ffc93c"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#1d2147"; ctx.stroke(); ctx.restore();
+}
+function mango(c) {
+  ctx.save(); ctx.translate(c.x, c.y);
+  ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.beginPath(); ctx.ellipse(2, 5, CR, CR * 0.95, 0, 0, 7); ctx.fill();
+  const g = ctx.createRadialGradient(-6, -8, 2, 0, 0, CR); g.addColorStop(0, "#ffe27a"); g.addColorStop(0.6, "#ffb020"); g.addColorStop(1, "#ff6a3d");
+  ctx.fillStyle = g; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(0, 0, CR, CR * 0.92, -0.4, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3fb050"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(7, -CR + 1, 8, 4, -0.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.ellipse(-7, -7, 5, 3, -0.6, 0, 7); ctx.fill();
+  ctx.restore();
+  if (c.bubble) { ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3; ctx.fillStyle = "rgba(170,230,255,.28)"; ctx.beginPath(); ctx.arc(c.x, c.y, CR + 14, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(c.x - 12, c.y - 14, 6, 3, -0.7, 0, 7); ctx.fill(); }
+}
+function possum(x, y, open, up, eating) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = "#8a5a34"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4;
+  if (up) { ctx.beginPath(); ctx.roundRect(-70, -50, 140, 16, 8); ctx.fill(); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.roundRect(-58, 22, 116, 40, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#c98a52"; ctx.beginPath(); ctx.ellipse(46, 42, 10, 16, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-26, 14); ctx.quadraticCurveTo(-62, 6, -54, -26); ctx.stroke();
+  ctx.strokeStyle = "#5b5f78"; ctx.lineWidth = 10; ctx.stroke();
+  ctx.fillStyle = "#9aa0b8"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 6, 34, 28, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e8e6f0"; ctx.beginPath(); ctx.ellipse(0, 12, 20, 16, 0, 0, 7); ctx.fill();
+  for (const s of [-1, 1]) { ctx.fillStyle = "#9aa0b8"; ctx.beginPath(); ctx.ellipse(s * 22, -26, 11, 15, s * 0.4, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ff9ab0"; ctx.beginPath(); ctx.ellipse(s * 22, -24, 5, 9, s * 0.4, 0, 7); ctx.fill(); }
+  for (const s of [-1, 1]) { ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(s * 12, -8, 8.5, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s * 12 + 3, -11, 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#ff7aa0"; ctx.beginPath(); ctx.ellipse(0, 1, 5, 3.5, 0, 0, 7); ctx.fill();
+  const o = eating ? Math.abs(Math.sin(eating * 18)) * 0.6 : open;
+  ctx.fillStyle = "#6b1f3a"; ctx.beginPath(); ctx.ellipse(0, 10 + o * 3, 7 + o * 6, 1.5 + o * 9, 0, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.restore();
+}
+function spikeBar(x1, y1, x2, y2, w) {
+  const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(len / 18)), ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang);
+  ctx.fillStyle = w === 3 ? "#8a7a3a" : "#2f7a3a"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-6, -8, len + 12, 16, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e8d48a";
+  for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { const x = (len / n) * i; ctx.beginPath(); ctx.moveTo(x - 5, s * 6); ctx.lineTo(x, s * 18); ctx.lineTo(x + 5, s * 6); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function draw() {
+  const w = S ? worldOf(S.lv >= 0 ? S.lv : 0) : 0;
+  THEMES[w]();
+  if (!S) return;
+  const L = S.L, t = S.t;
+  for (const p of S.pins) if (p.T) { ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(p.x0, p.y0); ctx.lineTo(p.tx, p.ty); ctx.stroke(); ctx.strokeStyle = "rgba(29,33,71,.6)"; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]); }
+  for (const s of S.spikes) { if (s.T) { ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.moveTo((s.x1 + s.x2) / 2 - s.mx, (s.y1 + s.y2) / 2 - s.my); ctx.lineTo((s.x1 + s.x2) / 2 + s.mx, (s.y1 + s.y2) / 2 + s.my); ctx.stroke(); ctx.setLineDash([]); } spikeBar(s.x1 + s.ox, s.y1 + s.oy, s.x2 + s.ox, s.y2 + s.oy, w); }
+  for (const b of S.blocks) {
+    ctx.fillStyle = w === 3 ? "#c98a52" : "#a86b3c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(29,33,71,.35)"; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 1; k < 3; k++) { if (b.w > b.h) { const y = b.y - b.h / 2 + b.h * k / 3; ctx.moveTo(b.x - b.w / 2 + 5, y); ctx.lineTo(b.x + b.w / 2 - 5, y); } else { const x = b.x - b.w / 2 + b.w * k / 3; ctx.moveTo(x, b.y - b.h / 2 + 5); ctx.lineTo(x, b.y + b.h / 2 - 5); } } ctx.stroke();
+  }
+  for (const p of S.pads) {
+    const len = Math.hypot(p.x2 - p.x1, p.y2 - p.y1), ang = Math.atan2(p.y2 - p.y1, p.x2 - p.x1), sq = p.hit > 0 ? Math.sin(p.hit * 30) * 3 : 0;
+    ctx.save(); ctx.translate((p.x1 + p.x2) / 2, (p.y1 + p.y2) / 2); ctx.rotate(ang);
+    ctx.fillStyle = "#ff4fa3"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.roundRect(-len / 2, -7 + sq, len, 14 - sq, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.beginPath(); for (let x = -len / 2 + 8; x < len / 2 - 8; x += 10) { ctx.moveTo(x, -2 + sq / 2); ctx.lineTo(x + 5, 2 + sq / 2); } ctx.stroke();
+    ctx.restore();
+  }
+  for (const p of S.portals) for (const [x, y, col] of [[p.ax, p.ay, "#ffc93c"], [p.bx, p.by, "#ffc93c"]]) {
+    ctx.fillStyle = "#8a5a34"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#c98a52"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 24, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#1d1030"; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(x, y, 36, t * 1.5, t * 1.5 + 6.28); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const h of S.hooks) {
+    ctx.setLineDash([6, 8]); ctx.strokeStyle = h.used ? "rgba(255,255,255,0)" : "rgba(255,255,255,.55)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(h.x, h.y, h.r, t * 0.6, t * 0.6 + 6.28); ctx.stroke(); ctx.setLineDash([]);
+    pin(h.x, h.y);
+  }
+  for (const b of S.bubbles) if (!b.used) { const bob = Math.sin(t * 2 + b.x) * 4; ctx.fillStyle = "rgba(170,230,255,.3)"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y + bob, 28, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(b.x - 10, b.y + bob - 12, 6, 3, -0.7, 0, 7); ctx.fill(); }
+  for (const p of S.puffers) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); const s = p.fx > 0 ? 0.85 : 1; ctx.scale(s, 1 / s);
+    ctx.fillStyle = "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.roundRect(4, -9, 26, 18, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#14c4b8"; ctx.beginPath(); ctx.arc(-4, 0, 20, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(p.x - 6, p.y - 4, 2.5, 0, 7); ctx.arc(p.x + 2, p.y - 4, 2.5, 0, 7); ctx.fill();
+  }
+  if (S.gswitch) {
+    const g = S.gswitch; ctx.fillStyle = S.g > 0 ? "#ffc93c" : "#ff4fa3"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(g.x, g.y, 26, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d2147"; ctx.font = "700 26px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(S.g > 0 ? "⬇" : "⬆", g.x, g.y + 1); ctx.textBaseline = "alphabetic";
+  }
+  for (const s of S.stars) if (!s.got) star(s.x, s.y, 15, t + s.x);
+  possum(L.possum[0], L.possum[1], S.mouth, L.possumUp, S.result === "win" ? t : 0);
+  for (const sc of S.scraps) if (sc.pts.length > 1) vine(sc.pts, Math.max(0, Math.min(1, sc.life)), w);
+  for (const r of S.ropes) vine(r.pts, 1, w);
+  for (const p of S.pins) pin(p.x, p.y);
+  if (S.result !== "win") mango(S.candy);
+  for (const e of effects) { ctx.globalAlpha = Math.max(0, e.life * 2); ctx.fillStyle = e.col; ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (trail.length > 1) { ctx.strokeStyle = "#fff"; ctx.lineCap = "round"; for (let i = 1; i < trail.length; i++) { ctx.lineWidth = 2 + i / trail.length * 6; ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke(); } }
+  if (S.t < 2.2) { ctx.globalAlpha = Math.min(1, (2.2 - S.t) * 2); ctx.font = "700 26px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; const tt = `${labelOf(S.lv)}. ${L.name}`; ctx.strokeText(tt, W / 2, 46); ctx.fillStyle = "#fff"; ctx.fillText(tt, W / 2, 46); ctx.globalAlpha = 1; }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; blink += dt;
+  if (S && document.querySelector(".ftg-title.hide") && !$("pick").classList.contains("on")) { acc += dt; while (acc >= DT) { step(S); acc -= DT; } }
+  for (const e of effects) { e.x += e.vx * dt; e.y += e.vy * dt; e.life -= dt; } effects = effects.filter((e) => e.life > 0);
+  const now2 = performance.now(); trail = trail.filter((p) => now2 - p.t < 120);
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+kit = FTGKit.create({
+  slug: "possum-snack", title: "Possum Snack", kind: "race", multiplayer: false, rank: "high",
+  blurb: "Pip the possum is hungry! Cut vines, bounce, blow, warp and flip gravity to get the mango into Pip's mouth.",
+  howTo: "<p><b>Swipe</b> across a vine to cut it. Gravity does the rest!</p><p>Collect the <b>stars</b> on the way. Bubbles float the mango (tap to pop), dotted circles grab it with a new vine, and prickles squash it.</p><p>Later worlds add bouncy drums, puffers and gravity switches you <b>tap</b>, sliding vine anchors, and hollow logs that warp the mango.</p>",
+  hostOptions: [
+    { key: "world", label: "Start at", value: 0, choices: WORLDS.map((w, i) => [i, `${i + 1}. ${w.name}`]) },
+    { key: "time", label: "Time", value: 300, choices: [[180, "3 min"], [300, "5 min"], [600, "10 min"]] }
+  ],
+  onSolo() { online = false; let i = 0; while (i < LEVELS.length - 1 && progress[i] != null) i++; load(i); $("lvBtn").style.display = ""; },
+  onStart(ctx) { online = true; raceDone = {}; raceStart = Math.max(0, LEVELS.findIndex((L, i) => worldOf(i) === ctx.opts.world)); $("lvBtn").style.display = "none"; load(raceStart); sendRace(); },
+  onTimeUp() { $("over").classList.remove("on"); kit.finish({ score: raceScore(), text: raceScore() + " pts" }); }
+});
+window.__ftgLevels = LEVELS;
+window.__ftgLoad = (i) => load(i);
+})();
+</script>
+</body>
+</html>
