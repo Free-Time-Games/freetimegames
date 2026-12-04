@@ -183,6 +183,7 @@ function popup(x, y, text, col) { popups.push({ x, y, text, col, life: 1.3 }); }
 function sendProg() { if (online) kit.progress({ score, pct: Math.min(1, score / 600), text: String(score) }); }
 function gameOver() {
   running = false;
+  window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: score, label: "level " + level });
   const k = "lv" + level, nb = score > (best[k] || 0);
   if (nb) { best[k] = score; try { localStorage.setItem("ftg.fruit.best", JSON.stringify(best)); } catch (e) {} }
   $("overT").textContent = nb ? "New best!" : "Out of lives!";

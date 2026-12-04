@@ -97,6 +97,7 @@ window.addEventListener("hashchange", () => location.reload());
 
   const player = document.getElementById("player");
   if (g.external && !g.embed) {
+    window.__ftgSlug = g.slug;
     player.innerHTML = `<div class="launch" style="--c:${A.colorOf(g)}">
       <div class="bg ${g.thumb ? "" : "fb"}" ${g.thumb ? `style="background-image:url('${esc(g.thumb)}')"` : ""}></div>
       <div class="inner">
@@ -118,7 +119,7 @@ window.addEventListener("hashchange", () => location.reload());
       try { const d = frame.contentDocument; if (!d || d.getElementById("ftg-hide")) return; const st = d.createElement("style"); st.id = "ftg-hide"; st.textContent = css; (d.head || d.documentElement).appendChild(st); } catch (e) {}
     };
     frame.addEventListener("load", () => { hideBits(); frame.focus(); });
-    const start = () => { if (!frame.getAttribute("src")) frame.src = g.path; };
+    const start = () => { if (!frame.getAttribute("src")) { frame.src = g.path; if (window.FTGA) FTGA.watchGame(frame, g.slug); else addEventListener("load", () => window.FTGA && FTGA.watchGame(frame, g.slug)); } };
     document.getElementById("restart").onclick = () => { frame.src = g.path; frame.focus(); };
     // Phones and small tablets: the game opens as a full-screen layer so it gets the whole screen
     const compact = () => matchMedia("(max-width: 900px), (max-height: 560px)").matches;
@@ -176,5 +177,7 @@ window.addEventListener("hashchange", () => location.reload());
   document.getElementById("more").innerHTML = others.map(A.tileHTML).join("");
 })();
 </script>
+<script src="games/lib/net-config.js"></script>
+<script src="assets/analytics.js"></script>
 </body>
 </html>

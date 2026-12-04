@@ -197,6 +197,7 @@ function fail() {
       else kit.finish({ score: raceBest, text: raceBest + " m" });
       return;
     }
+    window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: h, label: "metres" });
     const nb = h > best; if (nb) { best = h; try { localStorage.setItem("ftg.stack.best", best); } catch (e) {} $("best").textContent = best + " m"; }
     const passed = LANDMARKS.filter((l) => h > l[0]).pop(), next = LANDMARKS.find((l) => h <= l[0]);
     $("overT").textContent = nb ? "New record!" : "Timber!";

@@ -38,5 +38,7 @@
   document.querySelectorAll("[data-makers]").forEach((e) => (e.textContent = SITE.makers.charAt(0).toLowerCase() + SITE.makers.slice(1)));
   document.querySelectorAll("[data-email]").forEach((e) => { e.href = "mailto:" + SITE.contactEmail; e.textContent = SITE.contactEmail; });
 </script>
+<script src="games/lib/net-config.js"></script>
+<script src="assets/analytics.js"></script>
 </body>
 </html>

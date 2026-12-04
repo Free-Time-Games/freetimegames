@@ -159,7 +159,7 @@ $("best").textContent = best;
 
 function startRun() {
   resetLevel(seed); slotRow.fill(-999);
-  u = 2.5; h = 0; vh = 0; dist = 0; speed = 9; grounded = true; falling = false; alive = true; running = true; camRoll = 0; t0 = performance.now();
+  u = 2.5; h = 0; vh = 0; dist = 0; speed = 9; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0; t0 = performance.now();
   $("over").classList.remove("on"); updateTiles(0); hud();
   setTimeout(() => ($("tip").style.opacity = 0), 4000);
 }
@@ -173,6 +173,7 @@ function die() {
     else kit.finish({ score: bestThisRace, text: bestThisRace + "m" });
     hud(); return;
   }
+  window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: m, label: "metres" });
   const nb = m > best; if (nb) { best = m; try { localStorage.setItem("ftg.tunnel.best", best); } catch (e) {} $("best").textContent = best; }
   $("overT").textContent = nb ? "New best!" : "You fell!"; $("overP").textContent = `You ran ${m} metres.`; $("again").textContent = "Run again";
   $("over").classList.add("on");
@@ -216,29 +217,43 @@ function step(dt) {
 }
 const now = () => performance.now();
 const up = new THREE.Vector3();
+/* Where you are on the tunnel wall, as one smooth path. Near each corner you run around a rounded
+   curve, so you (and the camera) roll onto the next wall gradually, like in Run. */
+const CORNER = 0.9; // how many columns either side of a corner the roll is spread over
+const surf = { x: 0, y: 0, roll: 0, nx: 0, ny: 1 };
+function surfaceAt(uu) {
+  const sideIdx = Math.floor(uu / SIDE), o = uu - sideIdx * SIDE - 2.5;
+  let base = sideIdx, lx, ly, lr;
+  if (o > 2.5 - CORNER || o < -2.5 + CORNER) {
+    let d; if (o > 0) d = o - 2.5; else { base = sideIdx - 1; d = o + 2.5; }
+    const f = (d + CORNER) / (2 * CORNER), e = f * f * (3 - 2 * f); // eased through the corner
+    const phi = -Math.PI / 2 + e * Math.PI / 2, rr = CORNER - 0.1, cx = 2.5 - CORNER, cy = -2.5 + CORNER;
+    lx = cx + rr * Math.cos(phi); ly = cy + rr * Math.sin(phi); lr = phi + Math.PI / 2;
+  } else { lx = o; ly = -F; lr = 0; }
+  const a = base * Math.PI / 2, c = Math.cos(a), sn = Math.sin(a);
+  surf.x = lx * c - ly * sn; surf.y = lx * sn + ly * c; surf.roll = a + lr;
+  surf.nx = -Math.sin(surf.roll); surf.ny = Math.cos(surf.roll); // "up" for the runner (towards the tunnel centre)
+  return surf;
+}
+let lastRender = 0;
 function render(t) {
-  const uu = u || 2.5, sideIdx = Math.floor(uu / SIDE), s = ((sideIdx % 4) + 4) % 4, o = uu - sideIdx * SIDE - 2.5;
-  const target = sideIdx * Math.PI / 2;
-  camRoll += (target - camRoll) * Math.min(1, 0.16);
-  // hero position on its current side
-  sideXY(s, o, pt);
+  const rdt = Math.min(0.05, ((t - lastRender) || 16) / 1000); lastRender = t;
+  const sp = surfaceAt(u || 2.5);
+  // the camera follows the runner's roll smoothly (frame-rate independent)
+  camRoll += (sp.roll - camRoll) * (1 - Math.exp(-rdt * 12));
   const lift = (h || 0) + 0.34;
-  let hx, hy;
-  if (s === 0) { hx = o; hy = -F + lift; } else if (s === 1) { hx = F - lift; hy = o; } else if (s === 2) { hx = -o; hy = F - lift; } else { hx = -F + lift; hy = -o; }
   const z = -(dist || 0);
-  hero.position.set(hx, hy, z);
-  hero.rotation.set(0, 0, s * Math.PI / 2);
+  hero.position.set(sp.x + sp.nx * lift, sp.y + sp.ny * lift, z);
+  hero.rotation.set(0, 0, sp.roll);
   const run = (t / 90) % (Math.PI * 2);
   body.scale.set(1, grounded ? 1 + Math.sin(run * 2) * 0.05 : 1.08, 1);
   hero.getObjectByName("foot-1").position.y = -0.32 + (grounded ? Math.max(0, Math.sin(run)) * 0.08 : 0);
   hero.getObjectByName("foot1").position.y = -0.32 + (grounded ? Math.max(0, -Math.sin(run)) * 0.08 : 0);
-  // camera rolls so the side you're running on is always the floor
+  // camera sits between the tunnel centre and the runner, rolled so the wall you're on is the floor
   up.set(-Math.sin(camRoll), Math.cos(camRoll), 0);
-  const right = { x: Math.cos(camRoll), y: Math.sin(camRoll) };
-  const ox = o * 0.35;
-  camera.position.set(-up.x * 0.9 + right.x * ox, -up.y * 0.9 + right.y * ox, z + 4.8);
+  camera.position.set(sp.x * 0.36 - up.x * 0.05, sp.y * 0.36 - up.y * 0.05, z + 4.8);
   camera.up.copy(up);
-  camera.lookAt(-up.x * 1.3 + right.x * ox * 0.6, -up.y * 1.3 + right.y * ox * 0.6, z - 14);
+  camera.lookAt(sp.x * 0.5, sp.y * 0.5, z - 14);
   for (const cl of clouds) { if (cl.position.z > z + 10) cl.position.z -= 90; }
   renderer.render(scene, camera);
 }

@@ -61,8 +61,8 @@ body{background:#0d1030!important;touch-action:none}
 .toast2{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:4600;font:700 clamp(22px,4vw,34px) Fredoka;color:#fff;text-shadow:0 3px 0 #1d2147,0 0 18px rgba(0,0,0,.6);pointer-events:none;text-align:center;animation:toastIn 2.6s forwards}
 @keyframes toastIn{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 /* ---------- overlays ---------- */
-.ov{position:fixed;inset:0;z-index:4500;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(8,10,30,.6);backdrop-filter:blur(3px)}
-.card2{position:relative;background:#fffaf0;color:#1d2147;border-radius:24px;padding:16px 18px 18px;box-shadow:0 10px 0 rgba(0,0,0,.25),0 30px 60px rgba(0,0,0,.5);max-width:min(640px,96vw);max-height:94vh;overflow:auto;width:100%}
+.ov{position:fixed;inset:0;z-index:4500;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(8,10,30,.6);backdrop-filter:blur(3px)}
+.card2{position:relative;background:#fffaf0;color:#1d2147;border-radius:24px;padding:16px 18px 18px;box-shadow:0 10px 0 rgba(0,0,0,.25),0 30px 60px rgba(0,0,0,.5);max-width:min(640px,96vw);width:100%;flex:none;transform-origin:center center}
 .card2 h2{margin:0 40px 10px 0;font:700 24px/1.15 Fredoka,sans-serif}
 .card2 .sub{margin:-6px 0 10px;color:#4b5078;font-weight:700}
 .xbtn{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:#1d2147;color:#fff;font:700 20px Fredoka;cursor:pointer}
@@ -114,7 +114,9 @@ body{background:#0d1030!important;touch-action:none}
 .pc .confirm .btn{min-height:36px;padding:4px 10px}
 .mbottom{display:grid;grid-template-columns:1fr minmax(240px,340px);gap:10px}
 .chat{background:#11143a;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:150px}
-.chatlog{flex:1;overflow:auto;max-height:200px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.chatlog{flex:1;overflow-y:auto;height:170px;display:flex;flex-direction:column;gap:4px;font-size:14px;overscroll-behavior:contain;word-break:break-word}
+.chatlog>:first-child{margin-top:auto}
+.chatform{display:flex;gap:6px}.chatform input{flex:1;min-width:0;border:0;border-radius:12px;padding:8px 10px;font:600 15px Nunito,sans-serif;background:#fffaf0;color:#1d2147}.chatform .btn{min-height:38px;padding:6px 14px}
 .chatlog div{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 8px}
 .chatlog b{font-family:Fredoka}
 .qc{display:flex;flex-wrap:wrap;gap:4px}
@@ -124,7 +126,7 @@ body{background:#0d1030!important;touch-action:none}
 #mapOv .card2{max-width:min(1100px,98vw);background:#1d2147;color:#fff;padding:12px}
 #mapOv h2{color:#fff}
 .mapwrap{position:relative;width:fit-content;margin:0 auto}
-.mapwrap canvas{display:block;border-radius:14px;width:auto;height:auto;max-width:100%;max-height:calc(92vh - 150px)}
+.mapwrap canvas{display:block;border-radius:14px;width:min(1000px,94vw);height:auto}
 .mapwrap .sbtn{position:absolute;transform:translate(-50%,-50%);min-height:34px;padding:6px 10px;font-size:13px}
 .sabrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .cams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -154,7 +156,7 @@ body{background:#0d1030!important;touch-action:none}
   .alert{font-size:14px;top:58px}
 }
 @media (max-width:700px){ .mbottom{grid-template-columns:1fr} }
-@media (max-height:520px){ .chatlog{max-height:120px} .topr{top:60px}
+@media (max-height:520px){ .chatlog{height:110px} .topr{top:60px}
   #meet .card2{padding:10px} #meet h2{font-size:18px;margin-bottom:4px} #meet .sub{font-size:13px;margin:0 0 4px}
   .pc{min-height:40px;padding:3px 6px;font-size:13px;gap:5px} .pc canvas{width:30px!important;height:30px!important}
   .mgrid{gap:5px;margin:6px 0;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))} #skiprow .btn{min-height:34px;padding:6px 12px}
@@ -164,6 +166,11 @@ body{background:#0d1030!important;touch-action:none}
   .rotate{display:flex;position:fixed;inset:0;z-index:30;align-items:flex-end;justify-content:center;padding-bottom:42vh;pointer-events:none}
   .rotate div{background:rgba(20,24,58,.9);color:#fff;font:700 16px Fredoka;padding:10px 16px;border-radius:16px;text-align:center}
 }
+.setup .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));column-gap:18px}
+.setup .seg{display:flex;flex-wrap:wrap}
+.lookrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+.lookrow canvas{width:56px;height:62px;background:#e9f1ff;border-radius:14px}
+#setupOv{z-index:5200}
 </style>
 </head>
 <body>
@@ -499,7 +506,17 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const cv = $("cv"), ctx = cv.getContext("2d");
 let MAPCV = null, kit = null;
-const RADIUS = 0.3, SNOOZE_RANGE = 1.6, REPORT_RANGE = 2.6, USE_RANGE = 1.35;
+const RADIUS = 0.3, REPORT_RANGE = 3, USE_RANGE = 1.35;
+/* Among Us-style rules. "1x" is scaled to our campers' size: a camper is about 0.8 tiles wide.
+   Among Us at 1x moves about 3.5 body-widths a second and a crewmate at 1x vision sees about
+   4.5 character-heights; snooze distances keep Among Us's short / medium / long kill ratios (1 : 1.8 : 2.5). */
+const SPEED_1X = 2.8, VISION_1X = 4.6, SNOOZE_DIST = { s: 1.1, m: 1.8, l: 2.5 };
+const STANDARD_RULES = { speed: 1, cvis: 0.5, pvis: 1.5, kd: "s", cd: 22.5, talk: 15, vote: 120, bells: 1, bellcd: 15, chores: 5, confirm: 0, anon: 0, chat: 1 };
+const rule = (k) => (S.opts[k] ?? STANDARD_RULES[k]);
+const snzRange = () => SNOOZE_DIST[rule("kd")] || 1.1;
+const moveSpeed = () => SPEED_1X * rule("speed");
+const crewVision = () => (S.sab && S.sab.type === "lights" ? Math.max(1.1, VISION_1X * rule("cvis") * 0.35) : VISION_1X * rule("cvis"));
+const prankVision = () => VISION_1X * rule("pvis");
 
 const CHORE_INFO = {
   beds: { name: "Unroll the sleeping bags", icon: "🛏️" }, recycle: { name: "Sort the rubbish", icon: "♻️" }, lock: { name: "Open the tuck shop lock", icon: "🔒" },
@@ -582,9 +599,7 @@ function visPoly(ox, oy, R) {
   return pts;
 }
 function myVision() {
-  const vis = S.opts.vis || 1;
-  if (isPrankMe()) return 7.6 * vis;
-  return S.sab && S.sab.type === "lights" ? 2.3 : 6.2 * vis;
+  return isPrankMe() ? prankVision() : crewVision();
 }
 function seesPlayer(viewer, p, R) { // can viewer (awake) see p?
   if (p.id === viewer.id) return true;
@@ -777,7 +792,7 @@ function myTargets() {
     const R = myVision();
     for (const b of S.bodies) if (Math.hypot(b.x - me.x, b.y - me.y) <= REPORT_RANGE && canSee(me.x, me.y - 0.3, R, b.x, b.y - 0.2)) { out.report = b.id; break; }
     if (isPrankMe()) {
-      let sd = SNOOZE_RANGE;
+      let sd = snzRange();
       for (const p of S.players.values()) if (p.id !== S.me && p.awake && !p.gone && !p.b && !S.partners.includes(p.id)) { const d = dist(p, me); if (d <= sd && los(me.x, me.y - 0.3, p.x, p.y - 0.3)) { sd = d; out.snooze = p.id; } }
     }
   }
@@ -833,11 +848,22 @@ function onChat(d, from) {
   if (d.gid !== S.gid || !S.meeting) return;
   if (d.who !== from && from !== S.hostId) return;
   const p = S.players.get(d.who); if (!p || (!p.awake && S.meeting)) return;
-  S.meeting.chat.push(d); renderChat(); beep("chat");
+  if (d.txt != null) { if (typeof d.txt !== "string" || rule("chat") !== 1) return; d.txt = cleanChat(d.txt); if (!d.txt) return; }
+  S.meeting.chat.push(d); if (S.meeting.chat.length > 200) S.meeting.chat.shift(); renderChat(); beep("chat");
   if (S.isHost) botsHearChat(d);
 }
 function sayChat(m) { m.t = "chat"; m.who = m.who || S.me; m.gid = S.gid; onChat(m, m.who === S.me ? S.me : S.hostId); if (S.online) kit.send(m); }
+/* typed chat for kids: short, no links, numbers or rude words */
+const RUDE = ["fuck", "shit", "bitch", "cunt", "dick", "piss", "bastard", "slut", "whore", "fag", "nigg", "retard", "cock", "pussy", "asshole", "arsehole", "wank", "twat", "bollock", "dickhead", "motherf", "penis", "vagina", "sex", "porn", "kys", "kill yourself"];
+function cleanChat(t) {
+  t = String(t).replace(/[\u0000-\u001f\u200b-\u200f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  t = t.replace(/(https?:\/\/|www\.)\S+/gi, "[link hidden]").replace(/\S+@\S+\.\S+/g, "[hidden]").replace(/(\d[\s-]?){7,}/g, "[number hidden]");
+  const low = t.toLowerCase();
+  for (const w of RUDE) { let i = low.indexOf(w); while (i >= 0) { t = t.slice(0, i) + "★".repeat(w.length) + t.slice(i + w.length); i = low.indexOf(w, i + w.length); } }
+  return t;
+}
 function chatText(m) {
+  if (m.txt != null) return esc(m.txt);
   const P0 = PHRASES[m.p]; if (!P0) return "";
   const nm = (id) => { const p = S.players.get(id); return p ? `<b style="color:${p.col}">${esc(p.name)}</b>` : "someone"; };
   return esc(P0.txt).replace("{a}", m.a ? nm(m.a) : "someone").replace("{r}", esc(roomPhrase(m.r)));
@@ -849,7 +875,7 @@ function applyMsg(d) {
   switch (d.t) {
     case "setup": {
       S.gid = d.gid; S.opts = d.opts; S.players.clear(); S.bodies = []; S.sab = null; S.doors = {}; S.bar = { d: 0, t: 1 };
-      S.tasks = []; S.myRole = "camper"; S.partners = []; S.meeting = null; S.np = d.np || 1; S.bellsLeft = d.opts.bells || 1; S.phase = "intro";
+      S.tasks = []; S.myRole = "camper"; S.partners = []; S.meeting = null; S.np = d.np || 1; S.bellsLeft = d.opts.bells ?? STANDARD_RULES.bells; S.phase = "intro";
       d.pl.forEach((o, i) => addPlayer(Object.assign({}, o, spawnSpot(i, d.pl.length))));
       closeAllPanels(); showHUD(false); showIntro();
       act({ t: "look_req", ci: +(store.get("cp.col") ?? -1), hat: store.get("cp.hat") || "bucket" });
@@ -857,7 +883,7 @@ function applyMsg(d) {
     }
     case "role": S.myRole = d.role; S.partners = d.partners || []; S.tasks = d.tasks.map((t) => Object.assign({ step: 0, done: false }, t)); renderChores(); break;
     case "look": { const p = S.players.get(d.id); if (p) { p.ci = d.ci; p.col = COLORS[d.ci][1]; p.hat = d.hat; } break; }
-    case "go": S.phase = "play"; S.bellAt = now() + d.bell; S.sabAt = now() + d.sab; S.snzAt = now() + d.snz; hideCine(); showHUD(true); renderChores(); break;
+    case "go": S.startedAt = now(); S.phase = "play"; S.bellAt = now() + d.bell; S.sabAt = now() + d.sab; S.snzAt = now() + d.snz; hideCine(); showHUD(true); renderChores(); break;
     case "bots": if (!S.isHost) for (const [id, x, y, vx, vy, f, b] of d.a) { const p = S.players.get(id); if (p) netUpdate(p, x, y, vx, vy, f, b); } break;
     case "snz": {
       const p = S.players.get(d.id); if (!p) break;
@@ -922,7 +948,7 @@ function hostSetup(humans, opts) {
   pl.forEach((p) => (H.roles[p.id] = pr.includes(p.id) ? "prankster" : "camper"));
   emit({ t: "setup", opts, pl, np });
   for (const p of pl) {
-    const tasks = makeTasks(opts.chores || 6);
+    const tasks = makeTasks(rule("chores"));
     H.tasks[p.id] = tasks.map((t) => Object.assign({ step: 0, done: false }, t));
     if (p.bot) H.brains.set(p.id, newBrain(p.id));
     else emitTo(p.id, { t: "role", role: H.roles[p.id], partners: H.roles[p.id] === "prankster" ? pr.filter((x) => x !== p.id) : [], tasks });
@@ -948,17 +974,17 @@ function checkWin() {
 }
 function endGame(win, why) { if (H.ended) return; H.ended = true; H.water = 0; emit({ t: "end", win, why, roles: H.roles }); }
 function hostGo() {
-  H.goAt = 0; const cd0 = 12;
+  H.goAt = 0; const cd0 = 10, bc = rule("bellcd");
   for (const id in H.roles) if (ROLE(id) === "prankster") H.snzReady[id] = now() + cd0;
-  H.sabReady = now() + 10; H.bellReady = now() + 10;
-  emit({ t: "go", snz: cd0, sab: 10, bell: 10 });
+  H.sabReady = now() + 10; H.bellReady = now() + bc;
+  emit({ t: "go", snz: cd0, sab: 10, bell: bc });
 }
 function hostSnooze(kid, vid) {
   const k = S.players.get(kid), v = S.players.get(vid); if (!k || !v) return false;
   const kp = hostPos(k), vp = hostPos(v);
   if (S.phase !== "play" || ROLE(kid) !== "prankster" || !k.awake || k.b || !v.awake || v.gone || ROLE(vid) === "prankster") return false;
-  if (now() < (H.snzReady[kid] || 0) || Math.hypot(kp.x - vp.x, kp.y - vp.y) > SNOOZE_RANGE + 1) return false;
-  const cd = S.opts.cd || 30; H.snzReady[kid] = now() + cd;
+  if (now() < (H.snzReady[kid] || 0) || Math.hypot(kp.x - vp.x, kp.y - vp.y) > snzRange() + 0.8) return false;
+  const cd = rule("cd"); H.snzReady[kid] = now() + cd;
   botsWitnessSnooze(k, v);
   for (const tp in H.taps) if (H.taps[tp] === vid) delete H.taps[tp];
   emit({ t: "snz", id: vid, x: +vp.x.toFixed(2), y: +vp.y.toFixed(2) });
@@ -970,7 +996,7 @@ function startMeeting(by, bodyId) {
   const body = bodyId ? S.bodies.find((b) => b.id === bodyId) : null;
   const room = body ? roomAt(body.x, body.y) : null;
   if (S.sab && S.sab.type === "water") { H.water = 0; H.taps = {}; }
-  const talk = S.opts.talk ?? 30, vote = S.opts.vote ?? 45;
+  const talk = rule("talk"), vote = rule("vote");
   H.meeting = { by, body: bodyId, room, votes: {}, talkEnd: now() + talk + 2.5, voteEnd: now() + talk + vote + 2.5, tallied: false };
   if (!bodyId) H.bells[by] = (H.bells[by] || 0) + 1;
   for (const p of S.players.values()) if (p.bot) { const b = H.brains.get(p.id); b.goal = null; b.state = "idle"; p.b = null; }
@@ -988,10 +1014,10 @@ function tally() {
   let top = null, best = 0, tie = false;
   for (const k in counts) { if (counts[k] > best) { best = counts[k]; top = k; tie = false; } else if (counts[k] === best) tie = true; }
   const out = !tie && top && top !== "skip" ? top : null;
-  const confirm = S.opts.confirm !== 0;
+  const confirm = rule("confirm") === 1;
   let left = null;
   if (out && confirm) left = [...S.players.values()].filter((p) => !p.gone && p.awake && p.id !== out && ROLE(p.id) === "prankster").length;
-  emit({ t: "result", votes: S.opts.anon ? null : m.votes, counts, out, tie: tie && best > 0, prank: out && confirm ? ROLE(out) === "prankster" : null, left });
+  emit({ t: "result", votes: rule("anon") ? null : m.votes, counts, out, tie: tie && best > 0, prank: out && confirm ? ROLE(out) === "prankster" : null, left });
   H.resumeAt = now() + (out ? 10.5 : 7.5);
 }
 function hostResume() {
@@ -999,11 +1025,11 @@ function hostResume() {
   checkWin(); if (H.ended) return;
   const list = [...S.players.values()]; const pos = {};
   list.forEach((p, i) => { const s = spawnSpot(i, list.length); pos[p.id] = [+s.x.toFixed(2), +s.y.toFixed(2)]; });
-  const cd = S.opts.cd || 30;
+  const cd = rule("cd"), bc = rule("bellcd");
   for (const id in H.roles) if (ROLE(id) === "prankster") H.snzReady[id] = now() + cd;
-  H.bellReady = now() + 12;
+  H.bellReady = now() + bc;
   for (const b of H.brains.values()) { b.state = "idle"; b.goal = null; b.mem.witness = null; b.mem.burrowSaw = null; b.mem.seen = {}; }
-  emit({ t: "resume", pos, snz: cd, bell: 12 });
+  emit({ t: "resume", pos, snz: cd, bell: bc });
 }
 function fixSab() { H.water = 0; H.taps = {}; H.sabFixer = null; H.sabReady = now() + 30; emit({ t: "sabfix", cd: 30 }); }
 function hostSab(from, type, b) {
@@ -1032,7 +1058,7 @@ function hostOn(d, from) {
     }
     case "snz_req": hostSnooze(from, d.v); break;
     case "rep_req": { const b = S.bodies.find((x) => x.id === d.body), pp = hostPos(p); if (b && p.awake && Math.hypot(b.x - pp.x, b.y - pp.y) <= REPORT_RANGE + 1.5) startMeeting(from, d.body); break; }
-    case "bell_req": { const pp = hostPos(p); if (p.awake && (H.bells[from] || 0) < (S.opts.bells || 1) && now() >= H.bellReady && !(S.sab && S.sab.type === "water") && Math.hypot(STATIONS.bell.x - pp.x, STATIONS.bell.y - pp.y) < USE_RANGE + 1.2) startMeeting(from, null); break; }
+    case "bell_req": { const pp = hostPos(p); if (p.awake && (H.bells[from] || 0) < rule("bells") && now() >= H.bellReady && !(S.sab && S.sab.type === "water") && Math.hypot(STATIONS.bell.x - pp.x, STATIONS.bell.y - pp.y) < USE_RANGE + 1.2) startMeeting(from, null); break; }
     case "task_req": { const t = (H.tasks[from] || []).find((k) => k.id === d.tid); if (t && !t.done && ROLE(from) === "camper") { t.done = true; updateBar(); checkWin(); } break; }
     case "sab_req": hostSab(from, d.type, d.b); break;
     case "fix_req": {
@@ -1080,12 +1106,12 @@ function field(tx, ty) {
   return (fieldCache[k] = f);
 }
 function newBrain(id) { return { id, state: "idle", goal: null, until: 0, think: 0, mem: { seen: {}, witness: null, burrowSaw: null }, sus: {}, stuck: 0, lx: 0, ly: 0, hunt: null, fakeIdx: 0, burrowOut: 0 }; }
-function botVision(p) { if (!p.awake) return 99; if (ROLE(p.id) === "prankster") return 7.6; return S.sab && S.sab.type === "lights" ? 2.3 : 6.2; }
+function botVision(p) { if (!p.awake) return 99; return ROLE(p.id) === "prankster" ? prankVision() : crewVision(); }
 function botSees(w, x, y) { return canSee(w.x, w.y - 0.3, botVision(w), x, y); }
 function setGoal(b, x, y, why) { b.goal = { x, y, why }; b.stuck = 0; }
 function steer(p, b, dt) {
   const g0 = b.goal; if (!g0) { p.vx = p.vy = 0; p.moving = false; return true; }
-  const sp = 4 * (S.opts.speed || 1);
+  const sp = moveSpeed();
   let tx = g0.x, ty = g0.y;
   const d = Math.hypot(tx - p.x, ty - p.y);
   if (d < 0.25) { p.vx = p.vy = 0; p.moving = false; return true; }
@@ -1198,7 +1224,7 @@ function prankThink(p, b, R) {
       target = q; td = d;
     }
     if (target) {
-      if (td <= SNOOZE_RANGE - 0.2) {
+      if (td <= snzRange() - 0.15) {
         if (hostSnooze(p.id, target.id)) { const near = Object.values(BURROWS).filter((x) => dist(x, p) < 8).sort((a, c) => dist(a, p) - dist(c, p))[0]; b.state = "flee"; if (near && Math.random() < 0.55) { setGoal(b, near.x, near.y, "burrow"); } else { const st = randomStation(); setGoal(b, st.x, st.y + 0.4, "flee"); } }
         return;
       }
@@ -1269,6 +1295,12 @@ function botsChatTick() {
 }
 function botsHearChat(msg) {
   const m = H.meeting; if (!m) return;
+  if (msg.txt) { // understand simple typed messages like "blue is sus" or "I saw Wombot snooze someone"
+    const low = msg.txt.toLowerCase(), who = [...S.players.values()].find((q) => q.id !== msg.who && (low.includes(q.name.toLowerCase()) || low.includes(COLORS[q.ci][0].toLowerCase())));
+    if (!who) return;
+    msg = { who: msg.who, a: who.id, p: /snooz|saw .* (do|did)/.test(low) ? "sawSnz" : /burrow|hole|vent/.test(low) ? "sawBurrow" : /safe|with me|innocent|not (them|him|her)/.test(low) ? "safe" : /sus|vote|prank|it was|it's|its /.test(low) ? "sus" : "" };
+    if (!msg.p) return;
+  }
   for (const p of S.players.values()) {
     if (!p.bot || p.gone || !p.awake || p.id === msg.who) continue;
     const b = H.brains.get(p.id), role = ROLE(p.id), a = msg.a;
@@ -1313,6 +1345,7 @@ function openPanel(title, build, extra = {}) {
 function closePanel() {
   if (!S.panel) return;
   const p = S.panel; S.panel = null;
+  try { p.onQuit && p.onQuit(); } catch (e) {}
   try { p.cleanup && p.cleanup(); } catch (e) {}
   $("panel").classList.add("hide");
 }
@@ -1332,11 +1365,14 @@ const nearby = (n, spread, min = 0) => { const s = new Set(); while (s.size < 2)
 function openChore(task) {
   const lv = S.opts.lv || 2, kind = task.kind, n = task.stations.length;
   const title = CHORE_INFO[kind].icon + " " + CHORE_INFO[kind].name + (n > 1 ? ` (part ${task.step + 1} of ${n})` : "");
+  const opened = performance.now();
   openPanel(title, (body, panel) => {
     let finished = false;
+    panel.onQuit = () => { if (!finished) kit.track("chore_quit", { label: kind, value: Math.round((performance.now() - opened) / 1000) }); };
     const done = () => {
       if (finished || S.panel !== panel) return; finished = true;
       task.step++; beep("done");
+      kit.track("chore_done", { label: kind + (S.opts.lv ? " · Y" + ["", "1–2", "3–4", "5–6"][S.opts.lv] : ""), value: Math.round((performance.now() - opened) / 1000) });
       if (task.step >= task.stations.length) { task.done = true; act({ t: "task_req", tid: task.id }); }
       renderChores();
       body.insertAdjacentHTML("beforeend", `<div style="text-align:center;font:700 26px Fredoka;color:#2f9e5a;margin-top:8px">✓ ${task.done ? "Chore done!" : "Nice! Now go to the next spot."}</div>`);
@@ -1761,12 +1797,19 @@ function renderMeeting() {
   const me = ME(), caller = S.players.get(m.by), body = m.body && S.players.get(m.body);
   const voting = now() >= m.talkEnd && !m.result, canVote = voting && me && me.awake && !m.myVote;
   const card = $("meetCard");
+  const oldIn = $("chatIn"), keepTxt = oldIn ? oldIn.value : "", keepFocus = oldIn && document.activeElement === oldIn;
+  const canType = rule("chat") === 1 && me && me.awake && !m.result;
   card.innerHTML = `<div class="mtop"><div><h2>${body ? "💤 " + esc(body.name) + " was found snoozing!" : "📣 Emergency campfire meeting!"}</h2>
     <div class="sub">${body ? `${esc(caller ? caller.name : "Someone")} found them ${esc(roomPhrase(m.room))}.` : `${esc(caller ? caller.name : "Someone")} rang the campfire bell.`} ${me && !me.awake ? "You're dreaming, so you can watch but not vote or chat." : voting ? (m.myVote ? "You've voted. Waiting for everyone else…" : "Tap a camper to vote for them, or skip.") : m.result ? "" : "Talk it over! Voting opens soon."}</div></div>
     <div class="timer" id="mtimer"></div></div>
     <div class="mgrid" id="mgrid"></div>
     <div class="row2" style="justify-content:flex-start;margin-bottom:8px" id="skiprow"></div>
-    <div class="mbottom"><div class="chat"><div class="qhead">Campfire chat</div><div class="chatlog"></div></div><div class="chat" id="qcBox"></div></div>`;
+    <div class="mbottom"><div class="chat"><div class="qhead">Campfire chat</div><div class="chatlog"></div>${canType ? `<form class="chatform" autocomplete="off"><input id="chatIn" maxlength="80" placeholder="Type a message…" aria-label="Type a chat message"><button class="btn gold" type="submit">Send</button></form>` : ""}</div><div class="chat" id="qcBox"></div></div>`;
+  const form = card.querySelector(".chatform");
+  if (form) {
+    const inp = form.querySelector("input"); inp.value = keepTxt; if (keepFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    form.onsubmit = (e) => { e.preventDefault(); const t = inp.value.trim(); if (!t || now() - lastChat < 1.2) return; lastChat = now(); inp.value = ""; sayChat({ txt: t.slice(0, 80) }); inp.focus(); };
+  }
   const grid = card.querySelector("#mgrid");
   const res = m.result, dotsFor = (id) => { if (!res) return ""; let arr = []; if (res.votes) for (const [v, tgt] of Object.entries(res.votes)) { if (tgt === id) { const vp = S.players.get(v); arr.push(vp ? vp.col : "#999"); } } else for (let i = 0; i < (res.counts[id] || 0); i++) arr.push("#bbb"); return `<span class="dots">${arr.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`; };
   for (const p of S.players.values()) {
@@ -1781,14 +1824,14 @@ function renderMeeting() {
   const sk = card.querySelector("#skiprow");
   if (res) { const n = res.votes ? Object.values(res.votes).filter((v) => v === "skip").length : res.counts.skip || 0; sk.innerHTML = `<span class="clue" style="background:#11143a;color:#fff">Skipped: ${n}</span>`; }
   else { const sb = el(`<button class="btn ${m.sel === "skip" ? "gold" : "ghost"}" ${canVote ? "" : "disabled"}>⏭️ Skip vote</button>`); sb.onclick = () => { if (m.sel === "skip") castVote("skip"); else { m.sel = "skip"; renderMeeting(); } }; sk.appendChild(sb); if (m.sel === "skip" && canVote) sk.appendChild(el(`<span style="color:#c9cdf6">Tap again to confirm</span>`)); }
-  renderChat(); const lg = card.querySelector(".chatlog"); if (lg) lg.scrollTop = 1e6;
+  renderChat();
   renderQuickChat();
   tickMeetingTimer();
 }
 function castVote(v) { const m = S.meeting; if (!m || m.myVote) return; m.myVote = v; m.sel = null; act({ t: "vote_req", v }); beep("tick"); renderMeeting(); }
 function renderChat() {
   const m = S.meeting, lg = $("meetCard").querySelector(".chatlog"); if (!m || !lg) return;
-  const atBottom = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 30;
+  const atBottom = lg.dataset.init !== "1" || lg.scrollHeight - lg.scrollTop - lg.clientHeight < 40; lg.dataset.init = "1";
   lg.innerHTML = m.chat.length ? m.chat.map((c) => { const p = S.players.get(c.who); return `<div><b style="color:${p ? p.col : "#fff"}">${esc(p ? p.name : "?")}:</b> ${chatText(c)}</div>`; }).join("") : `<div style="opacity:.6">Nobody has said anything yet. Use the buttons to share what you saw!</div>`;
   if (atBottom) lg.scrollTop = 1e6;
 }
@@ -1894,11 +1937,12 @@ function meetingSplash(d, cb) { showCine("splash", d, 2.3); const gid = S.gid; s
 function showEject(d) { $("meet").classList.add("hide"); showCine("eject", d, 7); if (d.out) setTimeout(() => beep("horn"), 400); }
 function showEnd(d) {
   showCine("end", d, 0);
+  try { const mine = (d.roles && d.roles[S.me]) || S.myRole, won = (mine === "prankster") === (d.win === "pranksters"); kit.track("camp_end", { label: `${mine} ${won ? "won" : "lost"} · ${d.why}`, value: Math.round((now() - (S.startedAt || now())) / 60) }); } catch (e) {}
   $("cineRoles").innerHTML = [...S.players.values()].filter((p) => !p.gone).map((p) => `<span class="${d.roles[p.id] === "prankster" ? "p" : ""}"><b style="color:${p.col}">●</b> ${esc(p.name)}${d.roles[p.id] === "prankster" ? " 🎭 Prankster" : ""}</span>`).join("");
   const bt = $("cineBtns"); bt.innerHTML = "";
   if (!S.online) { const a = el(`<button class="btn gold big">Play again</button>`); a.onclick = () => startSolo(S.opts); const b = el(`<button class="btn ghost big">Menu</button>`); b.onclick = () => { resetToTitle(); kit.showTitle(); }; bt.append(a, b); }
   else if (S.isHost) { const a = el(`<button class="btn gold big">Play again</button>`); a.onclick = () => hostSetup(kit.players.map((p) => ({ id: p.id, name: p.name })), S.opts); const b = el(`<button class="btn big">Back to lobby</button>`); b.onclick = () => { resetToTitle(); kit.toLobby(); }; bt.append(a, b); }
-  else { bt.innerHTML = `<span class="clue" style="background:rgba(255,255,255,.15);color:#fff">Waiting for the host to start again…</span>`; const l = el(`<button class="btn ghost">Leave game</button>`); l.onclick = () => { const mb = document.querySelector(".ftg-menu-btn"); if (mb) mb.click(); }; bt.appendChild(l); }
+  else { bt.innerHTML = `<span class="clue" style="background:rgba(255,255,255,.15);color:#fff">Waiting for the host to start again…</span>`; const l = el(`<button class="btn ghost">Leave game</button>`); l.onclick = () => kit.openMenu(); bt.appendChild(l); }
 }
 
 /* ---------- wardrobe + solo setup ---------- */
@@ -1914,40 +1958,77 @@ function wireWardrobe(root) {
   HATS.forEach(([id, nm]) => { const b = el(`<button aria-label="${nm}" title="${nm}" aria-pressed="${id === hat()}"></button>`); const c = document.createElement("canvas"); c.width = 88; c.height = 70; c.style.width = "44px"; c.style.height = "35px"; const g = c.getContext("2d"); g.save(); g.translate(0, 20); drawCritter(g, 44, 110, 70, "#c9cdf6", { hat: id }); g.restore(); b.appendChild(c); b.onclick = () => { store.set("cp.hat", id); hats.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); }; hats.appendChild(b); });
   draw();
 }
-function openWardrobe() {
+function openWardrobe(after) {
   $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🎩 Wardrobe</h2>${wardrobeHTML()}<p class="sub" style="margin-top:12px">Online, you'll get this colour if nobody else has it.</p><div class="row2"><button class="btn gold big">Done</button></div>`;
   wireWardrobe($("setupCard")); $("setupOv").classList.remove("hide");
-  const close = () => $("setupOv").classList.add("hide");
+  const close = () => { $("setupOv").classList.add("hide"); if (typeof after === "function") after(); };
   $("setupCard").querySelector(".xbtn").onclick = close; $("setupCard").querySelector(".btn.gold").onclick = close;
 }
-function seg(key, label, choicesL, val) { return `<label>${label}</label><div class="seg" data-k="${key}">${choicesL.map(([v, l]) => `<button class="btn" data-v="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join("")}</div>`; }
+function seg(key, label, choicesL, val) { return `<div><label>${label}</label><div class="seg" data-k="${key}">${choicesL.map(([v, l]) => `<button class="btn" data-v="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join("")}</div></div>`; }
+function soloOpts() {
+  let o = {}; try { o = JSON.parse(store.get("cp.solo2") || "{}"); } catch (e) {}
+  return Object.assign({ bots: 7, pr: 1, myRole: "random", lv: 2 }, STANDARD_RULES, o);
+}
+function wireSegs(card, o) {
+  card.querySelectorAll(".seg").forEach((sg) => sg.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; const k = sg.dataset.k; o[k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; sg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); store.set("cp.solo2", JSON.stringify(o)); }));
+}
 function openSoloSetup() {
-  let o = {}; try { o = JSON.parse(store.get("cp.solo") || "{}"); } catch (e) {}
-  o = Object.assign({ bots: 7, pr: 1, myRole: "random", lv: 2, chores: 6, talk: 20, vote: 30, cd: 30, confirm: 1, anon: 0 }, o);
-  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🏕️ Set up your camp</h2><p class="sub">Play against friendly camp bots. They chat, vote and remember what they saw!</p>
-    ${seg("bots", "Bots", [[5, "5"], [7, "7"], [9, "9"]], o.bots)}${seg("pr", "Pranksters", [[1, "1"], [2, "2"]], o.pr)}
+  const o = soloOpts();
+  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🏕️ Set up your camp</h2><p class="sub">Play against camp bots. They chat, vote and remember what they saw!</p>
+    <div class="grid2">${seg("bots", "Bots", [[5, "5"], [7, "7"], [9, "9"]], o.bots)}${seg("pr", "Pranksters", [[1, "1"], [2, "2"]], o.pr)}
     ${seg("myRole", "You will be", [["random", "Surprise me"], ["camper", "A Camper"], ["prankster", "A Prankster"]], o.myRole)}
-    ${seg("lv", "Brain chores", [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]], o.lv)}${seg("chores", "Chores each", [[4, "4"], [6, "6"], [8, "8"]], o.chores)}
-    ${wardrobeHTML()}<div class="row2" style="margin-top:14px"><button class="btn ghost" data-a="back">Back</button><button class="btn gold big" data-a="go">▶ Start</button></div>`;
-  const card = $("setupCard"); wireWardrobe(card);
-  card.querySelectorAll(".seg").forEach((s) => s.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; const k = s.dataset.k; o[k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; s.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+    ${seg("lv", "Brain chores", [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]], o.lv)}
+    <div><label>Your look</label><div class="lookrow" style="margin-top:0"><canvas id="lookPrev" width="112" height="124"></canvas><button class="btn ghost" data-a="look">🎩 Change my look</button></div></div>
+    <div><label>Game rules</label><div class="lookrow" style="margin-top:0"><button class="btn ghost" data-a="rules">⚙️ Speed, vision and timers</button></div></div></div>
+    <div class="row2" style="margin-top:14px"><button class="btn ghost" data-a="back">Back</button><button class="btn gold big" data-a="go">▶ Start</button></div>`;
+  const card = $("setupCard");
+  const lp = card.querySelector("#lookPrev").getContext("2d"); drawCritter(lp, 56, 116, 90, COLORS[+(store.get("cp.col") ?? 1)][1], { hat: store.get("cp.hat") || "bucket" });
+  wireSegs(card, o);
   $("setupOv").classList.remove("hide");
   const back = () => { $("setupOv").classList.add("hide"); kit.showTitle(); };
   card.querySelector(".xbtn").onclick = back; card.querySelector('[data-a="back"]').onclick = back;
-  card.querySelector('[data-a="go"]').onclick = () => { store.set("cp.solo", JSON.stringify(o)); $("setupOv").classList.add("hide"); startSolo(o); };
+  card.querySelector('[data-a="look"]').onclick = () => openWardrobe(openSoloSetup);
+  card.querySelector('[data-a="rules"]').onclick = () => openSoloRules();
+  card.querySelector('[data-a="go"]').onclick = () => { store.set("cp.solo2", JSON.stringify(o)); $("setupOv").classList.add("hide"); startSolo(o); };
+  fitOverlays();
+}
+function openSoloRules() {
+  const o = soloOpts(), keys = ["speed", "cvis", "pvis", "kd", "cd", "chores", "talk", "vote"];
+  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>⚙️ Game rules</h2><p class="sub">These start on the settings most Among Us YouTube groups play with.</p>
+    <div class="grid2">${RULE_OPTIONS.filter((r) => keys.includes(r.key)).map((r) => seg(r.key, r.label, r.choices, o[r.key])).join("")}</div>
+    <div class="row2" style="margin-top:14px"><button class="btn ghost" data-a="std">↺ Standard settings</button><button class="btn gold big" data-a="done">Done</button></div>`;
+  const card = $("setupCard"); wireSegs(card, o);
+  card.querySelector(".xbtn").onclick = openSoloSetup; card.querySelector('[data-a="done"]').onclick = openSoloSetup;
+  card.querySelector('[data-a="std"]').onclick = () => { const base = soloOpts(); for (const k of keys) base[k] = STANDARD_RULES[k]; store.set("cp.solo2", JSON.stringify(base)); openSoloRules(); };
+  fitOverlays();
 }
 
 /* ---------- starting / stopping ---------- */
 function resetToTitle() { S.phase = "title"; H = null; S.players.clear(); S.meeting = null; closeAllPanels(); showHUD(false); hideCine(); $("meet").classList.add("hide"); }
 function startSolo(o) {
   S.online = false; S.isHost = true; S.me = "me"; S.hostId = "me"; S.net = "solo";
-  hostSetup([{ id: "me", name: store.get("ftg.name") || "You" }], Object.assign({ bells: 1, vis: 1, speed: 1 }, o));
+  hostSetup([{ id: "me", name: store.get("ftg.name") || "You" }], Object.assign({}, STANDARD_RULES, o));
 }
 function startOnline(ctx) {
   S.online = true; S.isHost = ctx.isHost; S.me = ctx.me; S.hostId = ctx.players[0].id; S.net = kit.net || "peerjs";
   resetToTitle(); S.phase = "wait";
-  if (ctx.isHost) hostSetup(ctx.players.map((p) => ({ id: p.id, name: p.name })), Object.assign({ bells: 1, vis: 1, speed: 1 }, ctx.opts));
+  if (ctx.isHost) hostSetup(ctx.players.map((p) => ({ id: p.id, name: p.name })), Object.assign({}, STANDARD_RULES, ctx.opts));
 }
+
+/* ---------- pop-ups never scroll: shrink a card to fit the screen ---------- */
+function fitOverlays() {
+  for (const ov of document.querySelectorAll(".ov:not(.hide)")) {
+    const c = ov.querySelector(".card2"); if (!c) continue;
+    const cur = parseFloat(c.dataset.sc || "1");
+    const natH = c.offsetHeight, natW = c.offsetWidth;
+    const sc = Math.min(1, (innerHeight - 16) / natH, (innerWidth - 16) / natW);
+    if (Math.abs(sc - cur) < 0.01) continue;
+    c.dataset.sc = sc; c.style.transform = sc < 0.999 ? `scale(${sc})` : "";
+  }
+}
+addEventListener("resize", fitOverlays);
+{ const ro = new ResizeObserver(fitOverlays); document.querySelectorAll(".ov .card2").forEach((c) => ro.observe(c));
+  new MutationObserver(() => requestAnimationFrame(fitOverlays)).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"], childList: true }); }
 
 /* ---------- main loop ---------- */
 let lastFrame = performance.now(), hudT = 0;
@@ -1966,7 +2047,7 @@ function update(dt) {
   const me = ME(), t = now();
   if (me) {
     if (S.phase === "play" && !S.panel && !mapOpen() && !me.b) {
-      const d = inputDir(), sp = 4 * (S.opts.speed || 1), ox = me.x, oy = me.y;
+      const d = inputDir(), sp = moveSpeed(), ox = me.x, oy = me.y;
       moveBody(me, d.x * sp * dt, d.y * sp * dt, !me.awake);
       me.vx = (me.x - ox) / dt; me.vy = (me.y - oy) / dt; me.moving = Math.hypot(me.vx, me.vy) > 0.3;
       if (Math.abs(d.x) > 0.1) me.face = d.x > 0 ? 1 : -1;
@@ -1989,6 +2070,23 @@ setInterval(() => {
   while (dt > 0) { const step = Math.min(0.05, dt); hostTick(step); dt -= step; }
 }, 50);
 
+/* ---------- game rules (Among Us-style lobby settings) ---------- */
+const RULE_OPTIONS = [
+  { key: "speed", label: "Player speed", value: 1, choices: [[0.75, "0.75x"], [1, "1x"], [1.25, "1.25x"], [1.5, "1.5x"]] },
+  { key: "cvis", label: "Camper vision", value: 0.5, choices: [[0.5, "0.5x"], [0.75, "0.75x"], [1, "1x"], [1.5, "1.5x"]] },
+  { key: "pvis", label: "Prankster vision", value: 1.5, choices: [[1, "1x"], [1.5, "1.5x"], [1.75, "1.75x"], [2, "2x"]] },
+  { key: "kd", label: "Snooze distance", value: "s", choices: [["s", "Short"], ["m", "Medium"], ["l", "Long"]] },
+  { key: "cd", label: "Snooze cooldown", value: 22.5, choices: [[15, "15s"], [22.5, "22.5s"], [30, "30s"], [45, "45s"]] },
+  { key: "chores", label: "Chores each", value: 5, choices: [[3, "3"], [5, "5"], [7, "7"]] },
+  { key: "talk", label: "Talk time", value: 15, choices: [[15, "15s"], [30, "30s"], [60, "60s"]] },
+  { key: "vote", label: "Vote time", value: 120, choices: [[60, "60s"], [90, "90s"], [120, "120s"]] },
+  { key: "bells", label: "Bell rings each", value: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
+  { key: "bellcd", label: "Bell cooldown", value: 15, choices: [[15, "15s"], [20, "20s"], [30, "30s"]] },
+  { key: "confirm", label: "Reveal roles on the bus", value: 0, choices: [[0, "No"], [1, "Yes"]] },
+  { key: "anon", label: "Secret votes", value: 0, choices: [[0, "No"], [1, "Yes"]] },
+  { key: "chat", label: "Typed chat", value: 1, choices: [[1, "On"], [0, "Off"]] }
+];
+
 /* ---------- boot ---------- */
 MAPCV = renderMap();
 kit = FTGKit.create({
@@ -2002,15 +2100,10 @@ kit = FTGKit.create({
   hostOptions: [
     { key: "pr", label: "Pranksters", value: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
     { key: "bots", label: "Add camp bots", value: 0, choices: [[0, "None"], [2, "2"], [4, "4"], [6, "6"]] },
-    { key: "chores", label: "Chores each", value: 6, choices: [[4, "4"], [6, "6"], [8, "8"]] },
     { key: "lv", label: "Brain chores", value: 2, choices: [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]] },
-    { key: "talk", label: "Talk time", value: 30, choices: [[15, "15s"], [30, "30s"], [60, "1 min"]] },
-    { key: "vote", label: "Vote time", value: 45, choices: [[30, "30s"], [45, "45s"], [90, "90s"]] },
-    { key: "cd", label: "Snooze cooldown", value: 30, choices: [[20, "20s"], [30, "30s"], [45, "45s"]] },
-    { key: "confirm", label: "Reveal roles on the bus", value: 1, choices: [[1, "Yes"], [0, "No"]] },
-    { key: "anon", label: "Secret votes", value: 0, choices: [[0, "No"], [1, "Yes"]] }
+    ...RULE_OPTIONS
   ],
-  extraButtons: [{ label: "🎩 Wardrobe", cls: "green", onClick: openWardrobe }],
+  extraButtons: [{ label: "🎩 Wardrobe", cls: "green", onClick: () => openWardrobe() }],
   onSolo() { openSoloSetup(); },
   onStart(ctx) { FTGKit.unseed(); startOnline(ctx); },
   onData, onLeave: playerLeft,

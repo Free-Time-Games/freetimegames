@@ -291,6 +291,7 @@ function logic(dt) {
 const leftOver = () => queue.length + (bird && !bird.launched ? 1 : 0);
 const starsFor = () => { const left = leftOver(); return left >= 2 ? 3 : left >= 1 ? 2 : 1; };
 function win() {
+  window.FTGKit && FTGKit.track && FTGKit.track("level_win", { label: "level " + (levelIdx + 1) });
   const left = leftOver(), lastLevel = levelIdx + 1 >= LEVELS.length, worldEnd = !lastLevel && worldOf(levelIdx + 1) !== worldOf(levelIdx);
   if (left) addPoints(left * 1000, SX + 60, SY - 80, "#5fd068");
   const st = starsFor();
@@ -306,6 +307,7 @@ function win() {
   $("over").classList.add("on");
 }
 function lose() {
+  window.FTGKit && FTGKit.track && FTGKit.track("level_lose", { label: "level " + (levelIdx + 1) });
   $("overT").textContent = "Out of birds!"; $("overS").textContent = "";
   $("overP").textContent = `${toads.length} toad${toads.length > 1 ? "s" : ""} still standing. Try a different angle, more power, or use your bird's tap power.`;
   $("next").style.display = "none"; $("retry").style.display = ""; $("retry").textContent = "Try again";

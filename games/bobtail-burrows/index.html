@@ -3393,5 +3393,48 @@ titleScreen();
 requestAnimationFrame(frame);
 window.__bb={NET,netOpen,netClose,withP2,readIn,heartSprite,iconCanvas,checkCombos,useActive,placePod,podBurst,openChest,takeActive,charSelect,useDip,LIFE,get G(){return G},keys,startGame,SETTINGS,populate,newRun,killEnemy,giveItem,advanceScene,endScene};
 </script>
+<script>
+/* FreeTimeGames: keep every screen on one page. If a screen's content is taller or wider than the
+   window, shrink its contents to fit instead of scrolling. */
+(function () {
+  var SEL = "#overlay";
+  function fitOne(el) {
+    var kids = [].filter.call(el.children, function (k) { var cs = getComputedStyle(k); return cs.display !== "none" && cs.position !== "fixed" && cs.position !== "absolute"; });
+    if (!kids.length) return;
+    var cur = parseFloat(kids[0].style.zoom) || 1, t = 1e9, l = 1e9, b = -1e9, r = -1e9;
+    kids.forEach(function (k) { var q = k.getBoundingClientRect(), cs = getComputedStyle(k); if (!q.width && !q.height) return;
+      t = Math.min(t, q.top - parseFloat(cs.marginTop) * cur); l = Math.min(l, q.left); b = Math.max(b, q.bottom + parseFloat(cs.marginBottom) * cur); r = Math.max(r, q.right); });
+    if (b < t) return;
+    var cs = getComputedStyle(el), er = el.getBoundingClientRect();
+    var avH = Math.min(er.height, innerHeight - Math.max(0, er.top)) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var avW = Math.min(er.width, innerWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var gaps = (parseFloat(cs.rowGap) || 0) * (cs.flexDirection === "column" ? kids.length - 1 : 0);
+    var natH = (b - t) / cur, natW = (r - l) / cur;
+    var z = Math.max(0.35, Math.min(1, avH / natH, avW / natW));
+    if (Math.abs(z - cur) < 0.015) return;
+    kids.forEach(function (k) { k.style.zoom = z < 0.999 ? z.toFixed(3) : ""; });
+  }
+  function fitAll() { document.querySelectorAll(SEL).forEach(function (el) { if (el.offsetParent || getComputedStyle(el).position === "fixed") { if (getComputedStyle(el).display !== "none") fitOne(el); } }); }
+  var q = false; function queue() { if (q) return; q = true; requestAnimationFrame(function () { q = false; fitAll(); }); }
+  addEventListener("resize", queue); addEventListener("load", queue);
+  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  setInterval(queue, 800);
+  var css = document.createElement("style"); css.textContent = SEL + "{overflow:hidden!important}" + "html,body{height:100%;overflow:hidden}#wrap{padding:8px 10px 6px}.card,.book{max-height:none!important;overflow:visible!important}.itgrid{max-height:none!important;overflow:visible!important}#items{overflow:hidden!important}"; document.head.appendChild(css);
+})();
+</script>
+<script>
+/* FreeTimeGames: size the game box to fit the screen height so the page never scrolls */
+(function () {
+  function size() {
+    var st = document.getElementById("stage"), bar = document.getElementById("bar"), wrap = document.getElementById("wrap");
+    if (!st || document.fullscreenElement) { if (st) st.style.width = ""; return; }
+    var avH = innerHeight - (bar ? bar.offsetHeight : 0) - 30, avW = wrap.clientWidth - 20;
+    var w = Math.max(240, Math.min(avW, avH * 1.6));
+    st.style.width = w + "px"; st.style.marginLeft = st.style.marginRight = "auto";
+  }
+  addEventListener("resize", size); addEventListener("load", size); document.addEventListener("fullscreenchange", size);
+  setInterval(size, 1000); size();
+})();
+</script>
 </body>
 </html>

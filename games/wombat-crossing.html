@@ -192,6 +192,7 @@ function die(how) {
       else kit.finish({ score: raceBest, text: String(raceBest) });
       hud(); return;
     }
+    window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: p.maxL, label: how });
     const nb = p.maxL > best; if (nb) { best = p.maxL; try { localStorage.setItem("ftg.wombat.best", best); } catch (e) {} $("best").textContent = best; }
     $("overT").textContent = nb ? "New best!" : { car: "Squish!", water: "Splash!", eagle: "Too slow!", edge: "Swept away!" }[how];
     $("overP").textContent = `You made ${p.maxL} hops. ${how === "car" ? "Always look both ways!" : how === "water" ? "Wombats can't swim. Use the logs!" : how === "eagle" ? "Keep moving forward!" : ""}`;

@@ -170,9 +170,18 @@ A whole-class mystery game in the style of Among Us, with no violence. It's nigh
 - **Brain chores:** 15 mini-games. Most have a learning twist that changes with the Years 1–2, 3–4 or 5–6 setting: missing-number and times-table locks, filling bottles to a fraction or percentage, counting eggs in arrays and cartons, compass points and bearings, unscrambling spelling words, reading a tank gauge, ordering log lengths (including decimals) and sorting rubbish.
 - **Solo play:** 5, 7 or 9 camp bots. They do chores, sabotage, report what they find, remember who they saw, chat at the meeting and vote on the evidence. Players can choose to be a Camper, a Prankster or a surprise role.
 - **Online:** 4 to 12 players per room. The host can add bots to fill a small group and change the talk time, vote time, snooze cooldown, secret votes and whether roles are shown on the bus. For a whole class, run two or three rooms of 8 to 10 players.
+- **Among Us-style rules:** the lobby's **More settings** and the solo **Game rules** screen offer player speed, camper and Prankster vision, snooze distance and cooldown, chores, talk and vote time, bell rings and cooldown, role reveal, secret votes and typed chat. They start on the settings popular with YouTube groups: 1x speed, 0.5x camper vision, 1.5x Prankster vision, short snooze distance, 22.5s cooldown, 15s talk, 120s vote, 1 bell ring with a 15s cooldown, and no role reveal. "1x" is scaled to the size of our campers.
+- **Typed chat** at the campfire meeting can be switched off in the lobby. Messages are capped at 80 characters, and links, long numbers, email addresses and a list of rude words are hidden automatically.
 - **Tips for teachers:** keep the host's tab open and on screen. A projector works well, because everyone can watch the meeting. A game takes 5 to 10 minutes. Over Supabase's free plan (100 messages a second per project), rooms of about 8 work best. That limit is shared by every game running on the project at the same time.
 
 ---
+
+## No scrolling, on any screen
+
+Every game fits the screen it's played on: phone, iPad, Chromebook or a big monitor. Nothing scrolls.
+
+- **Games built on the shared kit** (`games/lib`) do this by themselves. The play area and pop-ups shrink to fit, the host lobby shows the three most important settings with the rest under **More settings**, and long How to play text is split into pages.
+- **The team games** (Word Wilds, Digit Derby, Bobtail Burrows, Bush Bash, Gumnut Guard) each have a small script at the very end of their `index.html`, marked "FreeTimeGames". Screens that are a little too tall shrink to fit. Long screens, such as the Word Book or Digit Derby's race setup, are split into pages with Back and Next buttons, while important buttons like "Start the race" stay on every page. If your team updates one of these games, copy that script block across into the new `index.html`.
 
 ## Multiplayer (host and join with a code)
 
@@ -211,3 +220,26 @@ The shared code is in `games/lib/`:
 
 ### Adding multiplayer to a new game
 Ask Claude to add `<script src="lib/net-config.js"></script><script src="lib/ftg-kit.js"></script>`, then call `FTGKit.create({...})` with `kind: "race"` (call `kit.progress()` and `kit.finish()`) or `kind: "versus"` (use `kit.send()` and `onData`), or `kind: "party"` for a shared world (`kit.sendTo(id, data)` sends a private message, and `kit.toLobby()` returns everyone to the lobby). Point it at an existing game such as `double-up.html` or `four-in-a-row.html` as an example.
+
+## Game stats (admin only)
+
+`admin.html` is a private dashboard that shows which games get played, for how long, on what devices, at what times, which levels players lose on, and which games show errors. Only teachers on the admin list can see it, after signing in. It isn't linked from the site and search engines are told not to list it.
+
+**What's recorded.** Each browser gets a random ID. The site records page views, which game was opened, how long it was actively played (time with a tap, click or key in the last minute), How to play opens, solo/host/join choices, round starts and finishes, scores, distances and level wins or losses, and any script errors. It doesn't record names, chat or anything typed, and IP addresses aren't saved with the stats. The privacy page explains this to families.
+
+**Turning it on (about 5 minutes, once Supabase is set up for multiplayer):**
+1. In Supabase, open **SQL Editor → New query**, paste the whole of `supabase/analytics-setup.sql` and select **Run**. Running it again later is safe.
+2. Open **Authentication → Users → Add user → Create new user**. Enter your school email and a password, and tick **Auto confirm user**. Do the same for the other teacher.
+3. Back in **SQL Editor**, add both emails to the admin list:
+   ```sql
+   insert into public.ftg_admins (email) values ('you@school.edu.au'), ('them@school.edu.au');
+   ```
+4. Deploy, then open `https://your-site.netlify.app/admin.html` and sign in.
+
+Stats start from the moment `net-config.js` has your Supabase URL and publishable key. Nothing is sent before then. On the admin page, select **Don't count this device** on your own computers so testing doesn't skew the numbers.
+
+**Using it.** "Needs attention" at the top flags games with errors, games players leave within 30 seconds, games whose plays have dropped, hosted games nobody joined, and games nobody has played. Select any game to see its daily plays, play lengths, devices, win rate on each level, scores and distances, settings hosts chose, and its error messages. Every chart has a **Table** button, and the games and outcomes tables can be downloaded as CSV.
+
+**Adding stats to a new game.** Games on the shared kit already report how they were played and round results. For extra detail, call `FTGKit.track("run_end", { value: score, label: "metres" })`, `FTGKit.track("level_win", { label: "level 3" })` or `FTGKit.track("level_lose", { label: "level 3" })`. Any other event name you track will appear in the game's "What happened in the game" table.
+
+**Keeping it tidy.** The free Supabase plan holds about 500 MB, which is millions of events. To clear out old events, run `delete from public.ftg_events where at < now() - interval '13 months';` in the SQL Editor now and then.

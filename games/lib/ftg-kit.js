@@ -107,13 +107,42 @@
     const title = document.createElement("div");
     title.className = "ftg-title";
     document.body.appendChild(title);
+    const track = (ev, data, value) => trackTo(cfg.slug, ev, data, value);
+    kit.track = (ev, data) => track(ev, data, data && typeof data.value === "number" ? data.value : undefined);
     const menuBtn = document.createElement("button");
     menuBtn.className = "btn ghost ftg-menu-btn"; menuBtn.textContent = "☰ Menu"; menuBtn.style.display = "none";
-    menuBtn.onclick = () => { if (kit.online && !confirmLeave()) return; leave(); showTitle(); };
+    menuBtn.onclick = () => openMenu();
     document.body.appendChild(menuBtn);
-    function confirmLeave() { return window.confirm ? true : true; }
+    /* the Menu button asks first, so a mis-tap never kicks anyone out of a game */
+    function openMenu() {
+      if (document.querySelector(".ftg-menu")) return;
+      const host = kit.online && kit.isHost;
+      const m = document.createElement("div"); m.className = "ftg-menu";
+      m.innerHTML = `<div class="ftg-card"><h2>Menu</h2>
+        <p>${kit.online ? (host ? "You're the host. If you leave, the game ends for everyone." : "If you leave, you can't rejoin this round.") : "Your game is still going."}</p>
+        <div class="row"><button class="btn gold big" data-a="stay">Keep playing</button><button class="btn ghost" data-a="leave">Leave game</button></div></div>`;
+      document.body.appendChild(m);
+      const close = () => { m.remove(); removeEventListener("keydown", onKey, true); };
+      const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+      addEventListener("keydown", onKey, true);
+      m.querySelector('[data-a="stay"]').onclick = close;
+      m.querySelector('[data-a="leave"]').onclick = () => { close(); cfg.onLeaveGame && cfg.onLeaveGame(); leave(); showTitle(); };
+      m.addEventListener("pointerdown", (e) => { if (e.target === m) close(); });
+      m.querySelector('[data-a="stay"]').focus();
+    }
+    kit.openMenu = openMenu;
 
-    function screen(html) { title.classList.remove("hide"); title.innerHTML = html; menuBtn.style.display = "none"; return title; }
+    function screen(html) { title.classList.remove("hide"); title.innerHTML = `<div class="ftg-fit">${html}</div>`; menuBtn.style.display = "none"; fitScreen(); return title; }
+    /* never scroll: shrink the whole screen to fit if it is too tall or wide */
+    function fitScreen() {
+      const f = title.firstElementChild; if (!f || title.classList.contains("hide")) return;
+      f.style.transform = "";
+      const cs = getComputedStyle(title), avH = title.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), avW = title.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const sc = Math.min(1, avH / f.offsetHeight, avW / f.offsetWidth);
+      if (sc < 0.999) f.style.transform = `scale(${sc})`;
+    }
+    addEventListener("resize", fitScreen);
+    kit.fit = fitScreen;
     function hideTitle() { title.classList.add("hide"); menuBtn.style.display = ""; }
 
     function showTitle() {
@@ -128,7 +157,7 @@
           ${cfg.howTo ? '<button class="btn ghost big" data-a="how">How to play</button>' : ""}
         </div>`);
       title.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => cfg.extraButtons[+b.dataset.x].onClick()));
-      title.querySelector('[data-a="solo"]').onclick = () => { kit.online = false; hideTitle(); cfg.onSolo && cfg.onSolo(); };
+      title.querySelector('[data-a="solo"]').onclick = () => { kit.online = false; track("mode", { mode: "solo" }); hideTitle(); cfg.onSolo && cfg.onSolo(); };
       if (cfg.multiplayer !== false) {
         title.querySelector('[data-a="host"]').onclick = hostScreen;
         title.querySelector('[data-a="join"]').onclick = () => joinScreen();
@@ -136,16 +165,36 @@
       const how = title.querySelector('[data-a="how"]'); if (how) how.onclick = howScreen;
     }
     function howScreen() {
-      screen(`<div class="ftg-card" style="text-align:left"><h2>How to play</h2>${cfg.howTo}
+      track("howto");
+      // split the instructions into pages that fit the screen, so nothing ever scrolls
+      screen(`<div class="ftg-card ftg-how" style="text-align:left"><h2>How to play</h2><div class="ftg-howbody">${cfg.howTo}</div>
         <div class="row"><button class="btn gold" data-a="back">Got it</button></div></div>`);
-      title.querySelector('[data-a="back"]').onclick = showTitle;
+      const card = title.querySelector(".ftg-how"), body = card.querySelector(".ftg-howbody");
+      const kids = [...body.children];
+      const chrome = card.offsetHeight - body.offsetHeight + 40;
+      const room = Math.max(140, title.clientHeight - 40 - chrome);
+      const pages = []; let cur = [], h = 0;
+      for (const k of kids) { const kh = k.offsetHeight + 14; if (cur.length && h + kh > room) { pages.push(cur); cur = []; h = 0; } cur.push(k); h += kh; }
+      if (cur.length) pages.push(cur);
+      if (pages.length < 2) { title.querySelector('[data-a="back"]').onclick = showTitle; return; }
+      let pg = 0;
+      const show = () => {
+        kids.forEach((k) => (k.style.display = "none")); pages[pg].forEach((k) => (k.style.display = ""));
+        card.querySelector(".row").innerHTML = `${pg ? '<button class="btn ghost" data-a="prev">Back</button>' : '<button class="btn ghost" data-a="back">Close</button>'}<span class="ftg-dots">${pages.map((_, i) => `<i class="${i === pg ? "on" : ""}"></i>`).join("")}</span>${pg < pages.length - 1 ? '<button class="btn gold" data-a="next">Next</button>' : '<button class="btn gold" data-a="back">Got it</button>'}`;
+        card.querySelectorAll('[data-a="back"]').forEach((b) => (b.onclick = showTitle));
+        const n = card.querySelector('[data-a="next"]'); if (n) n.onclick = () => { pg++; show(); };
+        const pv = card.querySelector('[data-a="prev"]'); if (pv) pv.onclick = () => { pg--; show(); };
+        fitScreen();
+      };
+      show();
     }
-    const nameField = () => `<label class="ftg-label" for="ftg-name">What would you like to be called?</label>
+    const nameField = () => `<label class="ftg-label" for="ftg-name">Your name</label>
       <input class="ftg-input" id="ftg-name" maxlength="16" autocomplete="off" placeholder="Type a name" value="${esc(store.get("ftg.name") || "")}">`;
     const getName = () => { const v = ($("#ftg-name").value || "").trim().slice(0, 16); if (v) store.set("ftg.name", v); return v; };
 
     /* ----- hosting ----- */
     async function hostScreen() {
+      track("mode", { mode: "host" });
       screen(`<div class="ftg-card"><h2>Host a game</h2><p>Setting up your game…</p></div>`);
       leave();
       kit.isHost = true; kit.online = true; kit.started = false; hostId = me;
@@ -157,25 +206,45 @@
       }
       kit.players = [{ id: me, name: store.get("ftg.name") || "Host" }];
       kit.opts = Object.fromEntries(cfg.hostOptions.map((o) => [o.key, o.value]));
-      renderLobby();
+      lobbyPage = "main"; renderLobby();
     }
+    let lobbyPage = "main";
     function renderLobby() {
       if (!kit.isHost) return;
+      if (lobbyPage === "more") return renderMore();
       const need = 2;
-      const optsHTML = cfg.hostOptions.map((o) => `<div><label class="ftg-label">${esc(o.label)}</label><div class="seg" data-opt="${o.key}">${o.choices.map(([v, l]) => `<button class="btn" data-v="${esc(v)}" aria-pressed="${String(kit.opts[o.key]) === String(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("");
+      const nMain = cfg.hostOptions.length <= 4 ? cfg.hostOptions.length : (cfg.mainOptions || 3);
+      const extra = cfg.hostOptions.slice(nMain);
+      const PMAX = 12, shown = kit.players.slice(0, PMAX);
+      const optsHTML = cfg.hostOptions.slice(0, nMain).map((o) => `<div><label class="ftg-label">${esc(o.label)}</label><div class="seg" data-opt="${o.key}">${o.choices.map(([v, l]) => `<button class="btn" data-v="${esc(v)}" aria-pressed="${String(kit.opts[o.key]) === String(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("");
       const keepName = $("#ftg-name") ? $("#ftg-name").value : kit.players[0].name;
-      screen(`<div class="ftg-card"><h2>Your game code</h2>
-        <p>Friends tap <b>Join a game</b> and type this code.</p>
+      screen(`<div class="ftg-card ftg-lobby"><div class="ftg-lcol"><h2>Your game code</h2>
+        <p>Friends tap <b>Join a game</b> and type:</p>
         <div class="ftg-code">${code}</div>
-        <div class="ftg-players">${kit.players.map((p) => `<span class="${p.id === me ? "me" : ""}">${esc(p.name)}${p.id === me ? " (host)" : ""}</span>`).join("")}</div>
-        <p style="margin:0">${kit.players.length < need ? "Waiting for players to join…" : `${kit.players.length} player${kit.players.length > 1 ? "s" : ""} ready${cfg.kind === "versus" ? "" : ` (up to ${cfg.maxPlayers})`}`}</p>
-        <div class="ftg-opts${cfg.hostOptions.length > 3 ? " many" : ""}" style="text-align:left">${optsHTML}<div class="ftg-namebox">${nameField()}</div></div>
-        <div class="row"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold big" data-a="start" ${kit.players.length < need ? "disabled" : ""}>Start game</button></div></div>`);
+        <div class="ftg-players">${shown.map((p) => `<span class="${p.id === me ? "me" : ""}">${esc(p.name)}${p.id === me ? " (host)" : ""}</span>`).join("")}${kit.players.length > PMAX ? `<span>+${kit.players.length - PMAX} more</span>` : ""}</div>
+        <p class="ftg-status">${kit.players.length < need ? "Waiting for players to join…" : `${kit.players.length} player${kit.players.length > 1 ? "s" : ""} ready${cfg.kind === "versus" ? "" : ` (up to ${cfg.maxPlayers})`}`}</p></div>
+        <div class="ftg-rcol"><div class="ftg-opts" style="text-align:left">${optsHTML}${extra.length ? `<button class="btn ghost ftg-more" data-a="more">⚙️ More settings</button>` : ""}<div class="ftg-namebox">${nameField()}</div></div>
+        <div class="row"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold big" data-a="start" ${kit.players.length < need ? "disabled" : ""}>Start game</button></div></div></div>`);
       $("#ftg-name").value = keepName;
       $("#ftg-name").onchange = () => { kit.players[0].name = getName() || "Host"; broadcastRoster(); const pl = title.querySelector(".ftg-players span.me"); if (pl) pl.textContent = kit.players[0].name + " (host)"; };
       title.querySelectorAll("[data-opt]").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; const o = cfg.hostOptions.find((x) => x.key === seg.dataset.opt); kit.opts[o.key] = typeof o.value === "number" ? +b.dataset.v : b.dataset.v; renderLobby(); }));
       title.querySelector('[data-a="back"]').onclick = () => { leave(); showTitle(); };
       title.querySelector('[data-a="start"]').onclick = () => { kit.players[0].name = getName() || "Host"; start(); };
+      const mo = title.querySelector('[data-a="more"]'); if (mo) mo.onclick = () => { kit.players[0].name = getName() || kit.players[0].name; lobbyPage = "more"; renderLobby(); };
+    }
+    let morePage = 0;
+    function renderMore() {
+      const nMain = cfg.hostOptions.length <= 4 ? cfg.hostOptions.length : (cfg.mainOptions || 3);
+      const all = cfg.hostOptions.slice(nMain), per = 6, nPages = Math.ceil(all.length / per);
+      morePage = Math.min(morePage, nPages - 1);
+      const extra = all.slice(morePage * per, morePage * per + per);
+      const nav = nPages > 1 ? `<button class="btn ghost" data-a="mprev" ${morePage ? "" : "disabled"}>◀ Back</button><span class="ftg-dots">${Array.from({ length: nPages }, (_, i) => `<i class="${i === morePage ? "on" : ""}"></i>`).join("")}</span><button class="btn ghost" data-a="mnext" ${morePage < nPages - 1 ? "" : "disabled"}>Next ▶</button>` : "";
+      screen(`<div class="ftg-card ftg-lobby more"><h2>More settings</h2><div class="ftg-opts grid2" style="text-align:left">${extra.map((o) => `<div><label class="ftg-label">${esc(o.label)}</label><div class="seg" data-opt="${o.key}">${o.choices.map(([v, l]) => `<button class="btn" data-v="${esc(v)}" aria-pressed="${String(kit.opts[o.key]) === String(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("")}</div>
+        <div class="row">${nav}<button class="btn gold big" data-a="done">Done</button></div></div>`);
+      title.querySelectorAll("[data-opt]").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; const o = cfg.hostOptions.find((x) => x.key === seg.dataset.opt); kit.opts[o.key] = typeof o.value === "number" ? +b.dataset.v : b.dataset.v; renderMore(); }));
+      title.querySelector('[data-a="done"]').onclick = () => { lobbyPage = "main"; morePage = 0; renderLobby(); };
+      const mp = title.querySelector('[data-a="mprev"]'), mn = title.querySelector('[data-a="mnext"]');
+      if (mp) mp.onclick = () => { morePage--; renderMore(); }; if (mn) mn.onclick = () => { morePage++; renderMore(); };
     }
     function broadcastRoster() { bus && bus.send({ k: "roster", players: kit.players, host: me }); }
     function start() {
@@ -190,7 +259,7 @@
         <input class="ftg-input code" id="ftg-code" maxlength="4" autocomplete="off" placeholder="ABCD" value="${esc(code && !kit.isHost ? code : "")}">
         <div style="text-align:left">${nameField()}</div>
         <div class="ftg-err" id="ftg-err">${esc(err || "")}</div>
-        <div class="row"><button class="btn ghost" data-a="back">Back</button><button class="btn gold big" data-a="go">Join</button></div></div>`);
+        <div class="row"><button class="btn ghost" data-a="back">Back</button><button class="btn gold big" data-a="go" onclick="window.FTGKit && FTGKit.track && FTGKit.track('mode',{mode:'join'},'${cfg.slug}')">Join</button></div></div>`);
       const codeEl = $("#ftg-code");
       codeEl.addEventListener("input", () => (codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z]/g, "")));
       codeEl.addEventListener("keydown", (e) => { if (e.key === "Enter") title.querySelector('[data-a="go"]').click(); });
@@ -213,7 +282,7 @@
     }
     function waitingScreen() {
       screen(`<div class="ftg-card"><h2>You're in!</h2><p>Waiting for the host to start the game…</p>
-        <div class="ftg-players">${kit.players.map((p) => `<span class="${p.id === me ? "me" : ""}">${esc(p.name)}${p.id === hostId ? " (host)" : ""}</span>`).join("")}</div>
+        <div class="ftg-players">${kit.players.slice(0, 12).map((p) => `<span class="${p.id === me ? "me" : ""}">${esc(p.name)}${p.id === hostId ? " (host)" : ""}</span>`).join("")}${kit.players.length > 12 ? `<span>+${kit.players.length - 12} more</span>` : ""}</div>
         <div class="row"><button class="btn ghost" data-a="back">Leave</button></div></div>`);
       title.querySelector('[data-a="back"]').onclick = () => { leave(); showTitle(); };
     }
@@ -257,6 +326,7 @@
     /* ----- starting an online game ----- */
     function begin() {
       progress = {}; myDone = false; startAt = performance.now();
+      track("round_start", { players: kit.players.length, online: !!kit.online, host: !!kit.isHost, net: bus ? bus.kind : "solo", opts: kit.isHost ? kit.opts : undefined });
       seedRandom(kit.seed);
       hideTitle();
       const ctx = { seed: kit.seed, opts: kit.opts, players: kit.players, me, isHost: kit.isHost, myIndex: kit.players.findIndex((p) => p.id === me) };
@@ -297,7 +367,9 @@
       if (!kit.online || cfg.kind !== "race" || !kit.started) return;
       let el = $(".ftg-board"); if (!el) { el = document.createElement("div"); el.className = "ftg-board"; const bar = $(".bar"); bar ? bar.after(el) : document.body.prepend(el); document.body.classList.add("has-board"); }
       const left = endAt ? Math.max(0, Math.ceil((endAt - performance.now()) / 1000)) : null;
-      el.innerHTML = `<h4>${left !== null ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Live race"} <small>Code ${code}</small></h4>` + ranked().map((r, i) => `<div class="ftg-row ${r.id === me ? "me" : ""} ${r.done ? "done" : ""}">
+      const all = ranked(), mi = all.findIndex((r) => r.id === me), cap = innerWidth >= 1100 ? Math.max(3, Math.floor((innerHeight - 170) / 36)) : 3;
+      const rows = all.map((r, i) => [r, i]).filter(([r, i]) => i < cap || i === mi);
+      el.innerHTML = `<h4>${left !== null ? `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Live race"} <small>Code ${code}</small></h4>` + rows.map(([r, i]) => `<div class="ftg-row ${r.id === me ? "me" : ""} ${r.done ? "done" : ""}">
         <b>${i + 1}</b><span class="nm">${esc(r.name)}${r.done ? " ✓" : ""}</span><b>${esc(r.text ?? r.score ?? 0)}</b><span class="bar2"><i style="width:${Math.round((r.pct || 0) * 100)}%"></i></span></div>`).join("");
     }
     function hideBoard() { const b = $(".ftg-board"); if (b) b.remove(); const v = $(".ftg-vs"); if (v) v.remove(); document.body.classList.remove("has-board"); }
@@ -309,6 +381,7 @@
     };
     kit.finish = (p = {}) => {
       if (!kit.online || myDone) return;
+      track("round_end", { score: p.score, text: p.text, secs: Math.round((performance.now() - startAt) / 1000), players: kit.players.length });
       myDone = true; kit.progress(Object.assign({ pct: 1 }, p, { done: true }));
       checkAllDone(true);
     };
@@ -323,7 +396,7 @@
         const e = title.querySelector('[data-a="end"]'); if (e) e.onclick = () => { kit.players.forEach((p) => (progress[p.id] = Object.assign({}, progress[p.id], { done: true }))); bus.send({ k: "g", d: { __end: 1 } }); results(); };
       }
     }
-    const resultsList = () => `<ol class="ftg-results">${ranked().map((r, i) => `<li class="${r.id === me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i] || i + 1}</b><span>${esc(r.name)}</span><span>${esc(r.text ?? r.score ?? "")}</span></li>`).join("")}</ol>`;
+    const resultsList = () => `<ol class="ftg-results">${ranked().map((r, i) => [r, i]).filter(([r, i], _, a) => i < 5 || r.id === me).map(([r, i]) => `<li class="${r.id === me ? "me" : ""}"><b>${["🥇", "🥈", "🥉"][i] || i + 1}</b><span>${esc(r.name)}</span><span>${esc(r.text ?? r.score ?? "")}</span></li>`).join("")}</ol>`;
     function results() {
       clearInterval(timer);
       const place = ranked().findIndex((r) => r.id === me) + 1;
@@ -358,5 +431,48 @@
     return kit;
   }
 
-  window.FTGKit = { create, seedRandom, unseed };
+  /* ----- keep every game on one screen: shrink the play area to fit, never scroll ----- */
+  function fitStages() {
+    for (const st of document.querySelectorAll(".stage")) {
+      const kids = [...st.children].filter((k) => { const cs = getComputedStyle(k); return cs.display !== "none" && cs.position !== "fixed" && cs.position !== "absolute"; });
+      if (!kids.length) continue;
+      const cur = parseFloat(kids[0].style.zoom) || 1;
+      let t = 1e9, l = 1e9, b = -1e9, r = -1e9;
+      for (const k of kids) { const q = k.getBoundingClientRect(); if (!q.width && !q.height) continue; t = Math.min(t, q.top); l = Math.min(l, q.left); b = Math.max(b, q.bottom); r = Math.max(r, q.right); }
+      if (b < t) continue;
+      const cs = getComputedStyle(st), sr = st.getBoundingClientRect();
+      const avH = Math.min(sr.height, innerHeight - sr.top) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const avW = sr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const natH = (b - t) / cur, natW = (r - l) / cur;
+      const z = Math.max(0.3, Math.min(1, avH / natH, avW / natW));
+      if (Math.abs(z - cur) < 0.015) continue;
+      for (const k of kids) k.style.zoom = z < 0.999 ? z.toFixed(3) : "";
+    }
+    // pop-up cards (game over, level pickers…) shrink to fit too
+    for (const ov of document.querySelectorAll(".overlay.on")) {
+      const c = ov.firstElementChild; if (!c) continue;
+      const cur = parseFloat(c.dataset.fit || "1"), cs = getComputedStyle(ov);
+      const sc = Math.min(1, (ov.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / c.offsetHeight, (ov.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / c.offsetWidth);
+      if (Math.abs(sc - cur) < 0.01) continue;
+      c.dataset.fit = sc; c.style.transform = sc < 0.999 ? `scale(${sc})` : ""; c.style.transformOrigin = "center";
+    }
+  }
+  let fitQueued = false;
+  const queueFit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitStages(); }); };
+  addEventListener("resize", queueFit);
+  addEventListener("load", queueFit);
+  document.addEventListener("DOMContentLoaded", () => {
+    queueFit();
+    const ro = new ResizeObserver(queueFit);
+    const watch = () => { for (const st of document.querySelectorAll(".stage")) { ro.observe(st); for (const k of st.children) ro.observe(k); } };
+    watch();
+    new MutationObserver(() => { watch(); queueFit(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  setInterval(queueFit, 1000);
+
+  /* anonymous usage stats: hands events to the site's analytics (assets/analytics.js) if it's there */
+  function trackTo(slug, ev, data, value) {
+    try { const A = (window.parent && window.parent !== window && window.parent.FTGA) || window.FTGA; if (A) A.track(ev, Object.assign({}, data || {}), value, slug); } catch (e) {}
+  }
+  window.FTGKit = { create, seedRandom, unseed, fit: queueFit, track: (ev, data, slug) => trackTo(slug || (document.querySelector('meta[name="arcade:title"]') ? location.pathname.split("/").pop().replace(/\.html$/, "") : ""), ev, data, data && data.value) };
 })();

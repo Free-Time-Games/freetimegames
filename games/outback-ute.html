@@ -164,6 +164,7 @@ function crash(why) {
       else kit.finish({ score: raceBest, text: raceBest + " m" });
       return;
     }
+    window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: dist, label: "stage " + (stage + 1) });
     const prevBest = stageBest(stage), nb = dist > prevBest;
     if (nb) { bests[stage] = dist; try { localStorage.setItem("ftg.ute.bests", JSON.stringify(bests)); } catch (e) {} $("best").textContent = dist + " m"; }
     const unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;

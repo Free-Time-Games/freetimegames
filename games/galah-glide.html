@@ -76,6 +76,7 @@ function die() {
     else setTimeout(() => kit.finish({ score: raceBest, text: String(raceBest) }), 500);
     hud(); return;
   }
+  window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: score, label: "trees" });
   const nb = score > best; if (nb) { best = score; try { localStorage.setItem("ftg.galah.best", best); } catch (e) {} $("best").textContent = best; }
   setTimeout(() => { $("overT").textContent = nb ? "New best!" : "Bonk!"; $("overP").textContent = `You flew past ${score} tree${score === 1 ? "" : "s"}.`; $("again").textContent = "Fly again"; $("over").classList.add("on"); }, 500);
 }

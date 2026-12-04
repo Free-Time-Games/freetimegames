@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T16:05:16.310Z",
+  "generated": "2026-12-02T16:37:08.492Z",
   "count": 28,
   "games": [
     {
@@ -37,7 +37,7 @@
         "games/shots/bobtail-burrows-3.jpg"
       ],
       "path": "games/bobtail-burrows/index.html",
-      "added": "2026-12-01",
+      "added": "2026-12-02",
       "featured": true,
       "purchases": false,
       "hide": [
@@ -90,7 +90,7 @@
         "games/shots/bush-bash-3.jpg"
       ],
       "path": "games/bush-bash/index.html",
-      "added": "2026-12-01",
+      "added": "2026-12-02",
       "featured": true,
       "purchases": false
     },
@@ -134,9 +134,515 @@
         "games/shots/camp-prankster-3.jpg"
       ],
       "path": "games/camp-prankster.html",
-      "added": "2026-12-01",
+      "added": "2026-12-02",
       "featured": true,
       "purchases": false
+    },
+    {
+      "slug": "cockatoo-catapult",
+      "title": "Cockatoo Catapult",
+      "description": "The cane toads have built forts from the backyard to the outback! Pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.",
+      "genres": [
+        "Physics",
+        "Strategy"
+      ],
+      "subjects": [
+        "Maths",
+        "Science"
+      ],
+      "years": "2–6",
+      "yearList": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "physics",
+        "slingshot",
+        "angles",
+        "forces",
+        "destruction"
+      ],
+      "thumb": "games/thumbs/cockatoo-catapult.jpg",
+      "shots": [
+        "games/shots/cockatoo-catapult-1.jpg",
+        "games/shots/cockatoo-catapult-2.jpg",
+        "games/shots/cockatoo-catapult-3.jpg"
+      ],
+      "path": "games/cockatoo-catapult.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "digit-derby",
+      "title": "Digit Derby",
+      "description": "Pick one of 40 racers, answer a maths question and roll. Get it right for a bonus die, use your racer's special power, and race up to 8 friends to the finish.",
+      "genres": [
+        "Racing",
+        "Party"
+      ],
+      "subjects": [
+        "Maths"
+      ],
+      "years": "1–8",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "learn": "Addition, subtraction, multiplication, division, fractions, place value, time, patterns and word problems, at four levels from Years 1–2 to Years 7–8",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "dice",
+        "board game",
+        "party",
+        "play online"
+      ],
+      "thumb": "games/thumbs/digit-derby.jpg",
+      "shots": [
+        "games/shots/digit-derby-1.jpg",
+        "games/shots/digit-derby-2.jpg",
+        "games/shots/digit-derby-3.jpg"
+      ],
+      "path": "games/digit-derby/index.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false,
+      "css": "@media (max-width:620px){.startbar{flex-direction:column;align-items:stretch;gap:10px;padding:12px}.startbar .sumtext{flex:none}.startbar .btn{width:100%}}"
+    },
+    {
+      "slug": "fruit-chop",
+      "title": "Fruit Chop",
+      "description": "Swipe to chop flying fruit, but only the ones that match the rule! Even numbers, multiples of 7, prime numbers... and never chop a cane toad.",
+      "genres": [
+        "Action",
+        "Arcade"
+      ],
+      "subjects": [
+        "Maths",
+        "Brain Breaks"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Odd and even, multiples, factors, primes, square numbers and comparing numbers, at speed",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "slicing",
+        "swipe",
+        "number sense",
+        "multiples",
+        "primes",
+        "class race"
+      ],
+      "thumb": "games/thumbs/fruit-chop.jpg",
+      "shots": [
+        "games/shots/fruit-chop-1.jpg",
+        "games/shots/fruit-chop-2.jpg",
+        "games/shots/fruit-chop-3.jpg"
+      ],
+      "path": "games/fruit-chop.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "galah-glide",
+      "title": "Galah Glide",
+      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. How far can you fly?",
+      "genres": [
+        "Arcade"
+      ],
+      "subjects": [
+        "Brain Breaks"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Timing, rhythm and focus",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "arcade",
+        "flying",
+        "quick",
+        "one button",
+        "reflexes"
+      ],
+      "thumb": "games/thumbs/galah-glide.jpg",
+      "shots": [
+        "games/shots/galah-glide-1.jpg",
+        "games/shots/galah-glide-2.jpg",
+        "games/shots/galah-glide-3.jpg"
+      ],
+      "path": "games/galah-glide.html",
+      "added": "2026-12-02",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "gumnut-guard",
+      "title": "Gumnut Guard",
+      "description": "Pests are sneaking into the veggie patch! Plant native WA plants to shoo them away, and answer questions to earn the gumnuts you need. A 3D lane-defence game.",
+      "genres": [
+        "Strategy",
+        "Action"
+      ],
+      "subjects": [
+        "Science",
+        "Maths",
+        "English",
+        "HASS",
+        "Digital Tech",
+        "Health & PE",
+        "The Arts"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Questions from all eight WA learning areas, plus strategy and planning",
+      "emoji": "",
+      "author": "Mr J",
+      "tags": [
+        "lane defence",
+        "strategy",
+        "3D",
+        "native plants",
+        "WA curriculum"
+      ],
+      "thumb": "games/thumbs/gumnut-guard.jpg",
+      "shots": [
+        "games/shots/gumnut-guard-1.jpg",
+        "games/shots/gumnut-guard-2.jpg",
+        "games/shots/gumnut-guard-3.jpg"
+      ],
+      "path": "games/gumnut-guard/index.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "outback-ute",
+      "title": "Outback Ute",
+      "description": "Drive Roo's ute as far as you can across five stages: red dirt, beach dunes, icy mountains, rainforest gorges and the moon. Grab fuel cans and don't flip over!",
+      "genres": [
+        "Racing",
+        "Physics"
+      ],
+      "subjects": [
+        "Maths",
+        "Science"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Reading a fuel gauge in quarters, speed in km/h and distance in metres, plus balance and momentum on slopes",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "driving",
+        "physics",
+        "hills",
+        "fractions",
+        "measurement"
+      ],
+      "thumb": "games/thumbs/outback-ute.jpg",
+      "shots": [
+        "games/shots/outback-ute-1.jpg",
+        "games/shots/outback-ute-2.jpg",
+        "games/shots/outback-ute-3.jpg"
+      ],
+      "path": "games/outback-ute.html",
+      "added": "2026-12-02",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "possum-snack",
+      "title": "Possum Snack",
+      "description": "Pip the possum is hungry! Cut vines, bounce off lily pads, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. 50 levels across five worlds.",
+      "genres": [
+        "Physics",
+        "Puzzle"
+      ],
+      "subjects": [
+        "Science",
+        "Brain Breaks"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Forces and motion: gravity, swinging pendulums and predicting where a falling object will land",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "physics",
+        "puzzle",
+        "cutting",
+        "swipe",
+        "forces"
+      ],
+      "thumb": "games/thumbs/possum-snack.jpg",
+      "shots": [
+        "games/shots/possum-snack-1.jpg",
+        "games/shots/possum-snack-2.jpg",
+        "games/shots/possum-snack-3.jpg"
+      ],
+      "path": "games/possum-snack.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "roo-bounce",
+      "title": "Roo Bounce",
+      "description": "Bounce a kangaroo up and up through the clouds. Hop on springs, dodge the swooping magpies, and don't miss a platform!",
+      "genres": [
+        "Arcade",
+        "Action"
+      ],
+      "subjects": [
+        "Brain Breaks"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Timing, hand-eye coordination and planning a path",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "arcade",
+        "jumping",
+        "quick",
+        "reflexes"
+      ],
+      "thumb": "games/thumbs/roo-bounce.jpg",
+      "shots": [
+        "games/shots/roo-bounce-1.jpg",
+        "games/shots/roo-bounce-2.jpg",
+        "games/shots/roo-bounce-3.jpg"
+      ],
+      "path": "games/roo-bounce.html",
+      "added": "2026-12-02",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "sky-stack",
+      "title": "Sky Stack",
+      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Can you build higher than the Bell Tower? The Eiffel Tower?",
+      "genres": [
+        "Arcade",
+        "Physics"
+      ],
+      "subjects": [
+        "Maths",
+        "Brain Breaks"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Counting in fives, measuring height in metres and comparing the heights of real landmarks",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "3D",
+        "stacking",
+        "timing",
+        "measurement",
+        "one button"
+      ],
+      "thumb": "games/thumbs/sky-stack.jpg",
+      "shots": [
+        "games/shots/sky-stack-1.jpg",
+        "games/shots/sky-stack-2.jpg",
+        "games/shots/sky-stack-3.jpg"
+      ],
+      "path": "games/sky-stack.html",
+      "added": "2026-12-02",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "tunnel-dash",
+      "title": "Tunnel Dash",
+      "description": "Dash through a tunnel floating in the sky. Jump the gaps, and when the floor runs out, run up the walls and the whole tunnel spins with you!",
+      "genres": [
+        "Action",
+        "Racing"
+      ],
+      "subjects": [
+        "Brain Breaks"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Spatial reasoning, quick reactions and rotation in 3D",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "3D",
+        "runner",
+        "arcade",
+        "reflexes"
+      ],
+      "thumb": "games/thumbs/tunnel-dash.jpg",
+      "shots": [
+        "games/shots/tunnel-dash-1.jpg",
+        "games/shots/tunnel-dash-2.jpg",
+        "games/shots/tunnel-dash-3.jpg"
+      ],
+      "path": "games/tunnel-dash.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "wombat-crossing",
+      "title": "Wombat Crossing",
+      "description": "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and see how far you can get!",
+      "genres": [
+        "Arcade",
+        "Action"
+      ],
+      "subjects": [
+        "Brain Breaks",
+        "Health & PE"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Timing and judging speed, plus a reminder to always look both ways",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "3D",
+        "arcade",
+        "hopping",
+        "road safety",
+        "reflexes"
+      ],
+      "thumb": "games/thumbs/wombat-crossing.jpg",
+      "shots": [
+        "games/shots/wombat-crossing-1.jpg",
+        "games/shots/wombat-crossing-2.jpg",
+        "games/shots/wombat-crossing-3.jpg"
+      ],
+      "path": "games/wombat-crossing.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "word-wilds",
+      "title": "Word Wilds",
+      "description": "Explore the school, befriend 151 creatures by answering English questions, take on gym leaders and teachers, and finish the story. Trade and battle with friends online.",
+      "genres": [
+        "Adventure",
+        "Strategy"
+      ],
+      "subjects": [
+        "English"
+      ],
+      "years": "3–4",
+      "yearList": [
+        3,
+        4
+      ],
+      "learn": "Spelling, homophones, word classes, prefixes and suffixes, punctuation and vocabulary, with teacher-chosen topics and difficulty",
+      "emoji": "",
+      "author": "FreeTimeGames",
+      "tags": [
+        "creature collecting",
+        "story",
+        "battles",
+        "trading",
+        "play online"
+      ],
+      "thumb": "games/thumbs/word-wilds.jpg",
+      "shots": [
+        "games/shots/word-wilds-1.jpg",
+        "games/shots/word-wilds-2.jpg",
+        "games/shots/word-wilds-3.jpg"
+      ],
+      "path": "games/word-wilds/index.html",
+      "added": "2026-12-02",
+      "featured": true,
+      "purchases": false,
+      "hide": [
+        "[data-act=\"settings\"]"
+      ]
     },
     {
       "slug": "checkers",
@@ -224,90 +730,6 @@
       "purchases": false
     },
     {
-      "slug": "cockatoo-catapult",
-      "title": "Cockatoo Catapult",
-      "description": "The cane toads have built forts from the backyard to the outback! Pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.",
-      "genres": [
-        "Physics",
-        "Strategy"
-      ],
-      "subjects": [
-        "Maths",
-        "Science"
-      ],
-      "years": "2–6",
-      "yearList": [
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "physics",
-        "slingshot",
-        "angles",
-        "forces",
-        "destruction"
-      ],
-      "thumb": "games/thumbs/cockatoo-catapult.jpg",
-      "shots": [
-        "games/shots/cockatoo-catapult-1.jpg",
-        "games/shots/cockatoo-catapult-2.jpg",
-        "games/shots/cockatoo-catapult-3.jpg"
-      ],
-      "path": "games/cockatoo-catapult.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false
-    },
-    {
-      "slug": "digit-derby",
-      "title": "Digit Derby",
-      "description": "Pick one of 40 racers, answer a maths question and roll. Get it right for a bonus die, use your racer's special power, and race up to 8 friends to the finish.",
-      "genres": [
-        "Racing",
-        "Party"
-      ],
-      "subjects": [
-        "Maths"
-      ],
-      "years": "1–8",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8
-      ],
-      "learn": "Addition, subtraction, multiplication, division, fractions, place value, time, patterns and word problems, at four levels from Years 1–2 to Years 7–8",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "dice",
-        "board game",
-        "party",
-        "play online"
-      ],
-      "thumb": "games/thumbs/digit-derby.jpg",
-      "shots": [
-        "games/shots/digit-derby-1.jpg",
-        "games/shots/digit-derby-2.jpg",
-        "games/shots/digit-derby-3.jpg"
-      ],
-      "path": "games/digit-derby/index.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false,
-      "css": "@media (max-width:620px){.startbar{flex-direction:column;align-items:stretch;gap:10px;padding:12px}.startbar .sumtext{flex:none}.startbar .btn{width:100%}}"
-    },
-    {
       "slug": "double-up",
       "title": "Double Up",
       "description": "Slide the tiles and join matching numbers to double them. How far up the doubling ladder can you climb before the board fills?",
@@ -389,138 +811,6 @@
       "path": "games/four-in-a-row.html",
       "added": "2026-12-01",
       "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "fruit-chop",
-      "title": "Fruit Chop",
-      "description": "Swipe to chop flying fruit, but only the ones that match the rule! Even numbers, multiples of 7, prime numbers... and never chop a cane toad.",
-      "genres": [
-        "Action",
-        "Arcade"
-      ],
-      "subjects": [
-        "Maths",
-        "Brain Breaks"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Odd and even, multiples, factors, primes, square numbers and comparing numbers, at speed",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "slicing",
-        "swipe",
-        "number sense",
-        "multiples",
-        "primes",
-        "class race"
-      ],
-      "thumb": "games/thumbs/fruit-chop.jpg",
-      "shots": [
-        "games/shots/fruit-chop-1.jpg",
-        "games/shots/fruit-chop-2.jpg",
-        "games/shots/fruit-chop-3.jpg"
-      ],
-      "path": "games/fruit-chop.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false
-    },
-    {
-      "slug": "galah-glide",
-      "title": "Galah Glide",
-      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. How far can you fly?",
-      "genres": [
-        "Arcade"
-      ],
-      "subjects": [
-        "Brain Breaks"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Timing, rhythm and focus",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "arcade",
-        "flying",
-        "quick",
-        "one button",
-        "reflexes"
-      ],
-      "thumb": "games/thumbs/galah-glide.jpg",
-      "shots": [
-        "games/shots/galah-glide-1.jpg",
-        "games/shots/galah-glide-2.jpg",
-        "games/shots/galah-glide-3.jpg"
-      ],
-      "path": "games/galah-glide.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "gumnut-guard",
-      "title": "Gumnut Guard",
-      "description": "Pests are sneaking into the veggie patch! Plant native WA plants to shoo them away, and answer questions to earn the gumnuts you need. A 3D lane-defence game.",
-      "genres": [
-        "Strategy",
-        "Action"
-      ],
-      "subjects": [
-        "Science",
-        "Maths",
-        "English",
-        "HASS",
-        "Digital Tech",
-        "Health & PE",
-        "The Arts"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Questions from all eight WA learning areas, plus strategy and planning",
-      "emoji": "",
-      "author": "Mr J",
-      "tags": [
-        "lane defence",
-        "strategy",
-        "3D",
-        "native plants",
-        "WA curriculum"
-      ],
-      "thumb": "games/thumbs/gumnut-guard.jpg",
-      "shots": [
-        "games/shots/gumnut-guard-1.jpg",
-        "games/shots/gumnut-guard-2.jpg",
-        "games/shots/gumnut-guard-3.jpg"
-      ],
-      "path": "games/gumnut-guard/index.html",
-      "added": "2026-12-01",
-      "featured": true,
       "purchases": false
     },
     {
@@ -652,173 +942,6 @@
       "purchases": false
     },
     {
-      "slug": "outback-ute",
-      "title": "Outback Ute",
-      "description": "Drive Roo's ute as far as you can across five stages: red dirt, beach dunes, icy mountains, rainforest gorges and the moon. Grab fuel cans and don't flip over!",
-      "genres": [
-        "Racing",
-        "Physics"
-      ],
-      "subjects": [
-        "Maths",
-        "Science"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Reading a fuel gauge in quarters, speed in km/h and distance in metres, plus balance and momentum on slopes",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "driving",
-        "physics",
-        "hills",
-        "fractions",
-        "measurement"
-      ],
-      "thumb": "games/thumbs/outback-ute.jpg",
-      "shots": [
-        "games/shots/outback-ute-1.jpg",
-        "games/shots/outback-ute-2.jpg",
-        "games/shots/outback-ute-3.jpg"
-      ],
-      "path": "games/outback-ute.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "possum-snack",
-      "title": "Possum Snack",
-      "description": "Pip the possum is hungry! Cut vines, bounce off lily pads, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. 50 levels across five worlds.",
-      "genres": [
-        "Physics",
-        "Puzzle"
-      ],
-      "subjects": [
-        "Science",
-        "Brain Breaks"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Forces and motion: gravity, swinging pendulums and predicting where a falling object will land",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "physics",
-        "puzzle",
-        "cutting",
-        "swipe",
-        "forces"
-      ],
-      "thumb": "games/thumbs/possum-snack.jpg",
-      "shots": [
-        "games/shots/possum-snack-1.jpg",
-        "games/shots/possum-snack-2.jpg",
-        "games/shots/possum-snack-3.jpg"
-      ],
-      "path": "games/possum-snack.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false
-    },
-    {
-      "slug": "roo-bounce",
-      "title": "Roo Bounce",
-      "description": "Bounce a kangaroo up and up through the clouds. Hop on springs, dodge the swooping magpies, and don't miss a platform!",
-      "genres": [
-        "Arcade",
-        "Action"
-      ],
-      "subjects": [
-        "Brain Breaks"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Timing, hand-eye coordination and planning a path",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "arcade",
-        "jumping",
-        "quick",
-        "reflexes"
-      ],
-      "thumb": "games/thumbs/roo-bounce.jpg",
-      "shots": [
-        "games/shots/roo-bounce-1.jpg",
-        "games/shots/roo-bounce-2.jpg",
-        "games/shots/roo-bounce-3.jpg"
-      ],
-      "path": "games/roo-bounce.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "sky-stack",
-      "title": "Sky Stack",
-      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Can you build higher than the Bell Tower? The Eiffel Tower?",
-      "genres": [
-        "Arcade",
-        "Physics"
-      ],
-      "subjects": [
-        "Maths",
-        "Brain Breaks"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Counting in fives, measuring height in metres and comparing the heights of real landmarks",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "3D",
-        "stacking",
-        "timing",
-        "measurement",
-        "one button"
-      ],
-      "thumb": "games/thumbs/sky-stack.jpg",
-      "shots": [
-        "games/shots/sky-stack-1.jpg",
-        "games/shots/sky-stack-2.jpg",
-        "games/shots/sky-stack-3.jpg"
-      ],
-      "path": "games/sky-stack.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
       "slug": "solitaire",
       "title": "Solitaire",
       "description": "Classic patience card game. Build each suit from Ace to King. Tap a card to move it, or drag it where you want it.",
@@ -859,129 +982,6 @@
       "added": "2026-12-01",
       "featured": false,
       "purchases": false
-    },
-    {
-      "slug": "tunnel-dash",
-      "title": "Tunnel Dash",
-      "description": "Dash through a tunnel floating in the sky. Jump the gaps, and when the floor runs out, run up the walls and the whole tunnel spins with you!",
-      "genres": [
-        "Action",
-        "Racing"
-      ],
-      "subjects": [
-        "Brain Breaks"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Spatial reasoning, quick reactions and rotation in 3D",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "3D",
-        "runner",
-        "arcade",
-        "reflexes"
-      ],
-      "thumb": "games/thumbs/tunnel-dash.jpg",
-      "shots": [
-        "games/shots/tunnel-dash-1.jpg",
-        "games/shots/tunnel-dash-2.jpg",
-        "games/shots/tunnel-dash-3.jpg"
-      ],
-      "path": "games/tunnel-dash.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false
-    },
-    {
-      "slug": "wombat-crossing",
-      "title": "Wombat Crossing",
-      "description": "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and see how far you can get!",
-      "genres": [
-        "Arcade",
-        "Action"
-      ],
-      "subjects": [
-        "Brain Breaks",
-        "Health & PE"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Timing and judging speed, plus a reminder to always look both ways",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "3D",
-        "arcade",
-        "hopping",
-        "road safety",
-        "reflexes"
-      ],
-      "thumb": "games/thumbs/wombat-crossing.jpg",
-      "shots": [
-        "games/shots/wombat-crossing-1.jpg",
-        "games/shots/wombat-crossing-2.jpg",
-        "games/shots/wombat-crossing-3.jpg"
-      ],
-      "path": "games/wombat-crossing.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false
-    },
-    {
-      "slug": "word-wilds",
-      "title": "Word Wilds",
-      "description": "Explore the school, befriend 151 creatures by answering English questions, take on gym leaders and teachers, and finish the story. Trade and battle with friends online.",
-      "genres": [
-        "Adventure",
-        "Strategy"
-      ],
-      "subjects": [
-        "English"
-      ],
-      "years": "3–4",
-      "yearList": [
-        3,
-        4
-      ],
-      "learn": "Spelling, homophones, word classes, prefixes and suffixes, punctuation and vocabulary, with teacher-chosen topics and difficulty",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "creature collecting",
-        "story",
-        "battles",
-        "trading",
-        "play online"
-      ],
-      "thumb": "games/thumbs/word-wilds.jpg",
-      "shots": [
-        "games/shots/word-wilds-1.jpg",
-        "games/shots/word-wilds-2.jpg",
-        "games/shots/word-wilds-3.jpg"
-      ],
-      "path": "games/word-wilds/index.html",
-      "added": "2026-12-01",
-      "featured": true,
-      "purchases": false,
-      "hide": [
-        "[data-act=\"settings\"]"
-      ]
     },
     {
       "slug": "binary-bulbs",

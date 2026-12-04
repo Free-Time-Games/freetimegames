@@ -88,6 +88,7 @@ function die(msg) {
     else kit.finish({ score: raceBest, text: raceBest + "m" });
     hud(); return;
   }
+  window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: m, label: msg });
   const nb = m > best; if (nb) { best = m; try { localStorage.setItem("ftg.roo.best", best); } catch (e) {} $("best").textContent = best; }
   $("overT").textContent = nb ? "New best!" : msg; $("overP").textContent = `You bounced ${m} metres high.`; $("again").textContent = "Bounce again";
   $("over").classList.add("on");

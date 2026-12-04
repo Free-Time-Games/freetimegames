@@ -17,19 +17,23 @@
   <article class="prose">
     <h1>Privacy policy</h1>
     <div class="callout"><strong>Template — review before launch.</strong> This is a plain-English starting point, not legal advice. Have it checked, and update it when you turn on advertising or analytics.</div>
-    <p><em>Last updated: <span id="updated">November 2026</span></em></p>
+    <p><em>Last updated: <span id="updated">December 2026</span></em></p>
 
     <h2>The short version</h2>
-    <p>Our games are designed for children. On this website we don't ask players for names, emails, logins or any other personal information, and our games don't include chat or ways to contact other players.</p>
+    <p>Our games are designed for children. On this website we don't ask players for names, emails, logins or any other personal information. Only one game (Camp Prankster) has a chat, and only between players in the same private game.</p>
 
     <h2>Playing with friends online</h2>
-    <p>Many games let one player <strong>host</strong> and others join with a 4-letter code. To do this, the game sends the moves, scores and the <strong>name</strong> each player types between the players' devices, through a connection service (PeerJS, or our own Supabase server if we have set one up). These services see the devices' internet addresses so they can connect them. We don't keep any of this after the game ends. There is no chat, and players can't send each other messages. Players can only join a game if they have its 4-letter code.</p>
+    <p>Many games let one player <strong>host</strong> and others join with a 4-letter code. To do this, the game sends the moves, scores and the <strong>name</strong> each player types between the players' devices, through a connection service (PeerJS, or our own Supabase server if we have set one up). These services see the devices' internet addresses so they can connect them. We don't keep any of this after the game ends. Camp Prankster lets players in the same game send short typed messages during meetings. These messages pass between players' devices only, are filtered for rude words, links, emails and phone numbers, and are never saved. The host can turn typed chat off. Players can only join a game if they have its 4-letter code.</p>
 
     <h2>Games on other websites</h2>
     <p>A few games listed here (marked ↗) run on their own websites and open in a new tab. Those sites have their own privacy policies, which apply when you play there. Please read them before letting students sign up for anything.</p>
 
     <h2>What the games store</h2>
     <p>Some games save things like high scores or progress in your own browser (called "local storage"). This stays on your device, is never sent to us, and you can clear it at any time by clearing your browser data.</p>
+
+    <h2>Anonymous usage statistics</h2>
+    <p>To work out which games students enjoy and which need fixing, the site records anonymous usage statistics, such as which game was opened, how long it was played, which level was reached and whether the game showed an error. It also records the device type (phone, tablet or computer), operating system, browser and screen size.</p>
+    <p>Each browser is given a random ID number, which is stored on that device. We do not record names, anything players type or contact details, and IP addresses are not saved with the statistics, so the statistics can't be used to identify a student. Only the site's teachers can see them, after signing in. Statistics are kept for up to 13 months. Teachers can turn statistics off on a device from the admin page.</p>
 
     <h2>Advertising</h2>
     <p>To help cover hosting costs, some pages may show advertising from Google AdSense. Because our audience includes children, we ask Google to treat every ad request as child-directed, which turns off interest-based (personalised) advertising and remarketing. Google may still use cookies or similar technology to show and measure ads, prevent fraud and limit how often an ad appears. You can read how Google uses information at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</p>
@@ -48,5 +52,7 @@
 <script>
   document.querySelectorAll("[data-email]").forEach((e) => { e.href = "mailto:" + SITE.contactEmail; e.textContent = SITE.contactEmail; });
 </script>
+<script src="games/lib/net-config.js"></script>
+<script src="assets/analytics.js"></script>
 </body>
 </html>

@@ -8462,5 +8462,112 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target &&
 showTitle();
 
 </script>
+<script>
+/* FreeTimeGames page fitter: no screen ever scrolls.
+   Content that is a little too tall is shrunk to fit. Content that is much too tall is split into
+   pages with Back / Next buttons. Blocks matching the "sticky" selectors stay on every page. */
+(function () {
+  var CFG = {
+  containers: "#app",
+  keyOf: function (c) { return c.dataset.screen || ""; },
+  stickyTop: "header.wtop, header.top",
+  pageKeys: ["dex", "quests", "bag", "savemenu", "lab", "settings", "dashboard", "team", "map", "profiles", "online", "room", "trade", "hsmap"],
+  css: "html,body{height:100%;overflow:hidden!important}#app{height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden!important;padding-bottom:12px!important}#app:has(.wnav){padding-bottom:84px!important}#app .grid{max-height:none!important;overflow:visible!important}.ov{overflow:hidden!important}#app[data-screen=dex]{max-width:1100px}@media (max-height:720px){#app[data-screen=dex] .grid>*{zoom:.8}}"
+};
+  var MINZ = CFG.minZoom || 0.72, pageOf = {}, lastKey = {}, busy = false;
+  var css = document.createElement("style");
+  css.textContent = (CFG.css || "") +
+    ".ftg-pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto;flex-wrap:nowrap}" +
+    ".ftg-pager button{font:700 15px/1 system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;background:#1d2147;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".ftg-pager button:disabled{opacity:.35;cursor:default}" +
+    ".ftg-pager .dots{display:inline-flex;gap:5px}.ftg-pager .dots i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,160,.45)}.ftg-pager .dots i.on{background:#1d2147;width:18px;border-radius:5px}";
+  document.head.appendChild(css);
+  var vis = function (e) { var cs = getComputedStyle(e); return cs.display !== "none" && cs.position !== "fixed" && cs.position !== "absolute" && !e.hidden; };
+  var outerH = function (e) { var cs = getComputedStyle(e), z = parseFloat(e.style.zoom) || 1; return (e.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) * z; };
+  function reset(c) {
+    c.querySelectorAll("[data-pgh]").forEach(function (e) { e.style.display = e.getAttribute("data-pgh"); e.removeAttribute("data-pgh"); });
+    c.querySelectorAll("[data-pgz]").forEach(function (e) { e.style.zoom = ""; e.removeAttribute("data-pgz"); });
+    c.querySelectorAll(".ftg-pager").forEach(function (e) { e.remove(); });
+  }
+  var hide = function (e) { if (e.hasAttribute("data-pgh")) return; e.setAttribute("data-pgh", e.style.display || ""); e.style.display = "none"; };
+  var zoomEl = function (e, z) { if (z < 0.999) { e.style.zoom = z.toFixed(3); e.setAttribute("data-pgz", "1"); } };
+  function avail(c) {
+    var cs = getComputedStyle(c), r = c.getBoundingClientRect();
+    var bottom = Math.min(innerHeight, CFG.fixedHeight ? r.bottom : innerHeight);
+    return bottom - Math.max(0, r.top) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (CFG.reserve || 0);
+  }
+  function contentH(c) { var cs = getComputedStyle(c); var kids = [].filter.call(c.children, vis); if (!kids.length) return 0;
+    var a = kids[0].getBoundingClientRect().top - parseFloat(getComputedStyle(kids[0]).marginTop), b = 0;
+    kids.forEach(function (k) { b = Math.max(b, k.getBoundingClientRect().bottom + parseFloat(getComputedStyle(k).marginBottom)); }); return b - a; }
+  function fit(c) {
+    reset(c);
+    var room = avail(c), H = contentH(c);
+    if (H <= room + 1) return;
+    var kids = [].filter.call(c.children, vis);
+    var key = (CFG.keyOf ? CFG.keyOf(c) : "") || c.id || "c";
+    if (key !== lastKey[c.id || "c"]) { lastKey[c.id || "c"] = key; pageOf[key] = 0; }
+    var pageable = !CFG.pageKeys || CFG.pageKeys.indexOf(key) >= 0;
+    if (room / H >= MINZ || !pageable) { kids.forEach(function (k) { zoomEl(k, Math.max(0.4, room / H)); }); return; }
+    // split into pages
+    var top = [], bot = [], mid = kids.slice();
+    while (mid.length && CFG.stickyTop && mid[0].matches(CFG.stickyTop)) top.push(mid.shift());
+    while (mid.length && CFG.stickyBottom && mid[mid.length - 1].matches(CFG.stickyBottom)) bot.unshift(mid.pop());
+    var pagerH = 52, fixed = 0;
+    top.concat(bot).forEach(function (k) { fixed += outerH(k); });
+    var space = room - fixed - pagerH;
+    if (space < 120) { kids.forEach(function (k) { zoomEl(k, Math.max(0.45, room / H)); }); return; }
+    // break the middle into "atoms": blocks that fit on a page. Too-tall blocks are opened up into their children.
+    var atoms = [];
+    (function flat(list, anc) {
+      list.forEach(function (b) {
+        var bh = outerH(b), items = [].filter.call(b.children, vis);
+        if (bh > space && space / bh >= (CFG.blockZoom || 0.62)) atoms.push({ el: b, anc: anc, r: b.getBoundingClientRect(), zoom: space / bh, solo: true });
+        else if (bh > space && items.length >= 2 && anc.length < 4) flat(items, anc.concat([b]));
+        else atoms.push({ el: b, anc: anc, r: b.getBoundingClientRect(), zoom: bh > space ? Math.max(0.45, space / bh) : 0 });
+      });
+    })(mid, []);
+    var pages = [], cur = [], top0 = null;
+    atoms.forEach(function (a) {
+      var onlyHeads = cur.length && cur.every(function (x) { return x.el.matches("h1,h2,h3,h4,legend,label,.sh") || (x.r.height < 64 && !x.el.querySelector("button,input,select,img,canvas,svg")); });
+      if (a.solo) { if (cur.length && !onlyHeads) { pages.push(cur); cur = []; } pages.push(cur.concat([a])); cur = []; top0 = null; return; }
+      if (top0 === null) top0 = a.r.top;
+      if (cur.length && !onlyHeads && a.r.bottom - top0 > space) { pages.push(cur); cur = []; top0 = a.r.top; }
+      cur.push(a);
+    });
+    if (cur.length) pages.push(cur);
+    if (pages.length < 2) { kids.forEach(function (k) { zoomEl(k, Math.max(0.45, room / H)); }); return; }
+    var n = Math.min(pageOf[key] || 0, pages.length - 1);
+    var showEl = new Set();
+    pages[n].forEach(function (a) { showEl.add(a.el); a.anc.forEach(function (x) { showEl.add(x); }); if (a.zoom) zoomEl(a.el, a.zoom); });
+    atoms.forEach(function (a) { if (!showEl.has(a.el)) hide(a.el); a.anc.forEach(function (x) { if (!showEl.has(x)) hide(x); }); });
+    var label = function (i) { var u = pages[i] && pages[i][0]; if (!u) return ""; var hd = u.el.matches("h2,h3") ? u.el : u.el.querySelector("h2,h3,legend"); if (!hd) for (var j = u.anc.length - 1; j >= 0 && !hd; j--) hd = u.anc[j].querySelector("h2,h3,legend"); var t = hd ? hd.textContent.replace(/^\s*\d+\s*/, "").trim() : ""; return t.length > 22 ? t.slice(0, 21) + "…" : t; };
+    var bar = document.createElement("div"); bar.className = "ftg-pager";
+    var prevT = label(n - 1), nextT = label(n + 1);
+    bar.innerHTML = '<button type="button" data-p="-1">◀ ' + (n > 0 && prevT ? prevT : "Back") + '</button><span class="dots">' + (pages.length > 8 ? '<b style="font:700 15px system-ui;color:inherit">' + (n + 1) + ' / ' + pages.length + '</b>' : pages.map(function (_, i) { return '<i class="' + (i === n ? "on" : "") + '"></i>'; }).join("")) + '</span><button type="button" data-p="1">' + (n < pages.length - 1 && nextT ? nextT : "Next") + ' ▶</button>';
+    bar.children[0].disabled = n === 0; bar.children[2].disabled = n === pages.length - 1;
+    bar.addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (!b || b.disabled) return; pageOf[key] = n + (+b.getAttribute("data-p")); run(); });
+    if (bot.length) c.insertBefore(bar, bot[0]); else c.appendChild(bar);
+    // final safety: if the chosen page is still too tall, shrink it
+    for (var it = 0; it < 4; it++) {
+      var H2 = contentH(c), r2 = avail(c);
+      if (H2 <= r2 + 1) break;
+      var f = r2 / H2;
+      [].filter.call(c.children, vis).forEach(function (k) { var z0 = parseFloat(k.style.zoom) || 1; zoomEl(k, Math.max(0.4, z0 * f)); });
+    }
+  }
+  function run() {
+    if (busy) return; busy = true;
+    try { document.querySelectorAll(CFG.containers).forEach(function (c) { if (c.offsetParent !== null || getComputedStyle(c).position === "fixed") fit(c); }); }
+    catch (e) { if (window.console) console.warn("FTG pager:", e && e.message); }
+    setTimeout(function () { busy = false; }, 0);
+  }
+  var q = 0; function queue() { if (q || busy) return; q = requestAnimationFrame(function () { q = 0; run(); }); }
+  addEventListener("resize", function () { queue(); });
+  addEventListener("load", queue);
+  new MutationObserver(function (ms) { if (busy) return; for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t.nodeType === 1 && t.closest && t.closest(".ftg-pager")) continue; queue(); return; } })
+    .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+  window.FTGPager = { run: run, reset: function (k) { if (k) delete pageOf[k]; else pageOf = {}; run(); } };
+})();
+</script>
 </body>
 </html>

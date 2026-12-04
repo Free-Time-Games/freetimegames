@@ -261,6 +261,7 @@ function fx(kind, o) {
 }
 function win() {
   if (!S || S.result !== "win") return;
+  window.FTGKit && FTGKit.track && FTGKit.track("level_win", { value: S.got, label: "level " + (cur + 1) });
   const st = S.got, last = cur + 1 >= LEVELS.length, worldEnd = !last && worldOf(cur + 1) !== worldOf(cur);
   if (online) {
     raceDone[cur] = Math.max(raceDone[cur] ?? 0, st); sendRace();
@@ -276,6 +277,7 @@ function win() {
 }
 function lose() {
   if (!S || !S.result || S.result === "win") return;
+  window.FTGKit && FTGKit.track && FTGKit.track("level_lose", { label: "level " + (cur + 1) });
   $("overT").textContent = S.result === "spike" ? "Ouch, prickles!" : "Missed!";
   $("overS").textContent = "";
   $("overP").textContent = S.result === "spike" ? "The mango got squashed. Try a different moment." : "Pip didn't get the snack. Watch how the mango moves and try again.";

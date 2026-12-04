@@ -8,7 +8,7 @@
   --night:#1d2147;--panel:#fff;--raised:#eef3ff;--line:rgba(29,33,71,.12);--text:#1d2147;--muted:#4b5078;--gold-d:#d58e12;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
+html,body{margin:0;height:100%}
 body{
   font:700 16px/1.45 Nunito,ui-rounded,system-ui,sans-serif;color:var(--ink);
   background-color:#8fdcff;
@@ -19,7 +19,7 @@ body{
     linear-gradient(180deg,#6fcbff 0%,#a8e6ff 55%,#c9f2ff 100%);
   background-repeat:no-repeat;background-attachment:fixed;
   background-size:100% 26vh,auto,auto,auto,auto,auto;background-position:bottom,0 0,0 0,0 0,0 0,0 0;
-  min-height:100vh;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent;
+  height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;
 }
 button,input,select{font:inherit;color:inherit}
@@ -61,12 +61,12 @@ button,input,select{font:inherit;color:inherit}
 .status:empty{display:none}
 .status strong{color:#d63aa8}
 .help{max-width:640px;margin:2px auto 10px;padding:8px 16px;color:var(--ink);font-size:14px;text-align:center;background:rgba(255,255,255,.8);border-radius:16px}
-.stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px 12px 26vh}
+.stage{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:8px 12px max(14px,5vh)}
 .panel{background:#fff;border-radius:22px;box-shadow:var(--sh);padding:14px 16px}
 .panel h3{margin:0 0 8px;font:700 16px Fredoka,sans-serif;color:var(--ink2)}
 
 /* ---------- pop-up cards ---------- */
-.overlay{position:fixed;inset:0;display:none;place-items:center;z-index:4500;padding:16px;
+.overlay{position:fixed;inset:0;display:none;place-items:center;z-index:4500;padding:16px;overflow:hidden;
   background:radial-gradient(circle at 50% 40%,rgba(20,40,90,.25),rgba(10,20,60,.6));backdrop-filter:blur(3px)}
 .overlay.on{display:grid}
 .card-box{background:#fff;border-radius:28px;padding:28px 30px;text-align:center;max-width:min(460px,92vw);box-shadow:var(--sh);animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
@@ -80,7 +80,6 @@ button,input,select{font:inherit;color:inherit}
 .ftg-title{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;overflow:auto;
   background:linear-gradient(180deg,rgba(111,203,255,.78) 0%,rgba(168,230,255,.7) 55%,rgba(20,60,110,.45) 100%);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
 .ftg-title.hide{display:none}
-.ftg-title{justify-content:flex-start}.ftg-title>:first-child{margin-top:auto}.ftg-title>:last-child{margin-bottom:auto}
 .ftg-logo{display:flex;flex-wrap:wrap;justify-content:center;font:700 clamp(54px,11vw,128px)/1 Fredoka,Nunito,sans-serif;filter:drop-shadow(0 16px 20px rgba(10,30,70,.35));max-width:94vw}
 .ftg-logo .w{display:inline-flex;margin:0 .14em}
 .ftg-logo .lt{position:relative;display:inline-block;transform:translateY(var(--y)) rotate(var(--r));margin:0 .005em;animation:bob 2.8s ease-in-out var(--d) infinite}
@@ -155,7 +154,25 @@ button,input,select{font:inherit;color:inherit}
   body{background-size:100% 14vh,auto,auto,auto,auto,auto}
 }
 
-/* lobby options: two columns when a game has lots of settings */
-.ftg-opts.many{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:18px}
-.ftg-opts .ftg-namebox{grid-column:1/-1}
-.ftg-card:has(.ftg-opts.many){width:min(780px,94vw)}
+/* ---- screens never scroll: everything sits inside .ftg-fit, which shrinks to fit ---- */
+.ftg-title{justify-content:center!important;overflow:hidden!important}
+.ftg-fit{display:flex;flex-direction:column;align-items:center;gap:18px;flex:none;transform-origin:center center;max-width:100%}
+.ftg-lobby .ftg-code{margin:4px auto}
+.ftg-lobby .ftg-players{margin:8px 0}
+.ftg-lobby .ftg-status{margin:0;color:var(--ink2);font-weight:700}
+.ftg-lobby .ftg-opts .ftg-label{margin-top:8px}
+.ftg-lobby .ftg-more{width:100%;margin-top:12px;min-height:42px}
+.ftg-lobby .row{margin-top:12px}
+.ftg-opts.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:18px}
+.ftg-lobby.more{width:min(760px,96vw)}
+@media (min-width:640px){
+  .ftg-lobby:not(.more){display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.15fr);gap:26px;width:min(840px,96vw);align-items:center}
+  .ftg-lobby .ftg-rcol{border-left:2px dashed #e3e6f5;padding-left:24px}
+}
+.ftg-dots{display:inline-flex;gap:6px;align-items:center;margin:0 6px}
+.ftg-dots i{width:9px;height:9px;border-radius:50%;background:#d6daf0}
+.ftg-dots i.on{background:var(--ink);width:22px;border-radius:6px}
+.ftg-how .row{align-items:center}
+.ftg-menu{position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,18,50,.55);backdrop-filter:blur(3px)}
+.ftg-menu .ftg-card{width:min(420px,94vw)}
+.ftg-menu .row{flex-wrap:wrap}

@@ -25,3 +25,17 @@
   to = "/404.html"
   status = 404
   force = true
+
+# The stats dashboard: never cached, never indexed, never framed
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+    X-Frame-Options = "DENY"
+
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
