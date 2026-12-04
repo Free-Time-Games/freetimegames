@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match Up</title>
+<meta name="arcade:title"       content="Match Up">
+<meta name="arcade:description" content="A memory game with a twist: flip the cards and match each sum to its answer, each word to its opposite, or each shape to its name.">
+<meta name="arcade:genre"       content="Puzzle">
+<meta name="arcade:subject"     content="Maths, English">
+<meta name="arcade:years"       content="PP-6">
+<meta name="arcade:learn"       content="Memory, times-table facts, opposites and naming 2D shapes">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="memory, pairs, times tables, opposites, shapes, quick, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.grid{--n:4;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(8px,1.6vw,14px);width:min(94vw,calc((100vh - 220px) * var(--n) / var(--rows) * .8),720px)}
+.card{aspect-ratio:4/5;border:0;padding:0;background:none;cursor:pointer;perspective:800px}
+.card .in{position:relative;display:block;width:100%;height:100%;transition:transform .35s;transform-style:preserve-3d}
+.card.up .in,.card.done .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;display:grid;place-items:center;text-align:center;padding:6px}
+.back{background:linear-gradient(135deg,#2c3a8a,#1b2250);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.3)}
+.back::after{content:"?";font:700 clamp(26px,5vw,44px) Fredoka,sans-serif;color:rgba(255,201,60,.65)}
+.front{background:#fff;color:#1d2147;transform:rotateY(180deg);font:700 clamp(15px,3vw,28px)/1.1 Fredoka,sans-serif;box-shadow:inset 0 -5px 0 rgba(0,0,0,.08),0 6px 14px rgba(0,0,0,.3)}
+.front svg{width:70%;height:70%}
+.card.done .front{background:#e5f9e8;box-shadow:0 0 0 3px #5fd068}
+.card.miss .front{animation:shake .35s}
+@keyframes shake{25%{transform:rotateY(180deg) translateX(-6px)}75%{transform:rotateY(180deg) translateX(6px)}}
+.card:hover:not(.up):not(.done) .back{filter:brightness(1.15)}
+@media (max-height:560px){.grid{width:min(94vw,calc((100vh - 110px) * var(--n) / var(--rows) * .8),720px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Match Up<small>Find the matching pairs</small></h1>
+  <div class="seg" id="topic" role="group" aria-label="Topic">
+    <button class="btn" data-t="times" aria-pressed="true">Times tables</button>
+    <button class="btn" data-t="opp">Opposites</button>
+    <button class="btn" data-t="shapes">Shapes</button>
+  </div>
+  <div class="seg" id="size" role="group" aria-label="Number of cards">
+    <button class="btn" data-n="6" aria-pressed="true">12 cards</button>
+    <button class="btn" data-n="8">16 cards</button>
+  </div>
+  <div class="stat"><b id="tries">0</b><span>TRIES</span></div>
+  <button class="btn gold" id="new">New game</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="stage"><div class="grid" id="grid"></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">All matched!</h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Play again</button></div></div></div>
+<script>
+(() => {
+const SHAPES = {
+  circle: '<circle cx="50" cy="50" r="38"/>', square: '<rect x="14" y="14" width="72" height="72" rx="3"/>',
+  triangle: '<path d="M50 12 90 86H10z"/>', rectangle: '<rect x="6" y="28" width="88" height="44" rx="3"/>',
+  pentagon: '<path d="M50 8 92 39 76 88H24L8 39z"/>', hexagon: '<path d="M27 10h46l23 40-23 40H27L4 50z"/>',
+  oval: '<ellipse cx="50" cy="50" rx="44" ry="28"/>', star: '<path d="m50 6 12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z"/>',
+  rhombus: '<path d="M50 6 88 50 50 94 12 50z"/>', octagon: '<path d="M32 6h36l26 26v36L68 94H32L6 68V32z"/>'
+};
+const COLORS = ["#ff5a5f", "#3b82f6", "#5fd068", "#ffc93c", "#ff4fd8", "#14b8c8", "#8b5cf6", "#ff8a3d"];
+const OPP = [["hot","cold"],["big","small"],["fast","slow"],["happy","sad"],["up","down"],["open","closed"],["day","night"],["full","empty"],["loud","quiet"],["wet","dry"],["early","late"],["push","pull"],["light","dark"],["old","new"],["win","lose"],["first","last"]];
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let topic = "times", pairs = 6, cards, open, tries, found, lock;
+const gridEl = document.getElementById("grid");
+
+function makePairs() {
+  if (topic === "times") {
+    const seen = new Set(), out = [];
+    while (out.length < pairs) { const a = 2 + Math.floor(Math.random() * 9), b = 2 + Math.floor(Math.random() * 9), v = a * b; if (seen.has(v)) continue; seen.add(v); out.push([`${a} × ${b}`, String(v)]); }
+    return out;
+  }
+  if (topic === "opp") return shuffle(OPP.slice()).slice(0, pairs);
+  return shuffle(Object.keys(SHAPES)).slice(0, pairs).map((k, i) => [`<svg viewBox="0 0 100 100" fill="${COLORS[i % 8]}" aria-label="${k}">${SHAPES[k]}</svg>`, k]);
+}
+function newGame() {
+  const ps = makePairs(); cards = [];
+  ps.forEach(([a, b], i) => { cards.push({ k: i, html: a }); cards.push({ k: i, html: b }); });
+  shuffle(cards); open = []; tries = 0; found = 0; lock = false;
+  const cols = pairs === 6 ? 4 : 4, rows = Math.ceil(cards.length / cols);
+  gridEl.style.setProperty("--n", cols); gridEl.style.setProperty("--rows", rows);
+  gridEl.innerHTML = cards.map((c, i) => `<button class="card" data-i="${i}" aria-label="Card ${i + 1}"><span class="in"><span class="face back"></span><span class="face front">${c.html}</span></span></button>`).join("");
+  document.getElementById("over").classList.remove("on"); hud();
+}
+function hud() {
+  document.getElementById("tries").textContent = tries;
+  document.getElementById("status").textContent = `${found} of ${pairs} pairs found`;
+}
+gridEl.addEventListener("click", (e) => {
+  const el = e.target.closest(".card"); if (!el || lock || el.classList.contains("up") || el.classList.contains("done")) return;
+  el.classList.add("up"); open.push(el);
+  if (open.length < 2) return;
+  tries++; lock = true;
+  const [a, b] = open, ca = cards[a.dataset.i], cb = cards[b.dataset.i];
+  if (ca.k === cb.k) {
+    setTimeout(() => { a.classList.add("done"); b.classList.add("done"); open = []; lock = false; found++; hud(); if (online) kit.progress({ score: found, pct: found / pairs, text: `${found}/${pairs}` }); if (found === pairs) win(); }, 350);
+  } else {
+    setTimeout(() => { a.classList.add("miss"); b.classList.add("miss"); }, 450);
+    setTimeout(() => { a.classList.remove("up", "miss"); b.classList.remove("up", "miss"); open = []; lock = false; hud(); }, 1100);
+  }
+  hud();
+});
+function win() {
+  if (online) { const t = Math.round(kit.elapsed() / 1000); return kit.finish({ score: tries, text: `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` }); }
+  const perfect = pairs, stars = tries <= perfect + 2 ? 3 : tries <= perfect * 2 ? 2 : 1;
+  document.getElementById("overT").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+  document.getElementById("overP").textContent = `You matched all ${pairs} pairs in ${tries} tries.${stars === 3 ? " What a memory!" : ""}`;
+  setTimeout(() => document.getElementById("over").classList.add("on"), 500);
+}
+const seg = (id, fn) => document.getElementById(id).addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; document.querySelectorAll(`#${id} .btn`).forEach((x) => x.setAttribute("aria-pressed", x === b)); fn(b); newGame(); });
+seg("topic", (b) => (topic = b.dataset.t)); seg("size", (b) => (pairs = +b.dataset.n));
+document.getElementById("new").onclick = newGame; document.getElementById("again").onclick = newGame;
+let online = false, kit;
+const showCtl = (v) => ["topic", "size", "new"].forEach((id) => (document.getElementById(id).style.display = v ? "" : "none"));
+kit = FTGKit.create({
+  slug: "match-up", title: "Match Up", kind: "race", rank: "time",
+  blurb: "Flip the cards and find the pairs: sums and answers, opposites, or shapes and their names. Race your class on the same cards!",
+  howTo: "<p>Tap two cards to flip them. If they <b>belong together</b> (like 6 × 7 and 42), they stay face up. If not, they flip back. Try to remember where they were!</p><p><b>Class race:</b> everyone gets the same cards in the same places. First to find every pair wins.</p>",
+  hostOptions: [
+    { key: "topic", label: "Cards", value: "times", choices: [["times", "Times tables"], ["opp", "Opposites"], ["shapes", "Shapes"]] },
+    { key: "pairs", label: "Size", value: 6, choices: [[6, "12 cards"], [8, "16 cards"]] }
+  ],
+  onSolo() { online = false; showCtl(true); newGame(); },
+  onStart(ctx) { online = true; topic = ctx.opts.topic; pairs = ctx.opts.pairs; showCtl(false); newGame(); }
+});
+newGame();
+})();
+</script>
+</body>
+</html>

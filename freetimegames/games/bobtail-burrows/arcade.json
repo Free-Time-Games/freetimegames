@@ -1,0 +1,28 @@
+{
+  "title": "Bobtail Burrows",
+  "description": "Guide Bob the bobtail through ever-changing burrows, calm muddled critters with Calm Berries, and answer questions to restore the torn pages of the Bush Book of Knowledge.",
+  "genre": [
+    "Adventure",
+    "Action"
+  ],
+  "subject": [
+    "Maths",
+    "English",
+    "Science",
+    "HASS"
+  ],
+  "years": "3-4",
+  "learn": "Mixed Maths, English, Science and HASS questions, including clocks, fractions, coins, angles, spelling and times tables, with difficulty that adapts to each player",
+  "author": "Camp Kanga",
+  "tags": [
+    "roguelike",
+    "dungeon",
+    "co-op",
+    "online multiplayer"
+  ],
+  "featured": true,
+  "hideOnSite": [
+    "#tdet"
+  ],
+  "needsKeyboard": true
+}

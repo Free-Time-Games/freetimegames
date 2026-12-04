@@ -1,0 +1,47 @@
+# Automatically screenshots any newly uploaded game that doesn't have a thumbnail,
+# saves it to games/thumbs/ and commits it. Netlify then redeploys with the picture.
+name: Game thumbnails
+
+on:
+  push:
+    branches: [main]
+    paths: ["games/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: thumbnails
+  cancel-in-progress: false
+
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install screenshot browser
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Take screenshots of games without thumbnails
+        run: node scripts/make-thumbs.js
+
+      - name: Save new thumbnails
+        run: |
+          git config user.name "thumbnail-bot"
+          git config user.email "thumbnail-bot@users.noreply.github.com"
+          git add games/thumbs
+          if git diff --cached --quiet; then
+            echo "No new thumbnails."
+          else
+            git commit -m "Add game thumbnails"
+            git pull --rebase
+            git push
+          fi

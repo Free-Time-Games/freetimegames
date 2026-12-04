@@ -2,7 +2,7 @@
    SITE SETTINGS — the only file you need to edit to rebrand
    ========================================================== */
 window.SITE = {
-  name: "FreeTimeGames",
+  name: "Camp Kanga",
   tagline: "Brain-boosting games made by real teachers. No logins, no downloads — just press play.",
   // Shown on the About page and in the footer
   makers: "Two primary school teachers in Perth, Western Australia",

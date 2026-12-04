@@ -47,18 +47,14 @@
   const classroom = store.get("ftg-classroom") === "1";
   if (classroom) document.documentElement.classList.add("classroom");
 
-  /* ---------- logo: a clock face with a play button ---------- */
-  const logo = `<svg viewBox="0 0 48 48" aria-hidden="true">
-      <defs><linearGradient id="ftg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient></defs>
-      <circle cx="24" cy="24" r="22" fill="url(#ftg-g)"/>
-      <circle cx="24" cy="24" r="16.5" fill="#fff"/>
-      <g stroke="#16194a" stroke-width="2.4" stroke-linecap="round"><path d="M24 9.5v3M24 35.5v3M9.5 24h3M35.5 24h3"/></g>
-      <path d="M20 17.2v13.6c0 .9 1 1.4 1.7.9l9.6-6.8c.6-.4.6-1.3 0-1.8l-9.6-6.8c-.7-.5-1.7 0-1.7.9z" fill="#16194a"/>
-    </svg>`;
+  /* ---------- logo: the Camp Kanga mascot badge ---------- */
+  const mf = document.querySelector('link[rel="manifest"]'), root = mf && mf.getAttribute("href").startsWith("/") ? "/" : "";
+  const logo = `<img class="brand-mark" src="${root}assets/logo-icon-160.webp" alt="" width="44" height="44">`;
   const wordmark = (() => {
-    const m = S.name.match(/^(.*?)(Games)$/);
+    // the last word of the name gets one colour per letter (Camp Kanga → "Kanga" in rainbow letters)
+    const m = S.name.match(/^(.*\s)?(\S+)$/);
     if (!m) return esc(S.name);
-    return `${esc(m[1])}${"Games".split("").map((ch, i) => `<span class="g${i + 1}">${ch}</span>`).join("")}`;
+    return `${esc(m[1] || "")}${m[2].split("").map((ch, i) => `<span class="g${(i % 5) + 1}">${esc(ch)}</span>`).join("")}`;
   })();
   const brandHTML = `<a class="brand" href="index.html" aria-label="${esc(S.name)} home">${logo}<span class="wordmark">${wordmark}</span></a>`;
 
@@ -102,6 +98,8 @@
     </div>`;
   }
   document.title = document.title.replace("{site}", S.name);
+  // pages served from deeper paths (like the 404 page) need links that start from the site root
+  if (root === "/") for (const el of document.querySelectorAll("#site-header a[href], #site-footer a[href]")) { const h = el.getAttribute("href"); if (!/^([a-z]+:|\/|#)/i.test(h)) el.setAttribute("href", "/" + h); }
 
   /* ---------- ads ---------- */
   function renderAd(slotEl, slotId) {

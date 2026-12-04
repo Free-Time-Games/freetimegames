@@ -10,7 +10,7 @@
 <meta name="arcade:subject"     content="Maths, English, Brain Breaks">
 <meta name="arcade:years"       content="2-6">
 <meta name="arcade:learn"       content="Reasoning from evidence, fractions, times tables, directions, spelling, reading scales and working as a team">
-<meta name="arcade:author"      content="FreeTimeGames">
+<meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="social deduction, party game, mystery, teamwork, class game, bots">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
@@ -26,6 +26,7 @@ body{background:#0d1030!important;touch-action:none}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:Nunito,sans-serif}
 #hud>*{pointer-events:auto}
+#hud>.burrowNav,#hud>.joy,#hud>.hint,#hud>.alert{pointer-events:none}
 .chores{position:absolute;left:12px;top:12px;width:min(300px,44vw);background:rgba(20,24,58,.86);color:var(--chalk);border-radius:18px;padding:10px 12px 12px;box-shadow:0 6px 0 rgba(0,0,0,.25),0 18px 30px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.08)}
 .chores .tbar{position:relative;height:22px;border-radius:999px;background:#0b0e28;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
 .chores .tbar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#3fbf6a,#9ee63a);border-radius:999px;transition:width .5s}
@@ -33,7 +34,9 @@ body{background:#0d1030!important;touch-action:none}
 .chores h3{margin:8px 0 4px;font:700 16px/1.2 Fredoka,sans-serif;display:flex;gap:8px;align-items:center;cursor:pointer}
 .chores h3 small{margin-left:auto;font:700 12px Nunito;opacity:.7}
 .chores ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.35}
-.chores li{padding:3px 0;display:flex;gap:6px}
+.chores li{padding:3px 0;display:flex;gap:6px;align-items:flex-start}
+.chores li .dir{margin-left:auto;flex:none;width:22px;height:22px;border-radius:50%;background:#ffd166;color:#3a2200;font:900 13px/22px Nunito;text-align:center;transition:transform .2s}
+.chores li.done .dir,.chores li .dir.here{background:#3fbf6a;color:#fff}
 .chores li.done{opacity:.55;text-decoration:line-through}
 .chores li b{color:var(--amber);font-weight:800}
 .chores.prank h3{color:#ffb3c1}
@@ -113,8 +116,8 @@ body{background:#0d1030!important;touch-action:none}
 .pc .confirm{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px}
 .pc .confirm .btn{min-height:36px;padding:4px 10px}
 .mbottom{display:grid;grid-template-columns:1fr minmax(240px,340px);gap:10px}
-.chat{background:#11143a;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:150px}
-.chatlog{flex:1;overflow-y:auto;height:170px;display:flex;flex-direction:column;gap:4px;font-size:14px;overscroll-behavior:contain;word-break:break-word}
+.chat{background:#11143a;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:230px;min-width:0}
+.chatlog{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;overscroll-behavior:contain;word-break:break-word}
 .chatlog>:first-child{margin-top:auto}
 .chatform{display:flex;gap:6px}.chatform input{flex:1;min-width:0;border:0;border-radius:12px;padding:8px 10px;font:600 15px Nunito,sans-serif;background:#fffaf0;color:#1d2147}.chatform .btn{min-height:38px;padding:6px 14px}
 .chatlog div{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 8px}
@@ -138,8 +141,9 @@ body{background:#0d1030!important;touch-action:none}
 #cine{position:fixed;inset:0;z-index:4450;background:#0b0d28}
 #cine canvas{position:absolute;inset:0;width:100%;height:100%}
 #cine .cbtns{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#cine .roles{position:absolute;left:50%;top:75%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;color:#fff;font:700 15px Fredoka;max-width:90vw}
+#cine .roles{position:absolute;left:50%;bottom:calc(6% + 72px);transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;color:#fff;font:700 15px Fredoka;max-width:90vw}
 #cine .roles span{background:rgba(255,255,255,.1);padding:3px 10px;border-radius:999px}
+@media (max-height:500px){#cine .roles{font-size:12px;gap:4px 8px;bottom:calc(4% + 62px)}#cine .roles span{padding:2px 8px}#cine .cbtns{bottom:4%}}
 #cine .roles span.p{background:rgba(255,79,109,.35)}
 .setup label{display:block;margin:10px 0 4px;font:800 14px Nunito;color:#4b5078}
 .hats{display:flex;flex-wrap:wrap;gap:6px}
@@ -311,7 +315,7 @@ function drawChook(g, x, y, s, face, t) {
   g.restore();
 }
 /* ================= MAP: Camp Kookaburra at night ================= */
-const MW = 84, MH = 60, P = 40; // map size in tiles, prerender pixels per tile
+const MW = 96, MH = 64, P = 40; // map size in tiles, prerender pixels per tile
 const grid = new Array(MW * MH).fill("#");
 const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? "#" : grid[y * MW + x]);
 const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < MW && y < MH) grid[y * MW + x] = c; };
@@ -327,87 +331,115 @@ function building(id, name, x, y, w, h, floor, doors) {
     set(px, py, "D"); doorOf[px + "," + py] = id; BUILDINGS[id].doors.push([px, py, dir]);
   }
 }
-// paths
-fill(3, 17, 78, 3, "="); fill(3, 38, 78, 3, "=");
-fill(17, 3, 3, 52, "="); fill(61, 3, 3, 52, "="); fill(37, 19, 3, 19, "=");
-// top row
-building("cabinA", "Cabin A", 2, 3, 14, 12, "f", [[7, 14, 3, "h"], [15, 8, 3, "v"]]); fill(7, 15, 3, 2, "="); fill(16, 8, 1, 3, "=");
-building("dining", "Dining Hall", 21, 3, 20, 13, "f", [[28, 15, 3, "h"], [21, 8, 3, "v"]]); fill(28, 16, 3, 1, "="); fill(20, 8, 1, 3, "=");
-building("kitchen", "Kitchen", 40, 3, 13, 13, "k", [[45, 15, 3, "h"], [40, 8, 3, "v"]]); fill(45, 16, 3, 1, "=");
-fill(54, 3, 6, 11, "."); fill(55, 14, 3, 3, "."); // chook pen
-building("craft", "Craft Hut", 65, 3, 16, 12, "f", [[70, 14, 3, "h"], [65, 7, 3, "v"]]); fill(70, 15, 3, 2, "="); fill(64, 7, 1, 3, "=");
-// middle row
-building("shower", "Shower Block", 2, 22, 14, 13, "k", [[15, 27, 3, "v"]]); fill(16, 27, 1, 3, "=");
-fill(21, 23, 11, 12, "."); fill(20, 26, 1, 4, "."); // games field
-for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const d = Math.hypot(x + 0.5 - 38.5, y + 0.5 - 29.5); if (d <= 7.2 && at(x, y) === "#") set(x, y, "."); }
-building("radio", "Radio Hut", 48, 23, 11, 10, "f", [[48, 26, 3, "v"], [58, 26, 3, "v"]]); fill(46, 26, 2, 3, "="); fill(59, 26, 2, 3, "=");
-building("ranger", "Ranger Office", 66, 22, 15, 13, "f", [[66, 27, 3, "v"]]); fill(64, 27, 2, 3, "=");
-// bottom row
-building("cabinB", "Cabin B", 2, 44, 14, 12, "f", [[7, 44, 3, "h"], [15, 49, 3, "v"]]); fill(7, 41, 3, 3, "="); fill(16, 49, 1, 3, "=");
-fill(21, 44, 10, 10, "."); fill(23, 41, 3, 3, "=");
-fill(33, 41, 26, 6, "s"); fill(33, 47, 26, 10, "~"); fill(45, 47, 3, 7, "j");
-building("gen", "Generator Shed", 65, 44, 13, 11, "c", [[70, 44, 3, "h"]]); fill(70, 41, 3, 3, "=");
+// Laid out like a classic spaceship-mystery map: a big hub at the top (the Campfire, with the bell),
+// a west wing (two cabins with the Pump House between them, Lookout Hut, First Aid, Generator Shed),
+// an east wing (Sports Shed, Chook Pen, the Jetty out on the lake, Craft Hut), and the Gear Shed,
+// Camp Office and Radio Hut down the middle. Bush paths join everything.
+const FIRE = { x: 47.5, y: 11.5 }, CHOOK = { x: 67.5, y: 20, rx: 2.4, ry: 2.2 };
+// paths first (buildings are drawn over them, so doors cut through)
+fill(21, 9, 17, 3, "=");   // west path: Cabin A to the Campfire
+fill(23, 12, 3, 43, "=");  // west trunk, down past the Pump House to Cabin B
+fill(13, 30, 10, 3, "=");  // to the Pump House
+fill(26, 30, 1, 3, "=");   // to the Lookout Hut
+fill(21, 51, 21, 3, "=");  // south-west path: Cabin B to the Gear Shed
+fill(32, 12, 3, 3, "=");   // First Aid
+fill(34, 49, 3, 2, "=");   // Generator Shed
+fill(46, 21, 3, 23, "=");  // south trunk: Campfire to the Gear Shed
+fill(49, 31, 5, 3, "=");   // Camp Office
+fill(58, 9, 21, 3, "=");   // east path: Campfire to the Sports Shed and east trunk
+fill(76, 12, 3, 42, "=");  // east trunk
+fill(57, 51, 19, 3, "=");  // south-east path: Gear Shed to the Radio Hut and east trunk
+fill(64, 54, 3, 1, "=");   // Radio Hut
+fill(73, 18, 3, 3, "=");   // Chook Pen gate
+// the Campfire clearing (an octagon of grass with a dirt circle round the fire)
+for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+  const dx = x + 0.5 - FIRE.x, dy = y + 0.5 - FIRE.y;
+  if (Math.abs(dx) <= 10.5 && Math.abs(dy) <= 9.5 && Math.abs(dx) + Math.abs(dy) <= 15) set(x, y, Math.hypot(dx, dy) < 5.6 ? "s" : ".");
+}
+// the lake and jetty
+fill(81, 16, 15, 32, "~");
+fill(79, 30, 3, 3, "=");
+fill(82, 29, 11, 5, "j"); fill(89, 24, 4, 14, "j");
+// the Chook Pen: a fenced yard with a gate on the east side
+fill(62, 14, 11, 11, "F"); fill(63, 15, 9, 9, "."); fill(72, 18, 1, 3, ".");
+// huts
+building("cabinA", "Cabin A", 6, 3, 16, 14, "f", [[21, 9, 3, "v"]]);
+building("pump", "Pump House", 1, 22, 13, 20, "k", [[13, 30, 3, "v"]]);
+building("lookout", "Lookout Hut", 27, 26, 8, 10, "f", [[27, 30, 3, "v"]]);
+building("cabinB", "Cabin B", 6, 46, 16, 14, "f", [[21, 51, 3, "v"]]);
+building("aid", "First Aid", 29, 15, 11, 10, "k", [[32, 15, 3, "h"]]);
+building("gen", "Generator Shed", 29, 38, 11, 11, "c", [[34, 48, 3, "h"]]);
+building("gear", "Gear Shed", 41, 44, 16, 18, "c", [[46, 44, 3, "h"], [41, 51, 3, "v"], [56, 51, 3, "v"]]);
+building("office", "Camp Office", 54, 28, 11, 10, "f", [[54, 31, 3, "v"]]);
+building("sports", "Sports Shed", 63, 1, 13, 8, "f", [[68, 8, 3, "h"]]);
+building("craft", "Craft Hut", 63, 38, 13, 12, "f", [[75, 42, 3, "v"]]);
+building("radio", "Radio Hut", 59, 55, 13, 8, "f", [[64, 55, 3, "h"]]);
 // furniture that blocks walking (but not sight)
 const FURN = [];
 const furn = (x, y, w, h, kind) => { fill(x, y, w, h, "o"); FURN.push({ x, y, w, h, kind }); };
-furn(25, 7, 5, 2, "table"); furn(32, 7, 5, 2, "table"); furn(25, 11, 5, 2, "table"); furn(32, 11, 5, 2, "table");
-furn(41, 4, 11, 1, "bench");
-furn(3, 4, 2, 3, "bunk"); furn(3, 8, 2, 3, "bunk"); furn(11, 4, 3, 2, "bunkh");
-furn(3, 45, 2, 3, "bunk"); furn(11, 53, 3, 2, "bunkh"); furn(3, 49, 2, 3, "bunk");
-furn(50, 24, 8, 1, "desk"); furn(68, 23, 10, 1, "desk"); furn(71, 30, 3, 2, "maptable");
-furn(68, 46, 4, 3, "generator"); furn(68, 8, 4, 2, "craft"); furn(75, 11, 4, 2, "craft");
-furn(57, 4, 2, 2, "coop"); furn(38, 29, 1, 1, "fire");
-for (let y = 46; y < 53; y++) for (let x = 23; x < 30; x++) if (Math.hypot(x + 0.5 - 26.5, y + 0.5 - 49.5) < 2.7) set(x, y, "o");
-FURN.push({ x: 24, y: 47, w: 5, h: 5, kind: "tank" });
-// trees and fences
-for (const [x, y] of [[21, 23], [31, 23], [21, 34], [33, 42], [58, 42], [54, 13], [30, 53], [44, 23], [32, 35]]) if (".s".includes(at(x, y))) set(x, y, "T");
-for (let x = 54; x < 60; x++) if (at(x, 13) === ".") set(x, 13, "F");
-set(55, 13, "."); set(56, 13, "."); set(57, 13, ".");
+furn(7, 4, 2, 3, "bunk"); furn(7, 9, 2, 3, "bunk"); furn(7, 13, 2, 3, "bunk"); furn(12, 4, 3, 2, "bunkh"); furn(16, 4, 3, 2, "bunkh");
+furn(7, 47, 2, 3, "bunk"); furn(7, 52, 2, 3, "bunk"); furn(12, 57, 3, 2, "bunkh"); furn(16, 57, 3, 2, "bunkh");
+furn(28, 27, 6, 1, "desk");
+furn(36, 16, 3, 2, "cot"); furn(36, 21, 3, 2, "cot");
+furn(31, 39, 4, 3, "generator");
+furn(47, 11, 1, 1, "fire");
+furn(43, 46, 2, 2, "crate"); furn(43, 56, 2, 2, "crate"); furn(51, 57, 3, 2, "crate"); furn(54, 45, 2, 1, "locker");
+furn(58, 32, 3, 2, "maptable"); furn(60, 29, 4, 1, "desk");
+furn(69, 2, 5, 1, "rack");
+furn(64, 15, 2, 2, "coop");
+furn(66, 41, 4, 2, "craft"); furn(66, 45, 4, 2, "craft");
+furn(60, 61, 11, 1, "desk");
+const TANK = { x: 7, y: 31.5, r: 2.6 };
+for (let y = 27; y < 37; y++) for (let x = 3; x < 12; x++) if (Math.hypot(x + 0.5 - TANK.x, y + 0.5 - TANK.y) < TANK.r) set(x, y, "o");
+FURN.push({ x: 4, y: 29, w: 6, h: 6, kind: "tank" });
+// a few trees round the edge of the Campfire clearing
+for (const [x, y] of [[39, 5], [55, 5], [38, 13], [57, 13], [41, 19], [54, 19]]) if (".s".includes(at(x, y))) set(x, y, "T");
 
 const blocks = (c) => c === "#" || c === "W" || c === "T" || c === "o" || c === "~" || c === "F";
 const opaque = (c) => c === "#" || c === "W" || c === "T";
 
 const ROOMS = [
   ...Object.values(BUILDINGS).map((b) => ({ id: b.id, name: b.name, x: b.x, y: b.y, w: b.w, h: b.h })),
-  { id: "chook", name: "Chook Pen", x: 54, y: 3, w: 6, h: 12 },
-  { id: "games", name: "Games Field", x: 20, y: 22, w: 11, h: 13 },
-  { id: "fire", name: "Campfire", x: 31, y: 21, w: 16, h: 17 },
-  { id: "tank", name: "Water Tank", x: 21, y: 41, w: 10, h: 13 },
-  { id: "beach", name: "Lake", x: 33, y: 41, w: 26, h: 16 }
+  { id: "fire", name: "Campfire", x: 37, y: 1, w: 22, h: 21 },
+  { id: "chook", name: "Chook Pen", x: 62, y: 14, w: 11, h: 11 },
+  { id: "jetty", name: "Jetty", x: 81, y: 16, w: 15, h: 32 }
 ];
 const ROOM_BY = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
 const roomAt = (x, y) => { const r = ROOMS.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); return r ? r.id : "paths"; };
 const roomName = (id) => (ROOM_BY[id] ? ROOM_BY[id].name : "the paths");
-const ROOM_AT = { fire: "at", beach: "at", games: "at", tank: "at" };
+const ROOM_AT = { fire: "at", jetty: "on" };
 const roomPhrase = (id) => (!ROOM_BY[id] ? "on the paths" : (ROOM_AT[id] || "in") + " " + (id.startsWith("cabin") ? "" : "the ") + ROOM_BY[id].name);
 
 /* interactive spots. kind = chore kind, or fix/bell/cams/admin */
 const STATIONS = {
-  beds_a: { x: 12.5, y: 6.6, room: "cabinA" }, beds_b: { x: 12.5, y: 52.4, room: "cabinB" },
-  recycle: { x: 23.5, y: 13.5, room: "dining" }, lock: { x: 38.5, y: 5.5, room: "dining" },
-  dishes: { x: 48.5, y: 5.7, room: "kitchen" }, tap1: { x: 42.5, y: 13.5, room: "kitchen" },
-  eggs: { x: 56.5, y: 7.5, room: "chook" }, spell: { x: 76.5, y: 7.5, room: "craft" }, photo_dl: { x: 67.5, y: 5.5, room: "craft" },
-  bottles: { x: 5.5, y: 31.5, room: "shower" }, ring: { x: 26.5, y: 25.5, room: "games" },
-  wood: { x: 41.5, y: 32.5, room: "fire" }, bell: { x: 38.5, y: 25.5, room: "fire" },
-  radio: { x: 51.5, y: 25.7, room: "radio" }, fix_radio: { x: 55.5, y: 25.7, room: "radio" },
-  compass: { x: 74.5, y: 24.7, room: "ranger" }, photo_ul: { x: 69.5, y: 24.7, room: "ranger" }, cams: { x: 77.2, y: 24.7, room: "ranger" }, admin: { x: 72.5, y: 32.6, room: "ranger" },
-  wires: { x: 66.6, y: 50.5, room: "gen" }, fix_lights: { x: 75.5, y: 46.5, room: "gen" },
-  canoe: { x: 46.5, y: 53.4, room: "beach" }, gauge: { x: 22.5, y: 45.5, room: "tank" }, tap2: { x: 29.8, y: 49.5, room: "tank" }
+  beds_a: { x: 10.5, y: 5.5, room: "cabinA" }, beds_b: { x: 10.5, y: 49.5, room: "cabinB" },
+  tap1: { x: 4.5, y: 24.5, room: "pump" }, tap2: { x: 4.5, y: 38.5, room: "pump" }, gauge: { x: 10.5, y: 24.5, room: "pump" },
+  cams: { x: 31, y: 28.6, room: "lookout" },
+  bottles: { x: 31.5, y: 18.5, room: "aid" },
+  fix_lights: { x: 35.8, y: 40.5, room: "gen" }, wires: { x: 38.5, y: 44.5, room: "gen" },
+  bell: { x: 47.5, y: 6.5, room: "fire" }, wood: { x: 52.5, y: 16.5, room: "fire" }, dishes: { x: 42.5, y: 16.5, room: "fire" },
+  recycle: { x: 46.5, y: 59.5, room: "gear" }, lock: { x: 54.5, y: 46.6, room: "gear" },
+  admin: { x: 59.5, y: 34.7, room: "office" }, photo_ul: { x: 61.5, y: 30.6, room: "office" },
+  ring: { x: 66.5, y: 4.5, room: "sports" },
+  eggs: { x: 66.5, y: 17.5, room: "chook" },
+  compass: { x: 91.5, y: 31.5, room: "jetty" }, canoe: { x: 90.5, y: 36.5, room: "jetty" },
+  spell: { x: 72.5, y: 40.5, room: "craft" }, photo_dl: { x: 72.5, y: 47.5, room: "craft" },
+  radio: { x: 62.5, y: 59.5, room: "radio" }, fix_radio: { x: 68.5, y: 59.5, room: "radio" }
 };
 for (const k in STATIONS) STATIONS[k].id = k;
 
 const BURROWS = {
-  b_cabinA: { x: 5.5, y: 12.5, net: ["b_shower", "b_cabinB"] }, b_shower: { x: 12.5, y: 24.5, net: ["b_cabinA", "b_cabinB"] }, b_cabinB: { x: 5.5, y: 53.5, net: ["b_cabinA", "b_shower"] },
-  b_dining: { x: 23.5, y: 5.5, net: ["b_kitchen", "b_craft"] }, b_kitchen: { x: 50.5, y: 13.5, net: ["b_dining", "b_craft"] }, b_craft: { x: 79.5, y: 5.5, net: ["b_dining", "b_kitchen"] },
-  b_radio: { x: 57.5, y: 31.5, net: ["b_ranger", "b_gen"] }, b_ranger: { x: 79.5, y: 33.5, net: ["b_radio", "b_gen"] }, b_gen: { x: 76.5, y: 53.5, net: ["b_radio", "b_ranger"] },
-  b_games: { x: 22.5, y: 32.5, net: ["b_tank", "b_beach"] }, b_tank: { x: 29.5, y: 52.5, net: ["b_games", "b_beach"] }, b_beach: { x: 56.5, y: 44.5, net: ["b_games", "b_tank"] }
+  b_cabinA: { x: 19.5, y: 14.5, net: ["b_pump", "b_cabinB"] }, b_pump: { x: 10.5, y: 38.5, net: ["b_cabinA", "b_cabinB"] }, b_cabinB: { x: 19.5, y: 47.5, net: ["b_cabinA", "b_pump"] },
+  b_aid: { x: 33.5, y: 22.5, net: ["b_look", "b_gen"] }, b_look: { x: 29.5, y: 33.5, net: ["b_aid", "b_gen"] }, b_gen: { x: 32.5, y: 46.5, net: ["b_aid", "b_look"] },
+  b_fire: { x: 40.5, y: 7.5, net: ["b_office", "b_east"] }, b_office: { x: 55.5, y: 35.5, net: ["b_fire", "b_east"] }, b_east: { x: 70.5, y: 10.5, net: ["b_fire", "b_office"] },
+  b_sports: { x: 73.5, y: 6.5, net: ["b_jetty"] }, b_jetty: { x: 90.5, y: 26.5, net: ["b_sports", "b_craft"] }, b_craft: { x: 64.5, y: 47.5, net: ["b_jetty"] }
 };
 for (const k in BURROWS) { BURROWS[k].id = k; BURROWS[k].room = roomAt(BURROWS[k].x, BURROWS[k].y); }
 const CAMS = [
-  { name: "Campfire", x: 38.5, y: 29.5 }, { name: "North path", x: 31.5, y: 18.5 },
-  { name: "Showers path", x: 18.5, y: 30.5 }, { name: "Lake", x: 46.5, y: 45.5 }
+  { name: "Cabin path", x: 29.5, y: 10.5 }, { name: "West path", x: 24.5, y: 40.5 },
+  { name: "Office path", x: 51.5, y: 32.5 }, { name: "Jetty path", x: 77.5, y: 31.5 }
 ];
-const SPAWN = { x: 38.5, y: 29.5 };
+const SPAWN = { x: FIRE.x, y: FIRE.y };
 
 /* ---------- prerendered art ---------- */
 function rngFrom(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -434,7 +466,15 @@ function renderMap() {
   }
   // shoreline foam
   g.fillStyle = "rgba(255,255,255,.35)";
-  for (let x = 33; x < 59; x++) if (at(x, 47) === "~") for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x * P + R() * P, 47 * P + 2 + R() * 3, 3 + R() * 3, 0, 7); g.fill(); }
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === "~") for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const n = at(x + dx, y + dy); if (n === "~" || n === "#") continue;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x * P + P / 2 + dx * P * 0.42 + (dy ? (R() - 0.5) * P : 0), y * P + P / 2 + dy * P * 0.42 + (dx ? (R() - 0.5) * P : 0), 3 + R() * 3, 0, 7); g.fill(); }
+  }
+  // jetty posts
+  g.fillStyle = "#5e3f25";
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === "j") for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (at(x + dx, y + dy) === "~" && (x + y) % 2 === 0) { g.beginPath(); g.arc(x * P + P / 2 + dx * P * 0.5, y * P + P / 2 + dy * P * 0.5, 6, 0, 7); g.fill(); }
+  // the canoe, tied up beside the jetty
+  { const cx = 93.6 * P, cy = 36.5 * P; g.save(); g.translate(cx, cy); g.rotate(Math.PI / 2); g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(4, 6, P * 1.5, P * 0.42, 0, 0, 7); g.fill(); g.fillStyle = "#d9542b"; g.beginPath(); g.ellipse(0, 0, P * 1.5, P * 0.42, 0, 0, 7); g.fill(); g.fillStyle = "#8a2f14"; g.beginPath(); g.ellipse(0, 0, P * 1.2, P * 0.24, 0, 0, 7); g.fill(); g.fillStyle = "#c08a5a"; g.fillRect(-4, -P * 0.4, 8, P * 0.8); g.restore(); }
   // walls: timber with lighter top edge
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === "W") {
     const X = x * P, Y = y * P;
@@ -471,13 +511,17 @@ function renderMap() {
     if (f.kind === "generator") { rr(X + 2, Y + 2, W - 4, H - 4, 10, "#e3a521"); g.fillStyle = "#3b3f47"; g.fillRect(X + 16, Y + 16, W - 32, H - 32); g.fillStyle = "#ffda5c"; drawBolt(g, X + W / 2, Y + H / 2, 22); }
     if (f.kind === "craft") { rr(X + 3, Y + 4, W - 6, H - 8, 6, "#a7d3e0"); for (let i = 0; i < 6; i++) { g.fillStyle = ["#ff6b6b", "#ffd93d", "#6bcb77", "#4d96ff"][i % 4]; g.beginPath(); g.arc(X + 14 + R() * (W - 28), Y + 12 + R() * (H - 24), 5, 0, 7); g.fill(); } }
     if (f.kind === "coop") { rr(X + 2, Y + 2, W - 4, H - 4, 6, "#c0573a"); g.fillStyle = "#8c3a24"; g.fillRect(X + 2, Y + H / 2 - 3, W - 4, 6); g.fillStyle = "#2b1a10"; g.beginPath(); g.arc(X + W / 2, Y + H - 10, 9, Math.PI, 0); g.fill(); }
+    if (f.kind === "crate") { rr(X + 3, Y + 3, W - 6, H - 6, 4, "#b07a45"); g.strokeStyle = "#7d5130"; g.lineWidth = 4; g.strokeRect(X + 9, Y + 9, W - 18, H - 18); g.beginPath(); g.moveTo(X + 9, Y + 9); g.lineTo(X + W - 9, Y + H - 9); g.stroke(); }
+    if (f.kind === "locker") { rr(X + 2, Y + 2, W - 4, H - 4, 4, "#5f7f8f"); g.fillStyle = "#466270"; g.fillRect(X + W / 2 - 1, Y + 4, 2, H - 8); g.fillStyle = "#ffd166"; g.beginPath(); g.arc(X + W / 2 + 8, Y + H / 2, 4, 0, 7); g.fill(); }
+    if (f.kind === "rack") { rr(X, Y + 2, W, H - 4, 5, "#7b5636"); for (let i = 0; i < f.w; i++) { g.fillStyle = ["#ff6b6b", "#ffd93d", "#4d96ff", "#6bcb77", "#fff"][i % 5]; g.beginPath(); g.arc(X + i * P + P / 2, Y + H / 2, 11, 0, 7); g.fill(); } }
+    if (f.kind === "cot") { rr(X + 3, Y + 3, W - 6, H - 6, 6, "#9aa4aa"); g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(X + 8, Y + 8, W - 16, H - 16, 6); g.fill(); g.fillStyle = "#e4294c"; g.fillRect(X + W - 26, Y + H / 2 - 7, 14, 4); g.fillRect(X + W - 21, Y + H / 2 - 12, 4, 14); }
     if (f.kind === "fire") { g.fillStyle = "#6f6a66"; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.beginPath(); g.arc(X + P / 2 + Math.cos(a) * 22, Y + P / 2 + Math.sin(a) * 22, 8, 0, 7); g.fill(); } }
-    if (f.kind === "tank") { const cx = 26.5 * P, cy = 49.5 * P; g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(cx + 5, cy + 8, 2.55 * P, 0, 7); g.fill(); g.fillStyle = "#8fa3ad"; g.beginPath(); g.arc(cx, cy, 2.55 * P, 0, 7); g.fill(); g.strokeStyle = "#6f838d"; g.lineWidth = 5; for (let r = 0.6; r < 2.5; r += 0.6) { g.beginPath(); g.arc(cx, cy, r * P, 0, 7); g.stroke(); } g.fillStyle = "#56707d"; g.beginPath(); g.arc(cx, cy, 16, 0, 7); g.fill(); }
+    if (f.kind === "tank") { const cx = TANK.x * P, cy = TANK.y * P; g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(cx + 5, cy + 8, 2.55 * P, 0, 7); g.fill(); g.fillStyle = "#8fa3ad"; g.beginPath(); g.arc(cx, cy, 2.55 * P, 0, 7); g.fill(); g.strokeStyle = "#6f838d"; g.lineWidth = 5; for (let r = 0.6; r < 2.5; r += 0.6) { g.beginPath(); g.arc(cx, cy, r * P, 0, 7); g.stroke(); } g.fillStyle = "#56707d"; g.beginPath(); g.arc(cx, cy, 16, 0, 7); g.fill(); }
   }
   // campfire seats (logs) around the fire
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, cx = 38.5 * P + Math.cos(a) * 4.4 * P, cy = 29.5 * P + Math.sin(a) * 4.4 * P; g.save(); g.translate(cx, cy); g.rotate(a + Math.PI / 2); g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.roundRect(-28, -8, 56, 20, 10); g.fill(); g.fillStyle = "#7a4a2a"; g.beginPath(); g.roundRect(-30, -12, 60, 20, 10); g.fill(); g.fillStyle = "#c08a5a"; g.beginPath(); g.ellipse(27, -2, 6, 9, 0, 0, 7); g.fill(); g.restore(); }
-  // games field markings
-  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 4; g.setLineDash([12, 10]); g.strokeRect(22 * P, 24 * P, 8 * P, 9 * P); g.beginPath(); g.arc(26 * P, 28.5 * P, 1.6 * P, 0, 7); g.stroke(); g.setLineDash([]);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, cx = FIRE.x * P + Math.cos(a) * 4.4 * P, cy = FIRE.y * P + Math.sin(a) * 4.4 * P; g.save(); g.translate(cx, cy); g.rotate(a + Math.PI / 2); g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.roundRect(-28, -8, 56, 20, 10); g.fill(); g.fillStyle = "#7a4a2a"; g.beginPath(); g.roundRect(-30, -12, 60, 20, 10); g.fill(); g.fillStyle = "#c08a5a"; g.beginPath(); g.ellipse(27, -2, 6, 9, 0, 0, 7); g.fill(); g.restore(); }
+  // ring toss pegs in the Sports Shed
+  g.fillStyle = "#e6d3a8"; for (const [x, y] of [[66.5, 6.2], [68.5, 4.2], [70.5, 6.2]]) { g.beginPath(); g.arc(x * P, y * P, 7, 0, 7); g.fill(); }
   // trees
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (at(x, y) === "T") {
     const cx = x * P + P / 2, cy = y * P + P / 2;
@@ -493,6 +537,7 @@ function renderMap() {
   // room labels painted on the ground (subtle)
   g.font = "700 26px Fredoka, Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   for (const b of Object.values(BUILDINGS)) { g.fillStyle = "rgba(60,35,15,.28)"; g.fillText(b.name, (b.x + b.w / 2) * P, (b.y + b.h - 1.7) * P); }
+  g.fillStyle = "rgba(255,255,255,.16)"; g.fillText("Chook Pen", 68 * P, 23.2 * P); g.fillText("Jetty", 86.5 * P, 32.6 * P);
   return cv;
 }
 /* ================= CORE: state, movement, vision, drawing, controls ================= */
@@ -508,9 +553,11 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 let MAPCV = null, kit = null;
 const RADIUS = 0.3, REPORT_RANGE = 3, USE_RANGE = 1.35;
 /* Among Us-style rules. "1x" is scaled to our campers' size: a camper is about 0.8 tiles wide.
+   Speed is set faster than a straight copy (3.8 tiles a second at 1x) because the camp map is big.
    Among Us at 1x moves about 3.5 body-widths a second and a crewmate at 1x vision sees about
-   4.5 character-heights; snooze distances keep Among Us's short / medium / long kill ratios (1 : 1.8 : 2.5). */
-const SPEED_1X = 2.8, VISION_1X = 4.6, SNOOZE_DIST = { s: 1.1, m: 1.8, l: 2.5 };
+   4.5 character-heights. Vision is set a little wider than that (6 tiles at 1x) so young players
+   aren't stuck in a tiny circle at the standard 0.5x. Snooze distances keep Among Us's short / medium / long kill ratios (1 : 1.8 : 2.5). */
+const SPEED_1X = 3.8, VISION_1X = 6, SNOOZE_DIST = { s: 1.1, m: 1.8, l: 2.5 };
 const STANDARD_RULES = { speed: 1, cvis: 0.5, pvis: 1.5, kd: "s", cd: 22.5, talk: 15, vote: 120, bells: 1, bellcd: 15, chores: 5, confirm: 0, anon: 0, chat: 1 };
 const rule = (k) => (S.opts[k] ?? STANDARD_RULES[k]);
 const snzRange = () => SNOOZE_DIST[rule("kd")] || 1.1;
@@ -519,7 +566,7 @@ const crewVision = () => (S.sab && S.sab.type === "lights" ? Math.max(1.1, VISIO
 const prankVision = () => VISION_1X * rule("pvis");
 
 const CHORE_INFO = {
-  beds: { name: "Unroll the sleeping bags", icon: "🛏️" }, recycle: { name: "Sort the rubbish", icon: "♻️" }, lock: { name: "Open the tuck shop lock", icon: "🔒" },
+  beds: { name: "Unroll the sleeping bags", icon: "🛏️" }, recycle: { name: "Sort the rubbish", icon: "♻️" }, lock: { name: "Open the gear locker", icon: "🔒" },
   dishes: { name: "Wash the dishes", icon: "🍽️" }, eggs: { name: "Count the eggs", icon: "🥚" }, spell: { name: "Paint the camp sign", icon: "🖌️" },
   photos: { name: "Send the camp photos", icon: "📷" }, bottles: { name: "Fill the water bottles", icon: "💧" }, ring: { name: "Ring toss practice", icon: "⭕" },
   wood: { name: "Stack the firewood", icon: "🪵" }, radio: { name: "Tune the camp radio", icon: "📻" }, compass: { name: "Set the compass", icon: "🧭" },
@@ -530,7 +577,7 @@ const STATION_ICON = { beds_a: "🛏️", beds_b: "🛏️", recycle: "♻️", 
 const SAB_INFO = {
   lights: { name: "Lights out", icon: "💡", fix: "Fix the generator in the Generator Shed", stations: ["fix_lights"] },
   radio: { name: "Radio jam", icon: "📻", fix: "Retune the radio in the Radio Hut", stations: ["fix_radio"] },
-  water: { name: "Water tank burst", icon: "💧", fix: "Two campers hold the taps in the Kitchen and at the Water Tank", stations: ["tap1", "tap2"] }
+  water: { name: "Water tank burst", icon: "💧", fix: "Two campers hold both taps in the Pump House at the same time", stations: ["tap1", "tap2"] }
 };
 
 /* ---------- state shared by everyone ---------- */
@@ -669,7 +716,7 @@ function emojiSprite(ch) {
 }
 
 /* ---------- drawing ---------- */
-function chookPos(i, t) { const cx = 56.8, cy = 8.5; return { x: cx + Math.sin(t * 0.31 + i * 2.1) * 1.9 + Math.sin(t * 0.7 + i) * 0.4, y: cy + Math.cos(t * 0.23 + i * 1.7) * 3.2, f: Math.cos(t * 0.31 + i * 2.1) > 0 ? 1 : -1 }; }
+function chookPos(i, t) { const cx = CHOOK.x, cy = CHOOK.y; return { x: cx + Math.sin(t * 0.31 + i * 2.1) * CHOOK.rx + Math.sin(t * 0.7 + i) * 0.3, y: cy + Math.cos(t * 0.23 + i * 1.7) * CHOOK.ry, f: Math.cos(t * 0.31 + i * 2.1) > 0 ? 1 : -1 }; }
 function stationActive(id) { // what should glow
   if (S.sab && SAB_INFO[S.sab.type] && SAB_INFO[S.sab.type].stations.includes(id)) return "fix";
   if (!isPrankMe()) { for (const t of S.tasks) if (!t.done && t.stations[t.step] === id) return S.sab && S.sab.type === "radio" ? null : "task"; }
@@ -689,8 +736,8 @@ function drawWorld(g, camX, camY, z, w, h, o) {
   // closed doors
   for (const k in doorOf) { if (!doorClosed(...k.split(",").map(Number))) continue; const [x, y] = k.split(",").map(Number); g.fillStyle = "#5b3a22"; g.fillRect(x * z, y * z, z, z); g.fillStyle = "#c98b4e"; for (let i = 0; i < 3; i++) g.fillRect(x * z + 3, y * z + 4 + i * (z / 3), z - 6, z / 5); g.fillStyle = "#ffd166"; g.beginPath(); g.arc(x * z + z / 2, y * z + z / 2, z * 0.12, 0, 7); g.fill(); }
   // campfire
-  if (inView(38.5, 29.5)) {
-    const fx = 38.5 * z, fy = 29.5 * z;
+  if (inView(FIRE.x, FIRE.y)) {
+    const fx = FIRE.x * z, fy = FIRE.y * z;
     const glow = g.createRadialGradient(fx, fy, 0, fx, fy, z * 3); glow.addColorStop(0, "rgba(255,170,60,.45)"); glow.addColorStop(1, "rgba(255,120,40,0)"); g.fillStyle = glow; g.beginPath(); g.arc(fx, fy, z * 3, 0, 7); g.fill();
     g.fillStyle = "#6b3b1f"; g.save(); g.translate(fx, fy); g.rotate(0.6); g.fillRect(-z * 0.45, -z * 0.08, z * 0.9, z * 0.16); g.rotate(-1.2); g.fillRect(-z * 0.45, -z * 0.08, z * 0.9, z * 0.16); g.restore();
     for (let i = 0; i < 3; i++) { const fl = Math.sin(t * 9 + i * 2) * 0.08; g.fillStyle = ["#ff5a1f", "#ff9f1c", "#ffe066"][i]; const s = 1 - i * 0.28; g.beginPath(); g.moveTo(fx - z * 0.3 * s, fy); g.quadraticCurveTo(fx - z * 0.32 * s, fy - z * 0.5 * s, fx + fl * z, fy - z * (0.85 + fl) * s); g.quadraticCurveTo(fx + z * 0.32 * s, fy - z * 0.5 * s, fx + z * 0.3 * s, fy); g.closePath(); g.fill(); }
@@ -770,6 +817,43 @@ function render() {
       const ax = w / 2 + Math.cos(a) * r, ay = h / 2 + Math.sin(a) * r;
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = "#ff4f6d"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3 * DPR; ctx.beginPath(); ctx.moveTo(18 * DPR, 0); ctx.lineTo(-12 * DPR, -14 * DPR); ctx.lineTo(-6 * DPR, 0); ctx.lineTo(-12 * DPR, 14 * DPR); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     }
+  }
+  drawChoreGuides(w, h, camX, camY, z);
+}
+
+/* ---------- chore guides: glowing markers on screen, arrows at the edge for chores further away ---------- */
+function choreTargets() {
+  if (S.sab && S.sab.type === "radio" && !isPrankMe()) return [];
+  return S.tasks.filter((t) => !t.done && t.stations[t.step]).map((t) => ({ st: STATIONS[t.stations[t.step]], icon: CHORE_INFO[t.kind].icon }));
+}
+let HUD_RECTS = []; // screen areas covered by the HUD, so arrows slide inwards instead of hiding under buttons
+function measureHud() {
+  HUD_RECTS = [];
+  for (const sel of ["#chores", "#hud .acts", "#hud .topr", ".ftg-menu-btn"]) { const e = document.querySelector(sel); if (!e || !e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.width) HUD_RECTS.push([(r.left - 22) * DPR, (r.top - 22) * DPR, (r.right + 22) * DPR, (r.bottom + 22) * DPR]); }
+}
+const underHud = (x, y) => HUD_RECTS.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);
+function drawChoreGuides(w, h, camX, camY, z) {
+  if (S.phase !== "play" || ME().b) return;
+  const t = now(), m = 46 * DPR, pu = 0.5 + Math.sin(t * 4) * 0.5, s = DPR;
+  for (const { st, icon } of choreTargets()) {
+    const dx = st.x - camX, dy = st.y - camY, X = w / 2 + dx * z, Y = h / 2 + dy * z;
+    ctx.fillStyle = "#ffd166"; ctx.strokeStyle = "#3a2200";
+    if (X > m && X < w - m && Y > m && Y < h - m) { // on screen: a glow and a bobbing marker, visible even in the dark
+      const gr = ctx.createRadialGradient(X, Y, 0, X, Y, z * 0.9); gr.addColorStop(0, `rgba(255,214,90,${0.3 + pu * 0.2})`); gr.addColorStop(1, "rgba(255,214,90,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X, Y, z * 0.9, 0, 7); ctx.fill();
+      const by = Y - z * (1.15 + pu * 0.15); ctx.fillStyle = "#ffd166"; ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.moveTo(X - z * 0.15, by + z * 0.22); ctx.lineTo(X + z * 0.15, by + z * 0.22); ctx.lineTo(X, by + z * 0.44); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(X, by, z * 0.3, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.drawImage(emojiSprite(icon), X - z * 0.24, by - z * 0.25, z * 0.48, z * 0.48);
+      continue;
+    }
+    const a = Math.atan2(dy, dx); let r = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+    while (r > 60 * s && underHud(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r)) r -= 8 * s;
+    ctx.save(); ctx.translate(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); ctx.lineWidth = 3 * s;
+    ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(32 * s, 0); ctx.lineTo(14 * s, -12 * s); ctx.lineTo(14 * s, 12 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, 17 * s, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.drawImage(emojiSprite(icon), -13 * s, -13 * s, 26 * s, 26 * s);
+    ctx.restore();
   }
 }
 
@@ -1622,7 +1706,7 @@ function openFix(type, part) {
   if (type === "radio") return openPanel("📡 Retune the camp radio", (b) => tuneGame(b, () => act({ t: "fix_req", type, part }), true), { fix: true });
   if (type === "water") return openPanel("🚰 Close the tap", (b, panel) => {
     const other = part === "tap1" ? "tap2" : "tap1";
-    const w = el(`<div class="chore"><div class="q">Hold the tap closed. Someone must hold the other tap (${part === "tap1" ? "at the Water Tank" : "in the Kitchen"}) at the same time!</div><button class="btn hold" style="background:#3aa0ff">Hold</button><div class="clue" id="ot"></div><div class="clue" id="cd"></div></div>`); b.appendChild(w);
+    const w = el(`<div class="chore"><div class="q">Hold the tap closed. Someone must hold the other tap, at the far end of the Pump House, at the same time!</div><button class="btn hold" style="background:#3aa0ff">Hold</button><div class="clue" id="ot"></div><div class="clue" id="cd"></div></div>`); b.appendChild(w);
     const btn = w.querySelector(".hold"); let held = false;
     const setHeld = (v) => { if (held === v) return; held = v; btn.textContent = v ? "Holding…" : "Hold"; btn.style.background = v ? "#3fbf6a" : "#3aa0ff"; act({ t: "fix_req", type, part, on: v }); };
     btn.addEventListener("pointerdown", (e) => { btn.setPointerCapture(e.pointerId); setHeld(true); });
@@ -1663,7 +1747,7 @@ function renderChores() {
     head.innerHTML = `🏕️ Your chores <small>tap to hide</small>`;
     note.innerHTML = jam ? `<span class="jam">📻 The radio is jammed, so your list is all fuzzy!</span>` : me && !me.awake ? "💤 You're dreaming. Keep doing chores to help your team win!" : "";
   }
-  ul.innerHTML = jam && !isPrankMe() ? "" : S.tasks.map((t) => { const st = STATIONS[t.stations[Math.min(t.step, t.stations.length - 1)]]; return `<li class="${t.done ? "done" : ""}">${CHORE_INFO[t.kind].icon} <span><b>${esc(roomName(st.room))}:</b> ${esc(CHORE_INFO[t.kind].name)}${t.stations.length > 1 ? ` (${Math.min(t.step, t.stations.length)}/${t.stations.length})` : ""}</span></li>`; }).join("");
+  ul.innerHTML = jam && !isPrankMe() ? "" : S.tasks.map((t) => { const st = STATIONS[t.stations[Math.min(t.step, t.stations.length - 1)]]; return `<li class="${t.done ? "done" : ""}">${CHORE_INFO[t.kind].icon} <span><b>${esc(roomName(st.room))}:</b> ${esc(CHORE_INFO[t.kind].name)}${t.stations.length > 1 ? ` (${Math.min(t.step, t.stations.length)}/${t.stations.length})` : ""}</span>${t.done ? "" : `<i class="dir" data-st="${st.id}" aria-hidden="true">➜</i>`}</li>`; }).join("");
 }
 $("chores").addEventListener("click", () => $("chores").classList.toggle("closed"));
 
@@ -1673,7 +1757,7 @@ const USE_ICON = { task: "✋", fix: "🔧", bell: "🔔", cams: "📹", admin: 
 function hudTick() {
   if (S.phase !== "play") return;
   const me = ME(); if (!me) return;
-  TG = myTargets();
+  TG = myTargets(); measureHud();
   const t = now();
   const use = $("aUse");
   use.disabled = !TG.use || (TG.use.kind === "bell" && (S.bellsLeft <= 0 || t < S.bellAt || (S.sab && S.sab.type === "water")));
@@ -1688,6 +1772,13 @@ function hudTick() {
     snz.disabled = !TG.snooze || left > 0; snz.classList.toggle("ready", !snz.disabled);
     setCd(snz, left > 0 ? left : 0);
     const sl = Math.ceil(S.sabAt - t); sab.disabled = false; sab.classList.toggle("ready", !S.sab && sl <= 0); setCd(sab, !S.sab && sl > 0 ? sl : 0);
+  }
+  // point each chore's arrow towards it
+  for (const d of document.querySelectorAll("#tlist .dir")) {
+    const st = STATIONS[d.dataset.st]; if (!st) continue;
+    const near = Math.hypot(st.x - me.x, st.y - me.y) < 2.2;
+    d.classList.toggle("here", near); d.textContent = near ? "✓" : "➜";
+    d.style.transform = near ? "" : `rotate(${Math.atan2(st.y - me.y, st.x - me.x)}rad)`;
   }
   // alert banner
   const al = $("alert");
@@ -1738,6 +1829,7 @@ function openMap(sab) {
     for (const bl of Object.values(BUILDINGS)) { const b = el(`<button class="btn ghost sbtn" title="Lock the doors of ${esc(bl.name)}">🔒</button>`); b.style.left = ((bl.x + bl.w / 2) / MW) * 100 + "%"; b.style.top = ((bl.y + bl.h / 2) / MH) * 100 + "%"; b.onclick = () => { act({ t: "sab_req", type: "door", b: bl.id }); b.disabled = true; beep("door"); }; wrap.appendChild(b); }
     row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px">Lights out shrinks campers' torches. Radio jam hides their chore lists and cameras. A burst water tank must be fixed in 40 seconds by two campers, or the Pranksters win. 🔒 locks a building's doors for 10 seconds.</div>`));
   }
+  else row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px;font-weight:700">${isPrankMe() ? "🟡 Chores to pretend to do" : "🟡 Your chores"}${S.sab && SAB_INFO[S.sab.type] ? " · 🔴 Fix the sabotage here" : ""} · Your camper is the circle with a white ring</div>`));
   $("mapOv").classList.remove("hide");
   const draw = () => {
     g.drawImage(MAPCV, 0, 0, c.width, c.height);
@@ -1745,7 +1837,7 @@ function openMap(sab) {
     g.font = "700 15px Fredoka"; g.textAlign = "center"; g.textBaseline = "middle";
     for (const r of ROOMS) { g.lineWidth = 4; g.strokeStyle = "rgba(10,12,35,.9)"; g.strokeText(r.name, (r.x + r.w / 2) * 12, (r.y + 1.3) * 12); g.fillStyle = "#fff"; g.fillText(r.name, (r.x + r.w / 2) * 12, (r.y + 1.3) * 12); }
     const t = now(), jam = S.sab && S.sab.type === "radio";
-    if (!isPrankMe() && !jam) for (const tk of S.tasks) if (!tk.done) { const st = STATIONS[tk.stations[tk.step]]; g.fillStyle = "#ffd166"; g.beginPath(); g.arc(st.x * 12, st.y * 12, 7, 0, 7); g.fill(); g.fillStyle = "#3a2200"; g.font = "800 11px Nunito"; g.fillText("!", st.x * 12, st.y * 12 + 1); }
+    if (!jam || isPrankMe()) for (const tk of S.tasks) if (!tk.done) { const st = STATIONS[tk.stations[tk.step]], r = 13 + Math.sin(t * 5) * 2; g.fillStyle = "#ffd166"; g.strokeStyle = "#3a2200"; g.lineWidth = 2.5; g.beginPath(); g.arc(st.x * 12, st.y * 12, r, 0, 7); g.fill(); g.stroke(); g.drawImage(emojiSprite(CHORE_INFO[tk.kind].icon), st.x * 12 - 11, st.y * 12 - 11, 22, 22); }
     if (S.sab && SAB_INFO[S.sab.type]) for (const id of SAB_INFO[S.sab.type].stations) { const st = STATIONS[id]; g.fillStyle = `rgba(255,70,90,${0.6 + Math.sin(t * 6) * 0.4})`; g.beginPath(); g.arc(st.x * 12, st.y * 12, 10, 0, 7); g.fill(); }
     if (jam && !isPrankMe()) { g.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * c.width, Math.random() * c.height, 3, 3); }
     const me = ME(); if (me) { g.fillStyle = me.col; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(me.x * 12, me.y * 12, 8 + Math.sin(t * 5) * 2, 0, 7); g.fill(); g.stroke(); }
@@ -1879,7 +1971,22 @@ function nightSky(w, h, t) {
 }
 function gumTrees(w, h, y, col) { cg.fillStyle = col; for (let i = 0; i < 9; i++) { const x = (i / 8) * w + Math.sin(i * 3) * 40; const th = h * (0.18 + (i % 3) * 0.05); cg.fillRect(x - 4 * DPR, y - th, 8 * DPR, th); for (let k = 0; k < 4; k++) { cg.beginPath(); cg.ellipse(x + Math.sin(i + k) * 30 * DPR, y - th - k * 14 * DPR, 40 * DPR, 18 * DPR, 0, 0, 7); cg.fill(); } } cg.fillRect(0, y, w, h - y); }
 function bigText(txt, x, y, size, col, stroke = "#0b0d28") { cg.font = `700 ${size}px Fredoka, Nunito, sans-serif`; cg.textAlign = "center"; cg.textBaseline = "middle"; cg.lineWidth = size * 0.18; cg.strokeStyle = stroke; cg.lineJoin = "round"; cg.strokeText(txt, x, y); cg.fillStyle = col; cg.fillText(txt, x, y); }
-function lineup(list, w, y, s, t, jump) { const n = list.length, gap = Math.min(s * 1.25, (w * 0.9) / Math.max(1, n)); list.forEach((p, i) => { const x = w / 2 + (i - (n - 1) / 2) * gap; const j = jump ? Math.abs(Math.sin(t * 5 + i)) * s * 0.25 : 0; drawCritter(cg, x, y - j, Math.min(s, gap * 0.9), p.col, { hat: p.hat, face: x < w / 2 ? 1 : -1, moving: jump, walk: t * 8 + i }); cg.font = `800 ${Math.max(12, s * 0.22)}px Nunito`; cg.fillStyle = "#fff"; cg.textAlign = "center"; cg.fillText(p.name, x, y + s * 0.3); }); }
+function lineup(list, w, y, s, t, jump) {
+  const n = list.length, gap = Math.min(s * 1.25, (w * 0.9) / Math.max(1, n));
+  // names: one row if they fit under each camper, otherwise two staggered rows, shrinking (then shortening) if still too long
+  let fs = Math.max(12, s * 0.22); cg.font = `800 ${fs}px Nunito`;
+  const widest = Math.max(1, ...list.map((p) => cg.measureText(p.name).width));
+  const stagger = n > 1 && widest > gap * 0.94, room = (stagger ? 1.9 : 0.94) * gap;
+  if (widest > room) fs = Math.max(10, (fs * room) / widest);
+  cg.font = `800 ${fs}px Nunito`; cg.textAlign = "center"; cg.textBaseline = "alphabetic"; cg.lineJoin = "round"; cg.lineWidth = Math.max(3, fs * 0.22); cg.strokeStyle = "rgba(11,13,40,.9)";
+  const fit = (txt) => { if (cg.measureText(txt).width <= room) return txt; let k = txt.length; while (k > 1 && cg.measureText(txt.slice(0, k) + "…").width > room) k--; return txt.slice(0, k) + "…"; };
+  list.forEach((p, i) => {
+    const x = w / 2 + (i - (n - 1) / 2) * gap; const j = jump ? Math.abs(Math.sin(t * 5 + i)) * s * 0.25 : 0;
+    drawCritter(cg, x, y - j, Math.min(s, gap * 0.9), p.col, { hat: p.hat, face: x < w / 2 ? 1 : -1, moving: jump, walk: t * 8 + i });
+    const ny = y + s * 0.3 + (stagger && i % 2 ? fs * 1.25 : 0), nm = fit(p.name);
+    cg.strokeText(nm, x, ny); cg.fillStyle = "#fff"; cg.fillText(nm, x, ny);
+  });
+}
 function drawCine() {
   if (!cine) return;
   const w = (cineCv.width = innerWidth * DPR), h = (cineCv.height = innerHeight * DPR), t = now() - cine.t0, m = Math.min(w, h);
@@ -1929,7 +2036,10 @@ function drawCine() {
     const why = { chores: "Every camp chore got done!", gone: "Every Prankster went home on the bus!", outnumber: "The Pranksters snoozed too many campers.", water: "The water tank burst and flooded the camp!" }[d.why] || "";
     cg.font = `700 ${m * 0.045}px Fredoka`; cg.fillStyle = "#fff"; cg.textAlign = "center"; cg.fillText(why, w / 2, h * 0.27);
     const winners = [...S.players.values()].filter((p) => !p.gone && (d.roles[p.id] === "prankster") === !campWin);
-    lineup(winners, w, h * 0.55, Math.min(m * 0.18, h * 0.2), now(), true);
+    // fit the winners between the heading and the list of roles
+    const rr = $("cineRoles").getBoundingClientRect(), top = h * 0.32, bottom = (rr.height ? rr.top * DPR : h * 0.75) - 10 * DPR;
+    const sz = Math.max(20 * DPR, Math.min(m * 0.15, (bottom - top - 12 * DPR) / 2.35));
+    lineup(winners, w, top + sz * 1.55, sz, now(), true);
   }
 }
 function showIntro() { showCine("intro", null, 4.8); }

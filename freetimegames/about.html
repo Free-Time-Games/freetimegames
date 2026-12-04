@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About — Camp Kanga</title>
+<meta name="description" content="Who makes these learning games and why.">
+<meta name="theme-color" content="#0f1530">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:site_name" content="Camp Kanga">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About — Camp Kanga">
+<meta property="og:description" content="Who makes these learning games and why.">
+<meta property="og:image" content="/assets/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/site.css">
+<script src="site.config.js"></script>
+</head>
+<body>
+<header id="site-header"></header>
+
+<main>
+  <article class="prose">
+    <img class="about-logo" src="assets/logo-640.webp" alt="Camp Kanga logo: a cheerful kangaroo in a bush hat holding a torch" width="300" height="300">
+    <h1>About <span data-site-name></span></h1>
+    <p>We're <span data-makers></span>. We kept building little browser games to make our lessons more fun — times tables, spelling, coding concepts, science investigations — and they were too good to leave sitting in a folder. So we put them all in one place, free for any class to use.</p>
+
+    <h2>What makes these games different</h2>
+    <ul>
+      <li><strong>Built for real lessons.</strong> Each game was made for a specific class and tested with real students.</li>
+      <li><strong>Curriculum-linked.</strong> Games are tagged by subject and year level so you can find the right fit quickly.</li>
+      <li><strong>Safe by design.</strong> Games hosted here need no accounts and collect no personal information. The only chat is in Camp Prankster, between players in the same private game, and it's filtered. A few bigger games run on their own websites. They're marked with ↗ and open in a new tab.</li>
+      <li><strong>Free forever.</strong> Any advertising simply helps cover hosting costs, and it can be switched off for the classroom.</li>
+    </ul>
+
+    <h2>Get in touch</h2>
+    <p>Ideas, bug reports and requests are always welcome: <a data-email href="#"></a></p>
+  </article>
+</main>
+<footer id="site-footer"></footer>
+<script src="games.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  document.querySelectorAll("[data-site-name]").forEach((e) => (e.textContent = SITE.name));
+  document.querySelectorAll("[data-makers]").forEach((e) => (e.textContent = SITE.makers.charAt(0).toLowerCase() + SITE.makers.slice(1)));
+  document.querySelectorAll("[data-email]").forEach((e) => { e.href = "mailto:" + SITE.contactEmail; e.textContent = SITE.contactEmail; });
+</script>
+<script src="games/lib/net-config.js"></script>
+<script src="assets/analytics.js"></script>
+</body>
+</html>

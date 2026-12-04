@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Sudoku</title>
+<meta name="arcade:title"       content="Mini Sudoku">
+<meta name="arcade:description" content="Number puzzles in three sizes. Fill the grid so every row, column and box has each number once. Start small with 4 by 4 and work up to the full 9 by 9.">
+<meta name="arcade:genre"       content="Puzzle">
+<meta name="arcade:subject"     content="Maths">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Logical reasoning, elimination and number sense">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="sudoku, logic, number puzzle, classic, 1 player, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.grid{--n:4;--s:min(92vw,calc(100vh - 300px),540px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  background:#fff;border:4px solid #1d2147;border-radius:18px;overflow:hidden;box-shadow:0 12px 0 0 #1d2147,0 30px 50px rgba(10,30,70,.3)}
+.c{min-width:0;min-height:0;border:0;border-right:1px solid #c9cde6;border-bottom:1px solid #c9cde6;background:#fff;color:#3d5afe;cursor:pointer;
+  font:700 calc(var(--s) / var(--n) * .5)/1 Fredoka,sans-serif;display:grid;place-items:center;padding:0}
+.c.given{color:#1d2147;cursor:default;background:#f4f6ff}
+.c.br{border-right:3px solid #1d2147}.c.bb{border-bottom:3px solid #1d2147}
+.c.peer{background:#e6f6ff}.c.same{background:#c7ecff}
+.c.sel{background:#ffc93c;color:#5a3500}
+.c.bad{color:#ff5a5f}.c.sel.bad{color:#b00010}
+.c.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.15)}}
+.pad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}
+.pad .btn{min-width:52px;font-size:22px;padding:10px 14px}
+.pad .btn.used{opacity:.35}
+@media (max-height:560px){.grid{--s:min(92vw,calc(100vh - 170px),540px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Mini Sudoku<small id="sub">Each row, column and box needs 1 to 4</small></h1>
+  <div class="seg" id="size" role="group" aria-label="Puzzle size">
+    <button class="btn" data-n="4" aria-pressed="true">4 × 4</button>
+    <button class="btn" data-n="6">6 × 6</button>
+    <button class="btn" data-n="9">9 × 9</button>
+  </div>
+  <div class="stat"><b id="time">0:00</b><span>TIME</span></div>
+  <button class="btn" id="hint">Hint</button>
+  <button class="btn gold" id="new">New puzzle</button>
+</div>
+<div class="stage"><div class="wrap"><div class="grid" id="grid" role="grid" aria-label="Sudoku grid"></div><div class="pad" id="pad"></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2>Solved!</h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Next puzzle</button></div></div></div>
+<script>
+(() => {
+const BOX = { 4: [2, 2], 6: [2, 3], 9: [3, 3] }, KEEP = { 4: 6, 6: 14, 9: 32 };
+let N = 4, sol, grid, given, sel = -1, t0, timer, hints;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const boxOf = (i) => { const [bh, bw] = BOX[N], r = Math.floor(i / N), c = i % N; return Math.floor(r / bh) * (N / bw) + Math.floor(c / bw); };
+const ok = (g, i, v) => { const r = Math.floor(i / N), c = i % N, b = boxOf(i); for (let j = 0; j < N * N; j++) if (j !== i && g[j] === v && (Math.floor(j / N) === r || j % N === c || boxOf(j) === b)) return false; return true; };
+function fill(g) {
+  const i = g.indexOf(0); if (i < 0) return true;
+  for (const v of shuffle([...Array(N)].map((_, k) => k + 1))) if (ok(g, i, v)) { g[i] = v; if (fill(g)) return true; g[i] = 0; }
+  return false;
+}
+function count(g, limit) {
+  let best = -1, bestOpts = null;
+  for (let i = 0; i < N * N; i++) if (!g[i]) { const o = []; for (let v = 1; v <= N; v++) if (ok(g, i, v)) o.push(v); if (!o.length) return 0; if (!bestOpts || o.length < bestOpts.length) { best = i; bestOpts = o; } }
+  if (best < 0) return 1;
+  let n = 0;
+  for (const v of bestOpts) { g[best] = v; n += count(g, limit - n); g[best] = 0; if (n >= limit) break; }
+  return n;
+}
+function generate() {
+  sol = Array(N * N).fill(0); fill(sol);
+  const g = sol.slice();
+  for (const i of shuffle([...Array(N * N).keys()])) {
+    if (g.filter(Boolean).length <= KEEP[N]) break;
+    const v = g[i]; g[i] = 0;
+    if (count(g.slice(), 2) !== 1) g[i] = v;
+  }
+  return g;
+}
+function newPuzzle() {
+  grid = generate(); given = grid.map(Boolean); sel = -1; hints = 0;
+  clearInterval(timer); t0 = Date.now(); timer = setInterval(tick, 1000); tick();
+  document.getElementById("sub").textContent = `Each row, column and box needs 1 to ${N}`;
+  document.getElementById("over").classList.remove("on"); draw();
+}
+function tick() { const s = Math.floor((Date.now() - t0) / 1000); document.getElementById("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function draw(popI) {
+  const [bh, bw] = BOX[N], el = document.getElementById("grid");
+  el.style.setProperty("--n", N);
+  const sr = sel >= 0 ? Math.floor(sel / N) : -1, sc = sel % N, sb = sel >= 0 ? boxOf(sel) : -1, sv = sel >= 0 ? grid[sel] : 0;
+  let h = "";
+  for (let i = 0; i < N * N; i++) {
+    const r = Math.floor(i / N), c = i % N, v = grid[i];
+    const cls = ["c", given[i] ? "given" : "", (c + 1) % bw === 0 && c < N - 1 ? "br" : "", (r + 1) % bh === 0 && r < N - 1 ? "bb" : "",
+      i === sel ? "sel" : sel >= 0 && (r === sr || c === sc || boxOf(i) === sb) ? "peer" : "", sv && v === sv && i !== sel ? "same" : "",
+      v && !ok(grid, i, v) ? "bad" : "", i === popI ? "pop" : ""].join(" ");
+    h += `<button class="${cls}" data-i="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ", " + v : ", empty"}">${v || ""}</button>`;
+  }
+  el.innerHTML = h;
+  const counts = {}; grid.forEach((v) => v && (counts[v] = (counts[v] || 0) + 1));
+  document.getElementById("pad").innerHTML = [...Array(N)].map((_, k) => `<button class="btn ${counts[k + 1] === N ? "used" : ""}" data-v="${k + 1}">${k + 1}</button>`).join("") + `<button class="btn" data-v="0" aria-label="Erase">⌫</button>`;
+}
+let online = false, kit;
+function put(v) {
+  if (sel < 0 || given[sel]) return;
+  grid[sel] = v; draw(sel);
+  if (online) { const empt = given.filter((g) => !g).length, right = grid.filter((x, i) => !given[i] && x === sol[i]).length; kit.progress({ score: right, pct: right / empt, text: Math.round((right / empt) * 100) + "%" }); }
+  if (grid.every(Boolean) && grid.every((x, i) => ok(grid, i, x))) {
+    clearInterval(timer);
+    if (online) return kit.finish({ score: 0, text: document.getElementById("time").textContent });
+    document.getElementById("overP").textContent = `You solved the ${N} × ${N} puzzle in ${document.getElementById("time").textContent}${hints ? ` with ${hints} hint${hints > 1 ? "s" : ""}` : ""}.`;
+    setTimeout(() => document.getElementById("over").classList.add("on"), 500);
+  }
+}
+document.getElementById("grid").addEventListener("click", (e) => { const b = e.target.closest(".c"); if (!b) return; sel = +b.dataset.i; draw(); });
+document.getElementById("pad").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) put(+b.dataset.v); });
+addEventListener("keydown", (e) => {
+  if (!document.querySelector(".ftg-title.hide")) return;
+  if (/^[1-9]$/.test(e.key) && +e.key <= N) put(+e.key);
+  else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") put(0);
+  else if (e.key.startsWith("Arrow")) {
+    e.preventDefault(); if (sel < 0) sel = 0;
+    const r = Math.floor(sel / N), c = sel % N;
+    const [nr, nc] = { ArrowUp: [r - 1, c], ArrowDown: [r + 1, c], ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1] }[e.key];
+    if (nr >= 0 && nr < N && nc >= 0 && nc < N) sel = nr * N + nc; draw();
+  }
+});
+document.getElementById("hint").onclick = () => {
+  let i = sel >= 0 && !given[sel] && grid[sel] !== sol[sel] ? sel : grid.findIndex((v, k) => !given[k] && v !== sol[k]);
+  if (i < 0) return; sel = i; hints++; put(sol[i]); given[i] = true; draw(i);
+};
+document.getElementById("size").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; N = +b.dataset.n; document.querySelectorAll("#size .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); newPuzzle(); });
+document.getElementById("new").onclick = newPuzzle; document.getElementById("again").onclick = newPuzzle;
+const showCtl = (v) => ["size", "new", "hint"].forEach((id) => (document.getElementById(id).style.display = v ? "" : "none"));
+kit = FTGKit.create({
+  slug: "mini-sudoku", title: "Mini Sudoku", kind: "race", rank: "time",
+  blurb: "Fill the grid so every row, column and box has each number once. Start with 4 by 4, or race your class on the same puzzle!",
+  howTo: "<p>Tap a square, then tap a number. Every <b>row</b>, every <b>column</b> and every <b>box</b> must have each number exactly once.</p><p>Numbers turn red if they clash. Stuck? Look for a row or box with only one gap left.</p><p><b>Class race:</b> everyone gets the same puzzle. First to solve it wins.</p>",
+  hostOptions: [{ key: "size", label: "Puzzle size", value: 4, choices: [[4, "4 × 4"], [6, "6 × 6"], [9, "9 × 9"]] }],
+  onSolo() { online = false; showCtl(true); newPuzzle(); },
+  onStart(ctx) { online = true; N = ctx.opts.size; document.querySelectorAll("#size .btn").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.n === N)); showCtl(false); newPuzzle(); }
+});
+newPuzzle();
+})();
+</script>
+</body>
+</html>

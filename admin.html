@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Game stats · FreeTimeGames admin</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Game stats · Camp Kanga admin</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <script>try { var t = localStorage.getItem("ftg.admin.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
 @font-face{font-family:"Fredoka";src:url("assets/fonts/fredoka-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
@@ -34,7 +35,7 @@ button,input,select{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top .in{max-width:1400px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:20px;color:inherit;text-decoration:none}
-.brand img{width:32px;height:32px}
+.brand img{width:38px;height:38px}
 .brand small{font-family:var(--body);font-weight:800;font-size:13px;color:var(--muted);padding:3px 9px;border:1px solid var(--line);border-radius:999px}
 .controls{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
@@ -161,7 +162,7 @@ input[type=email],input[type=password]{width:100%;background:var(--card2);border
 </head>
 <body>
 <header class="top"><div class="in">
-  <a class="brand" href="./"><img src="assets/favicon.svg" alt=""><span>FreeTimeGames</span><small>Admin</small></a>
+  <a class="brand" href="./"><img src="assets/logo-icon-160.webp" alt=""><span>Camp Kanga</span><small>Admin</small></a>
   <div class="controls" id="controls" hidden>
     <div class="seg" id="range" role="group" aria-label="Date range">
       <button data-d="1">Today</button><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button>
@@ -384,7 +385,7 @@ function renderOverview() {
   const list = (ttl, rows, note, span = 4, fmt) => card({ title: ttl, note, span, draw: (b) => hbars(b, rows.map((r) => ({ label: r.k || "Unknown", value: r.n })), { fmt }), table: () => ({ head: [{ label: "Name", left: true }, { label: "Count" }], rows: rows.map((r) => [r.k || "Unknown", r.n]) }) });
 
   const gameRows = games.map((g) => g).concat(unplayed.map((c) => ({ slug: c.slug, plays: 0, prevPlays: 0, players: 0, minutes: 0, avgSecs: 0, medianSecs: 0, quick: 0, returning: 0, howto: 0, solo: 0, hosted: 0, joined: 0, errors: 0, finishes: 0, lastPlayed: null })));
-  const tableAll = card({ title: "Every game", note: "Select a column to sort, or a game to see more", span: 12, csv: "freetimegames-games-" + S.days + "d",
+  const tableAll = card({ title: "Every game", note: "Select a column to sort, or a game to see more", span: 12, csv: "campkanga-games-" + S.days + "d",
     table: () => ({ sort: 3, head: [{ label: "Game", left: true }, { label: "Plays" }, { label: "Change", html: true }, { label: "Minutes played" }, { label: "Players" }, { label: "Came back" }, { label: "Typical play" }, { label: "Left in 30s" }, { label: "Finished" }, { label: "How to play" }, { label: "Solo · host · join" }, { label: "Errors" }, { label: "Last played" }],
       rows: gameRows.map((g) => [title(g.slug), g.plays, { t: g.prevPlays ? `<span class="delta ${g.plays >= g.prevPlays ? "up" : "down"}">${Math.abs(Math.round(((g.plays - g.prevPlays) / g.prevPlays) * 100))}%</span>` : g.plays ? "new" : "–", v: g.prevPlays ? (g.plays - g.prevPlays) / g.prevPlays : null }, g.minutes, g.players, g.returning, { t: g.plays ? fmtDur(g.medianSecs) : "–", v: g.medianSecs }, { t: g.plays ? pctOf(g.quick, g.plays) + "%" : "–", v: g.plays ? g.quick / g.plays : null }, g.finishes, g.howto, { t: g.solo || g.hosted || g.joined ? `${g.solo} · ${g.hosted} · ${g.joined}` : "–", v: g.solo + g.hosted + g.joined }, g.errors, { t: ago(g.lastPlayed), v: g.lastPlayed ? +new Date(g.lastPlayed) : 0 }]),
       onRow: (i) => openGame(gameRows[i].slug), dim: (i) => !gameRows[i].plays }) });
@@ -512,7 +513,7 @@ function renderSetup() {
 }
 function renderLogin(msg, ok) {
   $("#controls").hidden = true;
-  app.innerHTML = `<form class="panel" id="login"><h1>Sign in to see game stats</h1><p>Only the teachers on the admin list can see these numbers.</p>
+  app.innerHTML = `<form class="panel" id="login"><img src="assets/logo-640.webp" alt="Camp Kanga" style="display:block;width:180px;height:auto;margin:-6px auto 10px"><h1>Sign in to see game stats</h1><p>Only the teachers on the admin list can see these numbers.</p>
   <label for="em">Email</label><input type="email" id="em" autocomplete="username" required>
   <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required>
   <div style="display:flex;gap:10px;align-items:center;margin-top:18px"><button class="btn primary" type="submit">Sign in</button><button class="btn quiet" type="button" id="forgot">Forgot password</button></div>

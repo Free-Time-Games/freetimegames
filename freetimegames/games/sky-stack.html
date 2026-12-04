@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Stack</title>
+<meta name="arcade:title"       content="Sky Stack">
+<meta name="arcade:description" content="Drop each sliding block right on top of the last one and build the tallest tower you can. Can you build higher than the Bell Tower? The Eiffel Tower?">
+<meta name="arcade:genre"       content="Arcade, Physics">
+<meta name="arcade:subject"     content="Maths, Brain Breaks">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Counting in fives, measuring height in metres and comparing the heights of real landmarks">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="3D, stacking, timing, measurement, one button">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<script src="lib/three.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hbox{position:fixed;left:50%;top:9%;transform:translateX(-50%);z-index:9;text-align:center;pointer-events:none}
+.hbox b{display:block;font:700 clamp(64px,12vw,120px)/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:12px #1d2147;paint-order:stroke fill;text-shadow:0 7px 0 #1d2147}
+.hbox span{display:inline-block;margin-top:10px;background:#fff;border-radius:999px;padding:6px 16px;font:800 17px Nunito,sans-serif;color:#1d2147;box-shadow:0 4px 0 rgba(29,33,71,.2)}
+.mile{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);z-index:9;background:#fff;border-radius:22px;padding:12px 22px;box-shadow:0 6px 0 rgba(29,33,71,.2),0 16px 30px rgba(29,33,71,.2);text-align:center;opacity:0;transition:.35s;pointer-events:none;max-width:90vw}
+.mile.on{opacity:1;transform:translate(-50%,0)}
+.mile small{display:block;font:900 12px Nunito,sans-serif;color:#6b7096;letter-spacing:.04em}
+.mile b{font:700 22px/1.2 Fredoka,sans-serif;color:#1d2147}
+.perfect{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);z-index:9;font:700 44px Fredoka,sans-serif;color:#ffc93c;-webkit-text-stroke:8px #1d2147;paint-order:stroke fill;opacity:0;transition:.25s;pointer-events:none}
+.perfect.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.tap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:8;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .5s;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="name">Sky Stack</div>
+  <div class="stat"><b id="best">0 m</b><span>BEST</span></div>
+  <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
+</div>
+<div class="hbox"><b id="height">0</b><span id="sum">0 blocks × 5 m = 0 m</span></div>
+<div class="perfect" id="perfect">Perfect!</div>
+<div class="mile" id="mile"><small>YOUR TOWER IS NOW TALLER THAN</small><b id="mileT"></b></div>
+<div class="tap" id="tap">Tap, click or press space to drop the block</div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Timber!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Build again</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const BLOCK_M = 5, SLAB = 0.6, START = 3.2;
+const LANDMARKS = [
+  [3.05, "a basketball hoop (3.05 m)"], [5.5, "a giraffe (5.5 m)"], [15, "Wave Rock (15 m)"], [30, "a blue whale standing on its tail (30 m)"],
+  [82.5, "Perth's Bell Tower (82.5 m)"], [93, "the Statue of Liberty (93 m)"], [134, "the Sydney Harbour Bridge (134 m)"],
+  [139, "the Great Pyramid of Giza (139 m)"], [309, "Sydney Tower (309 m)"], [330, "the Eiffel Tower (330 m)"], [828, "the Burj Khalifa (828 m)"]
+];
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899bb, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(6, 12, 4); scene.add(sun);
+let viewH = 11;
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  const a = innerWidth / innerHeight; viewH = a < 0.8 ? 16 : 13;
+  camera.left = -viewH * a / 2; camera.right = viewH * a / 2; camera.top = viewH / 2; camera.bottom = -viewH / 2; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// sky gets darker and starrier as the tower climbs
+const skyTop = new THREE.Color(), skyBot = new THREE.Color();
+const skyCanvas = document.createElement("canvas"); skyCanvas.width = 2; skyCanvas.height = 256;
+const skyTex = new THREE.CanvasTexture(skyCanvas); scene.background = skyTex;
+function paintSky(h) {
+  const k = Math.min(1, h / 360);
+  skyTop.setHSL(0.56 + k * 0.12, 0.8 - k * 0.3, 0.72 - k * 0.55); skyBot.setHSL(0.54 + k * 0.1, 0.9, 0.88 - k * 0.5);
+  const c = skyCanvas.getContext("2d"), g = c.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, "#" + skyTop.getHexString()); g.addColorStop(1, "#" + skyBot.getHexString());
+  c.fillStyle = g; c.fillRect(0, 0, 2, 256); skyTex.needsUpdate = true;
+}
+
+// ground island
+const ground = new THREE.Group(); scene.add(ground);
+{
+  const grass = new THREE.Mesh(new THREE.CylinderGeometry(9, 8, 1.2, 8), new THREE.MeshLambertMaterial({ color: 0x5fd068 })); grass.position.y = -0.6; ground.add(grass);
+  const dirt = new THREE.Mesh(new THREE.CylinderGeometry(8, 4, 3, 8), new THREE.MeshLambertMaterial({ color: 0xb07a4a })); dirt.position.y = -2.7; ground.add(dirt);
+  for (const [x, z, s] of [[-5, 2, 1], [4.5, -4, 1.3], [-3, -5.5, 0.8], [6, 2.5, 0.9]]) {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1, 0.35), new THREE.MeshLambertMaterial({ color: 0x8a5a34 })); tr.position.y = 0.5; t.add(tr);
+    const lf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9), new THREE.MeshLambertMaterial({ color: 0x3fb050, flatShading: true })); lf.position.y = 1.5; t.add(lf);
+    ground.add(t);
+  }
+}
+const clouds = new THREE.Group(); scene.add(clouds);
+const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+for (let i = 0; i < 26; i++) {
+  const c = new THREE.Group();
+  for (let j = 0; j < 3; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.6 + Math.random() * 0.5, 8, 6), cloudMat); s.position.set(j * 0.8 - 0.8, Math.random() * 0.3, Math.random() * 0.4); c.add(s); }
+  const ang = Math.random() * 6.28, r = 7 + Math.random() * 6; c.position.set(Math.cos(ang) * r, 6 + i * 4 + Math.random() * 3, Math.sin(ang) * r); clouds.add(c);
+}
+
+const PALETTE = [0xff5a5f, 0xff9f1c, 0xffc93c, 0x5fd068, 0x14c4b8, 0x3d5afe, 0x8b5cf6, 0xff4fd8];
+let stack, moving, debris, axis, dir, t, speed, alive, running = false, camY, perfectRun, best = 0, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, mileIdx, colorOff = 0;
+try { best = +localStorage.getItem("ftg.stack.best") || 0; } catch (e) {}
+$("best").textContent = best + " m";
+const blocks = new THREE.Group(); scene.add(blocks);
+
+function mkBlock(w, d, y, x, z, i) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, SLAB, d), new THREE.MeshLambertMaterial({ color: PALETTE[(i + colorOff) % PALETTE.length] }));
+  m.position.set(x, y, z); blocks.add(m); return m;
+}
+function reset() {
+  while (blocks.children.length) blocks.remove(blocks.children[0]);
+  stack = []; debris = [];
+  const base = mkBlock(START, START, SLAB / 2, 0, 0, 0); base.material.color.set(0x1d2147);
+  stack.push({ w: START, d: START, x: 0, z: 0, mesh: base });
+  camY = 0; perfectRun = 0; mileIdx = 0; alive = true;
+  paintSky(0); hudUpdate();
+}
+function spawn() {
+  const top = stack[stack.length - 1], i = stack.length;
+  axis = i % 2 ? "x" : "z"; dir = 1; t = 0;
+  speed = Math.min(7.5, 3 + i * 0.12);
+  const y = SLAB / 2 + i * SLAB;
+  const m = mkBlock(top.w, top.d, y, top.x, top.z, i);
+  moving = { w: top.w, d: top.d, x: top.x, z: top.z, y, mesh: m, range: 4.2 };
+  moving[axis] = top[axis] - moving.range;
+}
+function startRun() {
+  colorOff = Math.floor(Math.random() * PALETTE.length);
+  reset(); spawn(); running = true; $("over").classList.remove("on");
+  setTimeout(() => ($("tap").style.opacity = 0), 4000);
+}
+const heightM = () => (stack.length - 1) * BLOCK_M;
+function hudUpdate() {
+  const n = stack.length - 1, h = n * BLOCK_M;
+  $("height").textContent = h + " m";
+  $("sum").textContent = `${n} block${n === 1 ? "" : "s"} × ${BLOCK_M} m = ${h} m`;
+  $("runsBox").style.display = online ? "" : "none";
+  $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + 1)}/${runsTotal}`;
+}
+function drop() {
+  if (!running || !alive || !moving) return;
+  const top = stack[stack.length - 1], size = axis === "x" ? "w" : "d";
+  let delta = moving[axis] - top[axis];
+  const overlap = top[size] - Math.abs(delta);
+  if (overlap <= 0) { // missed completely
+    debris.push({ mesh: moving.mesh, vy: 0, vr: (Math.random() - 0.5) * 3, ax: axis, v: dir * 2 });
+    moving = null; return fail();
+  }
+  let perfect = Math.abs(delta) < 0.12;
+  if (perfect) {
+    delta = 0; perfectRun++;
+    moving[axis] = top[axis];
+    if (perfectRun >= 3) { moving[size] = Math.min(START, top[size] + 0.2); } // reward streaks with a slightly wider block
+    flash(perfectRun >= 3 ? `Perfect × ${perfectRun}!` : "Perfect!");
+    ring(top);
+  } else {
+    perfectRun = 0;
+    // slice off the overhang and let it fall
+    const cut = top[size] - overlap, sign = Math.sign(delta);
+    const piece = { w: moving.w, d: moving.d, x: moving.x, z: moving.z };
+    piece[size] = cut; piece[axis] = top[axis] + sign * (overlap / 2 + cut / 2);
+    const pm = mkBlock(piece.w, piece.d, moving.y, piece.x, piece.z, stack.length);
+    debris.push({ mesh: pm, vy: 0, vr: sign * (1 + Math.random()), ax: axis, v: sign * 1.2 });
+    moving[size] = overlap; moving[axis] = top[axis] + delta / 2;
+  }
+  moving.mesh.geometry.dispose();
+  moving.mesh.geometry = new THREE.BoxGeometry(moving.w, SLAB, moving.d);
+  moving.mesh.position.set(moving.x, moving.y, moving.z);
+  stack.push({ w: moving.w, d: moving.d, x: moving.x, z: moving.z, mesh: moving.mesh });
+  moving = null;
+  const h = heightM();
+  hudUpdate(); paintSky(h);
+  while (mileIdx < LANDMARKS.length && h > LANDMARKS[mileIdx][0]) { showMile(LANDMARKS[mileIdx][1]); mileIdx++; }
+  if (online) kit.progress({ score: Math.max(raceBest, h), pct: Math.min(1, Math.max(raceBest, h) / 330), text: Math.max(raceBest, h) + " m" });
+  spawn();
+}
+let flashT; function flash(txt) { const el = $("perfect"); el.textContent = txt; el.classList.add("on"); clearTimeout(flashT); flashT = setTimeout(() => el.classList.remove("on"), 550); }
+let mileT; function showMile(txt) { $("mileT").textContent = txt; $("mile").classList.add("on"); clearTimeout(mileT); mileT = setTimeout(() => $("mile").classList.remove("on"), 2600); }
+const rings = [];
+function ring(top) {
+  const g = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.18, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide }));
+  g.rotation.x = -Math.PI / 2; g.rotation.z = Math.PI / 4; g.position.set(top.x, SLAB * stack.length + 0.02, top.z);
+  g.userData = { s: Math.max(top.w, top.d), life: 1 }; scene.add(g); rings.push(g);
+}
+function fail() {
+  alive = false;
+  setTimeout(() => {
+    running = false;
+    const h = heightM();
+    if (online) {
+      raceBest = Math.max(raceBest, h); runsLeft--;
+      kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 330), text: raceBest + " m" });
+      if (runsLeft > 0) { $("overT").textContent = `${h} metres!`; $("overP").textContent = `${runsLeft} go${runsLeft > 1 ? "es" : ""} left. Your tallest tower counts.`; $("again").textContent = "Next go"; $("over").classList.add("on"); }
+      else kit.finish({ score: raceBest, text: raceBest + " m" });
+      return;
+    }
+    window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: h, label: "metres" });
+    const nb = h > best; if (nb) { best = h; try { localStorage.setItem("ftg.stack.best", best); } catch (e) {} $("best").textContent = best + " m"; }
+    const passed = LANDMARKS.filter((l) => h > l[0]).pop(), next = LANDMARKS.find((l) => h <= l[0]);
+    $("overT").textContent = nb ? "New record!" : "Timber!";
+    $("overP").textContent = `Your tower was ${stack.length - 1} blocks × ${BLOCK_M} m = ${h} m tall. ` + (passed ? `That's taller than ${passed[1]}! ` : "") + (next ? `Next up: ${next[1]}.` : "");
+    $("again").textContent = "Build again"; $("over").classList.add("on");
+  }, 1100);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (moving && alive) {
+    t += dt;
+    const top = stack[stack.length - 1], p = (t * speed) % (moving.range * 4);
+    moving[axis] = top[axis] - moving.range + (p < moving.range * 2 ? p : moving.range * 4 - p);
+    moving.mesh.position[axis] = moving[axis];
+  }
+  for (const d of debris) { d.vy -= 18 * dt; d.mesh.position.y += d.vy * dt; d.mesh.position[d.ax] += d.v * dt; d.mesh.rotation[d.ax === "x" ? "z" : "x"] += d.vr * dt * (d.ax === "x" ? -1 : 1); }
+  debris = debris.filter((d) => { if (d.mesh.position.y < camY - 20) { blocks.remove(d.mesh); return false; } return true; });
+  for (let i = rings.length - 1; i >= 0; i--) { const g = rings[i]; g.userData.life -= dt * 2; const s = g.userData.s * (1.6 - g.userData.life * 0.5) * 4; g.scale.set(s, s, s); g.material.opacity = Math.max(0, g.userData.life); if (g.userData.life <= 0) { scene.remove(g); rings.splice(i, 1); } }
+  const targetY = stack ? Math.max(0, stack.length * SLAB - 0.3) : 0;
+  camY += (targetY - camY) * Math.min(1, dt * 4);
+  camera.position.set(10, camY + 10, 10); camera.lookAt(0, camY, 0);
+  clouds.rotation.y += dt * 0.02;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const go = () => { if (document.querySelector(".ftg-title.hide") && !$("over").classList.contains("on")) drop(); };
+addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); if (e.repeat) return; if ($("over").classList.contains("on")) $("again").click(); else go(); } });
+$("c").addEventListener("pointerdown", (e) => { e.preventDefault(); go(); });
+$("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+
+kit = FTGKit.create({
+  slug: "sky-stack", title: "Sky Stack", kind: "race", multiplayer: false, rank: "high",
+  blurb: "Drop each sliding block on top of the last one and build the tallest tower you can. Every block adds 5 metres!",
+  howTo: "<p><b>Tap, click or press space</b> to drop the sliding block.</p><p>Any part that hangs over the edge gets chopped off, so your blocks get smaller. Land it <b>perfectly</b> to keep the full size. Three perfect drops in a row makes the block grow.</p><p>Each block is <b>5 metres</b> tall. See which famous landmarks you can beat!</p>",
+  hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
+  onSolo() { online = false; startRun(); },
+  onStart(ctx) { online = true; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
+});
+window.__ftgState = () => ({ n: stack ? stack.length - 1 : 0, moving: moving && { a: moving[axis], top: stack[stack.length - 1][axis] }, alive });
+reset();
+})();
+</script>
+</body>
+</html>

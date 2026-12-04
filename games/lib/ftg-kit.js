@@ -1,4 +1,4 @@
-/* FreeTimeGames kit: shared title screen, bubbly logo, and code-based multiplayer for every game.
+/* Camp Kanga kit: shared title screen, bubbly logo, and code-based multiplayer for every game.
    Multiplayer: one player hosts and gets a 4-letter code, friends type the code to join.
    Connections: PeerJS (free, no setup) by default, or Supabase Realtime if lib/net-config.js sets it up
    (better on school Wi-Fi that blocks device-to-device traffic). Add ?net=local to test with two tabs. */

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Scramble Café</title>
+<meta name="arcade:title"       content="Word Scramble Café">
+<meta name="arcade:description" content="The café's letter tiles got jumbled! Tap the letters in the right order to spell each word using the clue.">
+<meta name="arcade:genre"       content="Puzzle, Racing">
+<meta name="arcade:subject"     content="English">
+<meta name="arcade:years"       content="2-4">
+<meta name="arcade:learn"       content="Spelling common words and using clues to work out vocabulary">
+<meta name="arcade:author"      content="Mr J">
+<meta name="arcade:tags"        content="spelling, vocabulary, phonics, words, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.box{width:min(94vw,680px);background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center}
+.clue{background:#fff6d6;border-radius:20px;padding:14px;font:700 21px Fredoka,sans-serif;margin:0 0 16px;box-shadow:inset 0 -5px 0 #ffd66b}
+.slots,.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:76px;margin:12px 0}
+.t{width:60px;height:68px;border-radius:16px;border:0;font:700 34px Fredoka,sans-serif;cursor:pointer;color:#5a3500;background:var(--gold);box-shadow:0 6px 0 #d58e12;transition:transform .1s}
+.t:active{transform:translateY(5px);box-shadow:0 1px 0 #d58e12}
+.slot{width:60px;height:68px;border-radius:16px;background:#f4f6ff;border:3px dashed #c9cde6;display:grid;place-items:center;font:700 34px Fredoka,sans-serif}
+.slot.full{border-style:solid;border-color:#1d2147;background:#fff}
+.win .slot{background:#d4f7e3;border-color:#22c06b}
+.row2{display:flex;gap:10px;justify-content:center}
+.cups{font-size:22px;margin-top:14px;min-height:30px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Word Scramble Café<small>Unscramble the word</small></h1>
+  <div class="stat"><b id="score">0</b><span>CUPCAKES</span></div>
+</div>
+<div class="stage"><div class="box">
+  <div class="clue" id="clue"></div>
+  <div class="slots" id="slots"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="row2"><button class="btn ghost" id="undo">⌫ Undo</button><button class="btn ghost" id="clear">Clear</button><button class="btn pink" id="skip">Skip</button></div>
+  <div class="cups" id="cups"></div>
+</div></div>
+<script>
+(() => {
+const WORDS = [
+  ["bread","You make toast from it"],["sugar","Sweet white crystals"],["plate","You put food on it"],["juice","A drink squeezed from fruit"],
+  ["spoon","Use it to eat soup"],["apple","A crunchy red or green fruit"],["table","Sit at it to eat"],["happy","Feeling glad and smiling"],
+  ["friend","Someone you like to play with"],["water","Clear drink that comes from a tap"],["lemon","A sour yellow fruit"],["cream","Thick and white, goes on scones"],
+  ["honey","Bees make this sweet food"],["chair","A seat with four legs"],["kitchen","Room where food is cooked"],["breakfast","The first meal of the day"],
+  ["banana","A long yellow fruit"],["pizza","Round, cheesy and cut into slices"],["cookie","A small sweet biscuit"],["milk","White drink from a cow"]
+];
+const $ = (id) => document.getElementById(id);
+let word, picked, tiles, score = 0, order, idx = 0, online = false, kit;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function reset() { score = 0; idx = 0; order = shuffle(WORDS.slice()); next(); }
+function next() {
+  const [w, clue] = order[idx++ % order.length]; word = w; picked = [];
+  do { tiles = shuffle(w.split("")); } while (tiles.join("") === w);
+  tiles = tiles.map((ch) => ({ ch, used: false }));
+  $("clue").textContent = "Clue: " + clue; $("slots").classList.remove("win"); draw();
+}
+function draw() {
+  $("slots").innerHTML = word.split("").map((_, i) => `<div class="slot ${picked[i] ? "full" : ""}">${picked[i] ? picked[i].ch : ""}</div>`).join("");
+  $("tiles").innerHTML = tiles.map((t, i) => (t.used ? `<span class="t" style="visibility:hidden"></span>` : `<button class="t" data-i="${i}">${t.ch}</button>`)).join("");
+  $("tiles").querySelectorAll("button").forEach((b) => (b.onclick = () => { const t = tiles[b.dataset.i]; t.used = true; picked.push(t); draw(); check(); }));
+  $("score").textContent = score;
+  $("cups").textContent = "🧁".repeat(Math.min(score, 15)) + (score > 15 ? ` ×${score}` : "");
+}
+function check() {
+  if (picked.length !== word.length) return;
+  if (picked.map((t) => t.ch).join("") === word) {
+    score++; $("slots").classList.add("win"); draw();
+    if (online) kit.progress({ score, pct: Math.min(1, score / 15), text: String(score) });
+    setTimeout(next, 800);
+  } else $("slots").animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "none" }], 300);
+}
+$("undo").onclick = () => { const t = picked.pop(); if (t) { t.used = false; draw(); } };
+$("clear").onclick = () => { picked.forEach((t) => (t.used = false)); picked = []; draw(); };
+$("skip").onclick = next;
+kit = FTGKit.create({
+  slug: "word-scramble", title: "Word Scramble Café", kind: "race", rank: "high",
+  blurb: "The café's letter tiles got jumbled! Use the clue to spell each word, then race your class to earn the most cupcakes.",
+  howTo: "<p>Read the clue, then tap the letter tiles in the right order to spell the word.</p><p>Made a mistake? Tap <b>Undo</b>. Each word you get right earns a cupcake.</p><p><b>Class race:</b> everyone gets the same words. Most cupcakes when time runs out wins.</p>",
+  hostOptions: [{ key: "time", label: "Time limit", value: 120, choices: [[60, "1 min"], [120, "2 min"], [180, "3 min"]] }],
+  onSolo() { online = false; reset(); },
+  onStart() { online = true; reset(); },
+  onTimeUp() { kit.finish({ score, text: String(score) }); }
+});
+reset();
+})();
+</script>
+</body>
+</html>

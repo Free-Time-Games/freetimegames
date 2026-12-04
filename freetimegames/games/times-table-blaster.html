@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Times Table Blaster</title>
+<meta name="arcade:title"       content="Times Table Blaster">
+<meta name="arcade:description" content="Race the clock! Pick the right answer to blast through as many times-table questions as you can in 60 seconds.">
+<meta name="arcade:genre"       content="Action, Arcade">
+<meta name="arcade:subject"     content="Maths">
+<meta name="arcade:years"       content="3-6">
+<meta name="arcade:learn"       content="Quick recall of multiplication facts from 2× to 12×">
+<meta name="arcade:author"      content="Mr J">
+<meta name="arcade:tags"        content="multiplication, times tables, number facts, fluency, quick, class race">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.play{width:min(94vw,640px);display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.qcard{background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center;position:relative;overflow:hidden}
+.timebar{height:12px;border-radius:12px;background:#eef3ff;overflow:hidden;margin-bottom:12px}
+.timebar i{display:block;height:100%;background:linear-gradient(90deg,#22c06b,#ffc93c);border-radius:12px;transition:width 1s linear}
+.q{font:700 clamp(56px,14vw,110px)/1 Fredoka,sans-serif;color:var(--ink);margin:6px 0 2px}
+.q.good{animation:pop .3s}.q.bad{animation:shake .3s;color:#ff5a5f}
+@keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.answers .btn{font-size:clamp(30px,7vw,48px);min-height:clamp(70px,14vw,100px);border-radius:22px}
+.rocket{position:absolute;right:14px;top:10px;font-size:30px}
+.boom{position:absolute;inset:0;pointer-events:none}
+.boom i{position:absolute;width:10px;height:10px;border-radius:50%;animation:fly .6s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Times Table Blaster<small id="sub">60 seconds. How many can you blast?</small></h1>
+  <div class="seg" id="table" role="group" aria-label="Times table">
+    <button class="btn" data-t="mix" aria-pressed="true">Mixed</button>
+    <button class="btn" data-t="2">2×</button><button class="btn" data-t="3">3×</button><button class="btn" data-t="4">4×</button><button class="btn" data-t="5">5×</button>
+    <button class="btn" data-t="6">6×</button><button class="btn" data-t="7">7×</button><button class="btn" data-t="8">8×</button><button class="btn" data-t="9">9×</button>
+  </div>
+  <div class="stat"><b id="score">0</b><span>SCORE</span></div>
+  <div class="stat"><b id="streak">0</b><span>STREAK</span></div>
+  <div class="stat"><b id="best">0</b><span>BEST</span></div>
+</div>
+<div class="stage"><div class="play">
+  <div class="qcard"><div class="timebar"><i id="tb" style="width:100%"></i></div><div class="q" id="q">Ready?</div><div class="boom" id="boom"></div></div>
+  <div class="answers" id="answers"></div>
+  <div style="text-align:center"><button class="btn gold big" id="go">Blast off!</button></div>
+</div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Play again</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const COLORS = ["gold", "pink", "", "green"];
+let table = "mix", score = 0, streak = 0, time = 60, timer, answer, playing = false, online = false, kit, best = 0;
+try { best = +localStorage.getItem("ftg.ttb.best") || 0; } catch (e) {}
+$("best").textContent = best;
+
+function start() {
+  score = 0; streak = 0; time = 60; playing = true; $("go").style.display = "none";
+  hud(); next(); clearInterval(timer);
+  timer = setInterval(() => { time--; hud(); if (time <= 0) end(); }, 1000);
+}
+function next() {
+  const a = table === "mix" ? 2 + Math.floor(Math.random() * 11) : +table, b = 1 + Math.floor(Math.random() * 12);
+  answer = a * b;
+  $("q").textContent = Math.random() < 0.5 ? `${a} × ${b}` : `${b} × ${a}`;
+  const opts = new Set([answer]);
+  while (opts.size < 4) { const w = answer + [a, -a, b, -b, 1, -1, 10, -10][Math.floor(Math.random() * 8)]; if (w > 0) opts.add(w); }
+  $("answers").innerHTML = [...opts].sort(() => Math.random() - 0.5).map((n, i) => `<button class="btn ${COLORS[i]}" data-n="${n}">${n}</button>`).join("");
+}
+function pick(el) {
+  if (!playing) return;
+  const q = $("q");
+  if (+el.dataset.n === answer) { streak++; score += 10 + Math.min(streak, 10) * 2; q.className = "q good"; burst(); }
+  else { streak = 0; time = Math.max(0, time - 3); q.className = "q bad"; }
+  setTimeout(() => (q.className = "q"), 300);
+  hud(); next();
+  if (online) kit.progress({ score, pct: Math.min(1, score / 600), text: String(score) });
+}
+function burst() {
+  const b = $("boom"), cols = ["#ffc93c", "#ff4fd8", "#3d5afe", "#22c06b"];
+  b.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<i style="left:50%;top:55%;background:${cols[i % 4]};--x:${Math.cos(a) * 150}px;--y:${Math.sin(a) * 90}px"></i>`; }).join("");
+}
+function hud() { $("score").textContent = score; $("streak").textContent = streak; $("tb").style.width = (time / 60) * 100 + "%"; }
+function end() {
+  clearInterval(timer); playing = false; $("answers").innerHTML = ""; $("q").textContent = "Time!";
+  if (online) return kit.finish({ score, text: String(score) });
+  const nb = score > best; if (nb) { best = score; try { localStorage.setItem("ftg.ttb.best", best); } catch (e) {} $("best").textContent = best; }
+  $("overT").textContent = nb ? "New best!" : "Time's up!"; $("overP").textContent = `You scored ${score}.`;
+  $("over").classList.add("on");
+}
+$("answers").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) pick(b); });
+addEventListener("keydown", (e) => { const n = +e.key; if (playing && n >= 1 && n <= 4 && document.querySelector(".ftg-title.hide")) { const b = $("answers").children[n - 1]; b && pick(b); } });
+$("go").onclick = start;
+$("again").onclick = () => { $("over").classList.remove("on"); start(); };
+$("table").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; table = b.dataset.t; document.querySelectorAll("#table .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+kit = FTGKit.create({
+  slug: "times-table-blaster", title: "Times Table Blaster", kind: "race", rank: "high",
+  blurb: "60 seconds on the clock. Pick the right answers to blast through as many times-table questions as you can!",
+  howTo: "<p>A times-table question appears. Tap the right answer from the four buttons, or press keys 1 to 4.</p><p>Get answers in a row to build a <b>streak</b> for bonus points. Wrong answers cost 3 seconds.</p><p><b>Class race:</b> highest score after 60 seconds wins.</p>",
+  hostOptions: [{ key: "table", label: "Times table", value: "mix", choices: [["mix", "Mixed"], ["2", "2×"], ["3", "3×"], ["4", "4×"], ["5", "5×"], ["6", "6×"], ["7", "7×"], ["8", "8×"], ["9", "9×"]] }],
+  onSolo() { online = false; $("table").style.display = ""; $("go").style.display = ""; $("q").textContent = "Ready?"; },
+  onStart(ctx) { online = true; table = ctx.opts.table; $("table").style.display = "none"; start(); }
+});
+})();
+</script>
+</body>
+</html>

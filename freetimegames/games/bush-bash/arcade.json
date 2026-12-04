@@ -1,0 +1,29 @@
+{
+  "title": "Bush Bash",
+  "description": "A 3D party board game set in the Aussie bush. Roll, hop and answer your way around the island, collect coins and Wonder Gems, and battle it out in action minigames after every round.",
+  "genre": [
+    "Adventure",
+    "Party"
+  ],
+  "subject": [
+    "Maths",
+    "English",
+    "Science",
+    "HASS",
+    "Digital Tech",
+    "Health & PE",
+    "The Arts"
+  ],
+  "years": "PP-6",
+  "learn": "Questions from all eight WA learning areas, pitched from Pre-primary to Year 6",
+  "author": "Mr J",
+  "tags": [
+    "board game",
+    "party game",
+    "3D",
+    "multiplayer",
+    "minigames",
+    "WA curriculum"
+  ],
+  "featured": true
+}

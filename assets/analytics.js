@@ -1,4 +1,4 @@
-/* FreeTimeGames anonymous usage analytics.
+/* Camp Kanga anonymous usage analytics.
    Sends small, anonymous events to your Supabase project (the same one used for multiplayer) so the
    admin dashboard (admin.html) can show which games get played, for how long, and where they break.
    - No names, no typed text, no IP addresses are stored. Each browser gets a random ID.
@@ -16,7 +16,7 @@
   var session, sesKey = "ftg.ases", lastKey = "ftg.alast", now = Date.now();
   try { session = sessionStorage.getItem(sesKey); var last = +sessionStorage.getItem(lastKey) || 0; if (!session || now - last > 30 * 60 * 1000) { session = rid(); sessionStorage.setItem(sesKey, session); var isNew = true; } sessionStorage.setItem(lastKey, now); } catch (e) { session = rid(); isNew = true; }
   var page = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "") || "index";
-  if (location.protocol === "blob:" || location.href.indexOf("FreeTimeGames.html") >= 0) page = "single-file";
+  if (location.protocol === "blob:" || location.href.indexOf("FreeTimeGames.html") >= 0 || location.href.indexOf("CampKanga.html") >= 0) page = "single-file";
   var queue = [], timer = null;
 
   function track(event, data, value, slug) {

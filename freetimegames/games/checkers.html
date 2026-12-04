@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkers</title>
+<meta name="arcade:title"       content="Checkers">
+<meta name="arcade:description" content="Jump, capture and crown your kings. Classic checkers against the computer or a friend, with forced jumps and double jumps.">
+<meta name="arcade:genre"       content="Strategy, Board & Card">
+<meta name="arcade:subject"     content="Brain Breaks, Maths">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Planning ahead, spotting patterns and taking turns">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="classic, board game, strategy, draughts, 2 player, online multiplayer">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.board{--s:min(92vw,calc(100vh - 170px),600px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  border-radius:16px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 0 0 13px #1d2147,0 14px 0 6px #1d2147,0 30px 50px rgba(10,30,70,.35)}
+.sq{position:relative;border:0;padding:0;display:grid;place-items:center;background:#fff3d6;cursor:default}
+.sq.d{background:#c98a52;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.sq.sel{background:#ffc93c}
+.sq.last{background:#dba062}
+.sq.tgt::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(255,201,60,.85);box-shadow:0 0 0 4px rgba(255,201,60,.3)}
+.pc{width:78%;height:78%;border-radius:50%;pointer-events:none;display:grid;place-items:center;position:relative;transition:transform .15s}
+.pc.r{background:radial-gradient(circle at 35% 30%,#ff8a8d,#e2363b 55%,#a81d22);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 4px 0 #6d1015,0 8px 12px rgba(0,0,0,.35)}
+.pc.w{background:radial-gradient(circle at 35% 30%,#fff,#f3ead6 55%,#cdbf9e);box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 4px 0 #8f8266,0 8px 12px rgba(0,0,0,.35)}
+.pc::before{content:"";position:absolute;inset:16%;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
+.pc.k::after{content:"\265B\FE0E";font-size:calc(var(--s) / 8 * .38);line-height:1;font-family:"Segoe UI Symbol","DejaVu Sans",serif;color:#ffc93c;text-shadow:0 1px 0 #7a4b00,0 0 6px rgba(0,0,0,.35)}
+.pc.can{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 4px #ffc93c,0 4px 0 #6d1015,0 8px 12px rgba(0,0,0,.35)}}
+.sq.sel .pc{transform:translateY(-4px) scale(1.06)}
+.score{display:flex;gap:8px}
+@media (max-height:560px){.board{--s:min(92vw,calc(100vh - 96px),600px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Checkers<small id="sub">You play red and go first</small></h1>
+  <div class="seg" id="mode" role="group" aria-label="Opponent">
+    <button class="btn" data-m="2" aria-pressed="true">Easy</button>
+    <button class="btn" data-m="4">Medium</button>
+    <button class="btn" data-m="7">Hard</button>
+    <button class="btn" data-m="0">2 players</button>
+  </div>
+  <div class="score"><div class="stat"><b id="cr">12</b><span>RED</span></div><div class="stat"><b id="cw">12</b><span>CREAM</span></div></div>
+  <button class="btn" id="undo">Undo</button>
+  <button class="btn gold" id="new">New game</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="stage"><div class="board" id="board" role="grid" aria-label="Checkers board"></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Play again</button></div></div></div>
+<script>
+(() => {
+const on = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const side = (p) => (p ? p.toLowerCase() : null);
+const isKing = (p) => p === "R" || p === "W";
+function start() {
+  const b = Array(64).fill(null);
+  for (let sq = 0; sq < 64; sq++) { const r = sq >> 3, c = sq & 7; if ((r + c) % 2) { if (r < 3) b[sq] = "w"; else if (r > 4) b[sq] = "r"; } }
+  return { b, turn: "r", quiet: 0 };
+}
+const dirsFor = (p) => (isKing(p) ? [[-1,-1],[-1,1],[1,-1],[1,1]] : side(p) === "r" ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+const lastRow = (s) => (s === "r" ? 0 : 7);
+
+function captures(b, from, p) {
+  const out = [];
+  (function dfs(sq, path, caps, board) {
+    let any = false; const r = sq >> 3, c = sq & 7;
+    for (const [dr, dc] of dirsFor(p)) {
+      const mr = r + dr, mc = c + dc, lr = r + 2 * dr, lc = c + 2 * dc;
+      if (!on(lr, lc)) continue;
+      const mid = mr * 8 + mc, land = lr * 8 + lc;
+      if (board[mid] && side(board[mid]) !== side(p) && !caps.includes(mid) && !board[land]) {
+        any = true;
+        const nb = board.slice(); nb[land] = p; nb[sq] = null;
+        const np = path.concat(land), nc = caps.concat(mid);
+        if (!isKing(p) && lr === lastRow(side(p))) out.push({ path: np, caps: nc });
+        else dfs(land, np, nc, nb);
+      }
+    }
+    if (!any && caps.length) out.push({ path, caps });
+  })(from, [from], [], b);
+  return out;
+}
+function moves(s) {
+  const caps = [], simple = [];
+  for (let sq = 0; sq < 64; sq++) {
+    const p = s.b[sq]; if (!p || side(p) !== s.turn) continue;
+    caps.push(...captures(s.b, sq, p));
+    const r = sq >> 3, c = sq & 7;
+    for (const [dr, dc] of dirsFor(p)) if (on(r + dr, c + dc) && !s.b[(r + dr) * 8 + c + dc]) simple.push({ path: [sq, (r + dr) * 8 + c + dc], caps: [] });
+  }
+  return caps.length ? caps : simple;
+}
+function apply(s, m) {
+  const b = s.b.slice(), from = m.path[0], to = m.path[m.path.length - 1];
+  let p = b[from]; b[from] = null; m.caps.forEach((x) => (b[x] = null));
+  if (!isKing(p) && (to >> 3) === lastRow(side(p))) p = p.toUpperCase();
+  b[to] = p;
+  return { b, turn: s.turn === "r" ? "w" : "r", quiet: m.caps.length ? 0 : s.quiet + 1 };
+}
+function evaluate(s) {
+  let v = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = s.b[sq]; if (!p) continue;
+    const r = sq >> 3, c = sq & 7;
+    let x = isKing(p) ? 165 : 100 + (side(p) === "r" ? 7 - r : r) * 3;
+    if (c === 0 || c === 7) x += 4;
+    if (!isKing(p) && ((side(p) === "r" && r === 7) || (side(p) === "w" && r === 0))) x += 8; // guard back row
+    v += side(p) === s.turn ? x : -x;
+  }
+  return v;
+}
+function negamax(s, d, a, bta) {
+  const ms = moves(s);
+  if (!ms.length) return -100000 - d;
+  if (d === 0) return evaluate(s);
+  for (const m of ms) { const v = -negamax(apply(s, m), d - 1, -bta, -a); if (v >= bta) return v; if (v > a) a = v; }
+  return a;
+}
+function best(s, d) {
+  let bestV = -Infinity, list = [];
+  for (const m of moves(s)) {
+    let v = -negamax(apply(s, m), d - 1, -Infinity, Infinity);
+    if (d <= 2) v += Math.random() * 40;
+    if (v > bestV + 3) { bestV = v; list = [m]; } else if (Math.abs(v - bestV) <= 3) list.push(m);
+  }
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+/* ---------- UI ---------- */
+const boardEl = document.getElementById("board");
+let st, hist, mode = 2, sel = -1, partial = [], over = false, thinking = false, last = null;
+let online = false, mySide = "r", flip = false, kit;
+const myTurn = () => (online ? st.turn === mySide : !(mode && st.turn === "w"));
+const allMoves = () => moves(st);
+function cands() { return allMoves().filter((m) => partial.every((sq, i) => m.path[i] === sq)); }
+
+function newGame() { st = start(); hist = []; sel = -1; partial = []; over = false; thinking = false; last = null; document.getElementById("over").classList.remove("on"); draw(); }
+function viewBoard() {
+  if (partial.length < 2) return st.b;
+  const b = st.b.slice(), p = b[partial[0]]; b[partial[0]] = null; b[partial[partial.length - 1]] = p;
+  const m = cands()[0]; if (m) m.caps.slice(0, partial.length - 1).forEach((x) => (b[x] = null));
+  return b;
+}
+function draw() {
+  const b = viewBoard(), ms = allMoves(), movable = new Set(ms.map((m) => m.path[0]));
+  const nexts = new Set(partial.length ? cands().map((m) => m.path[partial.length]).filter((x) => x !== undefined) : []);
+  const cur = partial.length ? partial[partial.length - 1] : -1;
+  let h = "";
+  for (const sq of (flip ? [...Array(64).keys()].reverse() : [...Array(64).keys()])) {
+    const r = sq >> 3, c = sq & 7, p = b[sq], dark = (r + c) % 2;
+    const humanTurn = !over && !thinking && myTurn();
+    const cls = ["sq", dark ? "d" : "", sq === cur ? "sel" : "", last && last.includes(sq) && sq !== cur ? "last" : "", nexts.has(sq) ? "tgt" : ""].join(" ");
+    h += `<button class="${cls}" data-sq="${sq}" ${dark ? "" : 'tabindex="-1" aria-hidden="true"'}>` +
+      (p ? `<span class="pc ${side(p)} ${isKing(p) ? "k" : ""} ${humanTurn && !partial.length && movable.has(sq) && ms[0].caps.length ? "can" : ""}"></span>` : "") + "</button>";
+  }
+  boardEl.innerHTML = h;
+  document.getElementById("cr").textContent = st.b.filter((p) => side(p) === "r").length;
+  document.getElementById("cw").textContent = st.b.filter((p) => side(p) === "w").length;
+  const must = ms.length && ms[0].caps.length;
+  const opp = online ? kit.players.find((x) => x.id !== kit.me) : null;
+  document.getElementById("status").innerHTML = over ? "" : thinking ? "Computer is thinking…" :
+    online ? (myTurn() ? `Your move${must ? ". <strong>You must jump!</strong>" : ""}` : `Waiting for ${opp ? opp.name : "your opponent"}…`) :
+    `${st.turn === "r" ? "Red" : "Cream"} to move${must ? ". <strong>You must jump!</strong>" : ""}`;
+  document.getElementById("sub").textContent = online ? `Online: you play ${mySide === "r" ? "red" : "cream"}` : mode ? "You play red and go first" : "Two players, red goes first";
+  document.getElementById("undo").disabled = !hist.length || thinking || online;
+  document.getElementById("new").disabled = online && !kit.isHost;
+}
+function commit(m, remote) {
+  if (online && !remote) kit.send({ path: m.path });
+  hist.push({ st, last }); st = apply(st, m); last = m.path; sel = -1; partial = []; draw(); endCheck();
+  if (!over && mode && !online && st.turn === "w") { thinking = true; draw(); setTimeout(() => { const cm = best(st, mode); thinking = false; if (cm) commit(cm); }, 350); }
+}
+function endCheck() {
+  let t = null, p = "";
+  if (!allMoves().length) { const winner = st.turn === "r" ? "Cream" : "Red"; t = `${winner} wins!`; p = online ? (winner[0].toLowerCase() === (mySide === "r" ? "r" : "c") ? "You won. Nice jumping!" : `${winner} wins this time. Rematch?`) : mode ? (winner === "Red" ? "You beat the computer. Nice jumping!" : "The computer got you this time. Have another go?") : `${st.turn === "r" ? "Red" : "Cream"} has no moves left.`; }
+  else if (st.quiet >= 80) { t = "It's a draw"; p = "40 moves each with no captures."; }
+  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => document.getElementById("over").classList.add("on"), 400); draw(); }
+}
+boardEl.addEventListener("click", (e) => {
+  const el = e.target.closest(".sq"); if (!el || over || thinking || !myTurn()) return;
+  const sq = +el.dataset.sq;
+  if (partial.length) {
+    const next = cands().filter((m) => m.path[partial.length] === sq);
+    if (next.length) {
+      partial.push(sq);
+      const done = next.find((m) => m.path.length === partial.length);
+      if (done) return commit(done);
+      return draw();
+    }
+    if (partial.length > 1) return; // must finish the multi-jump
+  }
+  const p = st.b[sq];
+  if (p && side(p) === st.turn && allMoves().some((m) => m.path[0] === sq)) partial = partial[0] === sq ? [] : [sq];
+  else partial = [];
+  draw();
+});
+document.getElementById("mode").addEventListener("click", (e) => {
+  const b = e.target.closest(".btn"); if (!b) return; mode = +b.dataset.m;
+  document.querySelectorAll("#mode .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); newGame();
+});
+document.getElementById("undo").onclick = () => {
+  if (!hist.length || thinking) return;
+  let h = hist.pop(); if (mode && h.st.turn === "w" && hist.length) h = hist.pop();
+  st = h.st; last = h.last; partial = []; over = false; document.getElementById("over").classList.remove("on"); draw();
+};
+const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart(); else kit.toast("Waiting for the host to start a rematch"); };
+document.getElementById("new").onclick = again;
+document.getElementById("again").onclick = again;
+kit = FTGKit.create({
+  slug: "checkers", title: "Checkers", kind: "versus",
+  blurb: "Jump, capture and crown your kings! Play the computer, a friend on this device, or host an online game with a code.",
+  howTo: "<p>Move your pieces diagonally forward one square. Jump over an enemy piece to capture it, and keep jumping if you can.</p><p>If you can jump, you <b>must</b>. Reach the far side to become a <b>king</b>, which can move backwards too.</p><p><b>Online:</b> the host plays red and moves first.</p>",
+  onSolo() { online = false; flip = false; mode = +document.querySelector('#mode .btn[aria-pressed="true"]').dataset.m; document.getElementById("mode").style.display = ""; newGame(); },
+  onStart(ctx) { online = true; mySide = ctx.myIndex === 0 ? "r" : "w"; flip = mySide === "w"; mode = 0; document.getElementById("mode").style.display = "none"; newGame(); },
+  onData(d) { if (d.path) { const m = allMoves().find((x) => x.path.join() === d.path.join()); if (m) commit(m, true); } },
+  onLeave() { if (online && !over) { over = true; document.getElementById("overT").textContent = "Opponent left"; document.getElementById("overP").textContent = "Your opponent left the game."; document.getElementById("over").classList.add("on"); } }
+});
+newGame();
+})();
+</script>
+</body>
+</html>

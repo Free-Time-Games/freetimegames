@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galah Glide</title>
+<meta name="arcade:title"       content="Galah Glide">
+<meta name="arcade:description" content="Tap to flap! Guide a cheeky galah through the gaps between the gum trees. How far can you fly?">
+<meta name="arcade:genre"       content="Arcade">
+<meta name="arcade:subject"     content="Brain Breaks">
+<meta name="arcade:years"       content="PP-6">
+<meta name="arcade:learn"       content="Timing, rhythm and focus">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="arcade, flying, quick, one button, reflexes">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(circle at 50% 20%,#ffe3c8,#f6b39a 70%,#e88a7a)!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
+.hud .name{-webkit-text-stroke-color:#a8455f!important;text-shadow:0 4px 0 #a8455f!important}
+.wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
+canvas{display:block;border-radius:26px;box-shadow:0 0 0 10px #fff4e6,0 14px 0 10px #e8c8b0,0 34px 50px rgba(120,40,50,.35);touch-action:none;cursor:pointer}
+.hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
+.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="name">Galah Glide</div>
+  <div class="stat"><b id="score">0</b><span>TREES</span></div>
+  <div class="stat"><b id="best">0</b><span>BEST</span></div>
+  <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>FLIGHT</span></div>
+</div>
+<div class="wrap"><canvas id="cv" aria-label="Galah Glide game"></canvas></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Bonk!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Fly again</button></div></div></div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const W = 420, VH = 640, GROUND = 570, BX = 120;
+const cv = $("cv"), ctx = cv.getContext("2d");
+function resize() {
+  const s = Math.min((innerHeight - 90) / VH, (innerWidth - 20) / W), dpr = devicePixelRatio || 1;
+  cv.style.width = W * s + "px"; cv.style.height = VH * s + "px"; cv.width = W * s * dpr; cv.height = VH * s * dpr;
+  ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+let rng, trees, bird, score, scroll, waiting, alive, running = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, feathers = [];
+try { best = +localStorage.getItem("ftg.galah.best") || 0; } catch (e) {}
+$("best").textContent = best;
+
+function addTree(x) {
+  const n = trees.length, gap = Math.max(148, 190 - n * 1.5), mid = 150 + rng() * (GROUND - 300);
+  trees.push({ x, top: mid - gap / 2, bot: mid + gap / 2, passed: false });
+}
+function startRun() {
+  rng = mulberry(seed); trees = []; feathers = [];
+  for (let i = 0; i < 4; i++) addTree(560 + i * 240);
+  bird = { y: 300, vy: 0, rot: 0, flap: 0 };
+  score = 0; scroll = 0; waiting = true; alive = true; running = true;
+  $("over").classList.remove("on"); hud();
+}
+function flap() {
+  if (!running || !alive) return;
+  waiting = false; bird.vy = -470; bird.flap = 1;
+}
+function die() {
+  alive = false; running = false;
+  for (let i = 0; i < 10; i++) feathers.push({ x: BX, y: bird.y, vx: (Math.random() - 0.5) * 200, vy: -Math.random() * 200, r: Math.random() * 6, life: 1 });
+  if (online) {
+    raceBest = Math.max(raceBest, score); runsLeft--;
+    kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 50), text: String(raceBest) });
+    if (runsLeft > 0) setTimeout(() => { $("overT").textContent = `${score} trees!`; $("overP").textContent = `${runsLeft} flight${runsLeft > 1 ? "s" : ""} left. Your best counts.`; $("again").textContent = "Next flight"; $("over").classList.add("on"); }, 500);
+    else setTimeout(() => kit.finish({ score: raceBest, text: String(raceBest) }), 500);
+    hud(); return;
+  }
+  window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: score, label: "trees" });
+  const nb = score > best; if (nb) { best = score; try { localStorage.setItem("ftg.galah.best", best); } catch (e) {} $("best").textContent = best; }
+  setTimeout(() => { $("overT").textContent = nb ? "New best!" : "Bonk!"; $("overP").textContent = `You flew past ${score} tree${score === 1 ? "" : "s"}.`; $("again").textContent = "Fly again"; $("over").classList.add("on"); }, 500);
+}
+function hud() {
+  $("score").textContent = score || 0;
+  $("runsBox").style.display = online ? "" : "none";
+  $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
+}
+function step(dt) {
+  bird.flap = Math.max(0, bird.flap - dt * 3);
+  if (waiting) { bird.y = 300 + Math.sin(performance.now() / 300) * 8; return; }
+  const speed = Math.min(240, 160 + score * 2.5);
+  scroll += speed * dt;
+  bird.vy += 1500 * dt; bird.y += bird.vy * dt;
+  bird.rot = Math.max(-0.5, Math.min(1.2, bird.vy / 700));
+  for (const t of trees) {
+    t.x -= speed * dt;
+    if (!t.passed && t.x + 30 < BX) { t.passed = true; score++; hud(); if (online) kit.progress({ score: Math.max(raceBest, score), pct: Math.min(1, Math.max(raceBest, score) / 50), text: String(Math.max(raceBest, score)) }); }
+    if (BX + 16 > t.x - 32 && BX - 16 < t.x + 32 && (bird.y - 14 < t.top || bird.y + 14 > t.bot)) return die();
+  }
+  if (trees[0].x < -80) { trees.shift(); addTree(trees[trees.length - 1].x + 240); }
+  if (bird.y + 16 > GROUND) { bird.y = GROUND - 16; return die(); }
+  if (bird.y < -40) bird.y = -40;
+}
+
+/* ---------- drawing ---------- */
+const INK = "#1d2147";
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+// paper-craft sunset: layered cut-paper hills with soft shadows
+function paper(col, fn, sh = 6) { ctx.save(); ctx.shadowColor = "rgba(90,30,40,.28)"; ctx.shadowBlur = sh * 2; ctx.shadowOffsetY = sh; ctx.fillStyle = col; ctx.beginPath(); fn(); ctx.fill(); ctx.restore(); }
+function layer(col, base, amp, f, speed, s, sh) {
+  const off = s * speed;
+  paper(col, () => { ctx.moveTo(-10, VH); for (let x = -10; x <= W + 10; x += 10) { const wx = x + off; ctx.lineTo(x, base - Math.abs(Math.sin(wx / f)) * amp - Math.sin(wx / (f * 0.37)) * amp * 0.25); } ctx.lineTo(W + 10, VH); ctx.closePath(); }, sh);
+}
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, "#ff7a6b"); g.addColorStop(0.45, "#ffb37a"); g.addColorStop(1, "#ffe3b8");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, VH);
+  const s = scroll || 0;
+  // paper sun with rings
+  for (const [r, col] of [[110, "rgba(255,240,200,.25)"], [80, "rgba(255,240,200,.35)"], [56, "#fff1c8"]]) paper(col, () => ctx.arc(W * 0.7, 190, r, 0, 7), r === 56 ? 5 : 0);
+  // drifting paper clouds
+  for (let i = 0; i < 4; i++) { const x = ((i * 150 - s * 0.12) % (W + 200) + W + 200) % (W + 200) - 100, y = 80 + (i * 61) % 150; paper("#fff4e6", () => { ctx.ellipse(x, y, 46, 14, 0, 0, 7); ctx.ellipse(x + 22, y - 10, 26, 13, 0, 0, 7); }, 4); }
+  layer("#f28a6b", GROUND - 150, 70, 120, 0.15, s, 6);
+  layer("#d9606e", GROUND - 90, 60, 90, 0.3, s, 7);
+  layer("#a8455f", GROUND - 40, 40, 70, 0.5, s, 8);
+  // trees: cut-paper gum trees
+  for (const t of trees || []) {
+    paper("#f6ead6", () => ctx.roundRect(t.x - 18, t.bot + 20, 36, GROUND - t.bot, 8), 5);
+    ctx.fillStyle = "rgba(168,120,90,.35)"; rr(t.x - 6, t.bot + 30, 5, GROUND - t.bot - 30, 3); ctx.fill(); rr(t.x + 6, t.bot + 60, 4, GROUND - t.bot - 70, 2); ctx.fill();
+    crown(t.x, t.bot + 10, 1);
+    paper("#8a4a3a", () => ctx.roundRect(t.x - 16, -10, 32, t.top - 8, 8), 5);
+    crown(t.x, t.top - 12, -1);
+  }
+  // ground strip
+  paper("#6b2f4f", () => ctx.rect(-10, GROUND, W + 20, VH - GROUND + 10), 8);
+  ctx.fillStyle = "#7d3a5c"; for (let x = -((s) % 34); x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, GROUND + 2); ctx.lineTo(x + 17, GROUND - 14); ctx.lineTo(x + 34, GROUND + 2); ctx.fill(); }
+  if (!bird) return;
+  for (const f of feathers) { f.x += f.vx / 60; f.y += f.vy / 60; f.vy += 8; f.life -= 1 / 60; ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = "#ff8fb8"; ctx.beginPath(); ctx.ellipse(f.x, f.y, 6, 3, f.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  drawGalah();
+  if (waiting && running) {
+    ctx.fillStyle = "rgba(107,47,79,.85)"; rr(W / 2 - 110, 400, 220, 46, 23); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "700 20px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Tap or Space to flap!", W / 2, 424);
+  }
+  if (running || !alive) { ctx.font = "700 64px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 10; ctx.strokeStyle = "#a8455f"; ctx.strokeText(score, W / 2, 90); ctx.fillStyle = "#fff4e6"; ctx.fillText(score, W / 2, 90); }
+}
+function crown(x, y, dir) {
+  paper("#2f6b5a", () => ctx.ellipse(x, y, 42, 20, 0, 0, 7), 6);
+  paper("#3f8a6e", () => ctx.ellipse(x - 8, y - 4 * dir, 28, 12, 0, 0, 7), 3);
+  paper("#5fae7e", () => ctx.ellipse(x + 10, y - 7 * dir, 14, 6, 0, 0, 7), 2);
+  ctx.fillStyle = "#ffd36b"; for (const k of [-24, 4, 26]) { ctx.beginPath(); ctx.arc(x + k, y + 8 * dir, 3, 0, 7); ctx.fill(); }
+}
+function drawGalah() {
+  ctx.save(); ctx.translate(BX, bird.y); ctx.rotate(bird.rot);
+  ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#7a3a4a";
+  // tail
+  ctx.fillStyle = "#9aa3b8"; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-32, -6); ctx.lineTo(-32, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // body: pink belly, grey back
+  ctx.fillStyle = "#b8bfd0"; ctx.beginPath(); ctx.ellipse(0, 0, 22, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ff7fae"; ctx.beginPath(); ctx.ellipse(6, 5, 15, 11, 0.2, 0, Math.PI * 2); ctx.fill();
+  // head with pale crest
+  ctx.fillStyle = "#ff7fae"; ctx.beginPath(); ctx.arc(16, -9, 11, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffd6e6"; ctx.beginPath(); ctx.ellipse(12, -20, 7, 4, -0.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(20, -11, 4, 0, 7); ctx.fill(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(21, -11, 2, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f1e6d0"; ctx.beginPath(); ctx.moveTo(25, -8); ctx.quadraticCurveTo(34, -5, 26, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // wing
+  const w = bird.flap > 0 ? -12 * bird.flap : Math.sin(performance.now() / 90) * 4;
+  ctx.fillStyle = "#9aa3b8"; ctx.beginPath(); ctx.ellipse(-4, -2 + w * 0.4, 13, 7, -0.4 + w * 0.05, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+let last = performance.now();
+function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; if (running && alive) step(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+
+addEventListener("keydown", (e) => {
+  if (!document.querySelector(".ftg-title.hide")) return;
+  if (e.key === " " || e.key === "ArrowUp" || e.key === "w") { e.preventDefault(); if ($("over").classList.contains("on")) $("again").click(); else flap(); }
+});
+cv.addEventListener("pointerdown", (e) => { e.preventDefault(); flap(); });
+$("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+
+kit = FTGKit.create({
+  slug: "galah-glide", title: "Galah Glide", kind: "race", multiplayer: false, rank: "high",
+  blurb: "Tap to flap! Steer a cheeky galah through the gaps between the gum trees. One button, endless fun.",
+  howTo: "<p>Tap the screen, or press <b>Space</b>, to flap. Let go to drop.</p><p>Fly through the gaps between the gum trees. Each tree you pass is a point. It gets faster as you go!</p>",
+  hostOptions: [{ key: "runs", label: "Flights each", value: 3, choices: [[1, "1 flight"], [3, "3 flights"], [5, "5 flights"]] }],
+  onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
+  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
+});
+window.__ftgState = () => ({ y: bird.y, vy: bird.vy, trees, score });
+seed = 5; rng = mulberry(seed); trees = []; for (let i = 0; i < 4; i++) addTree(300 + i * 240); bird = { y: 300, vy: 0, rot: 0, flap: 0 }; score = 0; scroll = 0;
+})();
+</script>
+</body>
+</html>

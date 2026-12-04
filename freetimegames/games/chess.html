@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess</title>
+<meta name="arcade:title"       content="Chess">
+<meta name="arcade:description" content="The classic game of strategy. Play a friend on the same device or take on the computer at easy, medium or hard.">
+<meta name="arcade:genre"       content="Strategy, Board & Card">
+<meta name="arcade:subject"     content="Brain Breaks, Maths">
+<meta name="arcade:years"       content="2-6">
+<meta name="arcade:learn"       content="Planning ahead, logical thinking and problem solving">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="classic, board game, strategy, logic, 2 player, online multiplayer">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<script src="lib/net-config.js"></script>
+<script src="lib/ftg-kit.js"></script>
+<style>
+.wrap{display:flex;gap:22px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.board{--s:min(92vw,calc(100vh - 190px),600px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  border-radius:16px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 0 0 13px #1d2147,0 14px 0 6px #1d2147,0 30px 50px rgba(10,30,70,.35)}
+.sq{position:relative;border:0;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;background:#fff3d6;
+  font-size:calc(var(--s) / 8 * .74);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
+.sq.d{background:#5fbf6a}
+.sq.last{background:#ffe27a}.sq.d.last{background:#c9d94a}
+.sq.sel{background:#ffc93c!important}
+.sq.check{background:radial-gradient(circle,#ff5a5f 0%,#ff5a5f55 55%,transparent 75%),#fff3d6}
+.sq.d.check{background:radial-gradient(circle,#ff5a5f 0%,#ff5a5f55 55%,transparent 75%),#5fbf6a}
+.sq .pc{pointer-events:none;transition:transform .15s}
+.sq .pc.w{color:#fff;text-shadow:0 0 2px #1d2147,0 0 2px #1d2147,0 0 2px #1d2147,0 3px 0 rgba(29,33,71,.45)}
+.sq .pc.b{color:#1d2147;text-shadow:0 0 2px #fff,0 0 1px #fff,0 3px 0 rgba(0,0,0,.25)}
+.sq.sel .pc{transform:scale(1.1) translateY(-3px)}
+.sq.mv::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(29,33,71,.35)}
+.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:5px solid rgba(29,33,71,.35)}
+.coord{position:absolute;font:900 11px Nunito,sans-serif;color:rgba(29,33,71,.6);pointer-events:none}
+.coord.f{right:4px;bottom:2px}.coord.r{left:4px;top:3px}
+.side{width:min(92vw,260px);display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.panel h3{margin:0 0 8px;font:600 15px Fredoka,sans-serif;color:var(--muted)}
+.caps{min-height:30px;font-size:24px;line-height:1.1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif;word-break:break-all}
+.caps .w{color:#fff;text-shadow:0 0 2px #1d2147,0 0 2px #1d2147}.caps .b{color:#1d2147}
+.moves{max-height:180px;overflow:auto;font-weight:700;font-size:14px;color:var(--text);columns:2}
+@media (max-width:900px){.side{width:min(92vw,600px);flex-direction:row;flex-wrap:wrap}.side .panel{flex:1;min-width:160px}}
+@media (max-height:560px){.board{--s:min(92vw,calc(100vh - 100px),600px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Chess<small id="sub">You play white</small></h1>
+  <div class="seg" id="mode" role="group" aria-label="Opponent">
+    <button class="btn" data-m="1" aria-pressed="true">Easy</button>
+    <button class="btn" data-m="2">Medium</button>
+    <button class="btn" data-m="4">Hard</button>
+    <button class="btn" data-m="0">2 players</button>
+  </div>
+  <button class="btn" id="undo">Undo</button>
+  <button class="btn gold" id="new">New game</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="stage">
+  <div class="wrap">
+    <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+    <div class="side">
+      <div class="panel"><h3>Captured</h3><div class="caps" id="capW"></div><div class="caps" id="capB"></div></div>
+      <div class="panel"><h3>Moves</h3><ol class="moves" id="moves"></ol></div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Play again</button><button class="btn" id="look">Look at board</button></div></div></div>
+
+<script>
+(() => {
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+const FILES = "abcdefgh";
+const isW = (p) => p && p === p.toUpperCase();
+const colorOf = (p) => (p ? (isW(p) ? "w" : "b") : null);
+const lower = (p) => p.toLowerCase();
+
+function startState() {
+  const rows = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
+  return { b: rows.join("").split("").map((c) => (c === "." ? null : c)), turn: "w", castle: { K: 1, Q: 1, k: 1, q: 1 }, ep: -1 };
+}
+
+/* ---------- attack + move generation ---------- */
+const KN = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KG = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]], ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+const on = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+function attacked(b, sq, by) {
+  const r = sq >> 3, c = sq & 7;
+  const pr = by === "w" ? r + 1 : r - 1, P = by === "w" ? "P" : "p";
+  for (const dc of [-1, 1]) if (on(pr, c + dc) && b[pr * 8 + c + dc] === P) return true;
+  const N = by === "w" ? "N" : "n", K = by === "w" ? "K" : "k";
+  for (const [dr, dc] of KN) if (on(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === N) return true;
+  for (const [dr, dc] of KG) if (on(r + dr, c + dc) && b[(r + dr) * 8 + c + dc] === K) return true;
+  const slide = (dirs, kinds) => {
+    for (const [dr, dc] of dirs) {
+      let rr = r + dr, cc = c + dc;
+      while (on(rr, cc)) {
+        const p = b[rr * 8 + cc];
+        if (p) { if (colorOf(p) === by && kinds.includes(lower(p))) return true; break; }
+        rr += dr; cc += dc;
+      }
+    }
+    return false;
+  };
+  return slide(DIAG, "bq") || slide(ORTH, "rq");
+}
+const kingSq = (b, col) => b.indexOf(col === "w" ? "K" : "k");
+const inCheck = (s, col) => attacked(s.b, kingSq(s.b, col), col === "w" ? "b" : "w");
+
+function pseudo(s) {
+  const out = [], b = s.b, me = s.turn, them = me === "w" ? "b" : "w";
+  for (let sq = 0; sq < 64; sq++) {
+    const p = b[sq];
+    if (!p || colorOf(p) !== me) continue;
+    const r = sq >> 3, c = sq & 7, t = lower(p);
+    const add = (to, extra) => out.push(Object.assign({ from: sq, to, piece: p, cap: b[to] }, extra));
+    if (t === "p") {
+      const dir = me === "w" ? -1 : 1, start = me === "w" ? 6 : 1, last = me === "w" ? 0 : 7;
+      const one = sq + dir * 8;
+      if (on(r + dir, c) && !b[one]) {
+        add(one, r + dir === last ? { promo: me === "w" ? "Q" : "q" } : {});
+        if (r === start && !b[one + dir * 8]) add(one + dir * 8, { dbl: true });
+      }
+      for (const dc of [-1, 1]) {
+        if (!on(r + dir, c + dc)) continue;
+        const to = (r + dir) * 8 + c + dc;
+        if (b[to] && colorOf(b[to]) === them) add(to, r + dir === last ? { promo: me === "w" ? "Q" : "q" } : {});
+        else if (to === s.ep) add(to, { epCap: r * 8 + c + dc, cap: b[r * 8 + c + dc] });
+      }
+    } else if (t === "n" || t === "k") {
+      for (const [dr, dc] of t === "n" ? KN : KG) {
+        if (!on(r + dr, c + dc)) continue;
+        const to = (r + dr) * 8 + c + dc;
+        if (!b[to] || colorOf(b[to]) === them) add(to);
+      }
+      if (t === "k") {
+        const row = me === "w" ? 56 : 0, K = me === "w" ? "K" : "k", Q = me === "w" ? "Q" : "q";
+        if (sq === row + 4 && !attacked(b, sq, them)) {
+          if (s.castle[K] && !b[row + 5] && !b[row + 6] && !attacked(b, row + 5, them) && !attacked(b, row + 6, them)) add(row + 6, { castle: "K" });
+          if (s.castle[Q] && !b[row + 3] && !b[row + 2] && !b[row + 1] && !attacked(b, row + 3, them) && !attacked(b, row + 2, them)) add(row + 2, { castle: "Q" });
+        }
+      }
+    } else {
+      const dirs = t === "b" ? DIAG : t === "r" ? ORTH : DIAG.concat(ORTH);
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr, cc = c + dc;
+        while (on(rr, cc)) {
+          const to = rr * 8 + cc;
+          if (!b[to]) add(to);
+          else { if (colorOf(b[to]) === them) add(to); break; }
+          rr += dr; cc += dc;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function make(s, m) {
+  const b = s.b.slice(), castle = Object.assign({}, s.castle), me = s.turn;
+  b[m.to] = m.promo || m.piece; b[m.from] = null;
+  if (m.epCap !== undefined) b[m.epCap] = null;
+  if (m.castle) {
+    const row = me === "w" ? 56 : 0;
+    if (m.castle === "K") { b[row + 5] = b[row + 7]; b[row + 7] = null; }
+    else { b[row + 3] = b[row]; b[row] = null; }
+  }
+  if (lower(m.piece) === "k") { if (me === "w") castle.K = castle.Q = 0; else castle.k = castle.q = 0; }
+  for (const [sq, k] of [[63, "K"], [56, "Q"], [7, "k"], [0, "q"]]) if (m.from === sq || m.to === sq) castle[k] = 0;
+  return { b, turn: me === "w" ? "b" : "w", castle, ep: m.dbl ? (m.from + m.to) / 2 : -1 };
+}
+
+function legal(s) {
+  return pseudo(s).filter((m) => { const n = make(s, m); return !attacked(n.b, kingSq(n.b, s.turn), n.turn); });
+}
+
+/* ---------- computer player ---------- */
+const PST_P = [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0];
+const PST_N = [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50];
+const CENTER = [0,1,2,3,3,2,1,0];
+function evaluate(s) {
+  let score = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const p = s.b[sq]; if (!p) continue;
+    const t = lower(p), w = isW(p), idx = w ? sq : (7 - (sq >> 3)) * 8 + (sq & 7);
+    let v = VAL[t];
+    if (t === "p") v += PST_P[idx];
+    else if (t === "n") v += PST_N[idx];
+    else if (t === "b" || t === "q") v += (CENTER[sq >> 3] + CENTER[sq & 7]) * 3;
+    score += w ? v : -v;
+  }
+  return s.turn === "w" ? score : -score;
+}
+function order(ms) { return ms.sort((a, b) => (b.cap ? VAL[lower(b.cap)] * 10 - VAL[lower(b.piece)] : 0) - (a.cap ? VAL[lower(a.cap)] * 10 - VAL[lower(a.piece)] : 0) + ((b.promo ? 800 : 0) - (a.promo ? 800 : 0))); }
+function negamax(s, depth, alpha, beta, ply) {
+  if (depth === 0) return evaluate(s);
+  const ms = legal(s);
+  if (!ms.length) return inCheck(s, s.turn) ? -100000 + ply : 0;
+  order(ms);
+  for (const m of ms) {
+    const v = -negamax(make(s, m), depth - 1, -beta, -alpha, ply + 1);
+    if (v >= beta) return v;
+    if (v > alpha) alpha = v;
+  }
+  return alpha;
+}
+function bestMove(s, depth) {
+  const ms = order(legal(s));
+  let best = [], bestV = -Infinity;
+  for (const m of ms) {
+    let v = -negamax(make(s, m), depth - 1, -Infinity, Infinity, 1);
+    if (depth === 1) v += Math.random() * 60; // easy: a bit random
+    if (v > bestV + 5) { bestV = v; best = [m]; } else if (Math.abs(v - bestV) <= 5) best.push(m);
+  }
+  return best[Math.floor(Math.random() * best.length)];
+}
+
+/* ---------- UI ---------- */
+const boardEl = document.getElementById("board");
+let state, history, sel = -1, targets = [], lastMove = null, mode = 1, over = false, thinking = false, log = [];
+let online = false, myColor = "w", flip = false, kit;
+const sqOrder = () => (flip ? [...Array(64).keys()].reverse() : [...Array(64).keys()]);
+const sqName = (sq) => FILES[sq & 7] + (8 - (sq >> 3));
+
+function newGame() {
+  state = startState(); history = []; sel = -1; targets = []; lastMove = null; over = false; thinking = false; log = [];
+  document.getElementById("over").classList.remove("on");
+  draw();
+}
+function draw() {
+  const chk = inCheck(state, state.turn) ? kingSq(state.b, state.turn) : -1;
+  let html = "";
+  for (const sq of sqOrder()) {
+    const r = sq >> 3, c = sq & 7, p = state.b[sq];
+    const t = targets.find((m) => m.to === sq);
+    const cls = ["sq", (r + c) % 2 ? "d" : "", sq === sel ? "sel" : "", lastMove && (sq === lastMove.from || sq === lastMove.to) ? "last" : "",
+      t ? (p || t.epCap !== undefined ? "cap" : "mv") : "", sq === chk ? "check" : ""].join(" ");
+    html += `<button class="${cls}" data-sq="${sq}" aria-label="${sqName(sq)}${p ? " " + (isW(p) ? "white " : "black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[lower(p)] : ""}">` +
+      (p ? `<span class="pc ${isW(p) ? "w" : "b"}">${GLYPH[lower(p)]}︎</span>` : "") +
+      (c === (flip ? 0 : 7) ? `<span class="coord r" style="left:auto;right:4px">${8 - r}</span>` : "") + (r === (flip ? 0 : 7) ? `<span class="coord f" style="right:auto;left:4px">${FILES[c]}</span>` : "") + "</button>";
+  }
+  boardEl.innerHTML = html;
+  const caps = { w: [], b: [] };
+  const count = (s) => { const m = {}; s.b.forEach((p) => p && (m[p] = (m[p] || 0) + 1)); return m; };
+  const now = count(state), init = count(startState());
+  for (const p of "QRBNPqrbnp") { const lost = (init[p] || 0) - (now[p] || 0); for (let i = 0; i < Math.max(0, lost); i++) caps[isW(p) ? "w" : "b"].push(p); }
+  document.getElementById("capW").innerHTML = caps.b.map((p) => `<span class="b">${GLYPH[lower(p)]}︎</span>`).join("");
+  document.getElementById("capB").innerHTML = caps.w.map((p) => `<span class="w">${GLYPH[lower(p)]}︎</span>`).join("");
+  document.getElementById("moves").innerHTML = log.reduce((a, m, i) => (i % 2 ? a : a + `<li>${m} ${log[i + 1] || ""}</li>`), "");
+  const st = document.getElementById("status");
+  const who = state.turn === "w" ? "White" : "Black";
+  const opp = online ? kit.players.find((p) => p.id !== kit.me) : null;
+  st.innerHTML = over ? "" : thinking ? "Computer is thinking…" : (chk >= 0 ? `<strong>Check!</strong> ` : "") +
+    (online ? (state.turn === myColor ? "Your move" : `Waiting for ${opp ? opp.name : "your opponent"}…`) : `${who} to move`);
+  document.getElementById("sub").textContent = online ? `Online: you play ${myColor === "w" ? "white" : "black"}` : mode ? "You play white against the computer" : "Two players, take turns";
+  document.getElementById("undo").disabled = !history.length || thinking || online;
+  document.getElementById("new").disabled = online && !kit.isHost;
+}
+function notation(s, m) {
+  if (m.castle) return m.castle === "K" ? "O-O" : "O-O-O";
+  const t = lower(m.piece), n = make(s, m);
+  let str = (t === "p" ? (m.cap ? FILES[m.from & 7] : "") : t.toUpperCase()) + (m.cap ? "x" : "") + sqName(m.to) + (m.promo ? "=Q" : "");
+  if (inCheck(n, n.turn)) str += legal(n).length ? "+" : "#";
+  return str;
+}
+function play(m, remote) {
+  if (online && !remote) kit.send({ mv: { from: m.from, to: m.to } });
+  history.push({ state, lastMove, log: log.slice() });
+  log.push(notation(state, m));
+  state = make(state, m); lastMove = m; sel = -1; targets = [];
+  draw(); checkEnd();
+  if (!over && mode && !online && state.turn === "b") {
+    thinking = true; draw();
+    setTimeout(() => { const cm = bestMove(state, mode); thinking = false; if (cm) play(cm); }, 300);
+  }
+}
+function checkEnd() {
+  const ms = legal(state);
+  const pieces = state.b.filter(Boolean);
+  let t = null, p = "";
+  if (!ms.length) {
+    if (inCheck(state, state.turn)) { const winner = state.turn === "w" ? "Black" : "White"; t = "Checkmate!"; p = online ? (winner[0].toLowerCase() === myColor ? "You won the game. Brilliant!" : `${winner} wins this time. Rematch?`) : mode ? (winner === "White" ? "You beat the computer. Brilliant!" : "The computer wins this time. Try again?") : `${winner} wins the game.`; }
+    else { t = "Stalemate"; p = "No legal moves, so it's a draw."; }
+  } else if (pieces.length === 2) { t = "Draw"; p = "Only the kings are left."; }
+  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => document.getElementById("over").classList.add("on"), 400); draw(); }
+}
+boardEl.addEventListener("click", (e) => {
+  const b = e.target.closest(".sq"); if (!b || over || thinking) return;
+  if (online ? state.turn !== myColor : mode && state.turn === "b") return;
+  const sq = +b.dataset.sq, t = targets.find((m) => m.to === sq);
+  if (t) return play(t);
+  const p = state.b[sq];
+  if (p && colorOf(p) === state.turn && sq !== sel) { sel = sq; targets = legal(state).filter((m) => m.from === sq); }
+  else { sel = -1; targets = []; }
+  draw();
+});
+document.getElementById("mode").addEventListener("click", (e) => {
+  const b = e.target.closest(".btn"); if (!b) return;
+  mode = +b.dataset.m;
+  document.querySelectorAll("#mode .btn").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  newGame();
+});
+document.getElementById("undo").onclick = () => {
+  if (!history.length || thinking) return;
+  let h = history.pop();
+  if (mode && h.state.turn === "b" && history.length) h = history.pop();
+  state = h.state; lastMove = h.lastMove; log = h.log; over = false; sel = -1; targets = [];
+  document.getElementById("over").classList.remove("on"); draw();
+};
+const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart(); else kit.toast("Waiting for the host to start a rematch"); };
+document.getElementById("new").onclick = again;
+document.getElementById("again").onclick = again;
+document.getElementById("look").onclick = () => document.getElementById("over").classList.remove("on");
+kit = FTGKit.create({
+  slug: "chess", title: "Chess", kind: "versus",
+  blurb: "The classic game of strategy. Take on the computer, play a friend on this device, or host an online game and share the code.",
+  howTo: "<p>Each piece moves its own way. Tap a piece to see where it can go, then tap a highlighted square.</p><p>Put the other king in <b>check</b> so it can't escape, and that's <b>checkmate</b>. You win!</p><p><b>Online:</b> the host plays white and moves first.</p>",
+  onSolo() { online = false; flip = false; mode = +document.querySelector('#mode .btn[aria-pressed="true"]').dataset.m; document.getElementById("mode").style.display = ""; newGame(); },
+  onStart(ctx) { online = true; myColor = ctx.myIndex === 0 ? "w" : "b"; flip = myColor === "b"; mode = 0; document.getElementById("mode").style.display = "none"; newGame(); },
+  onData(d) { if (d.mv) { const m = legal(state).find((x) => x.from === d.mv.from && x.to === d.mv.to); if (m) play(m, true); } },
+  onLeave() { if (online && !over) { over = true; document.getElementById("overT").textContent = "Opponent left"; document.getElementById("overP").textContent = "Your opponent left the game."; document.getElementById("over").classList.add("on"); } }
+});
+newGame();
+})();
+</script>
+</body>
+</html>

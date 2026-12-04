@@ -1,0 +1,178 @@
+/* Camp Kanga shared game style: the "toy island" look from Bush Bash and Gumnut Guard */
+@import url("game-fonts.css");
+:root{
+  --ink:#1d2147;--ink2:#4b5078;--card:#fff;--gold:#ffc93c;--gem:#ff4fd8;--sea:#14b8c8;--leaf:#22c06b;--red:#ff5a5f;--blue:#3d5afe;
+  --sh:0 6px 0 rgba(29,33,71,.18),0 22px 44px rgba(10,30,70,.28);
+  --sh-sm:0 4px 0 rgba(29,33,71,.18),0 10px 20px rgba(10,30,70,.2);
+  /* legacy names used by older game code */
+  --night:#1d2147;--panel:#fff;--raised:#eef3ff;--line:rgba(29,33,71,.12);--text:#1d2147;--muted:#4b5078;--gold-d:#d58e12;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font:700 16px/1.45 Nunito,ui-rounded,system-ui,sans-serif;color:var(--ink);
+  background-color:#8fdcff;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260' preserveAspectRatio='none'%3E%3Cpath d='M0 150 L120 95 L260 140 L380 70 L520 130 L660 85 L800 140 L930 60 L1080 125 L1220 80 L1360 135 L1480 90 L1600 120 L1600 260 L0 260Z' fill='%2357c26a'/%3E%3Cpath d='M0 150 L120 95 L190 160 L0 200Z M380 70 L520 130 L430 170Z M930 60 L1080 125 L990 175Z M1220 80 L1360 135 L1270 180Z' fill='%234aae5c'/%3E%3Cpath d='M0 200 L180 165 L340 205 L520 170 L700 210 L880 175 L1060 215 L1240 178 L1420 212 L1600 185 L1600 260 L0 260Z' fill='%2333994a'/%3E%3C/svg%3E"),
+    radial-gradient(70px 34px at 12% 14%,#fff 60%,transparent 62%),radial-gradient(90px 40px at 16% 16%,#fff 60%,transparent 62%),
+    radial-gradient(80px 36px at 82% 9%,#fff 60%,transparent 62%),radial-gradient(60px 28px at 86% 12%,#fff 60%,transparent 62%),
+    linear-gradient(180deg,#6fcbff 0%,#a8e6ff 55%,#c9f2ff 100%);
+  background-repeat:no-repeat;background-attachment:fixed;
+  background-size:100% 26vh,auto,auto,auto,auto,auto;background-position:bottom,0 0,0 0,0 0,0 0,0 0;
+  height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;align-items:center;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+
+/* ---------- top bar: white pills floating on the sky ---------- */
+.bar{width:100%;max-width:1060px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px 8px}
+.bar h1{font:700 30px/1 Fredoka,Nunito,sans-serif;margin:0 auto 0 0;letter-spacing:-.01em;color:#fff;
+  -webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.bar h1 small{display:block;font:800 13px/1.2 Nunito,sans-serif;color:var(--ink);-webkit-text-stroke:0;text-shadow:none;margin-top:6px;
+  background:rgba(255,255,255,.75);padding:3px 10px;border-radius:999px;width:max-content;max-width:100%}
+
+/* ---------- buttons (chunky plastic) ---------- */
+.btn{font:700 16px/1 Fredoka,Nunito,sans-serif;border:0;border-radius:14px;padding:10px 16px;min-height:42px;cursor:pointer;color:#fff;
+  background:var(--blue);box-shadow:0 5px 0 #2236b6,0 10px 20px rgba(20,30,90,.25);transition:transform .08s,box-shadow .08s,filter .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #2236b6}
+.btn.gold{background:var(--gold);color:#5a3500;box-shadow:0 5px 0 #d58e12,0 10px 20px rgba(120,70,0,.25)}
+.btn.gold:active{box-shadow:0 1px 0 #d58e12}
+.btn.green{background:var(--leaf);box-shadow:0 5px 0 #138a49,0 10px 20px rgba(10,80,40,.25)}
+.btn.green:active{box-shadow:0 1px 0 #138a49}
+.btn.pink{background:#ff4fa3;box-shadow:0 5px 0 #c22a76,0 10px 20px rgba(120,20,70,.25)}
+.btn.pink:active{box-shadow:0 1px 0 #c22a76}
+.btn,.btn.ghost{}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c9cde6,0 10px 20px rgba(20,30,90,.15)}
+.btn.ghost:active{box-shadow:0 1px 0 #c9cde6}
+.bar .btn:not(.gold):not(.green):not(.pink){background:#fff;color:var(--ink);box-shadow:0 5px 0 #c9cde6,0 10px 20px rgba(20,30,90,.15)}
+.btn.big{font-size:21px;min-height:56px;padding:14px 28px;border-radius:18px}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn[aria-pressed="true"]{background:var(--ink)!important;color:#fff!important;box-shadow:0 5px 0 #0b0e2b!important}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:16px;background:#fff;box-shadow:var(--sh-sm)}
+.seg .btn{box-shadow:none!important;background:transparent!important;color:var(--ink)!important;min-height:36px;padding:8px 12px;border-radius:11px}
+.seg .btn[aria-pressed="true"]{background:var(--ink)!important;color:#fff!important}
+.stat{display:inline-flex;flex-direction:column;align-items:center;min-width:72px;padding:6px 14px;border-radius:999px;background:#fff;box-shadow:var(--sh-sm)}
+.stat b{font:700 20px/1.1 Fredoka,sans-serif}
+.stat span{font-size:10px;color:var(--ink2);font-weight:900;letter-spacing:.04em}
+.status{font-weight:800;color:var(--ink);text-align:center;margin:2px auto 4px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:var(--sh-sm);min-height:0}
+.status:empty{display:none}
+.status strong{color:#d63aa8}
+.help{max-width:640px;margin:2px auto 10px;padding:8px 16px;color:var(--ink);font-size:14px;text-align:center;background:rgba(255,255,255,.8);border-radius:16px}
+.stage{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:8px 12px max(14px,5vh)}
+.panel{background:#fff;border-radius:22px;box-shadow:var(--sh);padding:14px 16px}
+.panel h3{margin:0 0 8px;font:700 16px Fredoka,sans-serif;color:var(--ink2)}
+
+/* ---------- pop-up cards ---------- */
+.overlay{position:fixed;inset:0;display:none;place-items:center;z-index:4500;padding:16px;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,rgba(20,40,90,.25),rgba(10,20,60,.6));backdrop-filter:blur(3px)}
+.overlay.on{display:grid}
+.card-box{background:#fff;border-radius:28px;padding:28px 30px;text-align:center;max-width:min(460px,92vw);box-shadow:var(--sh);animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+.card-box h2{font:700 36px/1.05 Fredoka,sans-serif;margin:0 0 8px}
+.card-box p{color:var(--ink2);margin:0 0 20px;font-weight:700}
+.card-box .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ---------- title screen & bubbly logo (shared by every game) ---------- */
+.ftg-title{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;overflow:auto;
+  background:linear-gradient(180deg,rgba(111,203,255,.78) 0%,rgba(168,230,255,.7) 55%,rgba(20,60,110,.45) 100%);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
+.ftg-title.hide{display:none}
+.ftg-logo{display:flex;flex-wrap:wrap;justify-content:center;font:700 clamp(54px,11vw,128px)/1 Fredoka,Nunito,sans-serif;filter:drop-shadow(0 16px 20px rgba(10,30,70,.35));max-width:94vw}
+.ftg-logo .w{display:inline-flex;margin:0 .14em}
+.ftg-logo .lt{position:relative;display:inline-block;transform:translateY(var(--y)) rotate(var(--r));margin:0 .005em;animation:bob 2.8s ease-in-out var(--d) infinite}
+.ftg-logo .s{position:absolute;inset:0;color:var(--ink);-webkit-text-stroke:.2em var(--ink);transform:translateY(.07em)}
+.ftg-logo .o{position:absolute;inset:0;color:var(--ink);-webkit-text-stroke:.2em var(--ink)}
+.ftg-logo .f{position:relative;background:linear-gradient(180deg,var(--c1) 0%,var(--c1) 36%,var(--c2) 60%,var(--c3) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.ftg-blurb{max-width:600px;text-align:center;font-size:17px;color:#fff;background:rgba(29,33,71,.75);padding:12px 22px;border-radius:20px;margin:0;backdrop-filter:blur(4px)}
+.ftg-btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.ftg-btns .btn{min-width:180px}
+.ftg-card{background:#fff;border-radius:28px;box-shadow:var(--sh);padding:26px 28px;width:min(520px,94vw);text-align:center;animation:pop .3s cubic-bezier(.3,1.5,.5,1)}
+.ftg-card h2{font:700 32px/1.05 Fredoka,sans-serif;margin:0 0 8px}
+.ftg-card p{color:var(--ink2);margin:0 0 14px}
+.ftg-card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ftg-code{font:700 64px/1 Fredoka,sans-serif;letter-spacing:.12em;color:var(--ink);background:#fff6d6;border-radius:20px;padding:12px 10px 10px 22px;margin:6px auto 4px;width:max-content;box-shadow:inset 0 -5px 0 #ffd66b}
+.ftg-input{font:700 26px Fredoka,sans-serif;text-align:center;width:100%;padding:12px;border-radius:16px;border:3px solid #c9cde6;outline:none;color:var(--ink);background:#f4f6ff}
+.ftg-input:focus{border-color:var(--blue);background:#fff}
+.ftg-input.code{font-size:44px;letter-spacing:.3em;text-transform:uppercase}
+.ftg-label{display:block;text-align:left;font-weight:900;font-size:13px;color:var(--ink2);margin:12px 0 6px}
+.ftg-players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.ftg-players span{padding:6px 12px;border-radius:999px;background:#eef3ff;font-weight:800}
+.ftg-players span.me{background:var(--gold)}
+.ftg-err{color:#d0303a;font-weight:800;min-height:1.2em;margin-top:8px}
+.ftg-note{font-size:12px;color:var(--ink2);margin-top:12px}
+.ftg-menu-btn{position:fixed;left:12px;bottom:12px;z-index:4000}
+
+/* ---------- live leaderboard (race mode) ---------- */
+.ftg-board{position:relative;z-index:4000;width:min(96vw,1000px);margin:2px auto 8px;background:#fff;border-radius:20px;box-shadow:var(--sh-sm);padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.ftg-board h4{width:100%}
+.ftg-board .ftg-row{flex:1 1 170px;max-width:240px}
+@media (min-width:1240px){
+  body.has-board{padding-right:250px}
+  .ftg-board{position:fixed;right:12px;top:84px;width:230px;display:block;border-radius:22px;box-shadow:var(--sh);padding:12px 12px 8px;max-height:calc(100vh - 110px);overflow:auto;margin:0}
+  .ftg-board .ftg-row{max-width:none}
+}
+.ftg-board h4{margin:0 0 8px;font:700 16px Fredoka,sans-serif;display:flex;justify-content:space-between;align-items:center}
+.ftg-board h4 small{font:800 11px Nunito,sans-serif;color:var(--ink2)}
+.ftg-row{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;padding:5px 4px;border-radius:10px;font-size:14px}
+.ftg-row.me{background:#fff6d6}
+.ftg-row b{font-family:Fredoka,sans-serif}
+.ftg-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftg-row .bar2{grid-column:2/4;height:6px;border-radius:6px;background:#eef3ff;overflow:hidden}
+.ftg-row .bar2 i{display:block;height:100%;background:var(--leaf);border-radius:6px;transition:width .4s}
+.ftg-row.done .bar2 i{background:var(--gold)}
+.ftg-vs{position:fixed;right:12px;top:84px;z-index:4000;background:#fff;border-radius:18px;box-shadow:var(--sh-sm);padding:10px 14px;font-weight:800;max-width:240px}
+.ftg-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:6000;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);animation:pop .25s}
+.ftg-results{list-style:none;padding:0;margin:8px 0 0;text-align:left}
+.ftg-results li{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;font-weight:800}
+.ftg-results li:nth-child(1){background:#fff1bf}.ftg-results li:nth-child(2){background:#eef0f7}.ftg-results li:nth-child(3){background:#ffe4cf}
+.ftg-results li b{font:700 22px Fredoka,sans-serif}
+.ftg-results li.me{outline:3px solid var(--gold)}
+@media (max-width:1100px){.ftg-vs{position:static;margin:0 auto 8px}}
+@media (max-width:560px){.bar h1{font-size:24px;width:100%}.stat{min-width:60px;padding:5px 10px}.ftg-btns .btn{min-width:150px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- short screens (phones held sideways, small laptops): squeeze the chrome, keep the game big ---------- */
+@media (max-height:560px){
+  .bar{padding:6px 10px 4px;gap:6px}
+  .bar h1{font-size:20px;-webkit-text-stroke-width:5px;text-shadow:0 3px 0 var(--ink)}
+  .bar h1 small{display:none}
+  .bar .btn,.seg .btn{padding:6px 10px;font-size:14px;min-height:0}
+  .stat{padding:3px 8px;min-width:54px}.stat b{font-size:16px}.stat span{font-size:9px}
+  .help{display:none}
+  .status{margin:0 auto 2px;padding:3px 12px;font-size:14px}
+  .stage{padding:4px 8px 10px}
+  .ftg-title{gap:8px;padding:10px;justify-content:flex-start}
+  .ftg-logo{font-size:clamp(38px,15vh,90px)}
+  .ftg-blurb{font-size:14px;padding:8px 14px}
+  .ftg-btns{gap:8px}.ftg-btns .btn{min-width:120px;font-size:16px;min-height:44px;padding:8px 16px}
+  .ftg-card{padding:16px 18px}.ftg-card h2{font-size:24px}
+  .card-box{padding:16px 18px}.card-box h2{font-size:26px}.card-box p{margin-bottom:10px}
+  body{background-size:100% 14vh,auto,auto,auto,auto,auto}
+}
+
+/* ---- screens never scroll: everything sits inside .ftg-fit, which shrinks to fit ---- */
+.ftg-title{justify-content:center!important;overflow:hidden!important}
+.ftg-fit{display:flex;flex-direction:column;align-items:center;gap:18px;flex:none;transform-origin:center center;max-width:100%}
+.ftg-lobby .ftg-code{margin:4px auto}
+.ftg-lobby .ftg-players{margin:8px 0}
+.ftg-lobby .ftg-status{margin:0;color:var(--ink2);font-weight:700}
+.ftg-lobby .ftg-opts .ftg-label{margin-top:8px}
+.ftg-lobby .ftg-more{width:100%;margin-top:12px;min-height:42px}
+.ftg-lobby .row{margin-top:12px}
+.ftg-opts.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));column-gap:18px}
+.ftg-lobby.more{width:min(760px,96vw)}
+@media (min-width:640px){
+  .ftg-lobby:not(.more){display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.15fr);gap:26px;width:min(840px,96vw);align-items:center}
+  .ftg-lobby .ftg-rcol{border-left:2px dashed #e3e6f5;padding-left:24px}
+}
+.ftg-dots{display:inline-flex;gap:6px;align-items:center;margin:0 6px}
+.ftg-dots i{width:9px;height:9px;border-radius:50%;background:#d6daf0}
+.ftg-dots i.on{background:var(--ink);width:22px;border-radius:6px}
+.ftg-how .row{align-items:center}
+.ftg-menu{position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,18,50,.55);backdrop-filter:blur(3px)}
+.ftg-menu .ftg-card{width:min(420px,94vw)}
+.ftg-menu .row{flex-wrap:wrap}

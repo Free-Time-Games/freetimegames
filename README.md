@@ -1,4 +1,4 @@
-# FreeTimeGames
+# Camp Kanga
 
 A free learning-games website for teachers. **To add a game, drop its `.html` file into the `games` folder.** The site lists it automatically.
 
@@ -131,7 +131,7 @@ These three are folder games: each lives in its own folder inside `games/`, with
 
 **Online play for these games** uses Supabase, the same as the site's own multiplayer. One free Supabase project can serve all of them. Paste the same Project URL and publishable (or anon public) key into:
 
-1. `games/lib/net-config.js` (all the FreeTimeGames class races)
+1. `games/lib/net-config.js` (all the Camp Kanga class races)
 2. `games/digit-derby/config.js`
 3. `games/word-wilds/online-config.js`
 4. Bobtail Burrows: in `games/bobtail-burrows/index.html`, find `const SUPA={url:'',key:''};` and paste the values in. (Or enter them on each computer in its Teacher settings.)
@@ -162,15 +162,17 @@ Tunnel Dash (run through a space tunnel and up the walls), Roo Bounce (bounce a 
 
 ### Camp Prankster (party game)
 
-A whole-class mystery game in the style of Among Us, with no violence. It's night at Camp Kookaburra. Campers walk around a torch-lit bush camp doing chores, while one to three secret **Pranksters** "snooze" campers into their sleeping bags, sabotage the camp and sneak through wombat burrows. When someone finds a snoozing camper, or rings the bell at the campfire, everyone meets to share clues with safe quick-chat buttons (there is no free typing). Then they vote, and the camper with the most votes goes home on the camp bus.
+A whole-class mystery game in the style of Among Us, with no violence. It's night at Camp Kookaburra. Campers walk around a torch-lit bush camp doing chores, while one to three secret **Pranksters** "snooze" campers into their sleeping bags, sabotage the camp and sneak through wombat burrows. When someone finds a snoozing camper, or rings the bell at the campfire, everyone meets to share clues with safe quick-chat buttons and (if the host allows it) short filtered typed messages. Then they vote, and the camper with the most votes goes home on the camp bus.
 
 - **Campers win** by finishing every chore or sending every Prankster home. **Pranksters win** when they match the number of awake campers, or when nobody fixes a burst water tank within 40 seconds.
+- **The map** is laid out like the classic spaceship map from Among Us, turned into a bush camp. The Campfire (with the bell) is the hub at the top. The west wing has Cabin A and Cabin B with the Pump House between them, plus the Lookout Hut (cameras), First Aid and the Generator Shed. The middle has the Gear Shed and the Camp Office (camp map). The east wing has the Sports Shed, the Chook Pen, the Jetty out on the lake, the Craft Hut and the Radio Hut. Burrows link nearby rooms in the same pattern as that game's vents.
+- **Finding chores:** each chore in the list has an arrow pointing the way, yellow markers glow over chore spots even in the dark, arrows at the edge of the screen point to chores further away, and the map shows them all.
 - **Snoozed campers become dreamers.** They float through walls and keep doing chores, so nobody is knocked out of the game.
-- **Sabotage:** lights out (campers' torches shrink), radio jam (hides chore lists and cameras), a burst water tank (two campers must hold taps in the Kitchen and at the Water Tank at the same time) and door locks.
+- **Sabotage:** lights out (campers' torches shrink), radio jam (hides chore lists and cameras), a burst water tank (two campers must hold both taps in the Pump House at the same time) and door locks.
 - **Brain chores:** 15 mini-games. Most have a learning twist that changes with the Years 1–2, 3–4 or 5–6 setting: missing-number and times-table locks, filling bottles to a fraction or percentage, counting eggs in arrays and cartons, compass points and bearings, unscrambling spelling words, reading a tank gauge, ordering log lengths (including decimals) and sorting rubbish.
 - **Solo play:** 5, 7 or 9 camp bots. They do chores, sabotage, report what they find, remember who they saw, chat at the meeting and vote on the evidence. Players can choose to be a Camper, a Prankster or a surprise role.
 - **Online:** 4 to 12 players per room. The host can add bots to fill a small group and change the talk time, vote time, snooze cooldown, secret votes and whether roles are shown on the bus. For a whole class, run two or three rooms of 8 to 10 players.
-- **Among Us-style rules:** the lobby's **More settings** and the solo **Game rules** screen offer player speed, camper and Prankster vision, snooze distance and cooldown, chores, talk and vote time, bell rings and cooldown, role reveal, secret votes and typed chat. They start on the settings popular with YouTube groups: 1x speed, 0.5x camper vision, 1.5x Prankster vision, short snooze distance, 22.5s cooldown, 15s talk, 120s vote, 1 bell ring with a 15s cooldown, and no role reveal. "1x" is scaled to the size of our campers.
+- **Among Us-style rules:** the lobby's **More settings** and the solo **Game rules** screen offer player speed, camper and Prankster vision, snooze distance and cooldown, chores, talk and vote time, bell rings and cooldown, role reveal, secret votes and typed chat. They start on the settings popular with YouTube groups: 1x speed, 0.5x camper vision (which we've made a little wider than in Among Us, at about 3 tiles), 1.5x Prankster vision, short snooze distance, 22.5s cooldown, 15s talk, 120s vote, 1 bell ring with a 15s cooldown, and no role reveal. "1x" is scaled to the size of our campers, and 1x speed is a bit faster than a straight copy because the camp map is big.
 - **Typed chat** at the campfire meeting can be switched off in the lobby. Messages are capped at 80 characters, and links, long numbers, email addresses and a list of rude words are hidden automatically.
 - **Tips for teachers:** keep the host's tab open and on screen. A projector works well, because everyone can watch the meeting. A game takes 5 to 10 minutes. Over Supabase's free plan (100 messages a second per project), rooms of about 8 work best. That limit is shared by every game running on the project at the same time.
 
@@ -181,7 +183,7 @@ A whole-class mystery game in the style of Among Us, with no violence. It's nigh
 Every game fits the screen it's played on: phone, iPad, Chromebook or a big monitor. Nothing scrolls.
 
 - **Games built on the shared kit** (`games/lib`) do this by themselves. The play area and pop-ups shrink to fit, the host lobby shows the three most important settings with the rest under **More settings**, and long How to play text is split into pages.
-- **The team games** (Word Wilds, Digit Derby, Bobtail Burrows, Bush Bash, Gumnut Guard) each have a small script at the very end of their `index.html`, marked "FreeTimeGames". Screens that are a little too tall shrink to fit. Long screens, such as the Word Book or Digit Derby's race setup, are split into pages with Back and Next buttons, while important buttons like "Start the race" stay on every page. If your team updates one of these games, copy that script block across into the new `index.html`.
+- **The team games** (Word Wilds, Digit Derby, Bobtail Burrows, Bush Bash, Gumnut Guard) each have a small script at the very end of their `index.html`, marked "Camp Kanga". Screens that are a little too tall shrink to fit. Long screens, such as the Word Book or Digit Derby's race setup, are split into pages with Back and Next buttons, while important buttons like "Start the race" stay on every page. If your team updates one of these games, copy that script block across into the new `index.html`.
 
 ## Multiplayer (host and join with a code)
 
@@ -243,3 +245,18 @@ Stats start from the moment `net-config.js` has your Supabase URL and publishabl
 **Adding stats to a new game.** Games on the shared kit already report how they were played and round results. For extra detail, call `FTGKit.track("run_end", { value: score, label: "metres" })`, `FTGKit.track("level_win", { label: "level 3" })` or `FTGKit.track("level_lose", { label: "level 3" })`. Any other event name you track will appear in the game's "What happened in the game" table.
 
 **Keeping it tidy.** The free Supabase plan holds about 500 MB, which is millions of events. To clear out old events, run `delete from public.ftg_events where at < now() - interval '13 months';` in the SQL Editor now and then.
+
+## Logo and branding
+
+The Camp Kanga logo files live in `assets/`:
+
+| File | Used for |
+|---|---|
+| `logo-icon-160.webp` | The round kangaroo-head icon in the header, footer and admin page |
+| `logo-mark-512.webp` | The full mascot badge (the 404 page) |
+| `logo-640.webp` | The full logo with the name (About page, admin sign-in) |
+| `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | Browser tab icon, and the icon when someone adds the site to an iPad or phone home screen (`site.webmanifest`) |
+| `og-image.jpg` | The picture that appears when someone shares a link in Teams, Facebook, iMessage and so on |
+| `brand/` | Large transparent PNGs of the logo, mascot and icon for newsletters, posters and slides |
+
+All of them have a cream "sticker" edge so they stand out on the dark site. The share picture needs a full web address, so the build step fills it in from Netlify's site address automatically.

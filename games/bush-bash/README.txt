@@ -5,7 +5,7 @@ How to play
   Unzip this folder and open index.html in Chrome, Edge, Safari or Firefox.
   Keep all the files together in the same folder.
 
-Hosting on a website (for example FreeTimeGames or Netlify)
+Hosting on a website (for example Camp Kanga or Netlify)
   Upload the whole folder. index.html is the start page.
 
 What's inside

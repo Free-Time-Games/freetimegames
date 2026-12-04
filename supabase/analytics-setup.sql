@@ -1,4 +1,4 @@
--- FreeTimeGames: anonymous usage analytics + admin dashboard
+-- Camp Kanga: anonymous usage analytics + admin dashboard
 -- Paste this whole file into Supabase → SQL Editor → New query → Run.
 -- Safe to run again later (it updates things in place).
 --

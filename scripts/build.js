@@ -177,6 +177,12 @@ for (const entry of fs.readdirSync(GAMES, { withFileTypes: true })) {
 games.sort((a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title));
 const catalogue = { generated: new Date().toISOString(), count: games.length, games };
 fs.writeFileSync(path.join(ROOT, "games.json"), JSON.stringify(catalogue, null, 2));
+// Social share previews need a full web address for the picture, so fill it in from the site's URL.
+if (siteUrl && !/your-site/.test(siteUrl)) for (const f of ["index.html", "about.html", "teachers.html", "privacy.html", "play.html", "404.html"]) {
+  const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
+  const html = fs.readFileSync(p, "utf8"), out = html.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${siteUrl}/assets/og-image.jpg$2`);
+  if (out !== html) fs.writeFileSync(p, out);
+}
 // Same list as a script, so the site also works when opened straight from a folder (file://)
 fs.writeFileSync(path.join(ROOT, "games.js"), "window.FTG_GAMES = " + JSON.stringify(catalogue) + ";\n");
 

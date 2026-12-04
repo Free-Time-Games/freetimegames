@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-02T16:37:08.492Z",
+  "generated": "2026-12-04T04:34:02.425Z",
   "count": 28,
   "games": [
     {
@@ -23,7 +23,7 @@
       ],
       "learn": "Mixed Maths, English, Science and HASS questions, including clocks, fractions, coins, angles, spelling and times tables, with difficulty that adapts to each player",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "roguelike",
         "dungeon",
@@ -37,7 +37,7 @@
         "games/shots/bobtail-burrows-3.jpg"
       ],
       "path": "games/bobtail-burrows/index.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false,
       "hide": [
@@ -90,7 +90,7 @@
         "games/shots/bush-bash-3.jpg"
       ],
       "path": "games/bush-bash/index.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
     },
@@ -118,7 +118,7 @@
       ],
       "learn": "Reasoning from evidence, fractions, times tables, directions, spelling, reading scales and working as a team",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "social deduction",
         "party game",
@@ -134,8 +134,93 @@
         "games/shots/camp-prankster-3.jpg"
       ],
       "path": "games/camp-prankster.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "checkers",
+      "title": "Checkers",
+      "description": "Jump, capture and crown your kings. Classic checkers against the computer or a friend, with forced jumps and double jumps.",
+      "genres": [
+        "Strategy",
+        "Board & Card"
+      ],
+      "subjects": [
+        "Brain Breaks",
+        "Maths"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Planning ahead, spotting patterns and taking turns",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "classic",
+        "board game",
+        "strategy",
+        "draughts",
+        "2 player",
+        "online multiplayer"
+      ],
+      "thumb": "games/thumbs/checkers.jpg",
+      "shots": [
+        "games/shots/checkers-1.jpg",
+        "games/shots/checkers-2.jpg",
+        "games/shots/checkers-3.jpg"
+      ],
+      "path": "games/checkers.html",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "chess",
+      "title": "Chess",
+      "description": "The classic game of strategy. Play a friend on the same device or take on the computer at easy, medium or hard.",
+      "genres": [
+        "Strategy",
+        "Board & Card"
+      ],
+      "subjects": [
+        "Brain Breaks",
+        "Maths"
+      ],
+      "years": "2–6",
+      "yearList": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Planning ahead, logical thinking and problem solving",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "classic",
+        "board game",
+        "strategy",
+        "logic",
+        "2 player",
+        "online multiplayer"
+      ],
+      "thumb": "games/thumbs/chess.jpg",
+      "shots": [
+        "games/shots/chess-1.jpg",
+        "games/shots/chess-2.jpg",
+        "games/shots/chess-3.jpg"
+      ],
+      "path": "games/chess.html",
+      "added": "2026-12-04",
+      "featured": false,
       "purchases": false
     },
     {
@@ -160,7 +245,7 @@
       ],
       "learn": "Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "physics",
         "slingshot",
@@ -175,7 +260,7 @@
         "games/shots/cockatoo-catapult-3.jpg"
       ],
       "path": "games/cockatoo-catapult.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
     },
@@ -203,7 +288,7 @@
       ],
       "learn": "Addition, subtraction, multiplication, division, fractions, place value, time, patterns and word problems, at four levels from Years 1–2 to Years 7–8",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "dice",
         "board game",
@@ -217,10 +302,94 @@
         "games/shots/digit-derby-3.jpg"
       ],
       "path": "games/digit-derby/index.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false,
       "css": "@media (max-width:620px){.startbar{flex-direction:column;align-items:stretch;gap:10px;padding:12px}.startbar .sumtext{flex:none}.startbar .btn{width:100%}}"
+    },
+    {
+      "slug": "double-up",
+      "title": "Double Up",
+      "description": "Slide the tiles and join matching numbers to double them. How far up the doubling ladder can you climb before the board fills?",
+      "genres": [
+        "Puzzle"
+      ],
+      "subjects": [
+        "Maths"
+      ],
+      "years": "2–6",
+      "yearList": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Doubling, number patterns and mental addition",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "doubling",
+        "number puzzle",
+        "quick",
+        "logic",
+        "mental maths",
+        "class race"
+      ],
+      "thumb": "games/thumbs/double-up.jpg",
+      "shots": [
+        "games/shots/double-up-1.jpg",
+        "games/shots/double-up-2.jpg",
+        "games/shots/double-up-3.jpg"
+      ],
+      "path": "games/double-up.html",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "four-in-a-row",
+      "title": "Four in a Row",
+      "description": "Drop your counters and be first to line up four, across, down or diagonally. Play the computer or a friend.",
+      "genres": [
+        "Strategy",
+        "Board & Card"
+      ],
+      "subjects": [
+        "Brain Breaks",
+        "Maths"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Spotting patterns, lines and diagonals, and thinking a move ahead",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "classic",
+        "strategy",
+        "quick",
+        "2 player",
+        "patterns",
+        "online multiplayer"
+      ],
+      "thumb": "games/thumbs/four-in-a-row.jpg",
+      "shots": [
+        "games/shots/four-in-a-row-1.jpg",
+        "games/shots/four-in-a-row-2.jpg",
+        "games/shots/four-in-a-row-3.jpg"
+      ],
+      "path": "games/four-in-a-row.html",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
     },
     {
       "slug": "fruit-chop",
@@ -245,7 +414,7 @@
       ],
       "learn": "Odd and even, multiples, factors, primes, square numbers and comparing numbers, at speed",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "slicing",
         "swipe",
@@ -261,7 +430,7 @@
         "games/shots/fruit-chop-3.jpg"
       ],
       "path": "games/fruit-chop.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
     },
@@ -287,7 +456,7 @@
       ],
       "learn": "Timing, rhythm and focus",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "arcade",
         "flying",
@@ -302,7 +471,7 @@
         "games/shots/galah-glide-3.jpg"
       ],
       "path": "games/galah-glide.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": false,
       "purchases": false
     },
@@ -350,8 +519,136 @@
         "games/shots/gumnut-guard-3.jpg"
       ],
       "path": "games/gumnut-guard/index.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "match-up",
+      "title": "Match Up",
+      "description": "A memory game with a twist: flip the cards and match each sum to its answer, each word to its opposite, or each shape to its name.",
+      "genres": [
+        "Puzzle"
+      ],
+      "subjects": [
+        "Maths",
+        "English"
+      ],
+      "years": "PP–6",
+      "yearList": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Memory, times-table facts, opposites and naming 2D shapes",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "memory",
+        "pairs",
+        "times tables",
+        "opposites",
+        "shapes",
+        "quick",
+        "class race"
+      ],
+      "thumb": "games/thumbs/match-up.jpg",
+      "shots": [
+        "games/shots/match-up-1.jpg",
+        "games/shots/match-up-2.jpg",
+        "games/shots/match-up-3.jpg"
+      ],
+      "path": "games/match-up.html",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "mini-sudoku",
+      "title": "Mini Sudoku",
+      "description": "Number puzzles in three sizes. Fill the grid so every row, column and box has each number once. Start small with 4 by 4 and work up to the full 9 by 9.",
+      "genres": [
+        "Puzzle"
+      ],
+      "subjects": [
+        "Maths"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Logical reasoning, elimination and number sense",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "sudoku",
+        "logic",
+        "number puzzle",
+        "classic",
+        "1 player",
+        "class race"
+      ],
+      "thumb": "games/thumbs/mini-sudoku.jpg",
+      "shots": [
+        "games/shots/mini-sudoku-1.jpg",
+        "games/shots/mini-sudoku-2.jpg",
+        "games/shots/mini-sudoku-3.jpg"
+      ],
+      "path": "games/mini-sudoku.html",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "number-snake",
+      "title": "Number Snake",
+      "description": "Steer the snake to gobble the right answer. Every correct answer makes it longer, and every wrong one costs a life.",
+      "genres": [
+        "Arcade",
+        "Action"
+      ],
+      "subjects": [
+        "Maths"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Quick recall of addition, subtraction and times-table facts",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "addition",
+        "subtraction",
+        "times tables",
+        "arcade",
+        "quick",
+        "number facts",
+        "class race"
+      ],
+      "thumb": "games/thumbs/number-snake.jpg",
+      "shots": [
+        "games/shots/number-snake-1.jpg",
+        "games/shots/number-snake-2.jpg",
+        "games/shots/number-snake-3.jpg"
+      ],
+      "path": "games/number-snake.html",
+      "added": "2026-12-04",
+      "featured": false,
       "purchases": false
     },
     {
@@ -377,7 +674,7 @@
       ],
       "learn": "Reading a fuel gauge in quarters, speed in km/h and distance in metres, plus balance and momentum on slopes",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "driving",
         "physics",
@@ -392,7 +689,7 @@
         "games/shots/outback-ute-3.jpg"
       ],
       "path": "games/outback-ute.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": false,
       "purchases": false
     },
@@ -419,7 +716,7 @@
       ],
       "learn": "Forces and motion: gravity, swinging pendulums and predicting where a falling object will land",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "physics",
         "puzzle",
@@ -434,9 +731,47 @@
         "games/shots/possum-snack-3.jpg"
       ],
       "path": "games/possum-snack.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
+    },
+    {
+      "slug": "psroyale",
+      "title": "PSRoyale",
+      "description": "Rock, paper, scissors, tournament style! Battle through the bracket against players and bots, or have your teacher host a private class tournament.",
+      "genres": [
+        "Strategy",
+        "Party"
+      ],
+      "subjects": [
+        "Brain Breaks"
+      ],
+      "years": "3–6",
+      "yearList": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Strategy, reading patterns and good sportsmanship",
+      "emoji": "",
+      "author": "Blue Cactus Games",
+      "tags": [
+        "rock paper scissors",
+        "tournament",
+        "multiplayer",
+        "class tournament",
+        "strategy"
+      ],
+      "thumb": "",
+      "shots": [],
+      "path": "https://psroyale.com/",
+      "added": "2026-12-04",
+      "featured": true,
+      "purchases": true,
+      "external": true,
+      "host": "psroyale.com",
+      "embed": false
     },
     {
       "slug": "roo-bounce",
@@ -461,7 +796,7 @@
       ],
       "learn": "Timing, hand-eye coordination and planning a path",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "arcade",
         "jumping",
@@ -475,7 +810,7 @@
         "games/shots/roo-bounce-3.jpg"
       ],
       "path": "games/roo-bounce.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": false,
       "purchases": false
     },
@@ -502,7 +837,7 @@
       ],
       "learn": "Counting in fives, measuring height in metres and comparing the heights of real landmarks",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "3D",
         "stacking",
@@ -517,7 +852,49 @@
         "games/shots/sky-stack-3.jpg"
       ],
       "path": "games/sky-stack.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
+      "featured": false,
+      "purchases": false
+    },
+    {
+      "slug": "solitaire",
+      "title": "Solitaire",
+      "description": "Classic patience card game. Build each suit from Ace to King. Tap a card to move it, or drag it where you want it.",
+      "genres": [
+        "Board & Card",
+        "Puzzle"
+      ],
+      "subjects": [
+        "Brain Breaks",
+        "Maths"
+      ],
+      "years": "2–6",
+      "yearList": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Counting up and down, sorting and sequencing, patience",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "classic",
+        "card game",
+        "patience",
+        "klondike",
+        "1 player",
+        "class race"
+      ],
+      "thumb": "games/thumbs/solitaire.jpg",
+      "shots": [
+        "games/shots/solitaire-1.jpg",
+        "games/shots/solitaire-2.jpg",
+        "games/shots/solitaire-3.jpg"
+      ],
+      "path": "games/solitaire.html",
+      "added": "2026-12-04",
       "featured": false,
       "purchases": false
     },
@@ -543,7 +920,7 @@
       ],
       "learn": "Spatial reasoning, quick reactions and rotation in 3D",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "3D",
         "runner",
@@ -557,7 +934,51 @@
         "games/shots/tunnel-dash-3.jpg"
       ],
       "path": "games/tunnel-dash.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
+      "featured": true,
+      "purchases": false
+    },
+    {
+      "slug": "turbo-sums",
+      "title": "Turbo Sums",
+      "description": "Race three rival cars to the finish line. Every correct answer pushes your car forward. Answer five in a row for a nitro boost!",
+      "genres": [
+        "Racing",
+        "Action"
+      ],
+      "subjects": [
+        "Maths"
+      ],
+      "years": "1–6",
+      "yearList": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Fast, accurate recall of addition, subtraction, multiplication and division facts",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "racing",
+        "times tables",
+        "addition",
+        "subtraction",
+        "division",
+        "speed",
+        "fluency",
+        "class race"
+      ],
+      "thumb": "games/thumbs/turbo-sums.jpg",
+      "shots": [
+        "games/shots/turbo-sums-1.jpg",
+        "games/shots/turbo-sums-2.jpg",
+        "games/shots/turbo-sums-3.jpg"
+      ],
+      "path": "games/turbo-sums.html",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
     },
@@ -585,7 +1006,7 @@
       ],
       "learn": "Timing and judging speed, plus a reminder to always look both ways",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "3D",
         "arcade",
@@ -600,7 +1021,7 @@
         "games/shots/wombat-crossing-3.jpg"
       ],
       "path": "games/wombat-crossing.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false
     },
@@ -622,7 +1043,7 @@
       ],
       "learn": "Spelling, homophones, word classes, prefixes and suffixes, punctuation and vocabulary, with teacher-chosen topics and difficulty",
       "emoji": "",
-      "author": "FreeTimeGames",
+      "author": "Camp Kanga",
       "tags": [
         "creature collecting",
         "story",
@@ -637,351 +1058,12 @@
         "games/shots/word-wilds-3.jpg"
       ],
       "path": "games/word-wilds/index.html",
-      "added": "2026-12-02",
+      "added": "2026-12-04",
       "featured": true,
       "purchases": false,
       "hide": [
         "[data-act=\"settings\"]"
       ]
-    },
-    {
-      "slug": "checkers",
-      "title": "Checkers",
-      "description": "Jump, capture and crown your kings. Classic checkers against the computer or a friend, with forced jumps and double jumps.",
-      "genres": [
-        "Strategy",
-        "Board & Card"
-      ],
-      "subjects": [
-        "Brain Breaks",
-        "Maths"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Planning ahead, spotting patterns and taking turns",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "classic",
-        "board game",
-        "strategy",
-        "draughts",
-        "2 player",
-        "online multiplayer"
-      ],
-      "thumb": "games/thumbs/checkers.jpg",
-      "shots": [
-        "games/shots/checkers-1.jpg",
-        "games/shots/checkers-2.jpg",
-        "games/shots/checkers-3.jpg"
-      ],
-      "path": "games/checkers.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "chess",
-      "title": "Chess",
-      "description": "The classic game of strategy. Play a friend on the same device or take on the computer at easy, medium or hard.",
-      "genres": [
-        "Strategy",
-        "Board & Card"
-      ],
-      "subjects": [
-        "Brain Breaks",
-        "Maths"
-      ],
-      "years": "2–6",
-      "yearList": [
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Planning ahead, logical thinking and problem solving",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "classic",
-        "board game",
-        "strategy",
-        "logic",
-        "2 player",
-        "online multiplayer"
-      ],
-      "thumb": "games/thumbs/chess.jpg",
-      "shots": [
-        "games/shots/chess-1.jpg",
-        "games/shots/chess-2.jpg",
-        "games/shots/chess-3.jpg"
-      ],
-      "path": "games/chess.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "double-up",
-      "title": "Double Up",
-      "description": "Slide the tiles and join matching numbers to double them. How far up the doubling ladder can you climb before the board fills?",
-      "genres": [
-        "Puzzle"
-      ],
-      "subjects": [
-        "Maths"
-      ],
-      "years": "2–6",
-      "yearList": [
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Doubling, number patterns and mental addition",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "doubling",
-        "number puzzle",
-        "quick",
-        "logic",
-        "mental maths",
-        "class race"
-      ],
-      "thumb": "games/thumbs/double-up.jpg",
-      "shots": [
-        "games/shots/double-up-1.jpg",
-        "games/shots/double-up-2.jpg",
-        "games/shots/double-up-3.jpg"
-      ],
-      "path": "games/double-up.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "four-in-a-row",
-      "title": "Four in a Row",
-      "description": "Drop your counters and be first to line up four, across, down or diagonally. Play the computer or a friend.",
-      "genres": [
-        "Strategy",
-        "Board & Card"
-      ],
-      "subjects": [
-        "Brain Breaks",
-        "Maths"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Spotting patterns, lines and diagonals, and thinking a move ahead",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "classic",
-        "strategy",
-        "quick",
-        "2 player",
-        "patterns",
-        "online multiplayer"
-      ],
-      "thumb": "games/thumbs/four-in-a-row.jpg",
-      "shots": [
-        "games/shots/four-in-a-row-1.jpg",
-        "games/shots/four-in-a-row-2.jpg",
-        "games/shots/four-in-a-row-3.jpg"
-      ],
-      "path": "games/four-in-a-row.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "match-up",
-      "title": "Match Up",
-      "description": "A memory game with a twist: flip the cards and match each sum to its answer, each word to its opposite, or each shape to its name.",
-      "genres": [
-        "Puzzle"
-      ],
-      "subjects": [
-        "Maths",
-        "English"
-      ],
-      "years": "PP–6",
-      "yearList": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Memory, times-table facts, opposites and naming 2D shapes",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "memory",
-        "pairs",
-        "times tables",
-        "opposites",
-        "shapes",
-        "quick",
-        "class race"
-      ],
-      "thumb": "games/thumbs/match-up.jpg",
-      "shots": [
-        "games/shots/match-up-1.jpg",
-        "games/shots/match-up-2.jpg",
-        "games/shots/match-up-3.jpg"
-      ],
-      "path": "games/match-up.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "mini-sudoku",
-      "title": "Mini Sudoku",
-      "description": "Number puzzles in three sizes. Fill the grid so every row, column and box has each number once. Start small with 4 by 4 and work up to the full 9 by 9.",
-      "genres": [
-        "Puzzle"
-      ],
-      "subjects": [
-        "Maths"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Logical reasoning, elimination and number sense",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "sudoku",
-        "logic",
-        "number puzzle",
-        "classic",
-        "1 player",
-        "class race"
-      ],
-      "thumb": "games/thumbs/mini-sudoku.jpg",
-      "shots": [
-        "games/shots/mini-sudoku-1.jpg",
-        "games/shots/mini-sudoku-2.jpg",
-        "games/shots/mini-sudoku-3.jpg"
-      ],
-      "path": "games/mini-sudoku.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "number-snake",
-      "title": "Number Snake",
-      "description": "Steer the snake to gobble the right answer. Every correct answer makes it longer, and every wrong one costs a life.",
-      "genres": [
-        "Arcade",
-        "Action"
-      ],
-      "subjects": [
-        "Maths"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Quick recall of addition, subtraction and times-table facts",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "addition",
-        "subtraction",
-        "times tables",
-        "arcade",
-        "quick",
-        "number facts",
-        "class race"
-      ],
-      "thumb": "games/thumbs/number-snake.jpg",
-      "shots": [
-        "games/shots/number-snake-1.jpg",
-        "games/shots/number-snake-2.jpg",
-        "games/shots/number-snake-3.jpg"
-      ],
-      "path": "games/number-snake.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "solitaire",
-      "title": "Solitaire",
-      "description": "Classic patience card game. Build each suit from Ace to King. Tap a card to move it, or drag it where you want it.",
-      "genres": [
-        "Board & Card",
-        "Puzzle"
-      ],
-      "subjects": [
-        "Brain Breaks",
-        "Maths"
-      ],
-      "years": "2–6",
-      "yearList": [
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Counting up and down, sorting and sequencing, patience",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "classic",
-        "card game",
-        "patience",
-        "klondike",
-        "1 player",
-        "class race"
-      ],
-      "thumb": "games/thumbs/solitaire.jpg",
-      "shots": [
-        "games/shots/solitaire-1.jpg",
-        "games/shots/solitaire-2.jpg",
-        "games/shots/solitaire-3.jpg"
-      ],
-      "path": "games/solitaire.html",
-      "added": "2026-12-01",
-      "featured": false,
-      "purchases": false
     },
     {
       "slug": "binary-bulbs",
@@ -1022,44 +1104,6 @@
       "purchases": false
     },
     {
-      "slug": "psroyale",
-      "title": "PSRoyale",
-      "description": "Rock, paper, scissors, tournament style! Battle through the bracket against players and bots, or have your teacher host a private class tournament.",
-      "genres": [
-        "Strategy",
-        "Party"
-      ],
-      "subjects": [
-        "Brain Breaks"
-      ],
-      "years": "3–6",
-      "yearList": [
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Strategy, reading patterns and good sportsmanship",
-      "emoji": "",
-      "author": "Blue Cactus Games",
-      "tags": [
-        "rock paper scissors",
-        "tournament",
-        "multiplayer",
-        "class tournament",
-        "strategy"
-      ],
-      "thumb": "",
-      "shots": [],
-      "path": "https://psroyale.com/",
-      "added": "2026-11-30",
-      "featured": true,
-      "purchases": true,
-      "external": true,
-      "host": "psroyale.com",
-      "embed": false
-    },
-    {
       "slug": "times-table-blaster",
       "title": "Times Table Blaster",
       "description": "Race the clock! Pick the right answer to blast through as many times-table questions as you can in 60 seconds.",
@@ -1097,50 +1141,6 @@
       "path": "games/times-table-blaster.html",
       "added": "2026-11-30",
       "featured": false,
-      "purchases": false
-    },
-    {
-      "slug": "turbo-sums",
-      "title": "Turbo Sums",
-      "description": "Race three rival cars to the finish line. Every correct answer pushes your car forward. Answer five in a row for a nitro boost!",
-      "genres": [
-        "Racing",
-        "Action"
-      ],
-      "subjects": [
-        "Maths"
-      ],
-      "years": "1–6",
-      "yearList": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Fast, accurate recall of addition, subtraction, multiplication and division facts",
-      "emoji": "",
-      "author": "FreeTimeGames",
-      "tags": [
-        "racing",
-        "times tables",
-        "addition",
-        "subtraction",
-        "division",
-        "speed",
-        "fluency",
-        "class race"
-      ],
-      "thumb": "games/thumbs/turbo-sums.jpg",
-      "shots": [
-        "games/shots/turbo-sums-1.jpg",
-        "games/shots/turbo-sums-2.jpg",
-        "games/shots/turbo-sums-3.jpg"
-      ],
-      "path": "games/turbo-sums.html",
-      "added": "2026-11-30",
-      "featured": true,
       "purchases": false
     },
     {
