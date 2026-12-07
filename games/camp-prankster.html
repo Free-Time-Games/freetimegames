@@ -69,8 +69,24 @@ body{background:#0d1030!important;touch-action:none}
 .card2 h2{margin:0 40px 10px 0;font:700 24px/1.15 Fredoka,sans-serif}
 .card2 .sub{margin:-6px 0 10px;color:#4b5078;font-weight:700}
 .xbtn{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:#1d2147;color:#fff;font:700 20px Fredoka;cursor:pointer}
-.chore{display:flex;flex-direction:column;align-items:center;gap:12px;user-select:none;-webkit-user-select:none;touch-action:none}
-.chore .q{font:700 20px Fredoka;text-align:center}
+.chore{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;user-select:none;-webkit-user-select:none;touch-action:none}
+.chore .q{font:700 20px Fredoka;text-align:center;border-radius:12px;padding:2px 10px}
+/* "you got it" moment between the steps of a chore */
+.okpop{position:absolute;inset:-6px;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(255,250,240,.9);border-radius:18px;animation:okin .18s ease-out}
+.okpop .tick{width:108px;height:108px;border-radius:50%;background:#3fbf6a;color:#fff;font:700 68px/108px Fredoka;text-align:center;box-shadow:0 7px 0 #23824a,0 0 0 10px rgba(63,191,106,.22);animation:okpop .5s cubic-bezier(.2,1.7,.4,1)}
+.okpop b{font:700 32px Fredoka;color:#1f8a4c}
+.okpop span{font:700 19px Fredoka;color:#1d2147;background:#ffe7a3;border-radius:999px;padding:6px 16px}
+.okpop.final .tick{background:#ffb703;box-shadow:0 7px 0 #c77d00,0 0 0 10px rgba(255,183,3,.25)}
+.okpop.final b{color:#b86a00}
+@keyframes okin{from{opacity:0}to{opacity:1}}
+@keyframes okpop{0%{transform:scale(.2) rotate(-25deg)}100%{transform:scale(1)}}
+.chore .q.newq{animation:newq .9s ease-out}
+@keyframes newq{0%{background:#ffe066;transform:scale(1.12)}100%{background:transparent;transform:none}}
+.pips{display:flex;gap:10px;justify-content:center;align-items:center;font:700 15px Fredoka;color:#4b5078}
+.pips i{width:18px;height:18px;border-radius:50%;background:#e5e0d0;box-shadow:inset 0 2px 0 rgba(0,0,0,.12);transition:background .2s,transform .2s}
+.pips i.on{background:#3fbf6a;transform:scale(1.1)}
+.pips i.cur{background:#fff;box-shadow:0 0 0 3px #ffb703}
+@media (prefers-reduced-motion:reduce){.okpop,.okpop .tick,.chore .q.newq{animation:none}}
 .chore canvas{max-width:100%;border-radius:14px;touch-action:none}
 .row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .opt{font:700 22px Fredoka;min-width:76px;min-height:56px;border-radius:16px}
@@ -115,16 +131,28 @@ body{background:#0d1030!important;touch-action:none}
 .pc .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc .confirm{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px}
 .pc .confirm .btn{min-height:36px;padding:4px 10px}
-.mbottom{display:grid;grid-template-columns:1fr minmax(240px,340px);gap:10px}
+.mbottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1.35fr);gap:10px}
 .chat{background:#11143a;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:230px;min-width:0}
 .chatlog{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;overscroll-behavior:contain;word-break:break-word}
 .chatlog>:first-child{margin-top:auto}
 .chatform{display:flex;gap:6px}.chatform input{flex:1;min-width:0;border:0;border-radius:12px;padding:8px 10px;font:600 15px Nunito,sans-serif;background:#fffaf0;color:#1d2147}.chatform .btn{min-height:38px;padding:6px 14px}
 .chatlog div{background:rgba(255,255,255,.08);border-radius:10px;padding:4px 8px}
 .chatlog b{font-family:Fredoka}
-.qc{display:flex;flex-wrap:wrap;gap:4px}
-.qc .btn{min-height:32px;padding:6px 10px;font-size:13px}
+.qc{display:flex;flex-wrap:wrap;gap:6px}
 .qhead{font:700 13px Nunito;color:#c9cdf6}
+#qcBox{max-height:min(46vh,340px)}
+.qcscroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent);padding-bottom:14px;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.qgroup{background:rgba(255,255,255,.05);border-radius:12px;padding:6px}
+.qgt{font:700 13px Fredoka,sans-serif;color:#ffd166;margin:0 0 5px 2px}
+.btn.qbtn{min-height:38px;padding:6px 12px 6px 8px;font:700 14px Nunito,sans-serif;background:#fffaf0;color:#1d2147;border-radius:12px;box-shadow:0 3px 0 #b9b2a0;display:inline-flex;align-items:center;gap:6px;text-align:left}
+.btn.qbtn:hover{background:#fff0c2}
+.btn.qbtn .ic{font-size:18px;line-height:1}
+.btn.qbtn .blank{display:inline-block;min-width:28px;border-bottom:2px dashed #8a90b8;color:#8a90b8;text-align:center}
+.btn.qbtn.who{padding:4px 12px 4px 4px}.btn.qbtn .av{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#e9e4d6;overflow:hidden;align-items:center;justify-content:center}
+.qc.where .btn.qbtn{min-height:34px;padding:5px 12px}
+.qsay{background:#fffaf0;color:#1d2147;border-radius:12px;padding:8px 10px;font:700 16px Fredoka,sans-serif}
+.qsay b{color:#3d5afe}.qsay .gap{background:#ffd166;border-radius:8px;padding:0 8px;color:#5a3500}
+.btn.qback{align-self:flex-start;min-height:34px;padding:6px 14px;font-size:14px}
 /* map */
 #mapOv .card2{max-width:min(1100px,98vw);background:#1d2147;color:#fff;padding:12px}
 #mapOv h2{color:#fff}
@@ -164,7 +192,8 @@ body{background:#0d1030!important;touch-action:none}
   #meet .card2{padding:10px} #meet h2{font-size:18px;margin-bottom:4px} #meet .sub{font-size:13px;margin:0 0 4px}
   .pc{min-height:40px;padding:3px 6px;font-size:13px;gap:5px} .pc canvas{width:30px!important;height:30px!important}
   .mgrid{gap:5px;margin:6px 0;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))} #skiprow .btn{min-height:34px;padding:6px 12px}
-  .qc .btn{min-height:28px;padding:4px 8px;font-size:12px} .timer{font-size:15px;padding:4px 10px} }
+  .btn.qbtn{min-height:34px;padding:4px 10px 4px 6px;font-size:13px} .qsay{font-size:14px;padding:6px 8px}
+  .mbottom{grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr)} .mbottom .chat{min-height:0;height:max(150px,calc(100vh - 225px))} .qgroup{padding:4px} .qc{gap:4px} #qcBox{max-height:none} .chatlog{height:auto} .timer{font-size:15px;padding:4px 10px} }
 .rotate{display:none}
 @media (orientation:portrait) and (max-width:600px){
   .rotate{display:flex;position:fixed;inset:0;z-index:30;align-items:flex-end;justify-content:center;padding-bottom:42vh;pointer-events:none}
@@ -558,7 +587,7 @@ const RADIUS = 0.3, REPORT_RANGE = 3, USE_RANGE = 1.35;
    4.5 character-heights. Vision is set a little wider than that (6 tiles at 1x) so young players
    aren't stuck in a tiny circle at the standard 0.5x. Snooze distances keep Among Us's short / medium / long kill ratios (1 : 1.8 : 2.5). */
 const SPEED_1X = 3.8, VISION_1X = 6, SNOOZE_DIST = { s: 1.1, m: 1.8, l: 2.5 };
-const STANDARD_RULES = { speed: 1, cvis: 0.5, pvis: 1.5, kd: "s", cd: 22.5, talk: 15, vote: 120, bells: 1, bellcd: 15, chores: 5, confirm: 0, anon: 0, chat: 1 };
+const STANDARD_RULES = { speed: 1, cvis: 0.5, pvis: 1.5, kd: "s", cd: 22.5, talk: 15, vote: 120, bells: 1, bellcd: 15, chores: 5, confirm: 0, anon: 0 };
 const rule = (k) => (S.opts[k] ?? STANDARD_RULES[k]);
 const snzRange = () => SNOOZE_DIST[rule("kd")] || 1.1;
 const moveSpeed = () => SPEED_1X * rule("speed");
@@ -746,10 +775,18 @@ function drawWorld(g, camX, camY, z, w, h, o) {
   for (const st of Object.values(STATIONS)) {
     if (!inView(st.x, st.y)) continue;
     const act = o.markers ? stationActive(st.id) : null, X = st.x * z, Y = st.y * z;
-    if (act) { const pu = 0.5 + Math.sin(t * 5) * 0.5; g.strokeStyle = act === "fix" ? `rgba(255,70,90,${0.5 + pu * 0.5})` : `rgba(255,214,90,${0.5 + pu * 0.5})`; g.lineWidth = z * 0.08; g.beginPath(); g.arc(X, Y, z * (0.45 + pu * 0.1), 0, 7); g.stroke(); }
-    g.fillStyle = "rgba(255,250,240,.9)"; g.beginPath(); g.roundRect(X - z * 0.3, Y - z * 0.3, z * 0.6, z * 0.6, z * 0.14); g.fill();
-    g.drawImage(emojiSprite(STATION_ICON[st.id] || "❔"), X - z * 0.27, Y - z * 0.29, z * 0.54, z * 0.54);
-    if (act === "task") { g.fillStyle = "#ffd166"; g.beginPath(); g.arc(X + z * 0.3, Y - z * 0.36, z * 0.16, 0, 7); g.fill(); g.fillStyle = "#3a2200"; g.font = `800 ${z * 0.24}px Nunito`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", X + z * 0.3, Y - z * 0.35); }
+    if (act) {
+      const pu = 0.5 + Math.sin(t * 5) * 0.5, rgb = act === "fix" ? "255,70,90" : "255,214,90";
+      g.fillStyle = `rgba(${rgb},${0.22 + pu * 0.12})`; g.beginPath(); g.ellipse(X, Y + z * 0.1, z * 0.75, z * 0.55, 0, 0, 7); g.fill(); // glowing floor pad
+      g.strokeStyle = `rgba(${rgb},${0.55 + pu * 0.45})`; g.lineWidth = z * 0.09; g.beginPath(); g.arc(X, Y, z * (0.5 + pu * 0.1), 0, 7); g.stroke();
+    }
+    const sz = act ? 0.4 : 0.3;
+    g.globalAlpha = act || !o.markers ? 1 : 0.6;
+    g.fillStyle = act ? "#fffaf0" : "rgba(255,250,240,.85)"; g.beginPath(); g.roundRect(X - z * sz, Y - z * sz, z * sz * 2, z * sz * 2, z * 0.14); g.fill();
+    if (act) { g.strokeStyle = act === "fix" ? "#e4294c" : "#ffb703"; g.lineWidth = z * 0.05; g.stroke(); }
+    g.drawImage(emojiSprite(STATION_ICON[st.id] || "❔"), X - z * (sz - 0.03), Y - z * (sz - 0.01), z * (sz - 0.03) * 2, z * (sz - 0.03) * 2);
+    g.globalAlpha = 1;
+    if (act === "task") { g.fillStyle = "#ffd166"; g.strokeStyle = "#3a2200"; g.lineWidth = z * 0.03; g.beginPath(); g.arc(X + z * 0.4, Y - z * 0.44, z * 0.18, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#3a2200"; g.font = `800 ${z * 0.27}px Nunito`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", X + z * 0.4, Y - z * 0.43); }
   }
   // sabotage effects
   if (S.sab && S.sab.type === "water") for (const id of ["tap1", "tap2"]) { const st = STATIONS[id]; for (let i = 0; i < 8; i++) { const p = (t * 1.6 + i / 8) % 1; g.fillStyle = `rgba(120,200,255,${1 - p})`; g.beginPath(); g.arc(st.x * z + Math.sin(i * 7) * p * z * 0.9, st.y * z - z * 0.4 - Math.sin(p * Math.PI) * z * 0.8, z * 0.06, 0, 7); g.fill(); } }
@@ -835,12 +872,14 @@ const underHud = (x, y) => HUD_RECTS.some(([l, t, r, b]) => x > l && x < r && y 
 function drawChoreGuides(w, h, camX, camY, z) {
   if (S.phase !== "play" || ME().b) return;
   const t = now(), m = 46 * DPR, pu = 0.5 + Math.sin(t * 4) * 0.5, s = DPR;
+  const placed = [];
   for (const { st, icon } of choreTargets()) {
     const dx = st.x - camX, dy = st.y - camY, X = w / 2 + dx * z, Y = h / 2 + dy * z;
     ctx.fillStyle = "#ffd166"; ctx.strokeStyle = "#3a2200";
     if (X > m && X < w - m && Y > m && Y < h - m) { // on screen: a glow and a bobbing marker, visible even in the dark
-      const gr = ctx.createRadialGradient(X, Y, 0, X, Y, z * 0.9); gr.addColorStop(0, `rgba(255,214,90,${0.3 + pu * 0.2})`); gr.addColorStop(1, "rgba(255,214,90,0)");
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X, Y, z * 0.9, 0, 7); ctx.fill();
+      const gr = ctx.createRadialGradient(X, Y, 0, X, Y, z * 1.1); gr.addColorStop(0, `rgba(255,214,90,${0.3 + pu * 0.2})`); gr.addColorStop(1, "rgba(255,214,90,0)");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X, Y, z * 1.1, 0, 7); ctx.fill();
+      for (const k of [0, 0.5]) { const rp = (t * 0.7 + k) % 1; ctx.strokeStyle = `rgba(255,214,90,${(1 - rp) * 0.8})`; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(X, Y, z * (0.45 + rp * 1.1), 0, 7); ctx.stroke(); }
       const by = Y - z * (1.15 + pu * 0.15); ctx.fillStyle = "#ffd166"; ctx.lineWidth = 2 * s;
       ctx.beginPath(); ctx.moveTo(X - z * 0.15, by + z * 0.22); ctx.lineTo(X + z * 0.15, by + z * 0.22); ctx.lineTo(X, by + z * 0.44); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(X, by, z * 0.3, 0, 7); ctx.fill(); ctx.stroke();
@@ -849,10 +888,14 @@ function drawChoreGuides(w, h, camX, camY, z) {
     }
     const a = Math.atan2(dy, dx); let r = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
     while (r > 60 * s && underHud(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r)) r -= 8 * s;
-    ctx.save(); ctx.translate(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); ctx.lineWidth = 3 * s;
+    let ax = w / 2 + Math.cos(a) * r, ay = h / 2 + Math.sin(a) * r;
+    for (let k = 0; k < 4 && placed.some(([px, py]) => Math.hypot(px - ax, py - ay) < 44 * s); k++) { r -= 46 * s; ax = w / 2 + Math.cos(a) * r; ay = h / 2 + Math.sin(a) * r; }
+    placed.push([ax, ay]);
+    ctx.save(); ctx.translate(ax, ay); ctx.lineWidth = 3 * s;
     ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(32 * s, 0); ctx.lineTo(14 * s, -12 * s); ctx.lineTo(14 * s, 12 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     ctx.beginPath(); ctx.arc(0, 0, 17 * s, 0, 7); ctx.fill(); ctx.stroke();
     ctx.drawImage(emojiSprite(icon), -13 * s, -13 * s, 26 * s, 26 * s);
+    const room = ROOM_BY[st.room]; if (room) { ctx.font = `800 ${12 * s}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const ty = Math.sin(a) > 0.5 ? -38 * s : 21 * s; ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(10,12,35,.9)"; ctx.strokeText(room.name, 0, ty); ctx.fillStyle = "#ffd166"; ctx.fillText(room.name, 0, ty); }
     ctx.restore();
   }
 }
@@ -888,8 +931,18 @@ const PHRASES = {
   safe: { txt: "{a} is safe. I was with them.", need: "a" }, sawSnz: { txt: "I saw {a} snooze someone!", need: "a" }, sawBurrow: { txt: "I saw {a} jump into a burrow!", need: "a" },
   found: { txt: "I found {a} asleep {r}!", need: "ar" }, chores: { txt: "I was doing my chores.", need: "" }, notMe: { txt: "It wasn't me!", need: "" },
   where: { txt: "Where was it?", need: "" }, skip: { txt: "Let's skip this time.", need: "" }, vote: { txt: "Vote {a}!", need: "a" },
-  rang: { txt: "I rang the bell.", need: "" }, lie: { txt: "That's not true!", need: "" }, idk: { txt: "I didn't see anything.", need: "" }
+  rang: { txt: "I rang the bell.", need: "" }, lie: { txt: "That's not true!", need: "" }, idk: { txt: "I didn't see anything.", need: "" },
+  with: { txt: "I was with {a}.", need: "a" }, sawChore: { txt: "I saw {a} doing a chore.", need: "a" }, fake: { txt: "{a} was pretending to do a chore!", need: "a" },
+  follow: { txt: "{a} was following me.", need: "a" }, whereYou: { txt: "{a}, where were you?", need: "a" }, fixed: { txt: "I fixed the sabotage.", need: "" },
+  agree: { txt: "I agree!", need: "" }, unsure: { txt: "I'm not sure yet.", need: "" }, voteNow: { txt: "Let's vote now!", need: "" }, trust: { txt: "I'm a camper, trust me!", need: "" }
 };
+/* quick chat menu, grouped so it's easy to find the right thing to say */
+const QC_GROUPS = [
+  ["📍 Where I was", [["wasIn", "📍"], ["with", "🤝"], ["chores", "🧹"], ["fixed", "🔧"]]],
+  ["👀 What I saw", [["sawIn", "👀"], ["sawSnz", "💤"], ["sawBurrow", "🕳️"], ["fake", "🎭"], ["sawChore", "✅"], ["follow", "👣"], ["idk", "🤷"]]],
+  ["🗳️ Who did it?", [["sus", "🤨"], ["safe", "😇"], ["whereYou", "❓"], ["vote", "🗳️"]]],
+  ["💬 Quick replies", [["agree", "👍"], ["lie", "🙅"], ["unsure", "🤔"], ["notMe", "😮"], ["trust", "🏕️"], ["voteNow", "⏱️"], ["skip", "⏭️"]]]
+];
 const BOT_NAMES = ["Bilby Bot", "Wombot", "Quokkabot", "Robo Roo", "Emu-tron", "Koalabot", "Dingbot", "Possumatic", "Galah-9", "Echidnabot", "Numbot", "Platybot", "Kookabot", "Bandibot"];
 let H = null; // host-only state
 const ROLE = (id) => (H && H.roles[id]) || "camper";
@@ -932,22 +985,12 @@ function onChat(d, from) {
   if (d.gid !== S.gid || !S.meeting) return;
   if (d.who !== from && from !== S.hostId) return;
   const p = S.players.get(d.who); if (!p || (!p.awake && S.meeting)) return;
-  if (d.txt != null) { if (typeof d.txt !== "string" || rule("chat") !== 1) return; d.txt = cleanChat(d.txt); if (!d.txt) return; }
+  if (d.txt != null || !PHRASES[d.p]) return; // quick chat only: no typed messages
   S.meeting.chat.push(d); if (S.meeting.chat.length > 200) S.meeting.chat.shift(); renderChat(); beep("chat");
   if (S.isHost) botsHearChat(d);
 }
 function sayChat(m) { m.t = "chat"; m.who = m.who || S.me; m.gid = S.gid; onChat(m, m.who === S.me ? S.me : S.hostId); if (S.online) kit.send(m); }
-/* typed chat for kids: short, no links, numbers or rude words */
-const RUDE = ["fuck", "shit", "bitch", "cunt", "dick", "piss", "bastard", "slut", "whore", "fag", "nigg", "retard", "cock", "pussy", "asshole", "arsehole", "wank", "twat", "bollock", "dickhead", "motherf", "penis", "vagina", "sex", "porn", "kys", "kill yourself"];
-function cleanChat(t) {
-  t = String(t).replace(/[\u0000-\u001f\u200b-\u200f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
-  t = t.replace(/(https?:\/\/|www\.)\S+/gi, "[link hidden]").replace(/\S+@\S+\.\S+/g, "[hidden]").replace(/(\d[\s-]?){7,}/g, "[number hidden]");
-  const low = t.toLowerCase();
-  for (const w of RUDE) { let i = low.indexOf(w); while (i >= 0) { t = t.slice(0, i) + "★".repeat(w.length) + t.slice(i + w.length); i = low.indexOf(w, i + w.length); } }
-  return t;
-}
 function chatText(m) {
-  if (m.txt != null) return esc(m.txt);
   const P0 = PHRASES[m.p]; if (!P0) return "";
   const nm = (id) => { const p = S.players.get(id); return p ? `<b style="color:${p.col}">${esc(p.name)}</b>` : "someone"; };
   return esc(P0.txt).replace("{a}", m.a ? nm(m.a) : "someone").replace("{r}", esc(roomPhrase(m.r)));
@@ -1025,8 +1068,9 @@ function hostSetup(humans, opts) {
   for (let i = 0; i < nB; i++) pl.push({ id: "bot" + i, name: names[i], ci: pl.length, bot: true, hat: pick(HATS)[0] });
   const n = pl.length, np = Math.max(1, Math.min(opts.pr || 1, n <= 6 ? 1 : n <= 9 ? 2 : 3));
   let ids = shuffle(pl.map((p) => p.id));
-  if (opts.myRole === "prankster") ids = [S.me, ...ids.filter((x) => x !== S.me)];
-  if (opts.myRole === "camper") ids = [...ids.filter((x) => x !== S.me), S.me];
+  const myRole = opts.myRole;
+  if (myRole === "prankster") ids = [S.me, ...ids.filter((x) => x !== S.me)];
+  if (myRole === "camper") ids = [...ids.filter((x) => x !== S.me), S.me];
   const pr = ids.slice(0, np);
   H = { roles: {}, tasks: {}, snzReady: {}, sabReady: 0, doorReady: {}, bells: {}, brains: new Map(), water: 0, taps: {}, goAt: now() + 4.8, meeting: null, resumeAt: 0, ended: false, sabFixer: null, sabFixAt: 0 };
   pl.forEach((p) => (H.roles[p.id] = pr.includes(p.id) ? "prankster" : "camper"));
@@ -1379,12 +1423,6 @@ function botsChatTick() {
 }
 function botsHearChat(msg) {
   const m = H.meeting; if (!m) return;
-  if (msg.txt) { // understand simple typed messages like "blue is sus" or "I saw Wombot snooze someone"
-    const low = msg.txt.toLowerCase(), who = [...S.players.values()].find((q) => q.id !== msg.who && (low.includes(q.name.toLowerCase()) || low.includes(COLORS[q.ci][0].toLowerCase())));
-    if (!who) return;
-    msg = { who: msg.who, a: who.id, p: /snooz|saw .* (do|did)/.test(low) ? "sawSnz" : /burrow|hole|vent/.test(low) ? "sawBurrow" : /safe|with me|innocent|not (them|him|her)/.test(low) ? "safe" : /sus|vote|prank|it was|it's|its /.test(low) ? "sus" : "" };
-    if (!msg.p) return;
-  }
   for (const p of S.players.values()) {
     if (!p.bot || p.gone || !p.awake || p.id === msg.who) continue;
     const b = H.brains.get(p.id), role = ROLE(p.id), a = msg.a;
@@ -1393,6 +1431,10 @@ function botsHearChat(msg) {
     if (msg.p === "sawSnz" || msg.p === "sawBurrow") { if (a === p.id) { add(msg.who, role === "camper" ? 70 : 30); m.chatQ.push({ at: now() + rnd(0.8, 2), m: { who: p.id, p: "lie" } }); } else add(a, msg.p === "sawSnz" ? 45 : 35); }
     if (msg.p === "sawIn" && msg.r && msg.r === m.room) add(a, 10);
     if (msg.p === "safe") add(a, -25);
+    if (msg.p === "with" || msg.p === "sawChore") add(a, -15);
+    if (msg.p === "follow") add(a, 10);
+    if (msg.p === "fake") { if (a === p.id) { add(msg.who, role === "camper" ? 50 : 20); m.chatQ.push({ at: now() + rnd(0.8, 2), m: { who: p.id, p: "lie" } }); } else add(a, 25); }
+    if (msg.p === "whereYou" && a === p.id) m.chatQ.push({ at: now() + rnd(1, 2.5), m: { who: p.id, p: "chores" } });
     if (role === "camper" && b.mem.witness && msg.who === b.mem.witness && msg.p !== "notMe") b.sus[msg.who] += 5;
   }
 }
@@ -1446,6 +1488,15 @@ function choices(right, wrongs, onRight, onWrong) {
 }
 const nearby = (n, spread, min = 0) => { const s = new Set(); while (s.size < 2) { const v = n + Math.round(rnd(-spread, spread)); if (v !== n && v >= min) s.add(v); } return [...s]; };
 
+/* a row of dots showing which step you're on (green = done) */
+function pipsEl(n, label) { const p = el(`<div class="pips" aria-hidden="true">${label ? `<span>${esc(label)}</span>` : ""}${"<i></i>".repeat(n)}</div>`); p.set = (k) => p.querySelectorAll("i").forEach((x, i) => (x.className = i < k ? "on" : i === k ? "cur" : "")); p.set(0); return p; }
+/* big green tick over the chore, then the next question pops in */
+function stepWin(w, next, after) {
+  if (w.querySelector(".okpop")) return;
+  const pop = el(`<div class="okpop" role="status"><div class="tick">✓</div><b>${pick(["Correct!", "Nailed it!", "Spot on!", "Great job!", "You got it!"])}</b>${next ? `<span>${esc(next)}</span>` : ""}</div>`);
+  w.appendChild(pop); beep("done");
+  setTimeout(() => { pop.remove(); after && after(); const q = w.querySelector(".q"); if (q) { q.classList.remove("newq"); void q.offsetWidth; q.classList.add("newq"); } }, 1100);
+}
 function openChore(task) {
   const lv = S.opts.lv || 2, kind = task.kind, n = task.stations.length;
   const title = CHORE_INFO[kind].icon + " " + CHORE_INFO[kind].name + (n > 1 ? ` (part ${task.step + 1} of ${n})` : "");
@@ -1459,8 +1510,11 @@ function openChore(task) {
       kit.track("chore_done", { label: kind + (S.opts.lv ? " · Y" + ["", "1–2", "3–4", "5–6"][S.opts.lv] : ""), value: Math.round((performance.now() - opened) / 1000) });
       if (task.step >= task.stations.length) { task.done = true; act({ t: "task_req", tid: task.id }); }
       renderChores();
-      body.insertAdjacentHTML("beforeend", `<div style="text-align:center;font:700 26px Fredoka;color:#2f9e5a;margin-top:8px">✓ ${task.done ? "Chore done!" : "Nice! Now go to the next spot."}</div>`);
-      setTimeout(() => { if (S.panel === panel) closePanel(); }, 750);
+      const host = body.querySelector(".chore") || body;
+      const nextSt = !task.done && STATIONS[task.stations[task.step]], nextRoom = nextSt && ROOM_BY[nextSt.room];
+      host.querySelectorAll(".okpop").forEach((n) => n.remove());
+      host.appendChild(el(`<div class="okpop final" role="status"><div class="tick">${task.done ? "★" : "✓"}</div><b>${task.done ? "Chore done!" : `Part ${task.step} done!`}</b>${task.done ? "" : `<span>Now go to ${esc(nextRoom ? "the " + nextRoom.name : "the next spot")} ${STATION_ICON[nextSt.id] || ""}</span>`}</div>`));
+      setTimeout(() => { if (S.panel === panel) closePanel(); }, task.done ? 1100 : 1800);
     };
     return CHORES[kind](body, done, { lv, step: task.step });
   }, { task });
@@ -1473,7 +1527,7 @@ const CHORES = {
     for (let i = 0; i < 3; i++) {
       const tr = el(`<div style="position:relative;height:58px;border-radius:30px;background:#e9e1cc;overflow:hidden;touch-action:none"><div style="position:absolute;inset:0 auto 0 0;width:58px;background:${cols[i]};border-radius:30px;transition:width .05s"></div><div style="position:absolute;left:4px;top:4px;width:50px;height:50px;border-radius:50%;background:${cols[i]};box-shadow:inset 0 -6px 0 rgba(0,0,0,.2),0 3px 6px rgba(0,0,0,.25);cursor:grab;display:flex;align-items:center;justify-content:center;font-size:22px">🌀</div></div>`);
       const fillD = tr.children[0], knob = tr.children[1]; let drag = false, ok = false;
-      const setP = (px) => { const max = tr.clientWidth - 58; const v = Math.max(0, Math.min(max, px)); knob.style.left = 4 + v + "px"; fillD.style.width = 58 + v + "px"; if (!ok && v >= max - 2) { ok = true; knob.textContent = "✓"; if (--left === 0) done(); } };
+      const setP = (px) => { const max = tr.clientWidth - 58; const v = Math.max(0, Math.min(max, px)); knob.style.left = 4 + v + "px"; fillD.style.width = 58 + v + "px"; if (!ok && v >= max * 0.85) { ok = true; knob.style.left = 4 + max + "px"; fillD.style.width = 58 + max + "px"; knob.textContent = "✓"; if (--left === 0) done(); } };
       knob.addEventListener("pointerdown", (e) => { if (ok) return; drag = true; knob.setPointerCapture(e.pointerId); });
       knob.addEventListener("pointermove", (e) => { if (drag && !ok) setP(e.clientX - tr.getBoundingClientRect().left - 29); });
       knob.addEventListener("pointerup", () => { drag = false; if (!ok) setP(0); });
@@ -1508,7 +1562,7 @@ const CHORES = {
     w.querySelector(".btn.green").onclick = () => { let ok = true; dials.querySelectorAll("b").forEach((n, i) => { if (vals[i] !== clues[i][1]) { ok = false; n.style.color = "#ff6b6b"; } }); ok ? done() : shakeEl(dials); };
   },
   dishes(b, done) {
-    const c = el(`<canvas width="420" height="300"></canvas>`), w = el(`<div class="chore"><div class="q">Scrub the plate clean! <span id="plate">Plate 1 of 3</span></div></div>`); w.appendChild(c); b.appendChild(w);
+    const c = el(`<canvas width="420" height="300"></canvas>`), w = el(`<div class="chore"><div class="q">Scrub the plate clean! <span id="plate">Plate 1 of 3</span></div></div>`), pp = pipsEl(3); w.appendChild(pp); w.appendChild(c); b.appendChild(w);
     const g = c.getContext("2d"), dirt = document.createElement("canvas"); dirt.width = 420; dirt.height = 300; const dg = dirt.getContext("2d");
     let plate = 0, scrub = false, bubbles = [];
     const newDirt = () => { dg.clearRect(0, 0, 420, 300); for (let i = 0; i < 14; i++) { dg.fillStyle = pick(["#8a5a2b", "#a0522d", "#c48a3a", "#6b8e23"]); dg.beginPath(); const a = rnd(0, 7), r = rnd(0, 95); dg.arc(210 + Math.cos(a) * r, 150 + Math.sin(a) * r * 0.9, rnd(14, 30), 0, 7); dg.fill(); } };
@@ -1517,7 +1571,7 @@ const CHORES = {
     const rub = (e) => { const p = cpos(c, e); dg.globalCompositeOperation = "destination-out"; dg.beginPath(); dg.arc(p.x, p.y, 26, 0, 7); dg.fill(); dg.globalCompositeOperation = "source-over"; bubbles.push({ x: p.x + rnd(-14, 14), y: p.y + rnd(-14, 14), r: rnd(4, 10), t: 1 }); };
     c.addEventListener("pointerdown", (e) => { scrub = true; c.setPointerCapture(e.pointerId); rub(e); });
     c.addEventListener("pointermove", (e) => { if (scrub) rub(e); });
-    c.addEventListener("pointerup", () => { scrub = false; if (clean() < 0.015) { plate++; beep("tick"); if (plate >= 3) return done(); w.querySelector("#plate").textContent = `Plate ${plate + 1} of 3`; newDirt(); } });
+    c.addEventListener("pointerup", () => { scrub = false; if (clean() < 0.035 && !w.querySelector(".okpop")) { plate++; pp.set(plate); if (plate >= 3) return done(); stepWin(w, `Next: plate ${plate + 1} of 3`, () => { w.querySelector("#plate").textContent = `Plate ${plate + 1} of 3`; newDirt(); }); } });
     return loopCanvas(() => {
       g.fillStyle = "#9fd3e6"; g.fillRect(0, 0, 420, 300); g.fillStyle = "#b8e2f0"; for (let i = 0; i < 6; i++) g.fillRect(0, i * 52, 420, 2);
       g.fillStyle = "rgba(0,0,0,.15)"; g.beginPath(); g.ellipse(214, 158, 130, 118, 0, 0, 7); g.fill();
@@ -1561,17 +1615,17 @@ const CHORES = {
   bottles(b, done, o) {
     const T = o.lv === 1 ? [[1 / 2, "½ (half)"], [1 / 4, "¼ (a quarter)"], [3 / 4, "¾ (three quarters)"], [1, "full"]] : o.lv === 2 ? [[1 / 3, "⅓"], [2 / 3, "⅔"], [2 / 5, "⅖"], [3 / 5, "⅗"], [4 / 5, "⅘"], [1 / 5, "⅕"]] : [[0.3, "30%"], [0.7, "70%"], [0.45, "45%"], [0.85, "85%"], [0.6, "60%"], [0.25, "25%"]];
     const tgt = shuffle(T.slice()).slice(0, 3); let i = 0, lvl = 0, hold = false, msg = "";
-    const c = el(`<canvas width="300" height="320"></canvas>`), w = el(`<div class="chore"><div class="q"></div></div>`); w.appendChild(c);
+    const c = el(`<canvas width="300" height="320"></canvas>`), w = el(`<div class="chore"><div class="q"></div></div>`), pp = pipsEl(3); w.appendChild(pp); w.appendChild(c);
     const btn = el(`<button class="btn green hold">Hold to fill</button>`); w.appendChild(btn); b.appendChild(w);
     const q = w.querySelector(".q"); const setQ = () => (q.textContent = `Bottle ${i + 1} of 3: fill it to ${tgt[i][1]}`); setQ();
     const den = o.lv === 1 ? 4 : o.lv === 2 ? (tgt[i] && [1 / 3, 2 / 3].includes(tgt[i][0]) ? 3 : 5) : 10;
-    const tol = o.lv === 3 ? 0.045 : 0.06;
+    const tol = o.lv === 1 ? 0.08 : o.lv === 3 ? 0.05 : 0.065;
     btn.addEventListener("pointerdown", (e) => { hold = true; btn.setPointerCapture(e.pointerId); msg = ""; });
-    const release = () => { if (!hold) return; hold = false; const tv = tgt[i][0]; if (Math.abs(lvl - tv) <= tol) { beep("tick"); i++; lvl = 0; if (i >= 3) return done(); setQ(); } else { msg = lvl > tv ? "Too much! Try again." : "Not enough! Try again."; shakeEl(q); setTimeout(() => { lvl = 0; }, 600); } };
+    const release = () => { if (!hold) return; hold = false; const tv = tgt[i][0]; if (Math.abs(lvl - tv) <= tol) { i++; pp.set(i); if (i >= 3) return done(); stepWin(w, `Next: bottle ${i + 1} of 3`, () => { lvl = 0; setQ(); }); } else { msg = lvl > tv ? "Too much! Try again." : "Not enough! Try again."; shakeEl(q); setTimeout(() => { lvl = 0; }, 600); } };
     btn.addEventListener("pointerup", release); btn.addEventListener("pointercancel", release);
     const g = c.getContext("2d"); let last = performance.now();
     return loopCanvas(() => {
-      const t = performance.now(), dt = (t - last) / 1000; last = t; if (hold) lvl = Math.min(1.08, lvl + dt * 0.32);
+      const t = performance.now(), dt = (t - last) / 1000; last = t; if (hold) lvl = Math.min(1.08, lvl + dt * 0.27);
       const d = o.lv === 2 && tgt[i] ? ([1 / 3, 2 / 3].includes(tgt[i][0]) ? 3 : 5) : den;
       g.clearRect(0, 0, 300, 320); const bx = 95, by = 40, bw = 110, bh = 250;
       g.fillStyle = "#e6f4fb"; g.beginPath(); g.roundRect(bx, by, bw, bh, 22); g.fill();
@@ -1584,22 +1638,26 @@ const CHORES = {
     });
   },
   ring(b, done) {
-    const c = el(`<canvas width="420" height="260"></canvas>`), w = el(`<div class="chore"><div class="q">Throw when the marker is in the green! <span id="hits">0 / 3</span></div></div>`); w.appendChild(c);
+    const c = el(`<canvas width="420" height="260"></canvas>`), w = el(`<div class="chore"><div class="q">Throw when the marker is in the green! <span id="hits">0 / 3</span></div></div>`), pp = pipsEl(3); w.appendChild(pp); w.appendChild(c);
     const btn = el(`<button class="btn gold big">⭕ Throw</button>`); w.appendChild(btn); b.appendChild(w);
-    const g = c.getContext("2d"); let hits = 0, zone = 0.22, fly = null, t0 = performance.now();
-    const pos = () => (Math.sin((performance.now() - t0) / 1000 * (2.2 + hits * 0.5)) + 1) / 2;
-    const throwIt = () => { if (fly) return; const p = pos(), ok = Math.abs(p - 0.5) < zone / 2; fly = { t: 0, ok, p }; };
-    btn.onclick = throwIt; c.onclick = throwIt;
+    const g = c.getContext("2d"); let hits = 0, zone = 0.3, fly = null, t0 = performance.now(), shown = 0.5, miss = 0;
+    const pos = () => (Math.sin((performance.now() - t0) / 1000 * (1.7 + hits * 0.3)) + 1) / 2;
+    // judged on the marker you can see, the moment your finger goes down (not when it lifts), with a little give for the marker's size
+    const throwIt = (e) => { if (e) e.preventDefault(); if (fly || w.querySelector(".okpop")) return; const p = shown, ok = Math.abs(p - 0.5) < zone / 2 + 0.035; fly = { t: 0, ok, p }; };
+    btn.addEventListener("pointerdown", throwIt); c.addEventListener("pointerdown", throwIt);
+    btn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") throwIt(e); });
     return loopCanvas(() => {
       g.fillStyle = "#5aa64f"; g.fillRect(0, 0, 420, 260); g.fillStyle = "#4b9442"; for (let i = 0; i < 9; i++) g.fillRect(i * 50, 0, 25, 200);
       g.fillStyle = "#7a4a2a"; g.fillRect(205, 60, 10, 90); g.fillStyle = "#5b3519"; g.beginPath(); g.ellipse(210, 150, 34, 10, 0, 0, 7); g.fill();
       for (let i = 0; i < hits; i++) { g.strokeStyle = ["#ff6b6b", "#ffd93d", "#4d96ff"][i]; g.lineWidth = 8; g.beginPath(); g.ellipse(210, 140 - i * 10, 24, 8, 0, 0, 7); g.stroke(); }
       const bx = 40, bw = 340, by = 215; g.fillStyle = "#1d2147"; g.beginPath(); g.roundRect(bx, by, bw, 26, 13); g.fill(); g.fillStyle = "#3fbf6a"; g.fillRect(bx + bw * (0.5 - zone / 2), by + 3, bw * zone, 20);
-      const p = fly ? fly.p : pos(); g.fillStyle = "#ffd166"; g.beginPath(); g.arc(bx + bw * p, by + 13, 12, 0, 7); g.fill();
+      const p = fly ? fly.p : (shown = pos()); g.fillStyle = "#ffd166"; g.beginPath(); g.arc(bx + bw * p, by + 13, 12, 0, 7); g.fill();
       if (fly) {
-        fly.t += 0.03; const tt = Math.min(1, fly.t), tx = fly.ok ? 210 : 210 + (fly.p - 0.5) * 300, x = 210 + (tx - 210) * tt, y = 240 - Math.sin(tt * Math.PI) * 170 - tt * (fly.ok ? 100 - hits * 10 : 60);
+        fly.t += 0.05; const tt = Math.min(1, fly.t), tx = fly.ok ? 210 : 210 + (fly.p - 0.5) * 300, x = 210 + (tx - 210) * tt, y = 240 - Math.sin(tt * Math.PI) * 170 - tt * (fly.ok ? 100 - hits * 10 : 60);
         g.strokeStyle = ["#ff6b6b", "#ffd93d", "#4d96ff"][hits % 3]; g.lineWidth = 8; g.beginPath(); g.ellipse(x, y, 24, 8, 0, 0, 7); g.stroke();
-        if (tt >= 1) { if (fly.ok) { hits++; beep("tick"); zone *= 0.8; w.querySelector("#hits").textContent = `${hits} / 3`; if (hits >= 3) { fly = null; return done(); } } else beep("wrong"); fly = null; }
+        if (tt >= 1) { if (fly.ok) { hits++; zone *= 0.88; pp.set(hits); w.querySelector("#hits").textContent = `${hits} / 3`; if (hits >= 3) { fly = null; return done(); } stepWin(w, `Throw ${hits + 1} of 3: the green zone is smaller now`); } else { beep("wrong"); miss = performance.now(); } fly = null; }
+      }
+      if (performance.now() - miss < 900) { g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 4; g.font = "700 26px Fredoka"; g.textAlign = "center"; g.strokeText("So close! Try again", 210, 40); g.fillText("So close! Try again", 210, 40);
       }
     });
   },
@@ -1618,13 +1676,13 @@ const CHORES = {
     const NAMES = { N: "North", NE: "North-East", E: "East", SE: "South-East", S: "South", SW: "South-West", W: "West", NW: "North-West" };
     const rounds = shuffle(o.lv === 1 ? DIRS8.filter((d) => d[1] % 90 === 0) : DIRS8.slice()).slice(0, 2);
     let r = 0, ang = Math.floor(rnd(0, 8)) * 45, drag = false;
-    const c = el(`<canvas width="300" height="300"></canvas>`), w = el(`<div class="chore"><div class="q"></div></div>`); w.appendChild(c);
+    const c = el(`<canvas width="300" height="300"></canvas>`), w = el(`<div class="chore"><div class="q"></div></div>`), pp = pipsEl(rounds.length); w.appendChild(pp); w.appendChild(c);
     const btn = el(`<button class="btn green big">Lock it in</button>`); w.appendChild(btn); b.appendChild(w);
     const q = w.querySelector(".q"); const setQ = () => (q.textContent = o.lv === 3 ? `Turn the needle to a bearing of ${rounds[r][1]}°` : `Point the needle ${NAMES[rounds[r][0]]}`); setQ();
     const setA = (e) => { const p = cpos(c, e); ang = (Math.round(((Math.atan2(p.x - 150, -(p.y - 150)) * 180) / Math.PI + 360) / 45) * 45) % 360; };
     c.addEventListener("pointerdown", (e) => { drag = true; c.setPointerCapture(e.pointerId); setA(e); });
     c.addEventListener("pointermove", (e) => drag && setA(e)); c.addEventListener("pointerup", () => (drag = false));
-    btn.onclick = () => { if (ang === rounds[r][1]) { beep("tick"); r++; if (r >= rounds.length) return done(); setQ(); } else shakeEl(q); };
+    btn.onclick = () => { if (ang === rounds[r][1]) { r++; pp.set(r); if (r >= rounds.length) return done(); stepWin(w, `Next: direction ${r + 1} of ${rounds.length}`, setQ); } else shakeEl(q); };
     const g = c.getContext("2d");
     return loopCanvas(() => {
       g.clearRect(0, 0, 300, 300); g.fillStyle = "#c9a15e"; g.beginPath(); g.arc(150, 150, 140, 0, 7); g.fill(); g.fillStyle = "#fffaf0"; g.beginPath(); g.arc(150, 150, 124, 0, 7); g.fill();
@@ -1686,13 +1744,13 @@ function tuneGame(b, done, fix) {
   const g = c.getContext("2d");
   return loopCanvas(() => {
     const t = performance.now(), dt = (t - last) / 1000; last = t;
-    const ok = Math.abs(+f.value - tf) < 0.12 && Math.abs(+a.value - ta) < 0.07; good = ok ? good + dt : 0;
+    const ok = Math.abs(+f.value - tf) < 0.16 && Math.abs(+a.value - ta) < 0.09; good = ok ? good + dt : 0;
     g.fillStyle = "#11143a"; g.fillRect(0, 0, 400, 200); g.strokeStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 400; i += 25) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 200); g.stroke(); }
     const wave = (fr, am, col, dash) => { g.strokeStyle = col; g.lineWidth = 4; g.setLineDash(dash ? [8, 8] : []); g.beginPath(); for (let x = 0; x <= 400; x += 4) { const y = 100 + Math.sin(x / 400 * fr * Math.PI * 2 + t / 300) * am * 80; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.setLineDash([]); };
     wave(tf, ta, "rgba(255,255,255,.6)", true); wave(+f.value, +a.value, ok ? "#9ee63a" : "#3fbf6a");
     if (!ok && Math.random() < 0.6) { g.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 40; i++) g.fillRect(rnd(0, 400), rnd(0, 200), 2, 2); }
-    g.fillStyle = "#3fbf6a"; g.fillRect(0, 194, 400 * Math.min(1, good / 1.2), 6);
-    if (good > 1.2 && !fin) { fin = true; done(); }
+    g.fillStyle = "#3fbf6a"; g.fillRect(0, 194, 400 * Math.min(1, good / 0.9), 6);
+    if (good > 0.9 && !fin) { fin = true; done(); }
   });
 }
 
@@ -1829,18 +1887,51 @@ function openMap(sab) {
     for (const bl of Object.values(BUILDINGS)) { const b = el(`<button class="btn ghost sbtn" title="Lock the doors of ${esc(bl.name)}">🔒</button>`); b.style.left = ((bl.x + bl.w / 2) / MW) * 100 + "%"; b.style.top = ((bl.y + bl.h / 2) / MH) * 100 + "%"; b.onclick = () => { act({ t: "sab_req", type: "door", b: bl.id }); b.disabled = true; beep("door"); }; wrap.appendChild(b); }
     row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px">Lights out shrinks campers' torches. Radio jam hides their chore lists and cameras. A burst water tank must be fixed in 40 seconds by two campers, or the Pranksters win. 🔒 locks a building's doors for 10 seconds.</div>`));
   }
-  else row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px;font-weight:700">${isPrankMe() ? "🟡 Chores to pretend to do" : "🟡 Your chores"}${S.sab && SAB_INFO[S.sab.type] ? " · 🔴 Fix the sabotage here" : ""} · Your camper is the circle with a white ring</div>`));
+  else {
+    row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px;font-weight:700">${isPrankMe() ? "🟡 Chores to pretend to do" : "🟡 Your chores"}${S.sab && SAB_INFO[S.sab.type] ? " · 🔴 Fix the sabotage here" : ""} · Your camper is marked YOU</div>`));
+    if (!(S.sab && S.sab.type === "radio" && !isPrankMe())) { // the chore list again, with the building each one is in
+      const chips = el(`<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px"></div>`);
+      for (const tk of S.tasks) { const st = STATIONS[tk.stations[Math.min(tk.step, tk.stations.length - 1)]], rm = ROOM_BY[st.room]; chips.appendChild(el(`<span style="font:700 14px Nunito,sans-serif;padding:4px 10px;border-radius:999px;background:${tk.done ? "rgba(63,191,106,.25)" : "#ffd166"};color:${tk.done ? "#9ee6b5" : "#3a2200"}${tk.done ? ";text-decoration:line-through" : ""}">${CHORE_INFO[tk.kind].icon} ${esc(CHORE_INFO[tk.kind].name)} · ${esc(rm ? rm.name : "")}</span>`)); }
+      row.appendChild(chips);
+    }
+  }
   $("mapOv").classList.remove("hide");
   const draw = () => {
     g.drawImage(MAPCV, 0, 0, c.width, c.height);
-    g.fillStyle = "rgba(10,14,40,.35)"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(10,14,40,.45)"; g.fillRect(0, 0, c.width, c.height);
+    const t = now(), jam = S.sab && S.sab.type === "radio", pu = 0.5 + Math.sin(t * 5) * 0.5;
+    const showTasks = !jam || isPrankMe(), todo = showTasks ? S.tasks.filter((tk) => !tk.done).map((tk) => ({ st: STATIONS[tk.stations[tk.step]], icon: CHORE_INFO[tk.kind].icon })) : [];
+    const sabSt = S.sab && SAB_INFO[S.sab.type] ? SAB_INFO[S.sab.type].stations.map((id) => STATIONS[id]) : [];
+    // buildings with something for you to do get a glowing outline
+    const hot = new Map(); for (const { st } of todo) hot.set(st.room, "#ffd166"); for (const st of sabSt) hot.set(st.room, "#ff4f6d");
+    for (const r of ROOMS) { const col = hot.get(r.id); if (!col) continue; g.save(); g.strokeStyle = col; g.lineWidth = 4 + pu * 2; g.shadowColor = col; g.shadowBlur = 14; g.setLineDash([10, 6]); g.lineDashOffset = -t * 20; g.strokeRect(r.x * 12 + 2, r.y * 12 + 2, r.w * 12 - 4, r.h * 12 - 4); g.restore(); }
+    // map pins: a bouncing pin with the chore's picture, nudged apart if two chores share a spot
+    const pinned = [];
+    const pin = (x, y, icon, fill, edge) => {
+      for (let k = 0; k < 4 && pinned.some(([px, py]) => Math.hypot(px - x, py - y) < 30); k++) x += 30;
+      pinned.push([x, y]);
+      const by = y - 26 - pu * 4;
+      g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 2, 9, 4, 0, 0, 7); g.fill();
+      g.fillStyle = fill; g.strokeStyle = edge; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - 9, by + 10); g.arc(x, by, 17, Math.PI * 0.8, Math.PI * 0.2); g.closePath(); g.fill(); g.stroke();
+      g.drawImage(emojiSprite(icon), x - 13, by - 13, 26, 26);
+    };
+    for (const { st, icon } of todo) pin(st.x * 12, st.y * 12, icon, "#ffd166", "#3a2200");
+    for (const st of sabSt) pin(st.x * 12, st.y * 12, STATION_ICON[st.id] || "❗", `rgba(255,79,109,${0.75 + pu * 0.25})`, "#fff");
+    // building names; if a pin sits on top of the name, the name moves to the bottom of the building
     g.font = "700 15px Fredoka"; g.textAlign = "center"; g.textBaseline = "middle";
-    for (const r of ROOMS) { g.lineWidth = 4; g.strokeStyle = "rgba(10,12,35,.9)"; g.strokeText(r.name, (r.x + r.w / 2) * 12, (r.y + 1.3) * 12); g.fillStyle = "#fff"; g.fillText(r.name, (r.x + r.w / 2) * 12, (r.y + 1.3) * 12); }
-    const t = now(), jam = S.sab && S.sab.type === "radio";
-    if (!jam || isPrankMe()) for (const tk of S.tasks) if (!tk.done) { const st = STATIONS[tk.stations[tk.step]], r = 13 + Math.sin(t * 5) * 2; g.fillStyle = "#ffd166"; g.strokeStyle = "#3a2200"; g.lineWidth = 2.5; g.beginPath(); g.arc(st.x * 12, st.y * 12, r, 0, 7); g.fill(); g.stroke(); g.drawImage(emojiSprite(CHORE_INFO[tk.kind].icon), st.x * 12 - 11, st.y * 12 - 11, 22, 22); }
-    if (S.sab && SAB_INFO[S.sab.type]) for (const id of SAB_INFO[S.sab.type].stations) { const st = STATIONS[id]; g.fillStyle = `rgba(255,70,90,${0.6 + Math.sin(t * 6) * 0.4})`; g.beginPath(); g.arc(st.x * 12, st.y * 12, 10, 0, 7); g.fill(); }
+    for (const r of ROOMS) {
+      const col = hot.get(r.id), lx = (r.x + r.w / 2) * 12, half = g.measureText(r.name).width / 2 + 6;
+      let ly = (r.y + 1.3) * 12; if (pinned.some(([px, py]) => Math.abs(px - lx) < half + 18 && py - 48 < ly + 10 && py > ly - 10)) ly = (r.y + r.h - 1.3) * 12;
+      g.lineWidth = 4; g.strokeStyle = "rgba(10,12,35,.9)"; g.strokeText(r.name, lx, ly); g.fillStyle = col || "#fff"; g.fillText(r.name, lx, ly);
+    }
     if (jam && !isPrankMe()) { g.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * c.width, Math.random() * c.height, 3, 3); }
-    const me = ME(); if (me) { g.fillStyle = me.col; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(me.x * 12, me.y * 12, 8 + Math.sin(t * 5) * 2, 0, 7); g.fill(); g.stroke(); }
+    const me = ME(); if (me) {
+      const mx = me.x * 12, my = me.y * 12, rr = (t * 0.8) % 1;
+      g.strokeStyle = `rgba(255,255,255,${1 - rr})`; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, 10 + rr * 22, 0, 7); g.stroke();
+      g.fillStyle = me.col; g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.beginPath(); g.arc(mx, my, 10, 0, 7); g.fill(); g.stroke();
+      g.font = "800 13px Nunito, sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(10,12,35,.95)"; g.strokeText("YOU", mx, my + 22); g.fillStyle = "#fff"; g.fillText("YOU", mx, my + 22);
+    }
     if (pr) { const sl = Math.ceil(S.sabAt - t); row.querySelectorAll("[data-s]").forEach((b) => { b.disabled = !!S.sab || sl > 0 || (b.dataset.s === "water" && false); b.textContent = `${SAB_INFO[b.dataset.s].icon} ${SAB_INFO[b.dataset.s].name}${sl > 0 && !S.sab ? ` (${sl})` : ""}`; }); }
   };
   draw(); clearInterval(mapLoop); mapLoop = setInterval(draw, 100);
@@ -1889,19 +1980,12 @@ function renderMeeting() {
   const me = ME(), caller = S.players.get(m.by), body = m.body && S.players.get(m.body);
   const voting = now() >= m.talkEnd && !m.result, canVote = voting && me && me.awake && !m.myVote;
   const card = $("meetCard");
-  const oldIn = $("chatIn"), keepTxt = oldIn ? oldIn.value : "", keepFocus = oldIn && document.activeElement === oldIn;
-  const canType = rule("chat") === 1 && me && me.awake && !m.result;
   card.innerHTML = `<div class="mtop"><div><h2>${body ? "💤 " + esc(body.name) + " was found snoozing!" : "📣 Emergency campfire meeting!"}</h2>
     <div class="sub">${body ? `${esc(caller ? caller.name : "Someone")} found them ${esc(roomPhrase(m.room))}.` : `${esc(caller ? caller.name : "Someone")} rang the campfire bell.`} ${me && !me.awake ? "You're dreaming, so you can watch but not vote or chat." : voting ? (m.myVote ? "You've voted. Waiting for everyone else…" : "Tap a camper to vote for them, or skip.") : m.result ? "" : "Talk it over! Voting opens soon."}</div></div>
     <div class="timer" id="mtimer"></div></div>
     <div class="mgrid" id="mgrid"></div>
     <div class="row2" style="justify-content:flex-start;margin-bottom:8px" id="skiprow"></div>
-    <div class="mbottom"><div class="chat"><div class="qhead">Campfire chat</div><div class="chatlog"></div>${canType ? `<form class="chatform" autocomplete="off"><input id="chatIn" maxlength="80" placeholder="Type a message…" aria-label="Type a chat message"><button class="btn gold" type="submit">Send</button></form>` : ""}</div><div class="chat" id="qcBox"></div></div>`;
-  const form = card.querySelector(".chatform");
-  if (form) {
-    const inp = form.querySelector("input"); inp.value = keepTxt; if (keepFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    form.onsubmit = (e) => { e.preventDefault(); const t = inp.value.trim(); if (!t || now() - lastChat < 1.2) return; lastChat = now(); inp.value = ""; sayChat({ txt: t.slice(0, 80) }); inp.focus(); };
-  }
+    <div class="mbottom"><div class="chat"><div class="qhead">Campfire chat</div><div class="chatlog"></div></div><div class="chat" id="qcBox"></div></div>`;
   const grid = card.querySelector("#mgrid");
   const res = m.result, dotsFor = (id) => { if (!res) return ""; let arr = []; if (res.votes) for (const [v, tgt] of Object.entries(res.votes)) { if (tgt === id) { const vp = S.players.get(v); arr.push(vp ? vp.col : "#999"); } } else for (let i = 0; i < (res.counts[id] || 0); i++) arr.push("#bbb"); return `<span class="dots">${arr.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`; };
   for (const p of S.players.values()) {
@@ -1930,24 +2014,43 @@ function renderChat() {
 let qc = null, lastChat = 0;
 function renderQuickChat() {
   const box = $("meetCard").querySelector("#qcBox"), m = S.meeting, me = ME(); if (!box || !m) return;
-  if (!me || !me.awake || m.result) { box.innerHTML = `<div class="qhead">${m.result ? "Votes are in!" : "Dreamers can't chat"}</div>`; return; }
+  if (!me || !me.awake || m.result) { box.innerHTML = `<div class="qhead">${m.result ? "Votes are in!" : "💤 Dreamers can't chat"}</div>`; return; }
   const send = (msg) => { if (now() - lastChat < 1.2) return; lastChat = now(); qc = null; sayChat(msg); renderQuickChat(); };
+  const keepScroll = box.querySelector(".qcscroll") ? box.querySelector(".qcscroll").scrollTop : 0;
+  const nm = (id) => { const p = S.players.get(id); return p ? esc(p.name) : ""; };
+  // the sentence so far, with gaps still to fill shown as bright blanks
+  const preview = (k) => esc(PHRASES[k].txt).replace("{a}", qc && qc.a ? `<b>${nm(qc.a)}</b>` : '<span class="gap">who?</span>').replace("{r}", qc && qc.r ? `<b>${esc(roomPhrase(qc.r))}</b>` : '<span class="gap">where?</span>');
   if (!qc) {
-    box.innerHTML = `<div class="qhead">Say something</div><div class="qc"></div>`;
-    const keysOrder = ["wasIn", "sawIn", "sus", "safe", "sawSnz", "sawBurrow", "chores", "idk", "notMe", "where", "vote", "skip"];
-    for (const k of keysOrder) { const label = PHRASES[k].txt.replace("{a}", "…").replace("{r}", "…").replace("….", "…"); const b = el(`<button class="btn ghost">${esc(label)}</button>`); b.onclick = () => { if (!PHRASES[k].need) return send({ p: k }); qc = { p: k }; renderQuickChat(); }; box.querySelector(".qc").appendChild(b); }
+    box.innerHTML = `<div class="qhead">Tap something to say it</div><div class="qcscroll"></div>`;
+    const sc = box.querySelector(".qcscroll");
+    for (const [title, items] of QC_GROUPS) {
+      const grp = el(`<div class="qgroup"><div class="qgt">${esc(title)}</div><div class="qc"></div></div>`);
+      for (const [k, ic] of items) {
+        const label = esc(PHRASES[k].txt).replace("{a}", '<span class="blank">…</span>').replace("{r}", '<span class="blank">…</span>');
+        const b = el(`<button class="btn qbtn" type="button"><span class="ic">${ic}</span><span>${label}</span></button>`);
+        b.onclick = () => { if (!PHRASES[k].need) return send({ p: k }); qc = { p: k }; renderQuickChat(); };
+        grp.querySelector(".qc").appendChild(b);
+      }
+      sc.appendChild(grp);
+    }
+    sc.scrollTop = keepScroll;
     return;
   }
-  const need = PHRASES[qc.p].need;
-  if (need.includes("a") && !qc.a) {
-    box.innerHTML = `<div class="qhead">${esc(PHRASES[qc.p].txt.replace("{a}", "who?").replace("{r}", "…"))}</div><div class="qc"></div>`;
-    for (const p of S.players.values()) if (!p.gone && p.id !== S.me && (p.awake || qc.p === "sawIn")) { const b = el(`<button class="btn ghost" style="border-left:8px solid ${p.col}">${esc(p.name)}</button>`); b.onclick = () => { qc.a = p.id; if (!need.includes("r")) send(qc); else renderQuickChat(); }; box.querySelector(".qc").appendChild(b); }
+  const need = PHRASES[qc.p].need, pickWho = need.includes("a") && !qc.a;
+  box.innerHTML = `<div class="qsay">${preview(qc.p)}</div><div class="qhead">${pickWho ? "👆 Pick a camper" : "👆 Pick a place"}</div><div class="qcscroll"><div class="qc ${pickWho ? "who" : "where"}"></div></div>`;
+  const row = box.querySelector(".qc");
+  if (pickWho) {
+    for (const p of S.players.values()) if (!p.gone && p.id !== S.me && (p.awake || ["sawIn", "sawChore", "with", "follow", "fake", "sawBurrow"].includes(qc.p))) {
+      const b = el(`<button class="btn qbtn who" type="button"><span class="av"></span><span>${esc(p.name)}${p.awake ? "" : " 💤"}</span></button>`);
+      b.querySelector(".av").appendChild(avatar(p, 28));
+      b.onclick = () => { qc.a = p.id; if (!need.includes("r")) send(qc); else renderQuickChat(); };
+      row.appendChild(b);
+    }
   } else {
-    box.innerHTML = `<div class="qhead">${esc(PHRASES[qc.p].txt.replace("{a}", qc.a ? S.players.get(qc.a).name : "").replace("{r}", "where?"))}</div><div class="qc"></div>`;
-    { const b = el(`<button class="btn ghost">The paths</button>`); b.onclick = () => { qc.r = "paths"; send(qc); }; box.querySelector(".qc").appendChild(b); }
-    for (const r of ROOMS) { const b = el(`<button class="btn ghost">${esc(r.name)}</button>`); b.onclick = () => { qc.r = r.id; send(qc); }; box.querySelector(".qc").appendChild(b); }
+    const places = [["paths", "🌿 The paths"], ...ROOMS.map((r) => [r.id, r.name])];
+    for (const [id, label] of places) { const b = el(`<button class="btn qbtn" type="button">${esc(label)}</button>`); b.onclick = () => { qc.r = id; send(qc); }; row.appendChild(b); }
   }
-  const back = el(`<button class="btn" style="margin-top:4px">← Back</button>`); back.onclick = () => { qc = null; renderQuickChat(); }; box.appendChild(back);
+  const back = el(`<button class="btn qback" type="button">← Back</button>`); back.onclick = () => { qc = null; renderQuickChat(); }; box.appendChild(back);
 }
 function tickMeetingTimer() {
   const m = S.meeting, tm = $("mtimer"); if (!m || !tm) return;
@@ -2193,8 +2296,7 @@ const RULE_OPTIONS = [
   { key: "bells", label: "Bell rings each", value: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
   { key: "bellcd", label: "Bell cooldown", value: 15, choices: [[15, "15s"], [20, "20s"], [30, "30s"]] },
   { key: "confirm", label: "Reveal roles on the bus", value: 0, choices: [[0, "No"], [1, "Yes"]] },
-  { key: "anon", label: "Secret votes", value: 0, choices: [[0, "No"], [1, "Yes"]] },
-  { key: "chat", label: "Typed chat", value: 1, choices: [[1, "On"], [0, "Off"]] }
+  { key: "anon", label: "Secret votes", value: 0, choices: [[0, "No"], [1, "Yes"]] }
 ];
 
 /* ---------- boot ---------- */
@@ -2204,7 +2306,7 @@ kit = FTGKit.create({
   blurb: "Night falls at Camp Kookaburra. Do your chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp!",
   howTo: `<p><b>Campers</b> 🏕️ walk around camp doing chores (look for the yellow <b>!</b>). Finish every chore, or vote all the Pranksters onto the camp bus, to win.</p>
     <p><b>Pranksters</b> 🎭 secretly <b>snooze</b> campers into their sleeping bags, <b>sabotage</b> the camp and sneak through <b>wombat burrows</b>. Snooze enough campers, or let the water tank burst, to win.</p>
-    <p>Found a snoozing camper? Press <b>Report</b>. Or ring the <b>bell</b> at the campfire. Everyone meets at the campfire to share clues with quick chat, then votes. Snoozed campers become <b>dreamers</b> who float through walls and can still do chores.</p>
+    <p>Found a snoozing camper? Press <b>Report</b>. Or ring the <b>bell</b> at the campfire. Everyone meets at the campfire to share clues by tapping quick chat buttons, then votes. Snoozed campers become <b>dreamers</b> who float through walls and can still do chores.</p>
     <p><b>Move:</b> WASD, arrow keys, or drag anywhere on the screen. <b>E</b> use · <b>R</b> report · <b>Q</b> snooze · <b>F</b> sabotage · <b>M</b> map.</p>
     <p><b>Solo:</b> play with camp bots. <b>Online:</b> 4 to 12 players (bots can fill gaps). Over Supabase, groups of about 8 work best.</p>`,
   hostOptions: [

@@ -1,7 +1,57 @@
 {
-  "generated": "2026-12-07T01:40:19.038Z",
+  "generated": "2026-12-07T02:39:44.740Z",
   "count": 28,
   "games": [
+    {
+      "slug": "camp-prankster",
+      "title": "Camp Prankster",
+      "description": "Night falls at Camp Kookaburra. Do your camp chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp. Find clues, talk it over at the campfire and vote them onto the bus home!",
+      "genres": [
+        "Party",
+        "Strategy",
+        "Adventure"
+      ],
+      "subjects": [
+        "Maths",
+        "English",
+        "Brain Breaks"
+      ],
+      "years": "2–6",
+      "yearList": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learn": "Reasoning from evidence, fractions, times tables, directions, spelling, reading scales and working as a team",
+      "emoji": "",
+      "author": "Camp Kanga",
+      "tags": [
+        "social deduction",
+        "party game",
+        "mystery",
+        "teamwork",
+        "class game",
+        "bots"
+      ],
+      "thumb": "games/thumbs/camp-prankster.jpg",
+      "shots": [
+        "games/shots/camp-prankster-1.jpg",
+        "games/shots/camp-prankster-2.jpg",
+        "games/shots/camp-prankster-3.jpg"
+      ],
+      "path": "games/camp-prankster.html",
+      "added": "2026-12-07",
+      "featured": true,
+      "purchases": false,
+      "thumbSmall": "games/thumbs/small/camp-prankster.150702ed.webp",
+      "shotsSmall": [
+        "games/shots/small/camp-prankster-1.b8e8936b.webp",
+        "games/shots/small/camp-prankster-2.a23db653.webp",
+        "games/shots/small/camp-prankster-3.32172e3c.webp"
+      ]
+    },
     {
       "slug": "tunnel-dash",
       "title": "Tunnel Dash",
@@ -493,56 +543,6 @@
         "games/shots/small/word-wilds-1.7c0e1142.webp",
         "games/shots/small/word-wilds-2.0d6041e3.webp",
         "games/shots/small/word-wilds-3.f3b5d87b.webp"
-      ]
-    },
-    {
-      "slug": "camp-prankster",
-      "title": "Camp Prankster",
-      "description": "Night falls at Camp Kookaburra. Do your camp chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp. Find clues, talk it over at the campfire and vote them onto the bus home!",
-      "genres": [
-        "Party",
-        "Strategy",
-        "Adventure"
-      ],
-      "subjects": [
-        "Maths",
-        "English",
-        "Brain Breaks"
-      ],
-      "years": "2–6",
-      "yearList": [
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "learn": "Reasoning from evidence, fractions, times tables, directions, spelling, reading scales and working as a team",
-      "emoji": "",
-      "author": "Camp Kanga",
-      "tags": [
-        "social deduction",
-        "party game",
-        "mystery",
-        "teamwork",
-        "class game",
-        "bots"
-      ],
-      "thumb": "games/thumbs/camp-prankster.jpg",
-      "shots": [
-        "games/shots/camp-prankster-1.jpg",
-        "games/shots/camp-prankster-2.jpg",
-        "games/shots/camp-prankster-3.jpg"
-      ],
-      "path": "games/camp-prankster.html",
-      "added": "2026-12-04",
-      "featured": true,
-      "purchases": false,
-      "thumbSmall": "games/thumbs/small/camp-prankster.150702ed.webp",
-      "shotsSmall": [
-        "games/shots/small/camp-prankster-1.b8e8936b.webp",
-        "games/shots/small/camp-prankster-2.a23db653.webp",
-        "games/shots/small/camp-prankster-3.32172e3c.webp"
       ]
     },
     {
