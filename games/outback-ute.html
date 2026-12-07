@@ -5,32 +5,164 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Outback Ute</title>
 <meta name="arcade:title"       content="Outback Ute">
-<meta name="arcade:description" content="Drive Roo's ute as far as you can across five stages: red dirt, beach dunes, icy mountains, rainforest gorges and the moon. Grab fuel cans and don't flip over!">
+<meta name="arcade:description" content="Drive across the outback as far as you can! There are no fuel cans out here: press R to refuel by answering maths questions for your year level. Each right answer adds a quarter of a tank. Earn coins to buy new cars, paint and upgrades.">
 <meta name="arcade:genre"       content="Racing, Physics">
-<meta name="arcade:subject"     content="Maths, Science">
+<meta name="arcade:subject"     content="Maths">
 <meta name="arcade:years"       content="1-6">
-<meta name="arcade:learn"       content="Reading a fuel gauge in quarters, speed in km/h and distance in metres, plus balance and momentum on slopes">
+<meta name="arcade:learn"       content="Year 1 to 6 number facts: addition, subtraction, times tables, division, place value, rounding, fractions, decimals and percentages, plus fractions of a tank">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="driving, physics, hills, fractions, measurement">
+<meta name="arcade:tags"        content="driving, physics, maths, number facts, times tables, fractions, 1 player">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/matter.min.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
+[hidden]{display:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
 .hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hearts{display:flex;gap:2px;align-items:center;background:#fff;border-radius:999px;padding:6px 12px;box-shadow:var(--sh-sm);font-size:22px;line-height:1}
+.hearts .lost{filter:grayscale(1);opacity:.35}
 .pedal{position:fixed;bottom:18px;z-index:10;display:none;width:110px;height:110px;border-radius:26px;border:0;font:700 20px Fredoka,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 .pedal.brake{left:18px;bottom:78px;background:#ff5a5f;box-shadow:0 7px 0 #c22a36}
 .pedal.gas{right:18px;background:#5fd068;box-shadow:0 7px 0 #138a49}
 .pedal.on{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
-.stages button{border:0;border-radius:18px;padding:12px 10px;text-align:left;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25);font:700 18px Fredoka,sans-serif;background:var(--sc)}
-.stages button small{display:block;font:800 12px Nunito,sans-serif;opacity:.9;margin-top:3px}
-.stages button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
-.keys{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .6s;pointer-events:none;white-space:nowrap}
-@media (pointer:coarse){.keys{display:none}.pedal{display:block}}
+@media (pointer:coarse){.pedal{display:block}}
+.refuel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:11;border:0;border-radius:20px;padding:8px 20px 10px;cursor:pointer;display:none;flex-direction:column;align-items:center;gap:2px;
+  background:#ffc93c;color:#4a2a00;box-shadow:0 6px 0 #d58e12,0 12px 24px rgba(0,0,0,.25);font:700 22px/1 Fredoka,sans-serif;touch-action:manipulation}
+.refuel small{font:800 13px/1 Nunito,sans-serif;opacity:.85}
+.refuel kbd{font:800 12px Nunito,sans-serif;background:#4a2a00;color:#ffc93c;border-radius:6px;padding:2px 6px;margin-left:2px}
+.refuel.on{display:flex}
+.refuel:active{transform:translate(-50%,4px);box-shadow:0 2px 0 #d58e12}
+.refuel.low{background:#ff5a5f;color:#fff;box-shadow:0 6px 0 #b3262b,0 0 0 0 rgba(255,90,95,.6);animation:low 1s infinite}
+.refuel.low kbd{background:#fff;color:#ff5a5f}
+@keyframes low{50%{box-shadow:0 6px 0 #b3262b,0 0 0 14px rgba(255,90,95,0)}}
+@media (pointer:coarse){.refuel kbd{display:none}}
+.tip{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:9;max-width:min(640px,92vw);background:#fff;border-radius:18px;padding:10px 16px;font:800 16px/1.35 Nunito,sans-serif;color:var(--ink);box-shadow:var(--sh);text-align:center;transition:opacity .5s;pointer-events:none}
+.tip b{color:#d17a00}
+.tip.off{opacity:0}
+.endrun{position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:11;border:0;border-radius:999px;padding:10px 18px;background:var(--ink);color:#fff;font:700 17px Fredoka,sans-serif;cursor:pointer;box-shadow:0 4px 0 #000}
+@media (max-height:520px){.endrun{top:128px}}
+
+/* ---------- garage (main menu) ---------- */
+#garage{position:fixed;inset:0;z-index:4200;display:none;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#ffb36b 0%,#ffd9a0 55%,#e8653a 55.2%,#c8562e 100%)}
+#garage.on{display:flex}
+#garage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 18%,#fff6d8 0 6%,transparent 6.4%),repeating-linear-gradient(90deg,transparent 0 60px,rgba(0,0,0,.04) 60px 62px);pointer-events:none}
+.gbox{position:relative;flex:none;width:960px;background:#fffaf0;border-radius:30px;padding:18px 20px 20px;box-shadow:0 10px 0 #a8441f,0 30px 60px rgba(60,20,0,.35);transform-origin:center;color:var(--ink)}
+.ghead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ghead h1{margin:0 auto 0 0;font:700 34px/1 Fredoka,sans-serif;letter-spacing:-.01em}
+.ghead h1 span{display:block;font:800 14px Nunito,sans-serif;color:#7a5a3a;margin-top:4px;letter-spacing:0}
+.bank{display:flex;align-items:center;gap:8px;background:#ffc93c;border-radius:999px;padding:8px 16px 8px 8px;font:700 22px Fredoka,sans-serif;box-shadow:0 4px 0 #d58e12}
+.coin{width:26px;height:26px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc93c 45%,#d58e12);box-shadow:inset 0 0 0 3px #f2a900;flex:none}
+.ggrid{display:grid;grid-template-columns:420px minmax(0,1fr);gap:16px}
+.pv{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#bfe7ff,#fff4d6 70%);height:200px;box-shadow:inset 0 -40px 0 #e8a06a}
+.pv canvas{position:absolute;inset:0;width:100%;height:100%}
+.pv .pvname{position:absolute;left:12px;top:10px;font:700 20px Fredoka,sans-serif;background:rgba(255,255,255,.85);border-radius:12px;padding:4px 10px}
+.lbl{font:800 13px Nunito,sans-serif;color:#7a5a3a;margin:12px 0 6px}
+.lbl.need{color:#d12f36}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:0;border-radius:12px;padding:8px 12px;font:700 16px Fredoka,sans-serif;background:#f1e6d6;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #d9c7ae}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000}
+.chip:disabled{opacity:.45;cursor:default}
+.years{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.years .chip{padding:8px 4px;font-size:15px}
+.years.need .chip{animation:nudge 1.2s infinite}
+@keyframes nudge{50%{box-shadow:0 3px 0 #d9c7ae,0 0 0 4px rgba(255,90,95,.45)}}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.how div{background:#fff;border-radius:14px;padding:8px 10px;font:800 13px/1.3 Nunito,sans-serif;box-shadow:0 3px 0 #eadfcd;display:flex;gap:8px;align-items:flex-start}
+.how div>b{font-size:22px;line-height:1}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;border:0;border-radius:14px;padding:10px 6px;font:700 17px Fredoka,sans-serif;background:#f1e6d6;color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;height:372px;overflow-y:auto;align-content:start;padding:2px 4px 6px 2px;overscroll-behavior:contain}
+.shop.one{grid-template-columns:1fr;gap:8px}
+.shop.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shop.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.shop.five .item{padding:8px;gap:4px}.shop.five .item h4{font-size:13px;flex-direction:column;align-items:flex-start;gap:4px}.shop.five .price{margin-left:0}
+.pvstats{position:absolute;right:10px;top:10px;width:150px;background:rgba(255,255,255,.88);border-radius:12px;padding:6px 8px}
+.item{border:0;border-radius:18px;background:#fff;padding:10px;text-align:left;cursor:pointer;box-shadow:0 4px 0 #eadfcd;color:var(--ink);display:flex;flex-direction:column;gap:6px;font:800 13px/1.3 Nunito,sans-serif}
+.item.sel{outline:4px solid var(--ink)}
+.item h4{margin:0;font:700 18px Fredoka,sans-serif;display:flex;align-items:center;gap:8px}
+.item canvas{width:100%;height:80px;border-radius:12px;background:linear-gradient(180deg,#d8f1ff,#fff7e6)}
+.price{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font:700 15px Fredoka,sans-serif;background:#ffc93c;border-radius:999px;padding:3px 10px 3px 4px}
+.price .coin{width:18px;height:18px;box-shadow:inset 0 0 0 2px #f2a900}
+.price.owned{background:#d7f5df;color:#11864a;padding:3px 10px}
+.price.cant{background:#f1e6d6;color:#9a8a76}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:12px}
+.bars i{height:7px;border-radius:4px;background:#f1e6d6;position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:0;width:var(--v);background:#3d5afe;border-radius:4px}
+.sw{width:100%;height:46px;border-radius:12px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.upg{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:6px 12px;box-shadow:0 4px 0 #eadfcd;font:800 13px/1.3 Nunito,sans-serif}
+.upg .ic{font-size:30px;text-align:center}
+.upg h4{margin:0;font:700 17px Fredoka,sans-serif}.upg .d{font-size:12px}
+.pips{display:flex;gap:4px;margin-top:4px}
+.pips i{width:22px;height:8px;border-radius:4px;background:#f1e6d6}
+.pips i.on{background:#22b573}
+.upg .btn{min-height:44px;padding:6px 14px;font-size:16px}
+.gfoot{display:flex;align-items:center;gap:12px;margin-top:14px}
+.gfoot .note{font:800 14px/1.3 Nunito,sans-serif;color:#7a5a3a;margin-right:auto}
+.gfoot .btn{font-size:26px;padding:12px 34px}
+
+/* ---------- maths refuel card ---------- */
+.qbox{position:relative;width:640px;background:#fffaf0;border-radius:28px;padding:18px 22px 20px;box-shadow:0 10px 0 rgba(0,0,0,.25),0 30px 60px rgba(0,0,0,.35);text-align:center;color:var(--ink);transform-origin:center}
+.qtop{display:flex;align-items:center;gap:10px}
+.qtag{font:700 22px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;background:#ffc93c;color:#4a2a00;margin-right:auto}
+.qtag.rescue{background:#ff5a5f;color:#fff}
+.qwhy{margin:10px 0 8px;font:800 17px/1.35 Nunito,sans-serif}
+.tank{display:flex;align-items:center;gap:8px;justify-content:center;font:800 13px Nunito,sans-serif;color:#7a5a3a}
+.tank .cells{display:grid;grid-template-columns:repeat(4,54px);gap:5px;padding:5px;background:var(--ink);border-radius:12px}
+.tank .cells i{height:24px;border-radius:7px;background:#3a3f7a;position:relative;overflow:hidden}
+.tank .cells i::after{content:"";position:absolute;inset:0;width:var(--f,0%);background:linear-gradient(180deg,#8ff0a0,#22b573);transition:width .5s}
+.tank .cells i.add::after{background:linear-gradient(180deg,#fff3b0,#ffc93c);animation:fillin .6s ease-out}
+@keyframes fillin{from{width:0}}
+.qq{margin:16px 0 14px;font:700 46px/1.15 Fredoka,sans-serif}
+.qq.long{font-size:28px;line-height:1.25}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans button{position:relative;border:0;border-radius:18px;min-height:74px;font:700 34px Fredoka,sans-serif;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 6px 0 #d9c7ae}
+.ans button kbd{position:absolute;left:10px;top:8px;font:800 12px Nunito,sans-serif;background:#f1e6d6;border-radius:6px;padding:1px 6px;color:#7a5a3a}
+.ans button:active{transform:translateY(4px);box-shadow:0 2px 0 #d9c7ae}
+.ans button.right{background:#22b573;color:#fff;box-shadow:0 6px 0 #11864a}
+.ans button.wrong{background:#ff5a5f;color:#fff;box-shadow:0 6px 0 #b3262b;animation:shake .4s}
+.ans button:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.qfb{min-height:26px;margin-top:12px;font:800 17px/1.35 Nunito,sans-serif}
+.qfb.good{color:#11864a}.qfb.bad{color:#c22a36}
+.qnext{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.qend{margin-top:10px;border:0;background:none;color:#7a5a3a;font:800 14px Nunito,sans-serif;text-decoration:underline;cursor:pointer}
+.qbox .hearts{box-shadow:none;background:#f1e6d6}
+.over .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.over .stats div{background:#fff;border-radius:14px;padding:8px 10px;font:800 13px Nunito,sans-serif;color:#7a5a3a;box-shadow:0 3px 0 #eadfcd}
+.over .stats b{display:block;font:700 26px Fredoka,sans-serif;color:var(--ink)}
+@media (max-height:520px){ .hud .name{display:none} .tip{top:64px;font-size:14px} }
+#quiz.on{display:flex;align-items:center;justify-content:center}
+.qbox{flex:none}
+/* short screens (phones turned sideways): a tighter garage that stays readable */
+@media (max-height:560px) and (min-aspect-ratio:1/1){
+  .gbox{width:900px;padding:14px 16px 16px}
+  .ghead{margin-bottom:8px}.ghead h1{font-size:28px}
+  .ggrid{grid-template-columns:380px minmax(0,1fr)}
+  .pv{height:130px}
+  .lbl{margin:8px 0 5px}
+  .how{display:none}
+  .shop{height:268px}
+  .item canvas{height:50px}
+  .upg .d{display:none}.upg{padding:4px 10px;gap:8px}.upg h4{font-size:15px}.upg .ic{font-size:22px}.upg .btn{min-height:38px;padding:4px 12px;font-size:15px}.pips{margin-top:2px}
+  .sw{height:30px}
+  .shop.two{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pvstats{width:130px;top:6px;right:6px;padding:4px 6px}
+  .gfoot{margin-top:10px}
+  .qbox{width:600px;padding:14px 18px 16px}.qq{margin:10px 0;font-size:40px}.qwhy{margin:6px 0}
+}
+/* tall narrow screens: everything in one column */
+@media (max-aspect-ratio:3/4){
+  .gbox{width:560px}
+  .ggrid{grid-template-columns:1fr}
+  .shop{height:352px}
+  .item canvas{height:62px}
+  .how{grid-template-columns:1fr}
+  .qbox{width:520px}
+}
 </style>
 </head>
 <body>
@@ -39,67 +171,228 @@ html,body{height:100%;overflow:hidden}
   <div class="name">Outback Ute</div>
   <div class="stat"><b id="dist">0 m</b><span>DISTANCE</span></div>
   <div class="stat"><b id="best">0 m</b><span>BEST</span></div>
-  <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
+  <div class="stat"><b id="runCoins">0</b><span>COINS</span></div>
+  <div class="hearts" id="hearts" aria-label="Lives"></div>
 </div>
 <button class="pedal brake" id="brake" aria-label="Brake and reverse">BRAKE</button>
 <button class="pedal gas" id="gas" aria-label="Accelerate">GAS</button>
-<div class="keys" id="keys">→ gas &nbsp; ← brake. In the air, they tilt the ute.</div>
-<div class="overlay" id="stagePick"><div class="card-box" style="max-width:560px"><h2>Pick a stage</h2><p>Drive 300 m on a stage to unlock the next one.</p><div class="stages" id="stages"></div></div></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Crash!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Drive again</button><button class="btn ghost big" id="stageBtn">Change stage</button></div></div></div>
+<button class="refuel" id="refuel" aria-label="Refuel: answer a maths question for a quarter of a tank">⛽ REFUEL<small>+¼ tank per right answer <kbd>R</kbd></small></button>
+<div class="tip off" id="tip"></div>
+<button class="endrun" id="endRun" type="button" hidden>🏁 End run &amp; bank my coins</button>
+
+<div id="garage" role="dialog" aria-label="Garage"><div class="gbox" id="gbox">
+  <div class="ghead"><h1>Outback Ute<span>No fuel cans out here. Your maths keeps the tank full!</span></h1><div class="bank"><i class="coin"></i><b id="bank">0</b></div></div>
+  <div class="ggrid">
+    <div>
+      <div class="pv"><canvas id="pv" width="840" height="400"></canvas><span class="pvname" id="pvName"></span><div class="pvstats bars" id="pvStats"></div></div>
+      <div class="lbl" id="yearLbl">Your maths level</div>
+      <div class="chips years" id="years"></div>
+      <div class="lbl">Stage <span style="font-weight:700">(drive 300 m to unlock the next)</span></div>
+      <div class="chips" id="stageChips"></div>
+      <div class="how">
+        <div><b>⛽</b><span>Press <kbd>R</kbd> or tap <b>REFUEL</b> any time. Each right answer adds <b>¼ tank</b>.</span></div>
+        <div><b>❤️</b><span>You have 3 hearts. A wrong answer loses one. <b>3 wrong</b> ends the run.</span></div>
+        <div><b>🔄</b><span>Flipped or stuck? Answer one right to get back on your wheels.</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="tabs" role="tablist"><button class="tab" data-t="cars" role="tab">🚙 Cars</button><button class="tab" data-t="paint" role="tab">🎨 Paint</button><button class="tab" data-t="driver" role="tab">🦘 Driver</button><button class="tab" data-t="up" role="tab">🔧 Upgrades</button></div>
+      <div class="shop" id="shop"></div>
+    </div>
+  </div>
+  <div class="gfoot"><span class="note" id="gNote">Every 10 m you drive earns a coin. Grab gold coins on the road for more!</span><button class="btn gold big" id="drive">Drive! ▶</button></div>
+</div></div>
+
+<div class="overlay" id="quiz" role="dialog" aria-label="Maths question"><div class="qbox" id="qbox">
+  <div class="qtop"><span class="qtag" id="qTag">⛽ Refuel</span><span class="hearts" id="qHearts"></span></div>
+  <p class="qwhy" id="qWhy"></p>
+  <div class="tank" id="qTank"><span>E</span><span class="cells"><i></i><i></i><i></i><i></i></span><span>F</span></div>
+  <div class="qq" id="qQ"></div>
+  <div class="ans" id="qAns"></div>
+  <div class="qfb" id="qFb" role="status" aria-live="polite"></div>
+  <div class="qnext" id="qNext"></div>
+  <button class="qend" id="qEnd" type="button">End this run</button>
+</div></div>
+
+<div class="overlay over" id="over"><div class="card-box" style="max-width:480px"><h2 id="overT">Run over</h2><p id="overP"></p>
+  <div class="stats" id="overStats"></div>
+  <div class="row"><button class="btn gold big" id="again">Drive again</button><button class="btn ghost big" id="toGarage">🔧 Garage</button></div></div></div>
 <script>
 (() => {
+/* ===== Maths questions, Years 1 to 6 (Australian Curriculum style) ===== */
+const QR = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const QP = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const fmt = (n) => (typeof n === "number" ? (Number.isInteger(n) ? String(n) : String(+n.toFixed(3))).replace("-", "−") : n);
+/* four choices: the answer plus believable mistakes */
+function choices(ans, wrong, opts = {}) {
+  const out = [ans], key = (v) => fmt(v);
+  const ok = (v) => v !== undefined && v !== null && !Number.isNaN(v) && (opts.neg || typeof v !== "number" || v >= 0) && !out.some((o) => key(o) === key(v));
+  for (const w of wrong) { if (out.length >= 4) break; if (ok(w)) out.push(w); }
+  let k = 1;
+  while (out.length < 4 && typeof ans === "number" && k < 60) { const step = opts.step || 1; for (const v of [ans + k * step, ans - k * step]) if (out.length < 4 && ok(+v.toFixed(3))) out.push(+v.toFixed(3)); k++; }
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out.map(fmt);
+}
+const Q = (q, ans, wrong, explain, opts) => ({ q, a: fmt(ans), choices: choices(ans, wrong, opts), explain });
+const QTYPES = {
+  1: [
+    () => { const a = QR(1, 10), b = QR(1, 10); return Q(`${a} + ${b} = ?`, a + b, [a + b + 1, a + b - 1, a + b + 2], `${a} + ${b} = ${a + b}. Start at ${a} and count on ${b}.`); },
+    () => { const a = QR(4, 20), b = QR(1, Math.min(9, a)); return Q(`${a} − ${b} = ?`, a - b, [a - b + 1, a - b - 1, a + b], `${a} − ${b} = ${a - b}. Start at ${a} and count back ${b}.`); },
+    () => { const n = QR(10, 98); return Q(`What number comes after ${n}?`, n + 1, [n - 1, n + 10, n + 2], `${n + 1} comes straight after ${n}.`); },
+    () => { const n = QR(11, 99); return Q(`What number comes before ${n}?`, n - 1, [n + 1, n - 10, n - 2], `${n - 1} comes just before ${n}.`); },
+    () => { const n = QR(2, 10); return Q(`Double ${n} is?`, n * 2, [n + 1, n * 2 + 1, n * 2 - 2], `Double ${n} means ${n} + ${n} = ${n * 2}.`); },
+    () => { const a = QR(2, 9), b = QR(2, 9); return Q(`You have ${a} fuel cans and find ${b} more. How many now?`, a + b, [a + b - 1, a + b + 1, Math.abs(a - b)], `${a} + ${b} = ${a + b} fuel cans.`); },
+    () => { const t = QR(1, 9); return Q(`How many tens are in ${t * 10}?`, t, [t * 10, t + 1, t - 1], `${t * 10} is ${t} tens.`); },
+    () => { const s = [QR(10, 99), QR(10, 99), QR(10, 99)].filter((v, i, a) => a.indexOf(v) === i); if (s.length < 3) s.push(s[0] + 7); const m = Math.max(...s); return Q(`Which number is the biggest?`, m, s.filter((v) => v !== m).concat([Math.min(...s) - 1]), `${m} is the biggest. Compare the tens first.`); },
+    () => { const n = QR(5, 10), b = QR(1, n - 1); return Q(`${b} + ? = ${n}`, n - b, [n, n - b + 1, n - b - 1], `${b} + ${n - b} = ${n}. Count on from ${b} to ${n}.`); }
+  ],
+  2: [
+    () => { const a = QR(12, 60), b = QR(5, 39); return Q(`${a} + ${b} = ?`, a + b, [a + b + 10, a + b - 10, a + b + 1], `${a} + ${b} = ${a + b}. Add the tens, then the ones.`); },
+    () => { const a = QR(30, 99), b = QR(5, a - 10); return Q(`${a} − ${b} = ?`, a - b, [a - b + 10, a - b - 10, a - b + 1], `${a} − ${b} = ${a - b}. Take away the tens, then the ones.`); },
+    () => { const s = QP([2, 5, 10]), st = QR(1, 6) * s; return Q(`What comes next? ${st}, ${st + s}, ${st + 2 * s}, ?`, st + 3 * s, [st + 3 * s + 1, st + 4 * s, st + 2 * s + 1], `It goes up by ${s} each time, so next is ${st + 3 * s}.`); },
+    () => { const g = QR(2, 5), n = QP([2, 5, 10]); return Q(`${g} groups of ${n}. How many altogether?`, g * n, [g + n, g * n + n, g * n - 1], `${g} groups of ${n} is ${g} × ${n} = ${g * n}.`); },
+    () => { const n = QR(2, 20) * 2; return Q(`What is half of ${n}?`, n / 2, [n * 2, n / 2 + 1, n - 2], `Half of ${n} is ${n / 2}, because ${n / 2} + ${n / 2} = ${n}.`); },
+    () => { const n = QR(11, 85); return Q(`What is 10 more than ${n}?`, n + 10, [n + 1, n - 10, n + 100], `10 more than ${n} is ${n + 10}. Only the tens digit changes.`); },
+    () => { const c = QP([20, 30, 50, 100]); return Q(`How many 10c coins make ${c}c?`, c / 10, [c, c / 5, c / 10 + 1], `${c} ÷ 10 = ${c / 10}, so ${c / 10} ten-cent coins.`); },
+    () => { const a = QR(20, 60), b = QR(10, 30); return Q(`The ute drove ${a} m, then ${b} m more. How far altogether?`, a + b, [a + b + 10, a - b, a + b - 1], `${a} + ${b} = ${a + b} metres.`); }
+  ],
+  3: [
+    () => { const t = QP([2, 3, 4, 5, 10]), n = QR(2, 10); return Q(`${n} × ${t} = ?`, n * t, [n * t + t, n * t - t, n + t], `${n} × ${t} = ${n * t}. Count by ${t}s, ${n} times.`); },
+    () => { const t = QP([2, 3, 4, 5, 10]), n = QR(2, 10); return Q(`${n * t} ÷ ${t} = ?`, n, [n + 1, n - 1, n * t - t], `${n * t} ÷ ${t} = ${n}, because ${n} × ${t} = ${n * t}.`); },
+    () => { const a = QR(1, 7) * 100 + QR(0, 9) * 10, b = QR(1, 2) * 100; return Q(`${a} + ${b} = ?`, a + b, [a + b / 10, a + b + 10, a + b - 100], `${a} + ${b} = ${a + b}. Just add to the hundreds.`); },
+    () => { const n = QR(11, 99); return Q(`Round ${n} to the nearest 10.`, Math.round(n / 10) * 10, [Math.floor(n / 10) * 10 === Math.round(n / 10) * 10 ? Math.ceil(n / 10) * 10 : Math.floor(n / 10) * 10, n, Math.round(n / 10)], `${n} is closer to ${Math.round(n / 10) * 10}.${n % 10 === 5 ? " A 5 rounds up." : ""}`, { step: 10 }); },
+    () => { const h = QR(1, 9), t = QR(1, 9), o = QR(0, 9), pick = QP(["h", "t"]); const n = h * 100 + t * 10 + o, d = pick === "h" ? h : t, v = pick === "h" ? h * 100 : t * 10; return Q(`In ${n}, what is the ${d} worth?`, v, [d, v * 10, v / 10 === d ? d * 1000 : v / 10], `In ${n}, the ${d} is in the ${pick === "h" ? "hundreds" : "tens"} place, so it is worth ${v}.`); },
+    () => { const n = QR(2, 10) * 4; return Q(`What is ¼ of ${n}?`, n / 4, [n / 2, n * 4, n / 4 + 1], `¼ of ${n} means ${n} ÷ 4 = ${n / 4}.`); },
+    () => { const tank = QP([40, 60, 80, 100]), part = QP([["½", 2], ["¼", 4]]); return Q(`The tank holds ${tank} L. How many litres is ${part[0]} a tank?`, tank / part[1], [tank / (part[1] === 2 ? 4 : 2), tank - part[1], tank / part[1] + 10], `${part[0]} of ${tank} is ${tank} ÷ ${part[1]} = ${tank / part[1]} L.`); },
+    () => { const a = QR(120, 480), b = QR(11, 99); return Q(`${a} − ${b} = ?`, a - b, [a - b + 10, a - b - 10, a + b], `${a} − ${b} = ${a - b}.`); }
+  ],
+  4: [
+    () => { const a = QR(3, 10), b = QR(3, 10); return Q(`${a} × ${b} = ?`, a * b, [a * b + a, a * b - b, a + b], `${a} × ${b} = ${a * b}.`); },
+    () => { const a = QR(3, 10), b = QR(3, 10); return Q(`${a * b} ÷ ${a} = ?`, b, [b + 1, b - 1, a], `${a * b} ÷ ${a} = ${b}, because ${a} × ${b} = ${a * b}.`); },
+    () => { const d = QP([2, 3, 4, 5]), u = QR(1, d - 1), n = d * QR(2, 9); const top = u === 1 ? "" : u; const fr = u === 1 ? ["", "½", "⅓", "¼", "⅕"][d - 1] : `${u}/${d}`; return Q(`What is ${fr} of ${n}?`, (n / d) * u, [n / d, n - (n / d) * u, (n / d) * u + d], `${n} ÷ ${d} = ${n / d}${u > 1 ? `, then × ${u} = ${(n / d) * u}` : ""}.`); },
+    () => { const n = QR(101, 989); return Q(`Round ${n} to the nearest 100.`, Math.round(n / 100) * 100, [Math.round(n / 10) * 10, Math.round(n / 100) * 100 + 100, Math.round(n / 100) * 100 - 100], `${n} is closer to ${Math.round(n / 100) * 100}.`, { step: 100 }); },
+    () => { const a = QR(12, 49), b = QR(2, 6); return Q(`${a} × ${b} = ?`, a * b, [a * b + b, a * b - 10, a + b], `${a} × ${b}: ${Math.floor(a / 10) * 10} × ${b} = ${Math.floor(a / 10) * 10 * b}, ${a % 10} × ${b} = ${(a % 10) * b}, total ${a * b}.`); },
+    () => { const a = QR(1, 8), b = QR(1, 9 - a); return Q(`0.${a} + 0.${b} = ?`, (a + b) / 10, [(a + b) / 100, a + b, (a + b + 1) / 10], `${a} tenths + ${b} tenths = ${a + b} tenths = ${(a + b) / 10}.`); },
+    () => { const sp = QP([40, 50, 60, 80]), h = QR(2, 4); return Q(`The ute drives at ${sp} km/h. How far does it go in ${h} hours?`, sp * h, [sp + h, sp * h + sp, sp * (h - 1)], `${sp} × ${h} = ${sp * h} km.`); },
+    () => { const m = QR(2, 9); return Q(`How many metres in ${m} km?`, m * 1000, [m * 100, m * 10, m * 10000], `1 km = 1000 m, so ${m} km = ${m * 1000} m.`); }
+  ],
+  5: [
+    () => { const a = QR(23, 99), b = QR(3, 9); return Q(`${a} × ${b} = ?`, a * b, [a * b + b, a * b - 10, a * b + 10], `${a} × ${b}: ${Math.floor(a / 10) * 10} × ${b} = ${Math.floor(a / 10) * 10 * b}, ${a % 10} × ${b} = ${(a % 10) * b}, total ${a * b}.`); },
+    () => { const d = QR(3, 9), q = QR(4, 11), r = QR(1, d - 1); const n = d * q + r; return Q(`${n} ÷ ${d} = ${q} remainder ?`, r, [r + 1, d - r, q], `${d} × ${q} = ${d * q}, and ${n} − ${d * q} = ${r} left over.`); },
+    () => { const n = QP([12, 18, 20, 24, 30, 36, 40, 48]); const f = [...Array(n).keys()].slice(2).filter((k) => n % k === 0 && k < n); const nf = [...Array(13).keys()].slice(2).filter((k) => n % k !== 0); const ans = QP(f); return Q(`Which number is a factor of ${n}?`, ans, [QP(nf), QP(nf), QP(nf), n + 1, 7, 11], `${ans} is a factor because ${n} ÷ ${ans} = ${n / ans} with nothing left over.`); },
+    () => { const n = QR(2, 30) * 10, p = QP([10, 50]); return Q(`What is ${p}% of ${n}?`, (n * p) / 100, [n / 100, (n * p) / 100 + 10, n - (n * p) / 100 === (n * p) / 100 ? n : n - (n * p) / 100], p === 10 ? `10% is one tenth: ${n} ÷ 10 = ${n / 10}.` : `50% is half: ${n} ÷ 2 = ${n / 2}.`); },
+    () => { const a = QR(11, 89), b = QR(11, 89); return Q(`${(a / 10).toFixed(1)} + ${(b / 10).toFixed(1)} = ?`, (a + b) / 10, [(a + b) / 100, (a + b + 10) / 10, (a + b - 1) / 10], `${(a / 10).toFixed(1)} + ${(b / 10).toFixed(1)} = ${((a + b) / 10).toFixed(1)}. Line up the decimal points.`); },
+    () => { const d = QP([2, 3, 4, 5]), u = QR(1, d - 1), m = QP([2, 3, 4]); return Q(`${u}/${d} = ?/${d * m}`, u * m, [u + m, u * m + 1, d * m - u], `Multiply top and bottom by ${m}: ${u}/${d} = ${u * m}/${d * m}.`); },
+    () => { const L = QP([45, 60, 72, 90]), used = QP([[1, 3], [1, 4], [2, 3]]).filter(() => true); const frac = L % 3 === 0 && used[1] === 3 ? used : [1, 4]; if (L % frac[1]) return QTYPES[5][0](); const v = (L / frac[1]) * frac[0]; return Q(`The tank holds ${L} L. You used ${frac[0]}/${frac[1]} of it. How many litres did you use?`, v, [L / frac[1], L - v, v + frac[1]], `${L} ÷ ${frac[1]} = ${L / frac[1]}${frac[0] > 1 ? `, × ${frac[0]} = ${v}` : ""} L.`); },
+    () => { const a = QR(12, 25), b = QR(11, 19); return Q(`${a} × ${b} = ?`, a * b, [a * b + a, a * b - b, a * (b - 10) + 10], `${a} × ${b} = ${a} × 10 + ${a} × ${b - 10} = ${a * 10} + ${a * (b - 10)} = ${a * b}.`); }
+  ],
+  6: [
+    () => { const p = QP([20, 25, 75, 30]), n = QR(2, 12) * 20; return Q(`What is ${p}% of ${n}?`, (n * p) / 100, [n / p, (n * p) / 100 + 10, n - (n * p) / 100], `${p}% of ${n} = ${n} × ${p} ÷ 100 = ${(n * p) / 100}.`); },
+    () => { const a = QR(-9, -1), b = QR(2, 12); return Q(`${fmt(a)} + ${b} = ?`, a + b, [a - b, -(a + b), b - a], `Start at ${fmt(a)} and count up ${b}: you get ${fmt(a + b)}.`, { neg: true }); },
+    () => { const a = QR(2, 9), b = QR(2, 9), c = QR(2, 9); return Q(`${a} + ${b} × ${c} = ?`, a + b * c, [(a + b) * c, a * b + c, a + b + c], `Multiply first: ${b} × ${c} = ${b * c}, then ${a} + ${b * c} = ${a + b * c}.`); },
+    () => { const n = QR(3, 12); return Q(`${n}² = ?`, n * n, [n * 2, n * n + n, (n - 1) * (n - 1)], `${n}² means ${n} × ${n} = ${n * n}.`); },
+    () => { const v = QR(12, 999) / 100, m = QP([10, 100]); return Q(`${fmt(v)} × ${m} = ?`, +(v * m).toFixed(2), [+(v * (m === 10 ? 100 : 10)).toFixed(2), +(v / m).toFixed(4), +(v + m).toFixed(2)], `× ${m} moves every digit ${m === 10 ? "one place" : "two places"} to the left: ${fmt(+(v * m).toFixed(2))}.`); },
+    () => { const m = QR(4, 12), a = QR(1, 6); const b = QR(1, 6), c = m * 3 - a - b; if (c <= 0) return QTYPES[6][3](); return Q(`What is the mean (average) of ${a}, ${b} and ${c}?`, m, [m * 3, m + 1, Math.max(a, b, c)], `${a} + ${b} + ${c} = ${m * 3}, and ${m * 3} ÷ 3 = ${m}.`); },
+    () => { const sp = QP([40, 60, 80, 100, 120]), min = QP([15, 30, 45]); return Q(`A ute drives at ${sp} km/h. How far does it go in ${min} minutes?`, (sp * min) / 60, [sp / 2, sp * min, (sp * min) / 60 + 10], `${min} minutes is ${min}/60 of an hour: ${sp} × ${min} ÷ 60 = ${(sp * min) / 60} km.`); },
+    () => { const d = QP([3, 4, 5, 6, 8]), u = QR(2, d - 1), n = d * QR(3, 12); return Q(`What is ${u}/${d} of ${n}?`, (n / d) * u, [n / d, n - (n / d) * u, (n / d) * u + d], `${n} ÷ ${d} = ${n / d}, × ${u} = ${(n / d) * u}.`); }
+  ]
+};
+function makeQuestion(year) {
+  const set = QTYPES[year] || QTYPES[3];
+  for (let tries = 0; tries < 8; tries++) { const i = Math.floor(Math.random() * set.length), q = set[i](); q.kind = `Y${year}.${i}`; if (q && q.choices.length === 4 && q.choices.includes(q.a)) return q; }
+  return QTYPES[1][0]();
+}
+/* ===== end questions ===== */
+
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const { Engine, Bodies, Body, Composite, Constraint } = Matter;
-const PX_PER_M = 40, SEG = 40, FUEL_MAX = 100;
+const PX_PER_M = 40, SEG = 40, FUEL_MAX = 100, QUARTER = 25;
 const cv = $("cv"), ctx = cv.getContext("2d");
 let W, H, Z = 1;
-function resize() { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Z = Math.max(0.55, Math.min(1, Math.min(W / 1100, H / 650))); }
-addEventListener("resize", resize); resize();
+function resize() { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); Z = Math.max(0.55, Math.min(1, Math.min(W / 1100, H / 650))); fitBoxes(); }
+addEventListener("resize", resize);
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (c) => Math.max(0, Math.min(255, Math.round(c * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
 /* ---------- stages: each one drives differently ---------- */
 const STAGES = [
-  { name: "Red Centre", color: "#e8653a", desc: "Red dirt hills. Watch your fuel.", sky: ["#ffb36b", "#ffd9a0", "#fff0d0"], sun: "#fff6d8", far: "#e8875a", dirt: "#c8562e", spot: "#a8441f", plant: "spinifex", grav: 1, fric: 1, amp: 1, fuel: 1 },
-  { name: "Beach Dunes", color: "#14b8c8", desc: "Soft sand and big jumps. Land on your wheels!", sky: ["#6fd3ff", "#c9f1ff", "#fff4d6"], sun: "#fffbe0", far: "#1fa3c4", dirt: "#f2cf7a", spot: "#e0b85a", plant: "dunegrass", grav: 1, fric: 0.8, amp: 0.7, fuel: 1, ramps: true },
-  { name: "Snowy Mountains", color: "#6f84e8", desc: "Icy slopes make your tyres slip. Go easy on the gas.", sky: ["#8fb4f0", "#dbe8ff", "#ffffff"], sun: "#ffffff", far: "#c9d8f0", dirt: "#f4f8ff", spot: "#d6e2f5", plant: "pine", grav: 1, fric: 0.32, amp: 1.3, fuel: 1 },
-  { name: "Rainforest Gorge", color: "#2f9e44", desc: "Jump the gaps! Keep your speed up.", sky: ["#2f7a4f", "#6fbf7f", "#cfe8b0"], sun: "#f7ffcf", far: "#1f5a3a", dirt: "#6b4a2a", spot: "#4a3018", plant: "fern", grav: 1, fric: 0.9, amp: 0.8, fuel: 1, gaps: true },
-  { name: "Moon Base", color: "#8b5cf6", desc: "Low gravity means huge, floaty jumps.", sky: ["#05061a", "#151a4a", "#2a2f6a"], sun: "#9fd0ff", far: "#3a3f6a", dirt: "#b8bdd0", spot: "#8f95ad", plant: "crater", grav: 0.35, fric: 1, amp: 1.2, fuel: 0.7 }
+  { name: "Red Centre", color: "#e8653a", desc: "Red dirt hills.", sky: ["#ffb36b", "#ffd9a0", "#fff0d0"], sun: "#fff6d8", far: "#e8875a", dirt: "#c8562e", spot: "#a8441f", plant: "spinifex", grav: 1, fric: 1, amp: 1, fuel: 1 },
+  { name: "Beach Dunes", color: "#14b8c8", desc: "Soft sand and big jumps.", sky: ["#6fd3ff", "#c9f1ff", "#fff4d6"], sun: "#fffbe0", far: "#1fa3c4", dirt: "#f2cf7a", spot: "#e0b85a", plant: "dunegrass", grav: 1, fric: 0.8, amp: 0.7, fuel: 1, ramps: true },
+  { name: "Snowy Mountains", color: "#6f84e8", desc: "Icy and slippery.", sky: ["#8fb4f0", "#dbe8ff", "#ffffff"], sun: "#ffffff", far: "#c9d8f0", dirt: "#f4f8ff", spot: "#d6e2f5", plant: "pine", grav: 1, fric: 0.32, amp: 1.3, fuel: 1 },
+  { name: "Rainforest Gorge", color: "#2f9e44", desc: "Jump the gaps!", sky: ["#2f7a4f", "#6fbf7f", "#cfe8b0"], sun: "#f7ffcf", far: "#1f5a3a", dirt: "#6b4a2a", spot: "#4a3018", plant: "fern", grav: 1, fric: 0.9, amp: 0.8, fuel: 1, gaps: true },
+  { name: "Moon Base", color: "#8b5cf6", desc: "Low gravity.", sky: ["#05061a", "#151a4a", "#2a2f6a"], sun: "#9fd0ff", far: "#3a3f6a", dirt: "#b8bdd0", spot: "#8f95ad", plant: "crater", grav: 0.35, fric: 1, amp: 1.2, fuel: 0.7 }
 ];
-let stage = 0, ST = STAGES[0];
-let bests = [];
-try { bests = JSON.parse(localStorage.getItem("ftg.ute.bests") || "[]"); } catch (e) {}
-const stageBest = (i) => bests[i] || 0;
-const unlockedStage = (i) => i === 0 || stageBest(i - 1) >= 300;
 
-/* ---------- the land (same hills for everyone in a race) ---------- */
-let waves, items, segs, genX, ramps = [], gaps = [];
+/* ---------- the garage: cars, paint, drivers, upgrades ---------- */
+const CARS = [
+  { id: "ute", name: "Roo's Ute", price: 0, w: 132, h: 30, dens: 0.0016, wx: [-44, 46], wr: 21, power: 1, grip: 1, air: 1, fuel: 1, susp: 1, desc: "A trusty all-rounder." },
+  { id: "buggy", name: "Dune Buggy", price: 200, w: 110, h: 24, dens: 0.0012, wx: [-42, 42], wr: 22, power: 1.15, grip: 0.95, air: 1.35, fuel: 1.05, susp: 0.9, desc: "Light and bouncy. Great in the air." },
+  { id: "rally", name: "Rally Car", price: 400, w: 124, h: 26, dens: 0.0015, wx: [-44, 44], wr: 19, power: 1.25, grip: 1.3, air: 1, fuel: 0.95, susp: 1.1, desc: "Quick, with super grip." },
+  { id: "monster", name: "Monster Truck", price: 700, w: 136, h: 32, dens: 0.0017, wx: [-50, 50], wr: 29, power: 1.3, grip: 1.2, air: 0.85, fuel: 1.2, susp: 1.25, desc: "Giant wheels roll over anything." },
+  { id: "rover", name: "Moon Rover", price: 1000, w: 126, h: 26, dens: 0.0014, wx: [-46, 46], wr: 20, power: 1.15, grip: 1.15, air: 1.5, fuel: 0.7, susp: 1.15, desc: "Sips fuel and balances well." }
+];
+const PAINTS = [["Outback Blue", "#3d5afe", 0], ["Sunset Red", "#ff4f5a", 0], ["Gum Green", "#22b573", 0], ["Wattle Gold", "#ffc93c", 40], ["Galah Pink", "#ff6fae", 40], ["Night Purple", "#7c4dff", 40], ["Ochre Orange", "#e8772b", 40], ["Reef Teal", "#14b8c8", 40], ["Snow White", "#eef0f8", 60], ["Road Black", "#2b2f45", 60]];
+const DRIVERS = [["roo", "Kip the Roo", 0], ["koala", "Bree the Koala", 150], ["wombat", "Bruno the Wombat", 150], ["cockatoo", "Sunny the Cockatoo", 150]];
+const UPG = [
+  { id: "engine", name: "Engine", ic: "🔥", desc: "Faster and better at climbing hills." },
+  { id: "tyres", name: "Tyres", ic: "🛞", desc: "More grip on hills, sand and ice." },
+  { id: "susp", name: "Suspension", ic: "🔩", desc: "Softer, safer landings." },
+  { id: "tank", name: "Fuel saver", ic: "⛽", desc: "Each quarter tank lasts longer." },
+  { id: "air", name: "Air control", ic: "🪂", desc: "Tilt more when you're in the air." }
+];
+const UPG_COST = [50, 100, 180, 280, 400];
+const SAVE_KEY = "ftg.ute.v2";
+let save = { coins: 0, year: null, car: "ute", cars: ["ute"], paint: "#3d5afe", paints: PAINTS.filter((p) => !p[2]).map((p) => p[1]), driver: "roo", drivers: ["roo"], up: { engine: 0, tyres: 0, susp: 0, tank: 0, air: 0 }, bests: [], seenTip: 0 };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (s) save = Object.assign(save, s, { up: Object.assign(save.up, s.up || {}) }); else save.bests = JSON.parse(localStorage.getItem("ftg.ute.bests") || "[]"); } catch (e) {}
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const stageBest = (i) => save.bests[i] || 0;
+const unlockedStage = (i) => i === 0 || stageBest(i - 1) >= 300;
+const carCfg = () => CARS.find((c) => c.id === save.car) || CARS[0];
+let stage = 0, ST = STAGES[0];
+
+/* ---------- the land: gets bumpier and steeper the further you go ---------- */
+let waves, items, segs, genX, ramps = [], gaps = [], humps = [];
 function makeLand(seed) {
   const r = mulberry(seed);
   waves = [[0.0016, 120], [0.0041, 46], [0.0093, 16], [0.00055, 170]].map(([f, a]) => ({ f: f * (0.8 + r() * 0.4), a, p: r() * 6.28 }));
-  ramps = []; gaps = [];
+  ramps = []; gaps = []; humps = [];
   if (ST.ramps) for (let rx = 1500; rx < 200000; rx += 1100 + r() * 900) ramps.push({ x: rx, h: 60 + r() * 50 });
   if (ST.gaps) for (let gx = 1500; gx < 200000; gx += 1500 + r() * 900) gaps.push({ x: gx, w: 110 + Math.min(110, gx / 300) + r() * 40 });
-  items = []; let x = 900;
-  // fuel cans get further apart the further you go; coins sit on the hills
-  while (x < 200000) { if (!inGap(x)) items.push({ type: "fuel", x }); x += 1300 + Math.min(2600, x * 0.08) + r() * 500; }
-  for (let cx = 500; cx < 200000; cx += 260 + r() * 500) if (!items.some((i) => Math.abs(i.x - cx) < 150) && !inGap(cx) && !inGap(cx + 120)) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: cx + k * 34 });
-  items.sort((a, b) => a.x - b.x);
+  // steep humps start after about 150 m and grow taller and sharper
+  for (let hx = 8000; hx < 200000; hx += 1300 + r() * 1400) { const m = (hx - 8000) / PX_PER_M; humps.push({ x: hx, h: Math.min(260, 35 + m * 0.22) * (0.6 + r() * 0.5) * (r() < 0.3 ? -0.7 : 1), w: Math.max(200, 480 - m * 0.12) * (0.85 + r() * 0.35) }); }
+  buildHeights();
+  items = [];
+  for (let cx = 500; cx < 200000; cx += 260 + r() * 500) if (!inGap(cx) && !inGap(cx + 120)) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: cx + k * 34 });
 }
 const inGap = (x) => gaps.find((g) => x > g.x && x < g.x + g.w);
+const difficulty = (x) => Math.min(2.2, 1 + Math.max(0, (x - 300) / PX_PER_M - 80) / 340);
 function rawY(x) {
   if (x < 300) return 0;
-  const k = Math.min(1, (x - 300) / 1800) * (1 + Math.max(0, x - 2000) / 9000) * ST.amp;
-  let y = 0; for (const w of waves) y += Math.sin((x - 300) * w.f + w.p) * w.a - Math.sin(w.p) * w.a;
-  return Math.max(-900, Math.min(900, y * k));
+  const D = difficulty(x), k = Math.min(1, (x - 300) / 1800) * D * ST.amp, stretch = 1 / Math.sqrt(D);
+  let y = 0; for (const w of waves) y += Math.sin((x - 300) * w.f * stretch + w.p) * w.a - Math.sin(w.p) * w.a;
+  y *= k;
+  const m = (x - 300) / PX_PER_M, rough = Math.min(1, Math.max(0, (m - 120) / 500));
+  y += rough * 13 * Math.sin(x * 0.024 + 1.3) * (0.6 + 0.4 * Math.sin(x * 0.0031)) * ST.amp;
+  for (const hm of humps) { if (hm.x - hm.w * 2 > x) break; if (x > hm.x - hm.w * 2) { const t = (x - hm.x) / (hm.w / 2); y -= hm.h * Math.exp(-t * t) * ST.amp; } }
+  return Math.max(-1200, Math.min(1200, y));
 }
-// flatten the land around each gorge so the take-off and landing are level and fair
+/* the hills are sampled every 20 px and no slope is allowed to be steeper than a limit that rises with distance
+   (about 24° at the start, 38° from 700 m), so hills get harder but never become walls nobody can climb */
+let HF = null; const HSTEP = 20, HMAX = 200000;
+const maxSlope = (x) => Math.tan((24 + Math.min(14, Math.max(0, (x - 300) / PX_PER_M) / 50)) * Math.PI / 180);
+function buildHeights() {
+  HF = new Float32Array(HMAX / HSTEP + 2); let prev = 0;
+  for (let i = 0; i < HF.length; i++) { const x = i * HSTEP, lim = maxSlope(x) * HSTEP, r = rawY(x); prev = Math.max(prev - lim, Math.min(prev + lim, r)); HF[i] = prev; }
+}
+function hY(x) { if (!HF || x <= 0) return 0; const f = x / HSTEP, i = Math.min(HF.length - 2, Math.floor(f)), t = f - i; return HF[i] * (1 - t) + HF[i + 1] * t; }
 function baseY(x) {
-  let y = rawY(x);
-  for (const g of gaps) { if (g.x > x + 400) break; const d = Math.max(g.x - 220 - x, x - (g.x + g.w + 220)); if (d < 160) { const t = Math.max(0, Math.min(1, d / 160)); y = y * t + rawY(g.x) * (1 - t); } }
+  let y = hY(x);
+  for (const g of gaps) { if (g.x > x + 400) break; const d = Math.max(g.x - 220 - x, x - (g.x + g.w + 220)); if (d < 160) { const t = Math.max(0, Math.min(1, d / 160)); y = y * t + hY(g.x) * (1 - t); } }
   return y;
 }
 function groundY(x) {
-  if (inGap(x)) return 5000; // a gorge: nothing to land on
+  if (inGap(x)) return 5000;
   let y = baseY(x);
   for (const r of ramps) { if (r.x - 180 > x) break; if (x > r.x - 180 && x <= r.x) { const t = (x - (r.x - 180)) / 180; y -= r.h * t * t; } }
   for (const g of gaps) { if (g.x - 140 > x) break; if (x > g.x - 140 && x <= g.x) { const t = (x - (g.x - 140)) / 140; y -= 34 * t * t; } }
@@ -107,11 +400,8 @@ function groundY(x) {
 }
 
 /* ---------- physics ---------- */
-let engine, car, wheels, driverHead, fuel, dist, best = 0, running = false, alive, deadT, coins, upsideT, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, seed = 1, camX = 0, camY = 0, signs = [], fx = [], lastSent = 0, idleT = 0;
-try { best = +localStorage.getItem("ftg.ute.best") || 0; } catch (e) {}
-$("best").textContent = best + " m";
+let stallT = 0, engine, car, wheels, springs = [], fuel, dist, mode = "menu", alive, coins, upsideT, stuckT, emptyT, lives, qRight, qWrong, seed = 1, camX = 0, camY = 0, fx = [], kit, cfgNow;
 const keys = { gas: false, brake: false };
-
 function buildSegs(upTo) {
   while (genX < upTo) {
     const x1 = genX, x2 = genX + SEG;
@@ -119,110 +409,199 @@ function buildSegs(upTo) {
     const y1 = groundY(x1), y2 = groundY(x2);
     const ang = Math.atan2(y2 - y1, SEG), len = Math.hypot(SEG, y2 - y1) + 2;
     const cx = (x1 + x2) / 2 - Math.sin(ang) * -15, cy = (y1 + y2) / 2 + Math.cos(ang) * 15;
-    const b = Bodies.rectangle(cx, cy, len, 30, { isStatic: true, angle: ang, friction: 1, label: "ground" });
+    const b = Bodies.rectangle(cx, cy, len, 30, { isStatic: true, angle: ang, friction: 4, frictionStatic: 4, label: "ground" });
     Composite.add(engine.world, b); segs.push(b); genX = x2;
   }
-  while (segs.length && segs[0].position.x < camX - 1400) { Composite.remove(engine.world, segs.shift()); }
+  while (segs.length && segs[0].position.x < camX - 1400) Composite.remove(engine.world, segs.shift());
+}
+function stats() {
+  const c = carCfg(), u = save.up;
+  return { power: c.power * (1 + 0.1 * u.engine), grip: c.grip * (1 + 0.12 * u.tyres), susp: Math.min(1.7, c.susp * (1 + 0.1 * u.susp)), fuel: c.fuel * (1 - 0.08 * u.tank), air: c.air * (1 + 0.15 * u.air) };
+}
+function placeCar(x) {
+  if (car) Composite.remove(engine.world, [car, ...wheels, ...springs]);
+  const c = carCfg(), s = stats(); cfgNow = { c, s };
+  const group = Body.nextGroup(true), y0 = groundY(x) - 70 - (c.wr - 21);
+  car = Bodies.rectangle(x, y0, c.w, c.h, { collisionFilter: { group }, density: c.dens, friction: 0.5, label: "car" });
+  wheels = c.wx.map((dx) => Bodies.circle(x + dx, y0 + c.h / 2 + 11 + (c.wr - 21), c.wr, { collisionFilter: { group }, density: 0.0022, friction: ST.fric * s.grip, frictionStatic: 3 * ST.fric * s.grip, restitution: 0.05, label: "wheel" }));
+  springs = [];
+  c.wx.forEach((dx, i) => {
+    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx, y: c.h / 2 + 3 }, bodyB: wheels[i], stiffness: 0.25 * s.susp, damping: Math.min(0.4, 0.18 * s.susp), length: 8 + (c.wr - 21) * 0.6 }));
+    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx + (i ? -30 : 30), y: 0 }, bodyB: wheels[i], stiffness: 0.12 * s.susp, damping: 0.1 }));
+  });
+  Composite.add(engine.world, [car, ...wheels, ...springs]);
+  upsideT = 0; stuckT = 0;
 }
 function startRun() {
-  ST = STAGES[stage];
+  ST = STAGES[stage]; seed = (Math.random() * 1e9) | 0;
   makeLand(seed);
   engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
   engine.gravity.y = ST.grav;
-  $("best").textContent = (online ? 0 : stageBest(stage)) + " m";
-  segs = []; genX = -400; camX = 150; // reset the camera first, or the new ground gets tidied away as 'behind' us
+  segs = []; genX = -400; camX = 150; car = null;
   buildSegs(2400);
-  const group = Body.nextGroup(true);
-  const y0 = groundY(150) - 70;
-  car = Bodies.rectangle(150, y0, 132, 30, { collisionFilter: { group }, density: 0.0016, friction: 0.5, label: "car" });
-  wheels = [-44, 46].map((dx) => Bodies.circle(150 + dx, y0 + 26, 21, { collisionFilter: { group }, density: 0.0022, friction: ST.fric, frictionStatic: 3 * ST.fric, restitution: 0.05, label: "wheel" }));
-  const springs = [];
-  for (const [i, dx] of [[0, -44], [1, 46]]) {
-    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx, y: 18 }, bodyB: wheels[i], stiffness: 0.25, damping: 0.18, length: 8 }));
-    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx + (i ? -30 : 30), y: 0 }, bodyB: wheels[i], stiffness: 0.12, damping: 0.1 }));
-  }
-  Composite.add(engine.world, [car, ...wheels, ...springs]);
-  fuel = FUEL_MAX; dist = 0; coins = 0; alive = true; deadT = 0; upsideT = 0; idleT = 0; running = true; fx = [];
+  placeCar(150);
+  fuel = FUEL_MAX; dist = 0; coins = 0; alive = true; stallT = 0; $("endRun").hidden = true; lives = 3; qRight = 0; qWrong = 0; emptyT = 0; fx = [];
   items.forEach((i) => (i.got = false));
-  camX = 150; camY = y0;
-  $("over").classList.remove("on"); hud();
-  setTimeout(() => ($("keys").style.opacity = 0), 6000);
+  camX = 150; camY = car.position.y;
+  $("best").textContent = stageBest(stage) + " m";
+  ["over", "quiz"].forEach((id) => $(id).classList.remove("on")); $("garage").classList.remove("on");
+  mode = "drive"; hud(); $("refuel").classList.add("on");
+  showTip(save.seenTip < 3 ? "No fuel cans out here! Press <b>R</b> or tap <b>⛽ REFUEL</b> any time and answer a maths question. Every right answer adds <b>¼ tank</b>." : "Press <b>R</b> or tap <b>⛽ REFUEL</b> for a maths question. Right answer = <b>¼ tank</b>.", 7000);
+  save.seenTip++; persist();
+  kit.track("run_start", { label: `Y${save.year} ${ST.name} ${save.car}` });
 }
+let tipT = 0, lowTipAt = 0;
+function showTip(html, ms) { const t = $("tip"); t.innerHTML = html; t.classList.remove("off"); clearTimeout(tipT); tipT = setTimeout(() => t.classList.add("off"), ms); }
+const runCoins = () => coins + Math.floor(dist / 10);
 function hud() {
-  $("dist").textContent = dist + " m";
-  $("runsBox").style.display = online ? "" : "none";
-  $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + 1)}/${runsTotal}`;
+  $("dist").textContent = dist + " m"; $("runCoins").textContent = runCoins();
+  const hearts = (n) => [0, 1, 2].map((i) => `<span class="${i < n ? "" : "lost"}">❤️</span>`).join("");
+  $("hearts").innerHTML = hearts(lives); $("qHearts").innerHTML = hearts(lives);
+  $("refuel").classList.toggle("low", fuel < FUEL_MAX * 0.5);
 }
-function crash(why) {
-  if (!alive) return; alive = false; deadT = 0;
+
+/* ---------- the run ending ---------- */
+function endRun(why) {
+  if (!alive) return; alive = false; mode = "over";
+  setKey("gas", false); setKey("brake", false);
+  $("refuel").classList.remove("on"); $("quiz").classList.remove("on"); $("endRun").hidden = true;
+  const earned = runCoins(), prevBest = stageBest(stage), nb = dist > prevBest, unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;
+  save.coins += earned; if (nb) save.bests[stage] = dist; persist();
+  kit.track("run_end", { label: `Y${save.year} ${why}`, value: dist });
   setTimeout(() => {
-    running = false;
-    if (online) {
-      raceBest = Math.max(raceBest, dist); runsLeft--;
-      kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 1500), text: raceBest + " m" });
-      if (runsLeft > 0) { $("overT").textContent = `${dist} metres!`; $("overP").textContent = `${runsLeft} go${runsLeft > 1 ? "es" : ""} left. Your best distance counts.`; $("again").textContent = "Next go"; $("over").classList.add("on"); }
-      else kit.finish({ score: raceBest, text: raceBest + " m" });
-      return;
-    }
-    window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: dist, label: "stage " + (stage + 1) });
-    const prevBest = stageBest(stage), nb = dist > prevBest;
-    if (nb) { bests[stage] = dist; try { localStorage.setItem("ftg.ute.bests", JSON.stringify(bests)); } catch (e) {} $("best").textContent = dist + " m"; }
-    const unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;
-    $("overT").textContent = unlockedNow ? `${STAGES[stage + 1].name} unlocked!` : nb ? "New record!" : why === "fuel" ? "Out of fuel!" : why === "gap" ? "Into the gorge!" : "Crash!";
-    $("overP").textContent = `You drove ${dist} metres${dist >= 1000 ? ` (that's ${(dist / 1000).toFixed(2)} km)` : ""} and grabbed ${coins} coin${coins === 1 ? "" : "s"}. ` + (why === "fuel" ? "Grab the red fuel cans to keep the tank topped up." : why === "gap" ? "Hit the lip of the gap with plenty of speed." : "Ease off the gas going over big hills!");
-    $("again").textContent = "Drive again"; $("over").classList.add("on");
-  }, why === "fuel" ? 400 : 1100);
+    $("overT").textContent = unlockedNow ? `${STAGES[stage + 1].name} unlocked!` : nb ? "New record!" : { lives: "Out of hearts!", rescue: "Stuck for good!", quit: "Run over" }[why] || "Run over";
+    $("overP").textContent = { lives: "Three wrong answers ends the run. Have another go!", rescue: "You needed a right answer to get back on the road.", quit: "Nice driving!" }[why] || "";
+    $("overStats").innerHTML = [["Distance", `${dist} m`], ["Coins earned", `${earned}`], ["Right answers", `${qRight}`], ["Best on this stage", `${Math.max(dist, prevBest)} m`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
+    $("over").classList.add("on"); $("again").focus();
+  }, why === "quit" ? 0 : 700);
 }
+
+/* ---------- maths questions ---------- */
+let qState = null;
+const tankCells = (from, to) => { $("qTank").querySelectorAll(".cells i").forEach((c, i) => { const f = Math.max(0, Math.min(1, (from - i * QUARTER) / QUARTER)), t = Math.max(0, Math.min(1, (to - i * QUARTER) / QUARTER)); c.style.setProperty("--f", (Math.max(f, t) * 100) + "%"); c.classList.toggle("add", t > f); }); };
+function openQuiz(kind) {
+  if (!alive || mode === "quiz") return;
+  if (kind === "fuel" && fuel >= FUEL_MAX - 0.5) { showTip("Your tank is already full! ⛽", 1800); return; }
+  mode = "quiz"; setKey("gas", false); setKey("brake", false);
+  qState = { kind, done: false };
+  $("tip").classList.add("off");
+  $("quiz").classList.add("on"); $("refuel").classList.remove("on");
+  nextQuestion();
+}
+function nextQuestion() {
+  const k = qState.kind, q = makeQuestion(save.year || 3); qState.q = q; qState.done = false;
+  const tag = $("qTag"); tag.className = "qtag" + (k === "fuel" || k === "empty" ? "" : " rescue");
+  tag.textContent = { fuel: "⛽ Refuel", empty: "⛽ Out of fuel!", flip: "🔄 You flipped!", stuck: "🪨 You're stuck!", gorge: "🕳️ Into the gorge!" }[k];
+  $("qWhy").innerHTML = k === "fuel" || k === "empty" ? `Get it right to add <b>¼ tank</b>. Get it wrong and you lose a heart.` : `Answer right to get back on your wheels. <b>A wrong answer ends your run!</b>`;
+  $("qTank").hidden = !(k === "fuel" || k === "empty");
+  tankCells(fuel, fuel);
+  const qq = $("qQ"); qq.textContent = q.q; qq.classList.toggle("long", q.q.length > 22);
+  const box = $("qAns"); box.innerHTML = "";
+  q.choices.forEach((c, i) => { const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<kbd>${i + 1}</kbd>${esc(c)}`; b.onclick = () => answer(c, b); box.appendChild(b); });
+  $("qFb").textContent = ""; $("qFb").className = "qfb"; $("qNext").innerHTML = "";
+  $("qEnd").hidden = !(k === "fuel" || k === "empty");
+  hud(); fitBoxes();
+}
+function answer(c, btn) {
+  if (qState.done) return; qState.done = true;
+  const q = qState.q, ok = c === q.a, k = qState.kind, fb = $("qFb");
+  $("qAns").querySelectorAll("button").forEach((b) => { b.disabled = true; if (b.textContent.slice(1) === q.a) b.classList.add("right"); });
+  if (!ok) btn.classList.add("wrong");
+  kit.track("question", { label: `${q.kind} ${ok ? "right" : "wrong"}`, value: ok ? 1 : 0 });
+  const nx = $("qNext"), addBtn = (txt, cls, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; nx.appendChild(b); return b; };
+  if (ok) {
+    qRight++; beep(880, 0.08); beep(1320, 0.12, 0.08);
+    if (k === "fuel" || k === "empty") {
+      const from = fuel; fuel = Math.min(FUEL_MAX, fuel + QUARTER); tankCells(from, fuel);
+      fb.className = "qfb good"; fb.textContent = fuel >= FUEL_MAX ? "Correct! Your tank is full. ⛽" : `Correct! +¼ tank. You now have ${tankWords(fuel)}.`;
+      let first;
+      if (fuel < FUEL_MAX) first = addBtn("Another question (+¼ tank)", "ghost big", nextQuestion);
+      const go = addBtn("Keep driving ▶", "gold big", closeQuiz); (fuel >= FUEL_MAX ? go : first || go).focus();
+    } else {
+      fb.className = "qfb good"; fb.textContent = "Correct! Back on your wheels. 🎉";
+      addBtn("Keep driving ▶", "gold big", () => { rescueCar(); closeQuiz(); }).focus();
+    }
+  } else {
+    qWrong++; lives--; beep(200, 0.2);
+    fb.className = "qfb bad"; fb.textContent = `Not quite. The answer is ${q.a}. ${q.explain}`;
+    hud();
+    if (k !== "fuel" && k !== "empty") { addBtn("See my score", "gold big", () => endRun("rescue")).focus(); return; }
+    if (lives <= 0) { addBtn("See my score", "gold big", () => endRun("lives")).focus(); return; }
+    const t = addBtn("Try another question", "gold big", nextQuestion); addBtn("Keep driving ▶", "ghost big", closeQuiz); t.focus();
+  }
+  hud(); fitBoxes();
+}
+const tankWords = (f) => f >= FUEL_MAX - 0.5 ? "a full tank" : f >= 88 ? "nearly a full tank" : f >= 75 ? "about ¾ tank" : f >= 50 ? "about ½ tank" : f >= 25 ? "about ¼ tank" : "less than ¼ tank";
+function closeQuiz() { $("quiz").classList.remove("on"); mode = "drive"; emptyT = 0; $("refuel").classList.add("on"); hud(); }
+function rescueCar() {
+  let x = car.position.x + (qState && qState.kind === "stuck" ? 90 : 0);
+  const g = inGap(x) || gaps.find((gg) => x > gg.x - 300 && x < gg.x + gg.w + 50); if (g) x = g.x - 320;
+  placeCar(x); fx.push({ t: 0, x, y: car.position.y - 60, text: "Back on the road!" });
+}
+$("qEnd").onclick = () => endRun("quit");
+$("endRun").onclick = () => endRun("quit");
+$("refuel").onclick = () => openQuiz(fuel <= 0 ? "empty" : "fuel");
+
+/* ---------- sound ---------- */
+let AC = null;
+function beep(f, d, delay = 0) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
 
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (running && engine) {
+  if (mode === "drive" && engine) {
     acc += dt; let n = 0;
     while (acc >= 1 / 60 && n < 4) { tick(1 / 60); acc -= 1 / 60; n++; }
     if (n >= 4) acc = 0;
-  }
-  draw(dt); requestAnimationFrame(frame);
+  } else acc = 0;
+  draw(dt);
+  if ($("garage").classList.contains("on")) drawPreview(now);
+  requestAnimationFrame(frame);
 }
 function tick(dt) {
-  const grounded = wheels.some((w) => w.position.y > groundY(w.position.x) - 26);
+  const { c, s } = cfgNow, grounded = wheels.some((w) => w.position.y > groundY(w.position.x) - c.wr - 5);
+  const maxW = 0.42 * s.power * 21 / c.wr, accW = 0.025 * s.power, airK = 0.0026 * s.air;
   if (alive && fuel > 0) {
-    if (keys.gas) { for (const w of wheels) Body.setAngularVelocity(w, Math.min(0.42, w.angularVelocity + 0.025)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity - 0.0026); }
-    if (keys.brake) { for (const w of wheels) Body.setAngularVelocity(w, Math.max(-0.22, w.angularVelocity - 0.03)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity + 0.0026); }
+    if (keys.gas) {
+      for (const w of wheels) Body.setAngularVelocity(w, Math.min(maxW, w.angularVelocity + accW));
+      if (!grounded) Body.setAngularVelocity(car, car.angularVelocity - airK);
+      else { // engine push along the car, so a stronger engine really does climb steeper hills
+        const cs = Math.cos(car.angle), sn = Math.sin(car.angle), fwd = car.velocity.x * cs + car.velocity.y * sn;
+        if (fwd < 9 * s.power) { const f = car.mass * 0.001 * ST.grav * 0.3 * s.power; Body.applyForce(car, car.position, { x: cs * f, y: sn * f }); }
+      }
+    }
+    if (keys.brake) { for (const w of wheels) Body.setAngularVelocity(w, Math.max(-0.22, w.angularVelocity - 0.03)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity + airK); }
   }
   Engine.update(engine, 1000 / 60);
   buildSegs(car.position.x + 2400);
   if (!alive) return;
   // fuel: you burn more with your foot down
-  fuel -= dt * (keys.gas ? 4.2 : 1.6) * ST.fuel;
-  if (inGap(car.position.x) && car.position.y > baseY(car.position.x) + 450) { fx.push({ t: 0, x: car.position.x, y: car.position.y - 60, text: "Into the gorge!" }); crash("gap"); }
-  if (fuel <= 0) { fuel = 0; const sp = Math.hypot(car.velocity.x, car.velocity.y); idleT = sp < 0.3 ? idleT + dt : 0; if (idleT > 1.2) crash("fuel"); }
+  fuel = Math.max(0, fuel - dt * (keys.gas ? 1.7 : 0.45) * s.fuel * ST.fuel);
+  const speed = Math.hypot(car.velocity.x, car.velocity.y);
+  if (fuel <= 0) { emptyT = speed < 0.35 ? emptyT + dt : 0; if (emptyT > 1.2) { emptyT = 0; openQuiz("empty"); return; } }
+  if (inGap(car.position.x) && car.position.y > baseY(car.position.x) + 450) { openQuiz("gorge"); return; }
   const d = Math.max(0, Math.floor((car.position.x - 150) / PX_PER_M));
-  if (d > dist) { dist = d; hud(); }
-  if (online && performance.now() - lastSent > 500) { lastSent = performance.now(); const s = Math.max(raceBest, dist); kit.progress({ score: s, pct: Math.min(1, s / 1500), text: s + " m" }); }
-  // the driver's head hitting the dirt means a crash
-  const c = Math.cos(car.angle), s = Math.sin(car.angle);
-  const hx = car.position.x + (6 * c - -36 * s), hy = car.position.y + (6 * s + -36 * c);
-  driverHead = { x: hx, y: hy };
-  if (hy > groundY(hx) - 6) { fx.push({ t: 0, x: hx, y: hy, text: "Bonk!" }); crash("flip"); }
-  const ang = Math.atan2(s, c);
-  upsideT = Math.abs(ang) > 2 ? upsideT + dt : 0; if (upsideT > 1.5) crash("flip");
-  // pick-ups
+  if (d > dist) { dist = d; stallT = 0; hud(); $("endRun").hidden = true; }
+  else if ((stallT += dt) > 14 && $("endRun").hidden) { $("endRun").hidden = false; showTip("Can't get up this hill? Back up for a run-up, or <b>end the run</b> and upgrade your <b>Engine</b> and <b>Tyres</b> in the Garage.", 6000); }
+  // flipped: head on the ground, or upside down for a moment
+  const cs = Math.cos(car.angle), sn = Math.sin(car.angle);
+  const hx = car.position.x + (6 * cs - -36 * sn), hy = car.position.y + (6 * sn + -36 * cs);
+  const ang = Math.atan2(sn, cs);
+  upsideT = Math.abs(ang) > 1.9 ? upsideT + dt : 0;
+  if (hy > groundY(hx) - 6 || upsideT > 1.2) { fx.push({ t: 0, x: hx, y: hy - 30, text: "Flipped!" }); beep(180, 0.25); openQuiz("flip"); return; }
+  // stuck: foot on the gas, fuel in the tank, but going nowhere
+  stuckT = keys.gas && fuel > 0 && speed < 0.25 ? stuckT + dt : 0;
+  if (stuckT > 4) { openQuiz("stuck"); return; }
+  if (fuel > 0 && fuel < QUARTER && performance.now() - lowTipAt > 12000) { lowTipAt = performance.now(); showTip("⛽ Fuel is low! Press <b>R</b> or tap <b>REFUEL</b> and answer a maths question.", 3500); }
   for (const it of items) {
     if (it.got || it.x < car.position.x - 120) continue; if (it.x > car.position.x + 120) break;
-    const iy = groundY(it.x) - (it.type === "fuel" ? 30 : 46);
-    if (Math.hypot(it.x - car.position.x, iy - car.position.y) < 80) {
-      it.got = true;
-      if (it.type === "fuel") { fuel = FUEL_MAX; fx.push({ t: 0, x: it.x, y: iy - 30, text: "Full tank!" }); }
-      else { coins++; }
-    }
+    if (Math.hypot(it.x - car.position.x, groundY(it.x) - 46 - car.position.y) < 80) { it.got = true; coins++; hud(); }
   }
 }
 
 /* ---------- drawing ---------- */
 function draw(dt) {
-  // sky
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, ST.sky[0]); g.addColorStop(0.5, ST.sky[1]); g.addColorStop(1, ST.sky[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (ST.plant === "crater") { ctx.fillStyle = "#fff"; for (let i = 0; i < 70; i++) { ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(i * 3.1)); ctx.fillRect((i * 137) % W, (i * 71) % (H * 0.6), 2, 2); } ctx.globalAlpha = 1; ctx.fillStyle = "#3d7bd9"; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 40, 0, 7); ctx.fill(); ctx.fillStyle = "#5fd068"; ctx.beginPath(); ctx.ellipse(W * 0.8 - 10, H * 0.2 - 8, 16, 11, 0.5, 0, 7); ctx.fill(); }
@@ -230,22 +609,18 @@ function draw(dt) {
   if (!engine) return;
   const tx = car.position.x + car.velocity.x * 18 + 120, ty = car.position.y - 40;
   camX += (tx - camX) * Math.min(1, dt * 4); camY += (ty - camY) * Math.min(1, dt * 3);
-  // far mesas (parallax)
-  ctx.fillStyle = ST.far;
-  ctx.beginPath(); ctx.moveTo(0, H);
+  ctx.fillStyle = ST.far; ctx.beginPath(); ctx.moveTo(0, H);
   for (let sx = 0; sx <= W + 40; sx += 40) { const wx = sx + camX * 0.2; ctx.lineTo(sx, H * 0.62 + Math.sin(wx * 0.004) * 30 + (Math.sin(wx * 0.0011) > 0.6 ? -60 : 0)); }
   ctx.lineTo(W, H); ctx.fill();
   ctx.save(); ctx.translate(W * 0.4, H * 0.58); ctx.scale(Z, Z); ctx.translate(-camX, -camY);
   const x0 = camX - W * 0.4 / Z - 80, x1 = camX + W * 0.6 / Z + 80;
-  // dirt
-  // the ground, drawn in pieces so gorges show as gaps
   const bottom = camY + H / Z + 50, xs = [];
   for (let x = Math.floor(x0 / 20) * 20; x <= x1; x += 20) xs.push(x);
   const runs = []; let cur = [];
-  for (const x of xs) { if (inGap(x)) { if (cur.length) runs.push(cur); cur = []; const g = inGap(x); if (!cur.length && !runs.some((r) => r.gap === g)) runs.push({ gap: g }); continue; } cur.push(x); }
+  for (const x of xs) { if (inGap(x)) { if (cur.length) runs.push(cur); cur = []; const gg = inGap(x); if (!runs.some((r) => r.gap === gg)) runs.push({ gap: gg }); continue; } cur.push(x); }
   if (cur.length) runs.push(cur);
   for (const run of runs) {
-    if (run.gap) { const g = run.gap; ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(g.x, baseY(g.x), g.w, bottom - baseY(g.x)); continue; }
+    if (run.gap) { const gg = run.gap; ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(gg.x, baseY(gg.x), gg.w, bottom - baseY(gg.x)); continue; }
     if (run.length < 2) continue;
     ctx.fillStyle = ST.dirt; ctx.beginPath(); ctx.moveTo(run[0], bottom);
     for (const x of run) ctx.lineTo(x, groundY(x)); ctx.lineTo(run[run.length - 1], bottom); ctx.closePath(); ctx.fill();
@@ -253,92 +628,202 @@ function draw(dt) {
     if (ST.plant === "pine") { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 10; ctx.beginPath(); run.forEach((x, i) => (i ? ctx.lineTo(x, groundY(x) + 6) : ctx.moveTo(x, groundY(x) + 6))); ctx.stroke(); }
   }
   ctx.fillStyle = ST.spot; for (let x = Math.floor(x0 / 90) * 90; x <= x1; x += 90) { if (inGap(x + 30)) continue; ctx.beginPath(); ctx.ellipse(x + 30, groundY(x + 30) + 40 + (x % 7) * 6, ST.plant === "crater" ? 22 : 14, ST.plant === "crater" ? 8 : 6, 0, 0, 7); ctx.fill(); }
-  // plants for each stage
   for (let x = Math.floor(x0 / 170) * 170; x <= x1; x += 170) {
     const px = x + 60; if (inGap(px) || inGap(px + 10)) continue; const gy = groundY(px);
     if (ST.plant === "spinifex" || ST.plant === "dunegrass") { ctx.fillStyle = ST.plant === "spinifex" ? "#b5b44a" : "#8fbf5a"; ctx.beginPath(); for (let k = -3; k <= 3; k++) { ctx.moveTo(px, gy); ctx.lineTo(px + k * 9, gy - (ST.plant === "spinifex" ? 26 : 36) + Math.abs(k) * 5); ctx.lineTo(px + 4, gy); } ctx.fill(); }
     if (ST.plant === "pine" && (x / 170) % 2 === 0) { ctx.fillStyle = "#2f6b5a"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(px - 26 + k * 5, gy - 10 - k * 22); ctx.lineTo(px, gy - 50 - k * 22); ctx.lineTo(px + 26 - k * 5, gy - 10 - k * 22); ctx.fill(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(px - 8, gy - 82); ctx.lineTo(px, gy - 96); ctx.lineTo(px + 8, gy - 82); ctx.fill(); }
     if (ST.plant === "fern") { ctx.strokeStyle = "#2f9e44"; ctx.lineWidth = 5; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + k * 14, gy - 40, px + k * 26, gy - 30 + Math.abs(k) * 4); ctx.stroke(); } }
   }
-  // distance signs every 100 m
   for (let m = Math.ceil((x0 - 150) / PX_PER_M / 100) * 100; m * PX_PER_M + 150 <= x1; m += 100) {
     if (m <= 0) continue; const sx = m * PX_PER_M + 150, sy = groundY(sx);
     ctx.fillStyle = "#8a5a34"; ctx.fillRect(sx - 4, sy - 70, 8, 70);
     ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sx - 42, sy - 104, 84, 38, 10); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1d2147"; ctx.font = "700 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", sx, sy - 77);
   }
-  // pick-ups
   for (const it of items) {
     if (it.x < x0) continue; if (it.x > x1) break; if (it.got) continue;
     const gy = groundY(it.x);
-    if (it.type === "fuel") {
-      ctx.save(); ctx.translate(it.x, gy - 30 + Math.sin(performance.now() / 300) * 4);
-      ctx.fillStyle = "#ff4f5a"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.roundRect(-18, -22, 36, 44, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#1d2147"; ctx.fillRect(-6, -30, 12, 8); ctx.fillStyle = "#fff"; ctx.font = "700 14px Fredoka"; ctx.textAlign = "center"; ctx.fillText("FUEL", 0, 5); ctx.restore();
-    } else {
-      ctx.fillStyle = "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, gy - 46, 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
-    }
+    ctx.fillStyle = "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, gy - 46, 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
   }
-  drawUte();
+  const wp = wheels.map((w) => ({ x: w.position.x, y: w.position.y, a: w.angle }));
+  drawCar(ctx, carCfg(), save.paint, save.driver, car.position.x, car.position.y, car.angle, wp);
   for (const f of fx) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(f.text, f.x, f.y - f.t * 40); ctx.fillStyle = "#fff"; ctx.fillText(f.text, f.x, f.y - f.t * 40); }
   ctx.globalAlpha = 1; fx = fx.filter((f) => f.t < 1);
   ctx.restore();
-  drawDash();
+  if (mode === "drive" || mode === "quiz") drawDash();
 }
-function drawUte() {
-  // wheels
-  for (const w of wheels) {
-    ctx.save(); ctx.translate(w.position.x, w.position.y); ctx.rotate(w.angle);
-    ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 7); ctx.fill();
-    ctx.fillStyle = "#c9cde6"; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill();
-    ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.stroke();
-    ctx.restore();
+/* one function draws every car, in the game and in the garage */
+function drawDriver(g, who) {
+  const fur = { roo: "#c98a52", koala: "#9aa3ad", wombat: "#8a6a4a", cockatoo: "#f6f6f6" }[who] || "#c98a52";
+  g.fillStyle = fur; g.strokeStyle = "#1d2147"; g.lineWidth = 4;
+  if (who === "roo") for (const ex of [-1, 7]) { g.beginPath(); g.ellipse(ex, -56, 5, 11, ex < 0 ? -0.3 : 0.3, 0, 7); g.fill(); g.stroke(); }
+  if (who === "koala") for (const ex of [-6, 16]) { g.beginPath(); g.arc(ex, -48, 9, 0, 7); g.fill(); g.stroke(); }
+  if (who === "wombat") for (const ex of [0, 12]) { g.beginPath(); g.arc(ex, -49, 4.5, 0, 7); g.fill(); g.stroke(); }
+  if (who === "cockatoo") { g.fillStyle = "#ffd23f"; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(-2 - k * 4, -52 + k * 2, 4, 11, -0.6 - k * 0.2, 0, 7); g.fill(); g.stroke(); } g.fillStyle = fur; }
+  g.beginPath(); g.ellipse(6, -36, 13, 15, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = "#1d2147"; g.beginPath(); g.arc(12, -39, 2.8, 0, 7); g.fill();
+  if (who === "cockatoo") { g.fillStyle = "#5a5f6b"; g.beginPath(); g.moveTo(17, -36); g.lineTo(26, -31); g.lineTo(16, -28); g.closePath(); g.fill(); }
+  else if (who === "koala") { g.fillStyle = "#2b2b38"; g.beginPath(); g.ellipse(18, -33, 5, 6, 0, 0, 7); g.fill(); }
+  else { g.fillStyle = fur; g.beginPath(); g.ellipse(19, -32, who === "wombat" ? 7 : 8, 6, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1d2147"; g.beginPath(); g.arc(24, -33, 2.5, 0, 7); g.fill(); }
+}
+function drawCar(g, c, paint, who, x, y, angle, wp) {
+  const dark = shade(paint, 0.78), id = c.id;
+  for (const w of wp) {
+    g.save(); g.translate(w.x, w.y); g.rotate(w.a); const r = c.wr;
+    g.fillStyle = "#1d2147"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    if (id === "monster") { g.strokeStyle = "#3a3f6a"; g.lineWidth = 4; for (let k = 0; k < 10; k++) { const a = k * 0.628; g.beginPath(); g.moveTo(Math.cos(a) * (r - 6), Math.sin(a) * (r - 6)); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); } }
+    g.fillStyle = id === "rover" ? "#c9d2e6" : "#c9cde6"; g.beginPath(); g.arc(0, 0, r * 0.48, 0, 7); g.fill();
+    g.strokeStyle = "#1d2147"; g.lineWidth = 3; g.beginPath(); g.moveTo(-r * 0.48, 0); g.lineTo(r * 0.48, 0); g.moveTo(0, -r * 0.48); g.lineTo(0, r * 0.48); g.stroke();
+    g.restore();
   }
-  ctx.save(); ctx.translate(car.position.x, car.position.y); ctx.rotate(car.angle);
-  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
-  // roo driver
-  ctx.fillStyle = "#c98a52"; ctx.beginPath(); ctx.ellipse(6, -36, 13, 15, 0, 0, 7); ctx.fill(); ctx.stroke();
-  for (const ex of [-1, 7]) { ctx.beginPath(); ctx.ellipse(ex, -56, 5, 11, ex < 0 ? -0.3 : 0.3, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(12, -39, 2.8, 0, 7); ctx.fill();
-  ctx.fillStyle = "#c98a52"; ctx.beginPath(); ctx.ellipse(19, -32, 8, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // cab and tray
-  ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.roundRect(-14, -30, 46, 26, [10, 14, 0, 0]); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#d6f3ff"; ctx.beginPath(); ctx.roundRect(-6, -25, 32, 14, 5); ctx.fill(); ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 4;
-  ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.roundRect(-66, -8, 132, 24, 8); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#2f45c8"; ctx.fillRect(-60, -16, 44, 10); ctx.strokeRect(-60, -16, 44, 10);
-  ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(60, 2, 5, 0, 7); ctx.fill();
-  ctx.fillStyle = "#ff5a5f"; ctx.fillRect(-66, -2, 6, 8);
-  ctx.restore();
+  g.save(); g.translate(x, y); g.rotate(angle); g.lineWidth = 4; g.strokeStyle = "#1d2147";
+  if (id === "rover") { g.fillStyle = "rgba(190,230,255,.45)"; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.fill(); }
+  drawDriver(g, who); g.strokeStyle = "#1d2147"; g.lineWidth = 4;
+  if (id === "ute") {
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-14, -30, 46, 26, [10, 14, 0, 0]); g.fill(); g.stroke();
+    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(-6, -25, 32, 14, 5); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-66, -8, 132, 24, 8); g.fill(); g.stroke();
+    g.fillStyle = dark; g.fillRect(-60, -16, 44, 10); g.strokeRect(-60, -16, 44, 10);
+  } else if (id === "buggy") {
+    g.strokeStyle = "#1d2147"; g.lineWidth = 6; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
+    g.strokeStyle = paint; g.lineWidth = 3; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
+    g.strokeStyle = "#1d2147"; g.lineWidth = 4; g.fillStyle = paint; g.beginPath(); g.roundRect(-55, -8, 110, 20, [6, 12, 10, 10]); g.fill(); g.stroke();
+    g.fillStyle = dark; g.beginPath(); g.moveTo(30, -8); g.lineTo(55, -4); g.lineTo(55, 4); g.lineTo(30, 4); g.fill();
+  } else if (id === "rally") {
+    g.fillStyle = paint; g.beginPath(); g.moveTo(-62, 13); g.lineTo(-62, -6); g.lineTo(-40, -12); g.lineTo(-20, -32); g.lineTo(28, -32); g.lineTo(48, -10); g.lineTo(62, -6); g.lineTo(62, 13); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#d6f3ff"; g.beginPath(); g.moveTo(-16, -27); g.lineTo(26, -27); g.lineTo(40, -12); g.lineTo(-30, -12); g.closePath(); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
+    g.fillStyle = "#fff"; g.fillRect(-62, 0, 124, 6); g.fillStyle = dark; g.beginPath(); g.roundRect(-70, -24, 18, 6, 3); g.fill(); g.stroke(); g.fillRect(-62, -18, 4, 10);
+    g.fillStyle = "#1d2147"; g.font = "700 14px Fredoka"; g.textAlign = "center"; g.fillText("7", 8, 10);
+  } else if (id === "monster") {
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-16, -36, 50, 30, [12, 16, 0, 0]); g.fill(); g.stroke();
+    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(-8, -31, 36, 16, 5); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-68, -10, 136, 28, 9); g.fill(); g.stroke();
+    g.fillStyle = "#ffc93c"; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-60 + k * 16, 12); g.quadraticCurveTo(-52 + k * 16, -6, -44 + k * 16, 12); g.fill(); }
+    g.fillStyle = "#1d2147"; g.fillRect(-56, 18, 112, 8);
+  } else {
+    g.fillStyle = "#dfe4f2"; g.beginPath(); g.roundRect(-63, -4, 126, 18, 7); g.fill(); g.stroke();
+    g.fillStyle = paint; g.fillRect(-63, 4, 126, 6); g.strokeRect(-63, -4, 126, 18);
+    g.fillStyle = "#3a6fd8"; g.beginPath(); g.roundRect(-58, -14, 40, 8, 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(48, -4); g.lineTo(52, -34); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(52, -36, 6, Math.PI * 0.8, Math.PI * 2.2); g.fill(); g.stroke();
+    g.strokeStyle = "rgba(29,33,71,.6)"; g.lineWidth = 3; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.stroke();
+  }
+  g.fillStyle = "#ffc93c"; g.beginPath(); g.arc(c.w / 2 - 6, 2, 5, 0, 7); g.fill();
+  g.fillStyle = "#ff5a5f"; g.fillRect(-c.w / 2, -2, 6, 8);
+  g.restore();
 }
 function drawDash() {
-  // fuel gauge marked in quarters
-  const cx = W / 2 - 80, cy = H - 30, r = 54;
+  const narrow = W < 760, cx = narrow ? W / 2 - 168 : W / 2 - 196, cy = H - 30, r = H < 500 ? 44 : 54;
   ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(cx, cy, r + 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  const zones = [["#ff5a5f", 0, 0.25], ["#ffc93c", 0.25, 0.5], ["#5fd068", 0.5, 1]];
-  for (const [col, a, b] of zones) { ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx, cy, r - 6, Math.PI + a * Math.PI, Math.PI + b * Math.PI); ctx.stroke(); }
+  // a quarter of the dial per right answer, so the gauge shows exactly what each question is worth
+  for (let q = 0; q < 4; q++) { ctx.strokeStyle = ["#ff5a5f", "#ffc93c", "#5fd068", "#5fd068"][q]; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx, cy, r - 6, Math.PI + q * Math.PI / 4 + 0.03, Math.PI + (q + 1) * Math.PI / 4 - 0.03); ctx.stroke(); }
   ctx.fillStyle = "#1d2147"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center";
   [["E", 0], ["¼", 0.25], ["½", 0.5], ["¾", 0.75], ["F", 1]].forEach(([t, k]) => { const a = Math.PI + k * Math.PI; ctx.fillText(t, cx + Math.cos(a) * (r - 22), cy + Math.sin(a) * (r - 22) + 4); });
   const f = (fuel || 0) / FUEL_MAX, na = Math.PI + f * Math.PI;
   ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * (r - 4), cy + Math.sin(na) * (r - 4)); ctx.stroke();
   ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
-  const label = f <= 0.02 ? "Empty!" : f < 0.125 ? "Nearly empty" : f < 0.375 ? "About ¼ tank" : f < 0.625 ? "About ½ tank" : f < 0.875 ? "About ¾ tank" : "Full tank";
-  ctx.font = "700 15px Fredoka, sans-serif"; ctx.fillStyle = f < 0.25 && (performance.now() / 300 | 0) % 2 ? "#ff5a5f" : "#1d2147"; ctx.fillText(label, cx, cy - r - 18 + 0);
-  // speedometer
-  const kmh = engine ? Math.round(Math.hypot(car.velocity.x, car.velocity.y) * 60 / PX_PER_M * 3.6) : 0;
-  const sx = W / 2 + 80;
+  const label = f <= 0.005 ? "Empty! Press R" : f < 0.25 ? "Low! Press R" : H < 500 ? "" : tankWords(fuel).replace(/^./, (m) => m.toUpperCase());
+  ctx.font = "700 15px Fredoka, sans-serif"; ctx.fillStyle = f < 0.25 && (performance.now() / 300 | 0) % 2 ? "#ff5a5f" : "#1d2147"; ctx.fillText(label, cx, cy - r - 18);
+  if (narrow) return;
+  const kmh = engine ? Math.round(Math.hypot(car.velocity.x, car.velocity.y) * 60 / PX_PER_M * 3.6) : 0, sx = W / 2 + 196;
   ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(sx - 60, cy - 58, 120, 62, 16); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#1d2147"; ctx.font = "700 30px Fredoka, sans-serif"; ctx.fillText(kmh, sx, cy - 20); ctx.font = "800 12px Nunito, sans-serif"; ctx.fillText("km/h", sx, cy - 4);
 }
 requestAnimationFrame(frame);
 
+/* ---------- garage screen ---------- */
+let tab = "cars";
+const pv = $("pv"), pg = pv.getContext("2d");
+function drawPreview(now) {
+  const c = carCfg(), t = now / 1000;
+  pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, pv.width, pv.height);
+  pg.setTransform(2.2, 0, 0, 2.2, pv.width / 2, pv.height * 0.6);
+  const by = Math.sin(t * 3) * 1.5, gy = 46;
+  pg.fillStyle = "rgba(0,0,0,.15)"; pg.beginPath(); pg.ellipse(0, gy + 2, 90, 6, 0, 0, 7); pg.fill();
+  const wy = gy - c.wr;
+  drawCar(pg, c, save.paint, save.driver, 0, wy - c.h / 2 - 11 - (c.wr - 21) * 0.3 + by, Math.sin(t * 1.4) * 0.02, c.wx.map((dx) => ({ x: dx, y: wy, a: t * 4 })));
+  if ($("pvName").textContent !== c.name) $("pvName").textContent = c.name;
+}
+function thumb(c, paint, who) {
+  const cvs = document.createElement("canvas"); cvs.width = 320; cvs.height = 160; const g = cvs.getContext("2d");
+  g.setTransform(1.35, 0, 0, 1.35, 160, 92); const wy = 40 - c.wr;
+  drawCar(g, c, paint, who, 0, wy - c.h / 2 - 11, 0, c.wx.map((dx) => ({ x: dx, y: wy, a: 0.4 })));
+  return cvs;
+}
+const priceTag = (owned, cost, selected) => owned ? `<span class="price owned">${selected ? "✓ Using" : "Owned"}</span>` : `<span class="price ${save.coins < cost ? "cant" : ""}"><i class="coin"></i>${cost}</span>`;
+function buy(cost) { if (save.coins < cost) { showNote(`You need ${cost - save.coins} more coins. Keep driving!`, true); return false; } save.coins -= cost; beep(988, 0.07); beep(1319, 0.14, 0.07); return true; }
+function showNote(t, bad) { const n = $("gNote"); n.textContent = t; n.style.color = bad ? "#c22a36" : "#11864a"; clearTimeout(showNote.t); showNote.t = setTimeout(() => { n.textContent = "Every 10 m you drive earns a coin. Grab gold coins on the road for more!"; n.style.color = ""; }, 3200); }
+function renderShop() {
+  const sh = $("shop"); sh.innerHTML = ""; sh.className = "shop " + { cars: "three", paint: "five", driver: "two", up: "one" }[tab];
+  const bar = (v) => `<i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i>`, cc = carCfg();
+  $("pvStats").innerHTML = `<span>Speed</span>${bar(cc.power / 1.4)}<span>Grip</span>${bar(cc.grip / 1.4)}<span>Air</span>${bar(cc.air / 1.6)}<span>Fuel saving</span>${bar(0.7 / cc.fuel)}`;
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.t === tab));
+  $("bank").textContent = save.coins;
+  if (tab === "cars") for (const c of CARS) {
+    const own = save.cars.includes(c.id), b = document.createElement("button"); b.className = "item" + (save.car === c.id ? " sel" : ""); b.type = "button";
+    b.innerHTML = `<h4 style="font-size:15px;flex-direction:column;align-items:flex-start;gap:4px">${esc(c.name)}${priceTag(own, c.price, save.car === c.id).replace('class="price', 'style="margin-left:0" class="price')}</h4>`;
+    b.title = c.desc;
+    b.insertBefore(thumb(c, save.paint, save.driver), b.firstChild);
+    b.onclick = () => { if (!own && !buy(c.price)) return; if (!own) save.cars.push(c.id); save.car = c.id; persist(); renderShop(); };
+    sh.appendChild(b);
+  }
+  if (tab === "paint") for (const [name, hex, cost] of PAINTS) {
+    const own = save.paints.includes(hex), b = document.createElement("button"); b.className = "item" + (save.paint === hex ? " sel" : ""); b.type = "button";
+    b.innerHTML = `<div class="sw" style="background:${hex}"></div><h4>${esc(name)}${priceTag(own, cost, save.paint === hex)}</h4>`;
+    b.onclick = () => { if (!own && !buy(cost)) return; if (!own) save.paints.push(hex); save.paint = hex; persist(); renderShop(); };
+    sh.appendChild(b);
+  }
+  if (tab === "driver") for (const [id, name, cost] of DRIVERS) {
+    const own = save.drivers.includes(id), b = document.createElement("button"); b.className = "item" + (save.driver === id ? " sel" : ""); b.type = "button";
+    b.innerHTML = `<h4 style="font-size:15px;flex-direction:column;align-items:flex-start;gap:4px">${esc(name)}${priceTag(own, cost, save.driver === id).replace('class="price', 'style="margin-left:0" class="price')}</h4>`;
+    b.insertBefore(thumb(carCfg(), save.paint, id), b.firstChild);
+    b.onclick = () => { if (!own && !buy(cost)) return; if (!own) save.drivers.push(id); save.driver = id; persist(); renderShop(); };
+    sh.appendChild(b);
+  }
+  if (tab === "up") for (const u of UPG) {
+    const lv = save.up[u.id], cost = UPG_COST[lv], row = document.createElement("div"); row.className = "upg";
+    row.innerHTML = `<span class="ic">${u.ic}</span><div><h4>${esc(u.name)}</h4><span class="d">${esc(u.desc)}</span><div class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < lv ? "on" : ""}"></i>`).join("")}</div></div>`;
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn " + (lv >= 5 ? "ghost" : save.coins >= cost ? "gold" : "ghost");
+    b.innerHTML = lv >= 5 ? "Maxed!" : `Upgrade <span class="price" style="margin-left:4px"><i class="coin"></i>${cost}</span>`; b.disabled = lv >= 5;
+    b.onclick = () => { if (!buy(cost)) return; save.up[u.id]++; persist(); showNote(`${u.name} upgraded to level ${save.up[u.id]}!`); renderShop(); };
+    row.appendChild(b); sh.appendChild(row);
+  }
+}
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { tab = t.dataset.t; renderShop(); }));
+function renderGarage() {
+  $("years").innerHTML = [1, 2, 3, 4, 5, 6].map((y) => `<button class="chip" type="button" aria-pressed="${save.year === y}" data-y="${y}">Year ${y}</button>`).join("");
+  $("years").classList.toggle("need", !save.year); $("yearLbl").classList.toggle("need", !save.year);
+  $("yearLbl").textContent = save.year ? "Your maths level" : "Pick your year level first! 👇";
+  $("years").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { save.year = +b.dataset.y; persist(); renderGarage(); }));
+  $("stageChips").innerHTML = STAGES.map((s, i) => `<button class="chip" type="button" data-i="${i}" aria-pressed="${stage === i}" ${unlockedStage(i) ? "" : "disabled"} title="${esc(s.desc)}${stageBest(i) ? " Best " + stageBest(i) + " m" : ""}">${unlockedStage(i) ? "" : "🔒 "}${esc(s.name)}</button>`).join("");
+  $("stageChips").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { stage = +b.dataset.i; renderGarage(); }));
+  renderShop(); fitBoxes();
+}
+function showGarage() {
+  mode = "menu"; alive = false; $("refuel").classList.remove("on"); $("tip").classList.add("off");
+  ["over", "quiz"].forEach((id) => $(id).classList.remove("on"));
+  if (!unlockedStage(stage)) stage = 0;
+  $("garage").classList.add("on"); renderGarage();
+}
+$("drive").onclick = () => { if (!save.year) { $("years").animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 400 }); return; } startRun(); };
+function fitBox(box) { if (!box || !box.offsetParent) return; box.style.transform = ""; const s = Math.min(1, (innerHeight - 16) / box.offsetHeight, (innerWidth - 16) / box.offsetWidth); box.style.transform = s < 1 ? `scale(${s})` : ""; }
+function fitBoxes() { fitBox($("gbox")); fitBox($("qbox")); }
+
 /* ---------- controls ---------- */
 const setKey = (k, v) => { keys[k] = v; $(k).classList.toggle("on", v); };
 addEventListener("keydown", (e) => {
-  if (!document.querySelector(".ftg-title.hide")) return;
-  if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) { e.preventDefault(); setKey("gas", true); }
-  if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) { e.preventDefault(); setKey("brake", true); }
-  if ((e.key === " " || e.key === "Enter") && $("over").classList.contains("on")) { e.preventDefault(); $("again").click(); }
+  if (!document.querySelector(".ftg-title.hide") || document.querySelector(".ftg-menu")) return;
+  if (mode === "quiz") {
+    const n = +e.key; if (n >= 1 && n <= 4) { const b = $("qAns").children[n - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+    if ((e.key === "Enter" || e.key === " ") && qState.done && !(document.activeElement && document.activeElement.tagName === "BUTTON" && $("quiz").contains(document.activeElement))) { const b = $("qNext").querySelector(".gold") || $("qNext").querySelector(".btn"); if (b) { e.preventDefault(); b.click(); } }
+    return;
+  }
+  if (mode === "drive") {
+    if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) { e.preventDefault(); setKey("gas", true); }
+    if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) { e.preventDefault(); setKey("brake", true); }
+    if (e.key === "r" || e.key === "R") { e.preventDefault(); openQuiz(fuel <= 0 ? "empty" : "fuel"); }
+  }
+  if (mode === "over" && (e.key === " " || e.key === "Enter") && document.activeElement === document.body) { e.preventDefault(); $("again").click(); }
 });
 addEventListener("keyup", (e) => {
   if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) setKey("gas", false);
@@ -346,31 +831,23 @@ addEventListener("keyup", (e) => {
 });
 for (const k of ["gas", "brake"]) {
   const el = $(k);
-  el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); setKey(k, true); });
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (mode !== "drive") return; el.setPointerCapture(e.pointerId); setKey(k, true); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => setKey(k, false));
 }
-$("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
-$("stageBtn").onclick = () => { $("over").classList.remove("on"); showStages(); };
-function showStages() {
-  running = false;
-  $("stages").innerHTML = STAGES.map((st, i) => `<button style="--sc:${st.color}" ${unlockedStage(i) ? "" : "disabled"} data-i="${i}">${i + 1}. ${st.name}<small>${unlockedStage(i) ? st.desc + (stageBest(i) ? ` Best: ${stageBest(i)} m` : "") : `Drive 300 m on ${STAGES[i - 1].name} to unlock`}</small></button>`).join("");
-  $("stages").querySelectorAll("button").forEach((b) => (b.onclick = () => { stage = +b.dataset.i; $("stagePick").classList.remove("on"); startRun(); }));
-  $("stagePick").classList.add("on");
-}
+$("again").onclick = () => startRun();
+$("toGarage").onclick = () => showGarage();
+resize();
 
 kit = FTGKit.create({
   slug: "outback-ute", title: "Outback Ute", kind: "race", multiplayer: false, rank: "high",
-  blurb: "Drive Roo's ute as far as you can over the red-dirt hills. Grab fuel before the tank runs dry, and don't flip!",
-  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse.</p><p>In the air, gas tips the ute back and brake tips it forward. Land on your wheels!</p><p>Keep an eye on the <b>fuel gauge</b>. It's marked in quarters: when it gets near ¼, look out for a red fuel can.</p><p>Five stages each drive differently: big jumps on the beach, slippery ice, gorges to leap and low gravity on the moon. Drive 300 m on a stage to unlock the next.</p>",
-  hostOptions: [
-    { key: "stage", label: "Stage", value: 0, choices: STAGES.map((st, i) => [i, st.name]) },
-    { key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }
-  ],
-  onSolo() { online = false; seed = (Math.random() * 1e9) | 0; $("stageBtn").style.display = ""; showStages(); },
-  onStart(ctx) { online = true; seed = ctx.seed; stage = ctx.opts.stage; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; $("stageBtn").style.display = "none"; startRun(); }
+  blurb: "Drive as far as you can across the outback. No fuel cans out here: answer maths questions to refuel, then spend your coins on new cars and upgrades!",
+  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse. In the air, they tilt the car.</p><p><b>Refuelling:</b> press <b>R</b> or tap <b>⛽ REFUEL</b> any time. Answer a maths question for your year level. Every right answer adds <b>¼ tank</b>.</p><p>You have <b>3 hearts</b>. A wrong answer loses one, and 3 wrong answers ends the run.</p><p>Flipped or stuck? Answer one question right to get back on your wheels, or the run ends.</p><p>Every 10 m earns a coin. Spend coins in the <b>Garage</b> on new cars, paint, drivers and upgrades.</p>",
+  onSolo() { showGarage(); },
+  onLeaveGame() { mode = "menu"; alive = false; $("refuel").classList.remove("on"); ["over", "quiz", "garage"].forEach((id) => $(id).classList.remove("on")); }
 });
-window.__ftgState = () => engine && ({ x: car.position.x, y: car.position.y, ang: car.angle, vx: car.velocity.x, fuel, dist, alive, gy: groundY(car.position.x) });
+window.__ftgState = () => engine && ({ x: car.position.x, y: car.position.y, ang: car.angle, vx: car.velocity.x, fuel, dist, alive, mode, lives, gy: groundY(car.position.x) });
 window.__ftgKeys = keys;
+window.__ute = { save, get mode() { return mode; }, get q() { return qState && qState.q; }, openQuiz, startRun, showGarage, set fuel(v) { fuel = v; }, get fuel() { return fuel; }, flip() { Body.setAngle(car, Math.PI); }, renderGarage, endRun };
 })();
 </script>
 </body>
