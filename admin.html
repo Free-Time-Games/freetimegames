@@ -44,6 +44,7 @@ button,input,select{font:inherit;color:inherit}
 select,.btn{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer}
 select{max-width:220px}
 .btn:hover,select:hover{border-color:color-mix(in srgb,var(--text) 35%,transparent)}
+.btn{text-decoration:none;color:inherit}
 .btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .btn.quiet{background:none}
 main{max-width:1400px;margin:0 auto;padding:22px 24px 60px}
@@ -158,17 +159,51 @@ input[type=email],input[type=password]{width:100%;background:var(--card2);border
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .foot{margin-top:22px;color:var(--muted);font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.card{animation:in .35s ease both}@keyframes in{from{opacity:0}}}
+/* manage games */
+.statsctl{display:contents}
+.feat{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.feat li,.grow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;background:var(--card2)}
+.feat .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-family:var(--display);font-weight:600}
+.th{flex:none;width:72px;height:45px;border-radius:9px;overflow:hidden;background:var(--line);display:grid;place-items:center}
+.th img{width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:800}
+.nm small{color:var(--muted);font-weight:700;font-size:13px}
+.ibtns{display:flex;gap:6px;flex:none}
+.ibtn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:38px;height:36px;padding:0 10px;font-weight:800;cursor:pointer}
+.ibtn:disabled{opacity:.35;cursor:default}
+.ibtn:not(:disabled):hover{border-color:color-mix(in srgb,var(--text) 35%,transparent)}
+.feat .emptyli{color:var(--muted);font-weight:700;background:none;padding:6px 0}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}.addrow select{max-width:none;min-width:240px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:8px}
+@media (max-width:760px){.glist{grid-template-columns:1fr}}
+.grow.off .th,.grow.off .nm b{opacity:.45}
+.star[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.switch{flex:none;display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font-weight:800;font-size:13px;color:var(--muted);min-width:92px;padding:4px}
+.switch i{position:relative;width:42px;height:24px;border-radius:999px;background:var(--line);transition:background .2s}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked="true"] i{background:var(--good)}
+.switch[aria-checked="true"] i::after{transform:translateX(18px)}
+.switch[aria-checked="true"]{color:var(--text)}
+.savebar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:var(--text);color:var(--bg);padding:10px 12px 10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:800;max-width:calc(100vw - 24px)}
+.savebar .btn.quiet{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.savebar.ok{background:var(--good);color:#fff}
+.mnote{color:var(--muted);font-weight:700;font-size:13px;margin:-4px 0 10px}
+@media (max-width:600px){.grow,.feat li{flex-wrap:wrap}.grow .nm{flex:1 1 calc(100% - 96px)}.feat .nm{flex:1 1 calc(100% - 140px)}.grow .star{margin-left:84px}.feat .ibtns{width:100%;justify-content:flex-end}.savebar{left:12px;right:12px;transform:none;border-radius:16px;justify-content:center}.savebar #saveMsg{flex-basis:100%;text-align:center}}
+
 </style>
 </head>
 <body>
 <header class="top"><div class="in">
   <a class="brand" href="./"><img src="assets/logo-icon-160.webp" alt=""><span>Camp Kanga</span><small>Admin</small></a>
   <div class="controls" id="controls" hidden>
+    <div class="seg" id="viewSeg" role="group" aria-label="Admin section"><button data-v="stats" aria-pressed="true">Stats</button><button data-v="manage">Manage games</button></div>
+    <span class="statsctl" id="statsCtl">
     <div class="seg" id="range" role="group" aria-label="Date range">
       <button data-d="1">Today</button><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button>
     </div>
     <select id="gamepick" aria-label="Game"><option value="">All games</option></select>
     <button class="btn" id="refresh" title="Load the latest numbers">Refresh</button>
+    </span>
     <button class="btn quiet" id="theme" title="Switch light or dark">Light</button>
     <button class="btn quiet" id="signout">Sign out</button>
   </div>
@@ -195,7 +230,7 @@ const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayLabel = (iso) => { const d = new Date(iso + "T00:00:00"); return d.getDate() + " " + d.toLocaleString("en-AU", { month: "short" }); };
 const ago = (iso) => { if (!iso) return "–"; const s = (Date.now() - new Date(iso)) / 1000; if (s < 90) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " days ago"; };
 
-const S = { days: 30, game: "", data: null, gdata: null, titles: {}, catalogue: [], user: null, timer: null };
+const S = { days: 30, game: "", data: null, gdata: null, titles: {}, catalogue: [], user: null, timer: null, view: "stats", hiddenSet: new Set() };
 const title = (slug) => S.titles[slug] || String(slug || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 // ---------- tooltip ----------
@@ -330,7 +365,7 @@ function renderOverview() {
   const school = schoolShare(d.heat);
   const games = d.games;
   const played = new Set(games.map((g) => g.slug));
-  const unplayed = S.catalogue.filter((g) => !played.has(g.slug) && !g.external);
+  const unplayed = S.catalogue.filter((g) => !played.has(g.slug) && !g.external && !S.hiddenSet.has(g.slug));
   app.innerHTML = `<div class="pagehead"><div><h1>How the games are going</h1><p>${esc(rangeName())} · times shown in ${esc(TZ.replace(/_/g, " "))}</p></div><div class="right">Updated ${new Date().toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}<br>Refreshes every 2 minutes</div></div>
   <div class="kpis">
     ${kpi("Live now", fmtN(d.live.devices), d.live.games.length ? "Playing " + d.live.games.slice(0, 3).map((g) => esc(title(g.slug)) + (g.n > 1 ? " ×" + g.n : "")).join(", ") : "Active in the last 3 minutes", "live")}
@@ -465,18 +500,19 @@ function renderGame() {
 
 // ---------- data ----------
 async function loadCatalogue() {
-  try { const r = await fetch("games.json", { cache: "no-cache" }); const j = await r.json(); S.catalogue = (j.games || []).map((g) => ({ slug: g.slug, title: g.title, genres: g.genres, years: g.years, external: /^https?:/.test(g.path || g.url || "") })); S.catalogue.forEach((g) => (S.titles[g.slug] = g.title)); } catch (e) {}
+  try { const r = await fetch("games.json", { cache: "no-cache" }); const j = await r.json(); S.catalogue = (j.games || []).map((g) => ({ slug: g.slug, title: g.title, genres: g.genres, years: g.years, thumb: g.thumb, featured: !!g.featured, external: /^https?:/.test(g.path || g.url || "") })); S.catalogue.forEach((g) => (S.titles[g.slug] = g.title)); } catch (e) {}
   const pick = $("#gamepick"); pick.innerHTML = `<option value="">All games</option>` + S.catalogue.slice().sort((a, b) => a.title.localeCompare(b.title)).map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join("");
 }
 function explain(err) {
   const m = (err && (err.message || err.msg)) || String(err), code = err && err.code;
-  if (code === "42501" || /admin list/i.test(m)) return `You're signed in as <b>${esc(S.user && S.user.email)}</b>, but that email isn't on the admin list yet. In Supabase, open <b>SQL Editor</b> and run:<pre>insert into public.ftg_admins (email) values ('${esc(S.user && S.user.email)}');</pre>`;
+  if (code === "42501" || /admin list/i.test(m)) return `You're signed in as <b>${esc(S.user && S.user.email)}</b>, but that email isn't on the admin list yet. In Supabase, open <b>SQL Editor</b> and run:<pre tabindex="0">insert into public.ftg_admins (email) values ('${esc(S.user && S.user.email)}');</pre>`;
   if (code === "PGRST202" || code === "42883" || /could not find the function/i.test(m)) return `The stats functions aren't in your Supabase project yet. Paste <code>supabase/analytics-setup.sql</code> into Supabase → <b>SQL Editor</b> and select <b>Run</b>.`;
   if (/fetch|network/i.test(m)) return "Couldn't reach Supabase. Check your internet connection, then select Refresh.";
   return esc(m);
 }
 async function load(quiet) {
   clearTimeout(S.timer);
+  if (S.view === "manage") return;
   if (!quiet) app.innerHTML = `<div class="loading">Loading the numbers…</div>`;
   try {
     const r = await sb.rpc("ftg_stats", { p_days: S.days, p_tz: TZ });
@@ -491,6 +527,7 @@ async function load(quiet) {
   S.timer = setTimeout(() => { if (document.visibilityState === "visible") load(true); else S.timer = setTimeout(() => load(true), 5000); }, 120000);
 }
 function openGame(slug) {
+  if (S.view !== "stats") setView("stats", true);
   S.game = slug || ""; $("#gamepick").value = S.game;
   const u = new URL(location.href); if (S.game) u.searchParams.set("game", S.game); else u.searchParams.delete("game"); history.replaceState(null, "", u);
   scrollTo(0, 0); load();
@@ -507,13 +544,13 @@ function renderSetup() {
   <li>Fill in <code>supabaseUrl</code> and <code>supabaseKey</code> in <code>games/lib/net-config.js</code>. Use the <b>publishable</b> (or anon) key, never the secret or service_role key.</li>
   <li>In Supabase, open <b>SQL Editor</b>, paste in <code>supabase/analytics-setup.sql</code> and select <b>Run</b>.</li>
   <li>Open <b>Authentication → Users → Add user</b> and create a login for yourself (and the other teacher). Tick <b>Auto confirm</b>.</li>
-  <li>Back in the SQL Editor, run <pre>insert into public.ftg_admins (email) values ('you@school.edu.au');</pre></li>
+  <li>Back in the SQL Editor, run <pre tabindex="0">insert into public.ftg_admins (email) values ('you@school.edu.au');</pre></li>
   <li>Deploy the site, then come back to this page and sign in.</li></ol>${deviceToggle()}</div>`;
   wireToggle();
 }
 function renderLogin(msg, ok) {
   $("#controls").hidden = true;
-  app.innerHTML = `<form class="panel" id="login"><img src="assets/logo-640.webp" alt="Camp Kanga" style="display:block;width:180px;height:auto;margin:-6px auto 10px"><h1>Sign in to see game stats</h1><p>Only the teachers on the admin list can see these numbers.</p>
+  app.innerHTML = `<form class="panel" id="login"><img src="assets/logo-640.webp" alt="Camp Kanga" style="display:block;width:180px;height:auto;margin:-6px auto 10px"><h1>Sign in to the admin page</h1><p>See game stats and choose which games are on the site. Only teachers on the admin list can sign in.</p>
   <label for="em">Email</label><input type="email" id="em" autocomplete="username" required>
   <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required>
   <div style="display:flex;gap:10px;align-items:center;margin-top:18px"><button class="btn primary" type="submit">Sign in</button><button class="btn quiet" type="button" id="forgot">Forgot password</button></div>
@@ -534,8 +571,102 @@ function renderLogin(msg, ok) {
 function start(user) {
   S.user = user; $("#controls").hidden = false;
   const q = new URLSearchParams(location.search); S.game = q.get("game") || ""; S.days = +q.get("days") || S.days;
-  syncRange(); loadCatalogue().then(() => { $("#gamepick").value = S.game; load(); });
+  syncRange();
+  loadCatalogue().then(async () => {
+    $("#gamepick").value = S.game;
+    try { const r = await sb.from("ftg_settings").select("value").eq("key", "site").maybeSingle(); if (r.data && r.data.value && Array.isArray(r.data.value.hidden)) S.hiddenSet = new Set(r.data.value.hidden); } catch (e) {}
+    setView(q.get("view"));
+  });
 }
+
+// ---------- manage games: featured games, their order, and hidden games ----------
+const MAX_FEAT = 6;
+const M = { featured: [], hidden: new Set(), saved: "", loaded: false, q: "" };
+const mSnap = () => JSON.stringify({ featured: M.featured, hidden: [...M.hidden].sort() });
+const mDirty = () => M.loaded && mSnap() !== M.saved;
+addEventListener("beforeunload", (e) => { if (mDirty()) { e.preventDefault(); e.returnValue = ""; } });
+async function loadManage() {
+  clearTimeout(S.timer);
+  app.innerHTML = `<div class="loading">Loading the games…</div>`;
+  const { data, error } = await sb.from("ftg_settings").select("value").eq("key", "site").maybeSingle();
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /does not exist|could not find the table/i.test(error.message || "");
+    app.innerHTML = `<div class="panel"><h1>Couldn't load the game settings</h1><p>${missing ? `The settings table isn't in your Supabase project yet. Paste <code>supabase/analytics-setup.sql</code> into Supabase → <b>SQL Editor</b> and select <b>Run</b>. It's safe to run again.` : explain(error)}</p><button class="btn primary" id="retry">Try again</button></div>`;
+    $("#retry").onclick = loadManage; return;
+  }
+  const known = new Set(S.catalogue.map((g) => g.slug)), v = data && data.value;
+  M.featured = v && Array.isArray(v.featured) ? v.featured.filter((s) => known.has(s)) : S.catalogue.filter((g) => g.featured).map((g) => g.slug).slice(0, MAX_FEAT);
+  M.hidden = new Set(v && Array.isArray(v.hidden) ? v.hidden.filter((s) => known.has(s)) : []);
+  S.hiddenSet = new Set(M.hidden);
+  M.saved = mSnap(); M.loaded = true;
+  renderManage();
+}
+const gameBy = (slug) => S.catalogue.find((g) => g.slug === slug) || { slug, title: title(slug), genres: [] };
+const thumbHTML = (g) => `<span class="th">${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy">` : "🎮"}</span>`;
+function renderManage() {
+  app.innerHTML = `<div class="pagehead"><div><h1>Manage games</h1><p>Choose the games at the top of the home page, and hide any game you're fixing.</p></div><div class="right"><a class="btn" href="index.html" target="_blank" rel="noopener">Open the home page</a></div></div>
+  <div class="grid">
+    <section class="card s12"><header><div><h3>Featured at the top of the home page</h3><p>These games show in the big carousel, in this order. Pick up to ${MAX_FEAT}.</p></div></header>
+      <ol class="feat" id="featList"></ol>
+      <div class="addrow"><select id="featAdd" aria-label="Game to add to the featured list"></select><button class="btn" id="featAddBtn">Add to featured</button></div>
+    </section>
+    <section class="card s12"><header><div><h3>All games</h3><p>Hidden games disappear from the home page, search and the teacher pages. Old links show "This game is taking a short break".</p></div><div class="tools"><input type="search" id="mq" placeholder="Find a game" aria-label="Find a game" value="${esc(M.q)}" style="background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700"></div></header>
+      <div class="glist" id="gList"></div>
+    </section>
+  </div>
+  <div class="savebar" id="saveBar" hidden role="status"><span id="saveMsg">You have unsaved changes</span><button class="btn quiet" id="undoBtn">Undo changes</button><button class="btn primary" id="saveBtn">Save changes</button></div>`;
+  $("#mq").oninput = (e) => { M.q = e.target.value; paintManage(); };
+  $("#featAddBtn").onclick = () => { const s = $("#featAdd").value; if (s && !M.featured.includes(s) && M.featured.length < MAX_FEAT) { M.featured.push(s); paintManage(); } };
+  $("#undoBtn").onclick = () => { const o = JSON.parse(M.saved); M.featured = o.featured; M.hidden = new Set(o.hidden); paintManage(); };
+  $("#saveBtn").onclick = saveManage;
+  app.onclick = (e) => {
+    const b = e.target.closest("[data-a]"); if (!b || !app.contains(b) || b.disabled) return;
+    const s = b.dataset.s, i = M.featured.indexOf(s);
+    if (b.dataset.a === "up" && i > 0) [M.featured[i - 1], M.featured[i]] = [M.featured[i], M.featured[i - 1]];
+    else if (b.dataset.a === "down" && i >= 0 && i < M.featured.length - 1) [M.featured[i + 1], M.featured[i]] = [M.featured[i], M.featured[i + 1]];
+    else if (b.dataset.a === "rm" && i >= 0) M.featured.splice(i, 1);
+    else if (b.dataset.a === "feat") { if (i >= 0) M.featured.splice(i, 1); else if (M.featured.length < MAX_FEAT) M.featured.push(s); }
+    else if (b.dataset.a === "hide") { if (M.hidden.has(s)) M.hidden.delete(s); else { M.hidden.add(s); if (i >= 0) M.featured.splice(i, 1); } }
+    else return;
+    paintManage();
+    const again = app.querySelector(`[data-a="${b.dataset.a}"][data-s="${CSS.escape(s)}"]`); if (again && !again.disabled) again.focus();
+  };
+  paintManage();
+}
+function paintManage() {
+  const full = M.featured.length >= MAX_FEAT;
+  $("#featList").innerHTML = M.featured.length ? M.featured.map((s, i) => { const g = gameBy(s); return `<li><span class="num">${i + 1}</span>${thumbHTML(g)}<span class="nm">${esc(g.title)}<small>${esc((g.genres || []).slice(0, 2).join(" and "))}</small></span><span class="ibtns"><button class="ibtn" data-a="up" data-s="${esc(s)}" aria-label="Move ${esc(g.title)} up" ${i === 0 ? "disabled" : ""}>▲</button><button class="ibtn" data-a="down" data-s="${esc(s)}" aria-label="Move ${esc(g.title)} down" ${i === M.featured.length - 1 ? "disabled" : ""}>▼</button><button class="ibtn" data-a="rm" data-s="${esc(s)}">Remove</button></span></li>`; }).join("")
+    : `<li class="emptyli">No games picked, so the home page shows the newest games instead.</li>`;
+  const can = S.catalogue.filter((g) => !M.featured.includes(g.slug) && !M.hidden.has(g.slug)).sort((a, b) => a.title.localeCompare(b.title));
+  $("#featAdd").innerHTML = full ? `<option value="">The list is full (${MAX_FEAT} games)</option>` : `<option value="">Choose a game…</option>` + can.map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join("");
+  $("#featAdd").disabled = full; $("#featAddBtn").disabled = full;
+  const q = M.q.trim().toLowerCase();
+  const list = S.catalogue.filter((g) => !q || g.title.toLowerCase().includes(q)).sort((a, b) => a.title.localeCompare(b.title));
+  $("#gList").innerHTML = list.length ? list.map((g) => { const hid = M.hidden.has(g.slug), ft = M.featured.includes(g.slug); return `<div class="grow ${hid ? "off" : ""}">${thumbHTML(g)}<span class="nm"><b>${esc(g.title)}</b><small>${esc([(g.genres || []).slice(0, 2).join(" and "), g.years ? "Years " + g.years : ""].filter(Boolean).join(" · "))}</small></span><button class="ibtn star" data-a="feat" data-s="${esc(g.slug)}" aria-pressed="${ft}" ${hid || (!ft && full) ? "disabled" : ""} title="${ft ? "Remove from featured" : full ? "The featured list is full" : "Feature on the home page"}">${ft ? "★ Featured" : "☆ Feature"}</button><button class="switch" role="switch" data-a="hide" data-s="${esc(g.slug)}" aria-checked="${!hid}" aria-label="Show ${esc(g.title)} on the site"><i></i><span>${hid ? "Hidden" : "Shown"}</span></button></div>`; }).join("")
+    : `<div class="empty">No games match "${esc(M.q)}".</div>`;
+  const bar = $("#saveBar"); if (!bar.classList.contains("ok")) bar.hidden = !mDirty();
+}
+async function saveManage() {
+  const btn = $("#saveBtn"), bar = $("#saveBar"); btn.disabled = true; btn.textContent = "Saving…";
+  const value = { featured: M.featured, hidden: [...M.hidden], v: 1 };
+  const { error } = await sb.rpc("ftg_save_settings", { p_key: "site", p_value: value });
+  btn.disabled = false; btn.textContent = "Save changes";
+  if (error) { $("#saveMsg").innerHTML = "Couldn't save: " + explain(error).replace(/<pre>[\s\S]*<\/pre>/, ""); return; }
+  M.saved = mSnap(); S.hiddenSet = new Set(M.hidden);
+  try { localStorage.setItem("ftg.site", JSON.stringify(value)); } catch (e) {}
+  bar.classList.add("ok"); $("#saveMsg").textContent = "Saved. The site shows the change straight away."; $("#undoBtn").hidden = btn.hidden = true;
+  setTimeout(() => { bar.classList.remove("ok"); $("#undoBtn").hidden = btn.hidden = false; $("#saveMsg").textContent = "You have unsaved changes"; bar.hidden = !mDirty(); }, 2600);
+}
+function setView(v, noLoad) {
+  S.view = v === "manage" ? "manage" : "stats";
+  document.querySelectorAll("#viewSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.view));
+  $("#statsCtl").hidden = S.view !== "stats"; $("#statsCtl").style.display = S.view === "stats" ? "" : "none";
+  const u = new URL(location.href); if (S.view === "manage") u.searchParams.set("view", "manage"); else u.searchParams.delete("view"); history.replaceState(null, "", u);
+  app.onclick = null; scrollTo(0, 0);
+  if (noLoad) return;
+  if (S.view === "manage") { if (M.loaded) { clearTimeout(S.timer); renderManage(); } else loadManage(); } else load();
+}
+$("#viewSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); };
 function syncRange() { document.querySelectorAll("#range button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.d === S.days)); }
 
 $("#range").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.days = +b.dataset.d; syncRange(); const u = new URL(location.href); u.searchParams.set("days", S.days); history.replaceState(null, "", u); load(); };
@@ -543,10 +674,10 @@ $("#gamepick").onchange = (e) => openGame(e.target.value);
 $("#refresh").onclick = () => load();
 const themeBtn = $("#theme");
 const syncTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === "light" ? "Dark" : "Light"; };
-themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("ftg.admin.theme", t); } catch (e) {} syncTheme(); if (S.data) (S.game && S.gdata ? renderGame : renderOverview)(); };
+themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("ftg.admin.theme", t); } catch (e) {} syncTheme(); if (S.view === "stats" && S.data) (S.game && S.gdata ? renderGame : renderOverview)(); };
 syncTheme();
-$("#signout").onclick = async () => { await sb.auth.signOut(); clearTimeout(S.timer); renderLogin("You're signed out."); };
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.data && !$(".panel")) { const y = scrollY; (S.game && S.gdata ? renderGame : renderOverview)(); scrollTo(0, y); } }, 250); });
+$("#signout").onclick = async () => { if (mDirty() && !confirm("You have unsaved game changes. Sign out anyway?")) return; await sb.auth.signOut(); clearTimeout(S.timer); M.loaded = false; app.onclick = null; renderLogin("You're signed out."); };
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.view === "stats" && S.data && !$(".panel")) { const y = scrollY; (S.game && S.gdata ? renderGame : renderOverview)(); scrollTo(0, y); } }, 250); });
 
 let sb = null;
 if (!NET.supabaseUrl || !NET.supabaseKey || !window.supabase) renderSetup();

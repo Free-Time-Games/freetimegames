@@ -29,7 +29,7 @@
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="index.html">Games</a></nav>
 
     <div class="player" id="player">
-      <iframe id="frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+      <iframe id="frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
     </div>
 
     <div class="player-bar">
@@ -79,6 +79,11 @@ window.addEventListener("hashchange", () => location.reload());
   const games = await A.loadGames();
   const slug = params.get("g") || decodeURIComponent(location.hash.slice(1));
   const g = games.find((x) => x.slug === slug);
+  if (!g && A.hidden.has(slug)) {
+    document.getElementById("main").innerHTML =
+      `<div class="wrap"><div class="empty" style="margin:60px 0"><h1>This game is taking a short break</h1><p>We're giving it a tune-up. Try another game for now!</p><p><a class="btn" href="index.html">Browse all games</a></p></div></div>`;
+    return;
+  }
   if (!g) {
     document.getElementById("main").innerHTML =
       `<div class="wrap"><div class="empty" style="margin:60px 0"><h1>That game isn't here</h1><p>It may have been renamed or removed.</p><p><a class="btn" href="index.html">Browse all games</a></p></div></div>`;
@@ -103,6 +108,10 @@ window.addEventListener("hashchange", () => location.reload());
     (g.author ? `<dt>Made by</dt><dd>${esc(g.author)}</dd>` : "") +
     `<dt>Added</dt><dd>${esc(A.fmtDate(g.added))}</dd>` +
     `<dt>Price</dt><dd><span class="free">Free</span>${g.purchases ? ' <span style="color:var(--muted);font-weight:700">with optional in-game purchases</span>' : ""}</dd>`;
+  if (A.realEmail()) {
+    const body = `Game: ${g.title}\nPage: ${location.href}\nDevice: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height}\n\nWhat happened?\n`;
+    document.getElementById("details").insertAdjacentHTML("afterend", `<p class="report">Something not working? <a href="mailto:${esc(S.contactEmail)}?subject=${encodeURIComponent("Problem with " + g.title)}&body=${encodeURIComponent(body)}">Tell us about it</a></p>`);
+  }
   document.getElementById("tags").innerHTML = (g.tags || [])
     .map((t) => `<a class="tag" href="index.html?q=${encodeURIComponent(t)}#all">${esc(t)}</a>`).join("");
 
@@ -129,9 +138,16 @@ window.addEventListener("hashchange", () => location.reload());
       if (!css) return;
       try { const d = frame.contentDocument; if (!d || d.getElementById("ftg-hide")) return; const st = d.createElement("style"); st.id = "ftg-hide"; st.textContent = css; (d.head || d.documentElement).appendChild(st); } catch (e) {}
     };
-    frame.addEventListener("load", () => { hideBits(); frame.focus(); });
-    const start = () => { if (!frame.getAttribute("src")) { frame.src = g.path; if (window.FTGA) FTGA.watchGame(frame, g.slug); else addEventListener("load", () => window.FTGA && FTGA.watchGame(frame, g.slug)); } };
-    document.getElementById("restart").onclick = () => { frame.src = g.path; frame.focus(); };
+    // a friendly loading screen while the game starts (big 3D games can take a few seconds)
+    const cover = document.createElement("div");
+    cover.className = "loading-cover"; cover.setAttribute("role", "status");
+    cover.innerHTML = `<img src="assets/logo-mark-512.webp" alt="" width="120" height="120"><div>Loading ${esc(g.title)}…</div>`;
+    let slowT = 0;
+    const showCover = () => { if (!player.contains(cover)) player.appendChild(cover); cover.classList.remove("gone"); clearTimeout(slowT);
+      slowT = setTimeout(() => { if (cover.classList.contains("gone")) return; cover.insertAdjacentHTML("beforeend", `<div class="slow">Still loading. On a slow connection big games can take a while.<br><button class="btn ghost sm" type="button">Try again</button></div>`); cover.querySelector(".slow button").onclick = () => { cover.querySelector(".slow").remove(); frame.src = g.path; showCover(); }; }, 15000); };
+    frame.addEventListener("load", () => { hideBits(); frame.focus(); clearTimeout(slowT); cover.classList.add("gone"); const sl = cover.querySelector(".slow"); if (sl) sl.remove(); });
+    const start = () => { if (!frame.getAttribute("src")) { showCover(); A.recent.add(g.slug); frame.src = g.path; if (window.FTGA) FTGA.watchGame(frame, g.slug); else addEventListener("load", () => window.FTGA && FTGA.watchGame(frame, g.slug)); } };
+    document.getElementById("restart").onclick = () => { showCover(); frame.src = g.path; frame.focus(); };
     // Phones and small tablets: the game opens as a full-screen layer so it gets the whole screen
     const compact = () => matchMedia("(max-width: 900px), (max-height: 560px)").matches;
     const enterFocus = () => {
@@ -174,7 +190,7 @@ window.addEventListener("hashchange", () => location.reload());
   if (g.shots && g.shots.length) {
     const sh = document.getElementById("shots"), lb = document.getElementById("lightbox");
     sh.hidden = false;
-    sh.innerHTML = `<h2>Screenshots</h2><div class="shot-row">${g.shots.map((src, k) => `<button type="button" data-k="${k}"><img src="${esc(src)}" alt="${esc(g.title)} screenshot ${k + 1}" loading="lazy"></button>`).join("")}</div>`;
+    sh.innerHTML = `<h2>Screenshots</h2><div class="shot-row">${g.shots.map((src, k) => `<button type="button" data-k="${k}"><img src="${esc(A.smallShot(g, k))}" alt="${esc(g.title)} screenshot ${k + 1}" loading="lazy" decoding="async" width="480" height="270"></button>`).join("")}</div>`;
     sh.querySelectorAll("button").forEach((b) => (b.onclick = () => { lb.querySelector("img").src = g.shots[+b.dataset.k]; lb.showModal(); }));
     lb.querySelector("button").onclick = () => lb.close();
     lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });

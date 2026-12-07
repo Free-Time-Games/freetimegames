@@ -1,5 +1,6 @@
 -- Camp Kanga: anonymous usage analytics + admin dashboard
 -- Paste this whole file into Supabase → SQL Editor → New query → Run.
+-- It also sets up the admin page's game controls (featured games and hidden games).
 -- Safe to run again later (it updates things in place).
 --
 -- What it stores: a random browser ID, the game, the event name and a few numbers
@@ -235,6 +236,31 @@ grant execute on function public.ftg_stats(int, text) to authenticated;
 grant execute on function public.ftg_game(text, int, text) to authenticated;
 grant execute on function public.ftg_is_admin() to authenticated;
 
--- 5. Optional tidy-up -------------------------------------------------------
+-- 5. Site settings: featured games and hidden games ------------------------
+-- Everyone can read these (the home page needs them); only admins can change them, through ftg_save_settings().
+create table if not exists public.ftg_settings (
+  key        text primary key check (key ~ '^[a-z_]{1,30}$'),
+  value      jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.ftg_settings enable row level security;
+drop policy if exists "anyone can read site settings" on public.ftg_settings;
+create policy "anyone can read site settings" on public.ftg_settings for select to anon, authenticated using (true);
+revoke insert, update, delete on public.ftg_settings from anon, authenticated;
+grant select on public.ftg_settings to anon, authenticated;
+
+create or replace function public.ftg_save_settings(p_key text, p_value jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not ftg_is_admin() then raise exception 'This account is not on the admin list' using errcode = '42501'; end if;
+  if p_value is null or jsonb_typeof(p_value) <> 'object' or pg_column_size(p_value) > 20000 then raise exception 'Those settings are not valid'; end if;
+  insert into ftg_settings (key, value, updated_at) values (p_key, p_value, now())
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+  return p_value;
+end $$;
+revoke all on function public.ftg_save_settings(text, jsonb) from public, anon;
+grant execute on function public.ftg_save_settings(text, jsonb) to authenticated;
+
+-- 6. Optional tidy-up -------------------------------------------------------
 -- Events older than 13 months aren't shown on the dashboard. To clear them out now and then, run:
 -- delete from public.ftg_events where at < now() - interval '13 months';

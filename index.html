@@ -25,7 +25,7 @@
 <body>
 <header id="site-header"></header>
 
-<main>
+<main id="main">
   <section class="hero" id="hero" aria-label="Featured games">
     <div class="hero-bg" id="hero-bg"></div>
     <div class="wrap">
@@ -40,6 +40,11 @@
     <section class="section" style="margin-top:34px" aria-labelledby="genre-h">
       <h2 class="sr-only" id="genre-h">Game types</h2>
       <div class="genres" id="genres"></div>
+    </section>
+
+    <section class="section" id="recent-sec" hidden>
+      <div class="sec-head"><div><h2>Jump back in</h2><p>Games you've played on this device.</p></div><button class="see-all" id="recent-clear" type="button">Clear</button></div>
+      <div class="row" id="row-recent"></div>
     </section>
 
     <section class="section" id="big-sec">
@@ -96,17 +101,19 @@
   const bigOnes = games.filter((g) => has("Adventure")(g) || (is3D(g) && has("Strategy")(g)) || g.external);
 
   /* ----- Hero: console-style featured picker ----- */
-  const feat = (games.some((g) => g.featured) ? games.filter((g) => g.featured).concat(byNew) : byNew)
-    .filter((g, i, a) => a.indexOf(g) === i).slice(0, 5);
+  // the admin page can pick the featured games and their order; otherwise use featured games, then the newest
+  const chosen = games.filter((g) => g.featuredRank != null).sort((a, b) => a.featuredRank - b.featuredRank);
+  const feat = (chosen.length ? chosen : (games.some((g) => g.featured) ? games.filter((g) => g.featured).concat(byNew) : byNew))
+    .filter((g, i, a) => a.indexOf(g) === i).slice(0, 6);
   const hero = document.getElementById("hero");
   if (!feat.length) hero.style.display = "none";
   const shotsOf = (g) => (g.shots && g.shots.length ? g.shots : g.thumb ? [g.thumb] : []);
   document.getElementById("hero-bg").innerHTML = feat.map((g, i) =>
-    `<div class="layer ${i === 0 ? "on" : ""}">${shotsOf(g).length ? shotsOf(g).map((src, k) => `<img class="shot" src="${esc(src)}" alt="" ${i || k ? 'loading="lazy"' : ""}>`).join("") : `<div class="fb" style="--c:${A.colorOf(g)}"></div>`}</div>`).join("");
+    `<div class="layer ${i === 0 ? "on" : ""}">${shotsOf(g).length ? shotsOf(g).map((src, k) => i || k ? `<img class="shot" data-src="${esc(src)}" alt="" decoding="async">` : `<img class="shot" src="${esc(src)}" alt="" fetchpriority="high" decoding="async">`).join("") : `<div class="fb" style="--c:${A.colorOf(g)}"></div>`}</div>`).join("");
   const picks = document.getElementById("hero-picks");
   picks.innerHTML = feat.length > 1 ? feat.map((g, i) => `
     <button class="hpick ${i === 0 ? "on" : ""}" role="tab" aria-selected="${i === 0}" data-i="${i}">
-      <span class="art">${g.thumb ? `<img src="${esc(g.thumb)}" alt="">` : `<span class="fb" style="--c:${A.colorOf(g)};display:block"></span>`}</span>
+      <span class="art">${g.thumb ? `<img src="${esc(A.smallThumb(g))}" alt="" decoding="async" width="480" height="270">` : `<span class="fb" style="--c:${A.colorOf(g)};display:block"></span>`}</span>
       <b>${esc(g.title)}</b><span class="bar"><i></i></span>
     </button>`).join("") : "";
   const copy = document.getElementById("hero-copy");
@@ -120,16 +127,19 @@
     imgs.forEach((im, n) => { im.classList.remove("on"); if (n === shotIdx) { void im.offsetWidth; im.classList.add("on"); } });
     document.querySelectorAll("#hero-strip button").forEach((b, n) => b.classList.toggle("on", n === shotIdx));
   }
+  // banner pictures load only when their game is (nearly) on screen, so the page itself loads fast
+  const wake = (n) => { const l = document.querySelectorAll("#hero-bg .layer")[(n + feat.length) % feat.length]; if (l) l.querySelectorAll("img[data-src]").forEach((im) => { im.src = im.dataset.src; im.removeAttribute("data-src"); }); };
   function show(i) {
     if (i === cur) return;
     cur = (i + feat.length) % feat.length;
+    wake(cur); setTimeout(() => wake(cur + 1), 2500);
     const g = feat[cur], shots = (g.shots || []);
     document.querySelectorAll("#hero-bg .layer").forEach((l, n) => l.classList.toggle("on", n === cur));
     picks.querySelectorAll(".hpick").forEach((b, n) => { b.classList.toggle("on", n === cur); b.setAttribute("aria-selected", n === cur); });
     copy.innerHTML = `<div class="hero-chips">${A.chipsHTML(g)}</div>
       <h1>${esc(g.title)}</h1>
       <p>${esc(g.description)}</p>
-      ${shots.length > 1 ? `<div class="hero-strip" id="hero-strip" aria-label="Screenshots">${shots.map((src, k) => `<button type="button" aria-label="Screenshot ${k + 1}"><img src="${esc(src)}" alt=""></button>`).join("")}</div>` : ""}
+      ${shots.length > 1 ? `<div class="hero-strip" id="hero-strip" aria-label="Screenshots">${shots.map((src, k) => `<button type="button" aria-label="Screenshot ${k + 1}"><img src="${esc(A.smallShot(g, k))}" alt="" width="480" height="270"></button>`).join("")}</div>` : ""}
       <div class="hero-actions">
         <a class="btn" href="${A.playUrl(g)}">${A.playIcon} Play ${esc(g.title)}</a>
       </div>`;
@@ -160,6 +170,12 @@
     document.getElementById(id).innerHTML = list.map(A.tileHTML).join("");
     if (!list.length) document.getElementById(secId).style.display = "none";
   };
+  const recentGames = A.recent.list().map((r) => games.find((g) => g.slug === r.s)).filter(Boolean);
+  if (recentGames.length) {
+    document.getElementById("recent-sec").hidden = false;
+    fill("row-recent", recentGames, "recent-sec");
+    document.getElementById("recent-clear").onclick = () => { A.store.del("ftg.recent"); document.getElementById("recent-sec").hidden = true; };
+  }
   fill("row-big", bigOnes, "big-sec");
   fill("row-new", byNew.slice(0, 12), "new-sec");
   fill("row-physics", byNew.filter(has("Physics")), "physics-sec");

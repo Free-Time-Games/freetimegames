@@ -1,3 +1,10 @@
 /* Self-hosted fonts for Camp Kanga games (no Google Fonts requests) */
 @font-face{font-family:"Fredoka";src:url("fredoka-latin-wght-normal.woff2") format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:"Nunito";src:url("nunito-latin-wght-normal.woff2") format("woff2");font-weight:200 1000;font-display:swap}
+/* Fonts used by the team's folder games (all SIL Open Font License, see LICENSE-fonts-OFL.txt) */
+@font-face{font-family:"Patrick Hand";src:url("patrick-hand-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Lexend";src:url("lexend-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bagel Fat One";src:url("bagel-fat-one-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Baloo 2";src:url("baloo-2-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:swap}

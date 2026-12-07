@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bobtail Burrows</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/game-fonts.css">
 <style>
+/* stop accidental text selection when dragging or tapping fast (inputs still work) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 :root{
   --bg:#dfe8d3; --panel:#f8f3e2; --paper:#fbf6e4; --ink:#1f2a1c; --muted:#5a6553; --line:#c9d3bd; --rule:#d6e2ef;
   --tongue:#3866d6; --sun:#ffc93c; --good:#2e8f4e; --bad:#c8453a; --ochre:#b8562d; --gum:#5f8f6b;
@@ -2167,7 +2167,7 @@ const NETK={sx:0,sy:0};
 let netLastItems='';
 function supaCfg(){return{url:(SETTINGS.supaUrl||SUPA.url||'').trim(),key:(SETTINGS.supaKey||SUPA.key||'').trim()}}
 function netMode(){const c=supaCfg();return c.url&&c.key?'supabase':'local'}
-function loadSupa(){return new Promise((res,rej)=>{if(window.supabase&&window.supabase.createClient)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';sc.onload=()=>res();sc.onerror=()=>rej(new Error('Could not load Supabase'));document.head.appendChild(sc)})}
+function loadSupa(){return new Promise((res,rej)=>{if(window.supabase&&window.supabase.createClient)return res();const sc=document.createElement('script');sc.src='../lib/supabase.min.js';sc.onload=()=>res();sc.onerror=()=>rej(new Error('Could not load Supabase'));document.head.appendChild(sc)})}
 async function netOpen(code,role){
   await netClose();
   Object.assign(NET,{role,code,started:false,peer:null,sig:'',ov:null,lastRx:performance.now(),lastSnapAt:0});

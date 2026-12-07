@@ -17,6 +17,7 @@
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/three.min.js"></script>
+<script src="lib/ftg-perf.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -49,6 +50,7 @@ const canvas = $("c");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
+if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
 scene.background = new THREE.Color(0x8fdcff);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa88, 0.85));

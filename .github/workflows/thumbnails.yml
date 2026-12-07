@@ -1,5 +1,6 @@
 # Automatically screenshots any newly uploaded game that doesn't have a thumbnail,
-# saves it to games/thumbs/ and commits it. Netlify then redeploys with the picture.
+# saves it to games/thumbs/, makes small copies of all thumbnails and screenshots for the
+# game tiles, and commits them. Netlify then redeploys with the picture.
 name: Game thumbnails
 
 on:
@@ -33,15 +34,20 @@ jobs:
       - name: Take screenshots of games without thumbnails
         run: node scripts/make-thumbs.js
 
+      - name: Make small copies of thumbnails and screenshots
+        run: |
+          npm i --no-save sharp@0
+          node scripts/make-small-images.js
+
       - name: Save new thumbnails
         run: |
           git config user.name "thumbnail-bot"
           git config user.email "thumbnail-bot@users.noreply.github.com"
-          git add games/thumbs
+          git add games/thumbs games/shots
           if git diff --cached --quiet; then
             echo "No new thumbnails."
           else
-            git commit -m "Add game thumbnails"
+            git commit -m "Add game thumbnails and small copies"
             git pull --rebase
             git push
           fi

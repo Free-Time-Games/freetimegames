@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Digit Derby</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&family=Bagel+Fat+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/game-fonts.css">
 <style>
+/* stop accidental text selection when dragging or tapping fast (inputs still work) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 :root{
   --grass:#35a556; --grass2:#3cb05f; --infield:#27894a; --infield2:#2c9250;
   --track:#de5b40; --track2:#cf4c33; --lane:#fffaf0; --wipe:#8a9a8f;
@@ -1022,6 +1022,7 @@ body.full3d .b3d{display:block}
 
 <script>window.DD_EXPECT_CONFIG = true;</script>
 <script src="config.js"></script>
+<script src="../lib/ftg-perf.js"></script>
 <script>
 const DD_BUILD = '7148b938be';
 /* ===== Digit Derby engine: questions, racers, rules (no DOM in here) ===== */
@@ -2281,7 +2282,7 @@ function sbClient() {
     const make = () => { try { res(window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 40 } } })); } catch (e) { rej(e); } };
     if (window.supabase && window.supabase.createClient) return make();
     const sc = document.createElement('script');
-    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+    sc.src = '../lib/supabase.min.js';
     sc.onload = make; sc.onerror = () => { const x = new Error('library download failed'); x.sb = 'NOLIB'; rej(x); };
     document.head.appendChild(sc);
   }).catch(e => { sbClientP = null; throw e; });
@@ -2355,7 +2356,7 @@ function netHint(e) {
   const k = e && e.sb, raw = esc(String(e && e.message || e || 'unknown'));
   if (!USE_SB) return 'Check the address in config.js and your connection, then reload.';
   const tip = {
-    NOLIB: 'The Supabase code couldn’t download. This network may block <code>cdn.jsdelivr.net</code>; try another network to check.',
+    NOLIB: 'The Supabase code couldn’t load. Check your internet connection and try again.',
     CHANNEL_ERROR: 'Supabase refused the connection. Check that <code>supabaseKey</code> is the public <b>anon</b> or <b>publishable</b> key from Project Settings → API Keys, and that public channel access is allowed in Realtime → Settings.',
     TIMED_OUT: `Supabase didn’t answer. Check that <code>supabaseUrl</code> is your project URL (the game is using <code>${esc(SB_URL)}</code>) and that the project isn’t paused: free projects pause after a week without use, and you can restore them from the Supabase dashboard.`,
     CLOSED: 'Supabase closed the connection straight away. This usually means the key is wrong or Realtime is switched off for the project.',
@@ -3572,7 +3573,7 @@ function showBuild(def) {
 }
 
 /* ---------- full 3D board (three.js r128, loaded only when this view is used) ---------- */
-const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+const THREE_URL = '../lib/three.min.js';
 let threeP = null;
 function loadThree() {
   if (window.THREE) return Promise.resolve();
@@ -3658,7 +3659,7 @@ const B3 = {
     el.appendChild(r.domElement);
     if (!el.querySelector('.lb')) { el.insertAdjacentHTML('beforeend', '<i class="lb lbt"></i><i class="lb lbb"></i><span class="flycap"></span><span class="flyskip">Click to skip</span>'); el.addEventListener('click', () => { if (B3.intro) B3.endFly(); }); }
     el.classList.remove('flying');
-    const sc = this.scene = new THREE.Scene();
+    const sc = this.scene = new THREE.Scene(); if (window.FTGPerf) FTGPerf.watch(r, { scene: sc });
     const sky = { night: 0x0e1638, sunset: 0xf3a46b, rain: 0x8ea6b8, holiday: 0xc9d8ea, snow: 0xd2dfec, space: 0x060a1f, lair: 0x140b22 }[wx] || st.sky;
     sc.background = new THREE.Color(sky); sc.fog = wx === 'space' ? new THREE.Fog(sky, 60, 140) : new THREE.Fog(sky, wx === 'rain' || wx === 'snow' || wx === 'holiday' ? 22 : 30, 70);
     const dim = wx === 'night' ? 0.2 : wx === 'lair' ? 0.5 : wx === 'space' ? 0.9 : wx === 'rain' ? 0.8 : 1;
@@ -4074,7 +4075,7 @@ window.addEventListener('resize', () => { if (cur) place(); });
   keyOf: function (c) { return c.id || "dlg"; },
   stickyBottom: ".startbar",
   pageKeys: ["home", "lobby", "build", "results", "adv", "finish", "roster", "howto", "advdlg"],
-  css: "html,body{height:100%;overflow:hidden!important}.wrap{padding-bottom:8px!important}.startbar{position:static!important;margin-top:10px!important}#netdiag{display:none!important}dialog{max-height:none!important;overflow:hidden!important;margin-top:3vh!important}@media (max-height:640px){.bunting{display:none!important}.top{margin-bottom:2px!important;gap:6px!important}.top .btn{padding:4px 10px!important;min-height:0!important;font-size:13px!important}.startbar{padding:8px 14px!important;margin-top:6px!important;gap:10px!important}.starthint{display:none!important}.panel{padding:12px 16px!important}#home .hint{display:none!important}.sh{margin-bottom:6px!important}}"
+  css: "@media (max-width:900px) and (max-height:600px) and (min-aspect-ratio:4/3){.racegrid{grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr)!important;gap:12px!important}}html,body{height:100%;overflow:hidden!important}.wrap{padding-bottom:8px!important}.startbar{position:static!important;margin-top:10px!important}#netdiag{display:none!important}dialog{max-height:none!important;overflow:hidden!important;margin-top:3vh!important}@media (max-height:640px){.bunting{display:none!important}.top{margin-bottom:2px!important;gap:6px!important}.top .btn{padding:4px 10px!important;min-height:0!important;font-size:13px!important}.startbar{padding:8px 14px!important;margin-top:6px!important;gap:10px!important}.starthint{display:none!important}.panel{padding:12px 16px!important}#home .hint{display:none!important}.sh{margin-bottom:6px!important}}"
 };
   var MINZ = CFG.minZoom || 0.72, pageOf = {}, lastKey = {}, busy = false;
   var css = document.createElement("style");
@@ -4161,6 +4162,8 @@ window.addEventListener('resize', () => { if (cur) place(); });
     if (busy) return; busy = true;
     try { document.querySelectorAll(CFG.containers).forEach(function (c) { if (c.offsetParent !== null || getComputedStyle(c).position === "fixed") fit(c); }); }
     catch (e) { if (window.console) console.warn("FTG pager:", e && e.message); }
+    // the page never scrolls, so undo any scroll the browser did to bring something into view
+    if (document.body.scrollTop) document.body.scrollTop = 0; if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
     setTimeout(function () { busy = false; }, 0);
   }
   var q = 0; function queue() { if (q || busy) return; q = requestAnimationFrame(function () { q = 0; run(); }); }

@@ -92,6 +92,18 @@ function findThumb(slug, folder) {
   return hit ? path.relative(ROOT, hit).split(path.sep).map(encodeURIComponent).join("/") : "";
 }
 
+// Small copies made by scripts/make-small-images.js: games/thumbs/small/<name>.<code>.webp, where <code>
+// comes from the picture itself, so a replaced picture never shows an old small copy.
+const crypto = require("crypto");
+function smallOf(rel) {
+  if (!rel) return "";
+  const file = path.join(ROOT, ...rel.split("/").map(decodeURIComponent));
+  if (!fs.existsSync(file)) return "";
+  const code = crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex").slice(0, 8);
+  const dir = path.dirname(file), small = path.join(dir, "small", `${path.parse(file).name}.${code}.webp`);
+  return fs.existsSync(small) ? path.relative(ROOT, small).split(path.sep).map(encodeURIComponent).join("/") : "";
+}
+
 // Gameplay screenshots: games/shots/<game-name>-1.jpg, -2.jpg ... (shown in the big banner and on the game's page)
 function findShots(slug) {
   const dir = path.join(GAMES, "shots");
@@ -175,6 +187,10 @@ for (const entry of fs.readdirSync(GAMES, { withFileTypes: true })) {
 }
 
 games.sort((a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title));
+for (const g of games) {
+  const ts = smallOf(g.thumb); if (ts) g.thumbSmall = ts;
+  const ss = (g.shots || []).map(smallOf); if (ss.length && ss.every(Boolean)) g.shotsSmall = ss;
+}
 const catalogue = { generated: new Date().toISOString(), count: games.length, games };
 fs.writeFileSync(path.join(ROOT, "games.json"), JSON.stringify(catalogue, null, 2));
 // Social share previews need a full web address for the picture, so fill it in from the site's URL.

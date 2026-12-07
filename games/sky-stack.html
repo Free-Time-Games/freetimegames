@@ -16,6 +16,7 @@
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/three.min.js"></script>
+<script src="lib/ftg-perf.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -57,6 +58,7 @@ const LANDMARKS = [
 const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
+if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8899bb, 0.75));
 const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(6, 12, 4); scene.add(sun);

@@ -44,6 +44,7 @@ Notes:
 - **Thumbnails are automatic.** About 2 minutes after you upload a game, a GitHub robot opens it, takes a screenshot and saves it to `games/thumbs/`. The site then updates with the picture. You can watch it run in the repo's **Actions** tab.
   - **Want your own picture instead?** Upload an image to `games/thumbs/` with the same name as the game (e.g. `fraction-pizza.png`). The robot never overwrites it. 1280×720 works best.
   - **Updated a game and want a fresh screenshot?** Delete its old `.jpg` from `games/thumbs/` and the robot makes a new one.
+  - **Small copies for the game tiles** are made by the same robot (`scripts/make-small-images.js`) and saved in `games/thumbs/small/` and `games/shots/small/`. Tiles load these, so the home page stays quick on school Wi-Fi. If you add pictures without the robot, run `npm i --no-save sharp@0 && node scripts/make-small-images.js` then `node scripts/build.js`. If no small copy exists, the full picture is used, so nothing breaks.
   - **If the Actions tab shows a red ✗ "permission denied":** go to repo Settings → Actions → General → Workflow permissions → choose **Read and write permissions** → Save. Then re-run the job.
 - **Feature a game in the big banner** at the top of the home page by adding `<meta name="arcade:featured" content="true">`. If no game is featured, the newest games are shown.
 - **Remove a game:** delete its file on GitHub. To hide a game without deleting it, add `<meta name="arcade:hidden" content="true">`.
@@ -74,6 +75,10 @@ The home page sorts games by **game type** (Action, Arcade, Puzzle, Strategy, Ra
 The big banner on the home page and each game's page show real gameplay screenshots. They live in `games/shots/`, named after the game with a number: `fraction-pizza-1.jpg`, `fraction-pizza-2.jpg`, `fraction-pizza-3.jpg` (1280×720 works best). Take them yourself while playing (on Windows, press Windows + Shift + S) and upload them to that folder. Games without screenshots still work: the banner shows their cover picture instead.
 
 ### Phones, tablets and computers
+
+Everything a game needs is stored on this site: fonts and code libraries (three.js, Supabase, PeerJS) live in `games/lib/`. Nothing loads from Google Fonts or other outside sites, so games still work on school networks that block them. If you add a game that links to `fonts.googleapis.com` or a CDN, switch it to `../lib/game-fonts.css` (or `lib/game-fonts.css` for single-file games) and the copies in `games/lib/`.
+
+3D games (built with three.js) can add `lib/ftg-perf.js` and call `FTGPerf.watch(renderer, { scene })` right after creating the scene. On slow Chromebooks it lowers the picture quality step by step until the game runs smoothly. Players won't notice anything else.
 
 On phones (and small tablets) a game opens as a full-screen layer with a ✕ button to come back, so it gets the whole screen. On laptops and PCs the game fills the window under the header, and **Full screen** fills the whole monitor.
 
@@ -245,6 +250,14 @@ Stats start from the moment `net-config.js` has your Supabase URL and publishabl
 **Adding stats to a new game.** Games on the shared kit already report how they were played and round results. For extra detail, call `FTGKit.track("run_end", { value: score, label: "metres" })`, `FTGKit.track("level_win", { label: "level 3" })` or `FTGKit.track("level_lose", { label: "level 3" })`. Any other event name you track will appear in the game's "What happened in the game" table.
 
 **Keeping it tidy.** The free Supabase plan holds about 500 MB, which is millions of events. To clear out old events, run `delete from public.ftg_events where at < now() - interval '13 months';` in the SQL Editor now and then.
+
+## Featured and hidden games (admin page)
+
+On `admin.html`, select **Manage games** at the top. You can:
+- **Choose the featured games** in the big carousel at the top of the home page (up to 6), and put them in order with the ▲ ▼ buttons.
+- **Hide a game** you're fixing. Hidden games disappear from the home page, search and the teacher pages, and old links to them show "This game is taking a short break". Switch it back on to show it again.
+
+Select **Save changes** and the site updates straight away, with no need to upload anything. The settings are stored in Supabase (the `ftg_settings` table, created by `supabase/analytics-setup.sql`). Anyone can read them, but only emails on the admin list can change them. If Supabase can't be reached, each browser uses the last settings it saw, and with no settings at all the home page features the games marked `arcade:featured` and then the newest games.
 
 ## Logo and branding
 

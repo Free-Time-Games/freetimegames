@@ -24,7 +24,7 @@
 <body>
 <header id="site-header"></header>
 
-<main>
+<main id="main">
   <article class="prose">
     <h1>For teachers</h1>
     <p>Every game here was made by a classroom teacher for a real lesson. They run in any modern browser — Chromebooks, iPads, laptops and interactive whiteboards — with no logins, no downloads and no student data collected.</p>
@@ -35,7 +35,7 @@
     <p id="cm-status" class="callout"></p>
     <p><button class="btn" id="cm-toggle" type="button"></button></p>
     <p>To switch it on for a whole class at once, share any link with <code>?classroom=1</code> on the end, for example:</p>
-    <pre><code id="cm-link"></code></pre>
+    <div class="copyrow"><pre tabindex="0" aria-label="Classroom mode link"><code id="cm-link"></code></pre><button class="btn ghost sm" id="cm-copy" type="button">Copy link</button></div>
 
     <h2>Play together: host a class game</h2>
     <ol>
@@ -44,7 +44,7 @@
       <li>When everyone's in, choose the settings and press <strong>Start game</strong>.</li>
     </ol>
     <p>Chess, Checkers and Four in a Row are head-to-head games for two players. The other games are <strong>class races</strong>: everyone gets the same puzzle, deal or questions, with a live leaderboard. Put the host screen on the board so the class can watch the race.</p>
-    <div class="callout">If students can't join from school devices, your network may block devices from connecting to each other. Ask whoever runs the site to switch on the Supabase connection (see the README); it works on most school networks.</div>
+    <div class="callout">If students can't join from school devices, check everyone is on the same version of the site and try again. If it still won't connect, your school network may block game connections, so let us know which school and network you're on.</div>
 
     <h2>Find games by subject</h2>
     <p>The home page sorts games by type (Puzzle, Racing, Physics and so on) so they look like any other games site to students. Every game is still built around curriculum content. Use these links to see the games for each learning area:</p>
@@ -73,7 +73,10 @@
   const t = document.getElementById("cm-toggle");
   t.textContent = on ? "Turn classroom mode off" : "Turn classroom mode on";
   t.onclick = () => { on ? store.del("ftg-classroom") : store.set("ftg-classroom", "1"); location.reload(); };
-  document.getElementById("cm-link").textContent = location.origin + location.pathname.replace(/teachers\.html$/, "") + "index.html?classroom=1";
+  const cmUrl = location.origin + location.pathname.replace(/teachers\.html$/, "") + "index.html?classroom=1";
+  document.getElementById("cm-link").textContent = cmUrl;
+  const cc = document.getElementById("cm-copy");
+  cc.onclick = async () => { try { await navigator.clipboard.writeText(cmUrl); cc.textContent = "Copied"; } catch (e) { window.prompt("Copy this link:", cmUrl); } setTimeout(() => (cc.textContent = "Copy link"), 2200); };
   Arcade.loadGames().then((games) => {
     document.getElementById("by-subject").innerHTML = Object.keys(S.subjects).map((s) => [s, games.filter((g) => g.subjects.includes(s)).length]).filter(([, n]) => n)
       .map(([s, n]) => `<a class="subj" style="--c:${Arcade.subjectInfo(s).color}" href="index.html?subject=${encodeURIComponent(s)}#all">${Arcade.icon(s)}${Arcade.esc(s)} <small>${n}</small></a>`).join("");

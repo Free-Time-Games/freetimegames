@@ -42,6 +42,8 @@
 .moves{max-height:180px;overflow:auto;font-weight:700;font-size:14px;color:var(--text);columns:2}
 @media (max-width:900px){.side{width:min(92vw,600px);flex-direction:row;flex-wrap:wrap}.side .panel{flex:1;min-width:160px}}
 @media (max-height:560px){.board{--s:min(92vw,calc(100vh - 100px),600px)}}
+/* short landscape screens (phones sideways): captured pieces and moves sit beside the board, not under it */
+@media (max-height:560px) and (min-aspect-ratio:4/3){.wrap{flex-wrap:nowrap;align-items:center}.board{--s:min(calc(100vh - 124px),calc(100vw - 290px),600px)}.side{width:min(30vw,220px);flex-direction:column;flex-wrap:nowrap}.side .panel{min-width:0;flex:none;padding:10px 12px}.moves{max-height:calc(100vh - 250px)}}
 </style>
 </head>
 <body>

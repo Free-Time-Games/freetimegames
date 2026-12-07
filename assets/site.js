@@ -64,7 +64,7 @@
   const header = document.getElementById("site-header");
   if (header) {
     header.className = "site-header";
-    header.innerHTML = `<div class="wrap">${brandHTML}
+    header.innerHTML = `<a class="skip" href="#main">Skip to content</a><div class="wrap">${brandHTML}
       <form class="hsearch" role="search" action="index.html#all">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.6" cy="6.6" r="4.6" fill="none" stroke="#eef0ff" stroke-width="2"/><path d="M10.2 10.2l3.8 3.8" stroke="#eef0ff" stroke-width="2.2" stroke-linecap="round"/></svg>
         <label class="sr-only" for="hq">Search games</label>
@@ -72,7 +72,7 @@
       </form>
       <nav class="nav" aria-label="Main">${nav.map(([href, label, cls]) =>
         `<a class="${cls}" href="${href}" ${here === href || (here === "play.html" && href === "index.html") ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
-      <a class="class-pill" href="teachers.html" title="Classroom mode hides all ads on this device"><span class="dot"></span>${classroom ? "Classroom mode on" : "Classroom mode"}</a>
+      <a class="class-pill" href="teachers.html" title="Classroom mode hides all ads on this device"><span class="dot"></span>${classroom ? "Classroom<span class=\"long\"> mode</span> on" : "Classroom<span class=\"long\"> mode</span>"}</a>
     </div>`;
   }
 
@@ -94,7 +94,7 @@
     footer.className = "site-footer";
     footer.innerHTML = `<div class="wrap">
       <div>${brandHTML}<p>Free learning games made by ${esc(S.makers.charAt(0).toLowerCase() + S.makers.slice(1))}. No logins, no downloads.</p></div>
-      <nav class="links" aria-label="Footer"><a href="index.html">Games</a><a href="teachers.html">For teachers</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:${esc(S.contactEmail)}">Contact us</a></nav>
+      <nav class="links" aria-label="Footer"><a href="index.html">Games</a><a href="teachers.html">For teachers</a><a href="about.html">About</a><a href="privacy.html">Privacy</a>${S.contactEmail && !/example\.com$/i.test(S.contactEmail) ? `<a href="mailto:${esc(S.contactEmail)}">Contact us</a>` : ""}</nav>
     </div>`;
   }
   document.title = document.title.replace("{site}", S.name);
@@ -118,15 +118,41 @@
   }
 
   /* ---------- game data ---------- */
+  /* Site settings chosen on the admin page (featured games and their order, hidden games) live in
+     Supabase. If Supabase can't be reached quickly, the last settings this browser saw are used. */
+  const hidden = new Set();
+  const domReady = () => new Promise((r) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r, { once: true }) : r()));
+  function loadSettings() {
+    let cached = null; try { cached = JSON.parse(localStorage.getItem("ftg.site") || "null"); } catch (e) {}
+    const N = window.FTG_NET || {};
+    if (!N.supabaseUrl || !N.supabaseKey || !/^https?:$/.test(location.protocol)) return Promise.resolve(cached);
+    const ctl = window.AbortController ? new AbortController() : null, t = setTimeout(() => ctl && ctl.abort(), 1500);
+    return fetch(N.supabaseUrl.replace(/\/$/, "") + "/rest/v1/ftg_settings?key=eq.site&select=value", { headers: { apikey: N.supabaseKey, Authorization: "Bearer " + N.supabaseKey }, cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((rows) => { const v = rows && rows[0] ? rows[0].value : null; try { localStorage.setItem("ftg.site", JSON.stringify(v)); } catch (e) {} return v; })
+      .catch(() => cached)
+      .finally(() => clearTimeout(t));
+  }
+  function applySettings(games, st) {
+    hidden.clear(); if (st && Array.isArray(st.hidden)) st.hidden.forEach((s) => hidden.add(s));
+    const list = games.filter((g) => !hidden.has(g.slug));
+    if (st && Array.isArray(st.featured)) list.forEach((g) => { const i = st.featured.indexOf(g.slug); g.featured = i >= 0; g.featuredRank = i >= 0 ? i : null; });
+    return list;
+  }
   let gamesPromise;
   function loadGames() {
-    if (window.FTG_GAMES) return (gamesPromise ||= Promise.resolve(window.FTG_GAMES.games || []));
-    gamesPromise ||= fetch("games.json", { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : { games: [] }))
-      .then((d) => d.games || [])
-      .catch(() => []);
+    const raw = window.FTG_GAMES ? Promise.resolve(window.FTG_GAMES.games || [])
+      : fetch("games.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : { games: [] })).then((d) => d.games || []).catch(() => []);
+    gamesPromise ||= Promise.all([raw, domReady().then(loadSettings)]).then(([games, st]) => applySettings(games, st));
     return gamesPromise;
   }
+
+  /* ---------- recently played (kept on this device only) ---------- */
+  const recent = {
+    list() { try { return JSON.parse(store.get("ftg.recent") || "[]").filter((r) => r && r.s); } catch (e) { return []; } },
+    add(slug) { const l = recent.list().filter((r) => r.s !== slug); l.unshift({ s: slug, t: Date.now() }); store.set("ftg.recent", JSON.stringify(l.slice(0, 12))); }
+  };
+  const realEmail = () => S.contactEmail && !/example\.com$/i.test(S.contactEmail);
 
   /* ---------- reusable bits ---------- */
   const playUrl = (g) => "play.html?g=" + encodeURIComponent(g.slug);
@@ -136,16 +162,19 @@
   const tagList = (g, n = 6) => [...g.subjects, ...(g.tags || [])].slice(0, n);
   const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15c0 .8.9 1.3 1.6.8l11-7.5c.6-.4.6-1.2 0-1.6l-11-7.5C7.9 3.2 7 3.7 7 4.5z"/></svg>';
   const subjectLabel = (g) => (g.subjects.length >= 4 ? "All subjects" : g.subjects.slice(0, 2).join(" and "));
+  // small copies (made by scripts/make-small-images.js) keep the game tiles quick to load
+  const smallThumb = (g) => g.thumbSmall || g.thumb;
+  const smallShot = (g, k) => (g.shotsSmall && g.shotsSmall[k]) || (g.shots && g.shots[k]);
   function art(g) {
     return g.thumb
-      ? `<img src="${esc(g.thumb)}" alt="" loading="lazy">`
+      ? `<img src="${esc(smallThumb(g))}" alt="" loading="lazy" decoding="async" width="480" height="270">`
       : `<span class="fb" style="--c:${colorOf(g)}"><b>${esc(g.title)}</b></span>`;
   }
   const mpBadge = (g) => ((g.tags || []).includes("online multiplayer") ? '<span class="mp">2-player online</span>' : (g.tags || []).includes("class race") ? '<span class="mp">Class race</span>' : (g.tags || []).includes("play online") ? '<span class="mp">Play online</span>' : "");
   function thumb(g) { return `<span class="art" style="--c:${colorOf(g)}">${art(g)}</span>`; }
   function tileHTML(g) {
     return `<a class="tile" href="${playUrl(g)}">
-      <span class="art" style="--c:${colorOf(g)}">${isNew(g) ? '<span class="badge">New</span>' : ""}${g.external ? `<span class="ext">Plays on ${esc(g.host)}</span>` : ""}${art(g)}${g.shots && g.shots.length ? `<img class="peek" src="${esc(g.shots[0])}" alt="" loading="lazy">` : ""}${mpBadge(g)}<span class="play-hint">${playIcon}Play</span></span>
+      <span class="art" style="--c:${colorOf(g)}">${isNew(g) ? '<span class="badge">New</span>' : ""}${g.external ? `<span class="ext">Plays on ${esc(g.host)}</span>` : ""}${art(g)}${g.shots && g.shots.length ? `<img class="peek" src="${esc(smallShot(g, 0))}" alt="" loading="lazy" decoding="async" width="480" height="270">` : ""}${mpBadge(g)}<span class="play-hint">${playIcon}Play</span></span>
       <span class="t-title">${esc(g.title)}</span>
       <span class="t-meta">${esc(genresOf(g).slice(0, 2).join(" and "))}</span>
     </a>`;
@@ -155,5 +184,5 @@
       `<span class="chip-s plain">${esc(yearsText(g))}</span>`;
   }
 
-  window.Arcade = { S, esc, store, params, subjectInfo, icon, genreInfo, genreIcon, genresOf, loadGames, tileHTML, thumb, art, chipsHTML, playIcon, subjectLabel, playUrl, colorOf, yearsText, tagList, isNew, fmtDate, renderAd, classroom };
+  window.Arcade = { S, esc, store, params, hidden, smallThumb, smallShot, recent, realEmail, subjectInfo, icon, genreInfo, genreIcon, genresOf, loadGames, tileHTML, thumb, art, chipsHTML, playIcon, subjectLabel, playUrl, colorOf, yearsText, tagList, isNew, fmtDate, renderAd, classroom };
 })();

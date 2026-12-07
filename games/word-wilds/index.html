@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Word Wilds</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/game-fonts.css">
 <style>
 :root{
   --bg:#262864; --bg2:#3B3E8E; --ink:#F7F4FF; --muted:#C9CBF0; --panel:#34377E; --panel2:#2A2C69; --line:#5E62B4; --edge:#14112B; --gold:#FFC93C; --goldtext:#FFE08A;
@@ -7749,7 +7747,7 @@ function loadSupabase() {
   if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
   if (!SB_LOAD) SB_LOAD = new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+    s.src = "../lib/supabase.min.js";
     s.onload = () => window.supabase ? res(window.supabase) : rej(new Error("load"));
     s.onerror = () => { SB_LOAD = null; rej(new Error("load")); };
     document.head.appendChild(s);

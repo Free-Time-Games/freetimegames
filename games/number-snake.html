@@ -159,6 +159,7 @@ function draw() {
 }
 function turn(k) {
   const d = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[k];
+  if (!dir) return; // not playing yet
   if (d && !(d.x === -dir.x && d.y === -dir.y)) nextDir = d;
 }
 addEventListener("keydown", (e) => {

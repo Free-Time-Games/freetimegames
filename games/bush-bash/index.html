@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bush Bash</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../lib/game-fonts.css">
 <style>
+/* stop accidental text selection when dragging or tapping fast (inputs still work) */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 /* VOICE: loud, bouncy Saturday-morning party game for 8–12 year olds — every click feels like a toy
    IDEA: a toy board-game island you could lift off the table: chunky plastic tiles, wobbling WA animal pieces
    PICTURE: a low-poly island in a turquoise Indian Ocean, a looping 3D board, one landmark per learning area
@@ -410,7 +410,8 @@ h3.sec{font:700 24px Fredoka;margin:22px 0 12px;display:flex;align-items:center;
  </div>
 </div></div>
 
-<script src="three.min.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/ftg-perf.js"></script>
 <script>
 {
 /* ================= utilities ================= */
@@ -952,6 +953,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();
+if(window.FTGPerf)FTGPerf.watch(renderer,{scene});
 const Cl=h=>new THREE.Color(h).convertSRGBToLinear();
 scene.fog=new THREE.Fog(Cl('#bfeeff'),80,260);
 const camera=new THREE.PerspectiveCamera(44,1,.1,600);

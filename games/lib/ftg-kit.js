@@ -74,6 +74,7 @@
     }
     const peer = new window.Peer(pcfg);
     const conn = await new Promise((res, rej) => {
+      const fail = rej; rej = (e) => { try { peer.destroy(); } catch (x) {} fail(e); }; // don't leave a half-open connection behind
       const t = setTimeout(() => rej(new Error("No game found with that code.")), 12000);
       peer.on("error", (e) => { clearTimeout(t); rej(new Error(e.type === "peer-unavailable" ? "No game found with that code. Check the letters and try again." : "Couldn't connect (" + e.type + ").")); });
       peer.on("open", () => {

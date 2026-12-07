@@ -17,6 +17,7 @@
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/three.min.js"></script>
+<script src="lib/ftg-perf.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 body{background:#8fdcff}
@@ -41,7 +42,7 @@ body{background:#8fdcff}
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs" class="runs">1/3</b><span>RUN</span></div>
 </div>
-<div class="tip" id="tip">← → to move &nbsp;·&nbsp; Space or ↑ to jump</div>
+<div class="tip" id="tip">← → to change lane &nbsp;·&nbsp; Space or ↑ to jump</div>
 <div class="pad" id="pad"><button class="btn ghost" data-k="L" aria-label="Left">◀</button><button class="btn gold" data-k="J" aria-label="Jump">⬆</button><button class="btn ghost" data-k="R" aria-label="Right">▶</button></div>
 <div class="overlay" id="over"><div class="card-box"><h2 id="overT">You fell!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Run again</button></div></div></div>
 <script>
@@ -55,6 +56,7 @@ const canvas = $("c");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
+if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
 scene.background = new THREE.Color(0x8fdcff);
 scene.fog = new THREE.Fog(0xbfeaff, 22, 70);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
@@ -106,16 +108,26 @@ function genTo(r) {
     const row = new Uint8Array(COLS).fill(1), d = Math.min(1, genRow / 700);
     if (pattern.left <= 0) {
       const roll = rng();
-      if (d > 0.15 && roll < 0.18) pattern = { kind: "gap", left: 1 + Math.floor(rng() * (d > 0.5 ? 3 : 2)) };
-      else if (d > 0.2 && roll < 0.42) { let side; do side = Math.floor(rng() * 4); while (side === Math.floor(safeCol / SIDE)); pattern = { kind: "side", side, left: 10 + Math.floor(rng() * 14) }; }
-      else if (roll < 0.55) pattern = { kind: "solid", left: 4 + Math.floor(rng() * 6) };
-      else pattern = { kind: "holes", left: 8 + Math.floor(rng() * 16) };
+      if (d > 0.1 && roll < 0.16) pattern = { kind: "gap", left: 1 + Math.floor(rng() * (d > 0.5 ? 3 : 2)) };
+      else if (d > 0.06 && roll < 0.46) {
+        // the floor you're on is about to fall away: the safe path walks round the corner onto a wall first
+        const side = Math.floor(safeCol / SIDE), dir = rng() < 0.5 ? -1 : 1, target = ((side + dir + 4) % 4) * SIDE + 2;
+        const steps = ((target - safeCol) * dir + COLS * 2) % COLS, lead = steps + 5 + Math.floor(d * 14); // more warning once you're going fast
+        pattern = { kind: "side", side, dir, target, lead, leadAll: lead, left: lead + 12 + Math.floor(rng() * (6 + 14 * d)) };
+      }
+      else if (roll < 0.58) pattern = { kind: "solid", left: 4 + Math.floor(rng() * 6) };
+      else pattern = { kind: "holes", left: 8 + Math.floor(rng() * 14) };
     }
-    if (rng() < 0.35) safeCol = (safeCol + (rng() < 0.5 ? -1 : 1) + COLS) % COLS;
+    const warming = pattern.kind === "side" && pattern.lead > 0;
+    if (warming) { if (safeCol !== pattern.target) safeCol = (safeCol + pattern.dir + COLS) % COLS; }
+    else if (rng() < 0.3) { const n = (safeCol + (rng() < 0.5 ? -1 : 1) + COLS) % COLS; if (!(pattern.kind === "side" && Math.floor(n / SIDE) === pattern.side)) safeCol = n; }
     if (pattern.kind === "gap") row.fill(0);
     else {
-      if (pattern.kind === "holes") { const p = 0.12 + 0.45 * d; for (let c = 0; c < COLS; c++) if (rng() < p) row[c] = 0; }
-      if (pattern.kind === "side") { for (let c = pattern.side * SIDE; c < pattern.side * SIDE + SIDE; c++) row[c] = 0; const p = 0.08 + 0.3 * d; for (let c = 0; c < COLS; c++) if (rng() < p) row[c] = 0; }
+      if (pattern.kind === "holes") { const p = 0.1 + 0.42 * d; for (let c = 0; c < COLS; c++) if (rng() < p) row[c] = 0; }
+      if (warming) { // the old floor starts crumbling so you can see what's coming
+        const p = 0.55 * (1 - pattern.lead / pattern.leadAll); pattern.lead--;
+        for (let c = pattern.side * SIDE; c < pattern.side * SIDE + SIDE; c++) if (rng() < p) row[c] = 0;
+      } else if (pattern.kind === "side") { for (let c = pattern.side * SIDE; c < pattern.side * SIDE + SIDE; c++) row[c] = 0; const p = 0.06 + 0.3 * d; for (let c = 0; c < COLS; c++) if (rng() < p) row[c] = 0; }
       for (const k of [-1, 0, 1]) { const c = (safeCol + k + COLS) % COLS; if (!(pattern.kind === "side" && Math.floor(c / SIDE) === pattern.side) || k === 0) row[c] = 1; }
     }
     pattern.left--;
@@ -153,13 +165,13 @@ function updateTiles(front) {
 }
 
 /* ---------- game state ---------- */
-let u, h, vh, dist, speed, grounded, falling, alive, running = false, camRoll = 0, keys = { L: 0, R: 0 }, jumpQueued = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, bestThisRace = 0, lastSent = 0, t0 = 0;
+let u, lane, moveT = 0, h, vh, dist, speed, grounded, falling, alive, running = false, camRoll = 0, keys = { L: 0, R: 0 }, jumpQueued = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, bestThisRace = 0, lastSent = 0, t0 = 0;
 try { best = +localStorage.getItem("ftg.tunnel.best") || 0; } catch (e) {}
 $("best").textContent = best;
 
 function startRun() {
   resetLevel(seed); slotRow.fill(-999);
-  u = 2.5; h = 0; vh = 0; dist = 0; speed = 9; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0; t0 = performance.now();
+  u = 2.5; lane = 2; moveT = 0; h = 0; vh = 0; dist = 0; speed = 6.5; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0; t0 = performance.now();
   $("over").classList.remove("on"); updateTiles(0); hud();
   setTimeout(() => ($("tip").style.opacity = 0), 4000);
 }
@@ -193,10 +205,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function step(dt) {
-  speed = Math.min(22, 9 + dist / 70);
+  speed = Math.min(17, 6.5 + dist / 110); // gentle start, faster the further you get
   dist += speed * dt;
-  const lat = (keys.R - keys.L) * 6.5;
-  if (!falling || h > -0.3) u += lat * dt;
+  // lanes: each press moves one tile; holding keeps stepping. You glide to the middle of the tile.
+  const dir = keys.R - keys.L;
+  if (!falling) {
+    if (dir && (moveT -= dt) <= 0) { lane += dir; moveT = 0.17; }
+    if (!dir) moveT = 0;
+    const target = lane + 0.5, gap = target - u, glide = 11 * dt;
+    u = Math.abs(gap) <= glide ? target : u + Math.sign(gap) * glide;
+  }
   if (jumpQueued && grounded) { vh = 7.4; grounded = false; }
   jumpQueued = false;
   const r = Math.floor(dist), c = Math.floor(u);
@@ -208,9 +226,8 @@ function step(dt) {
       if (tileAt(r, c)) { h = 0; vh = 0; grounded = true; }
       else falling = true;
     }
-    if (falling && h <= 0 && h > -0.25 && tileAt(r, c) && vh <= 0) { h = 0; vh = 0; grounded = true; falling = false; }
   }
-  if (h < -5) die();
+  if (h < -4) die();
   updateTiles(r);
   if (online && now() - lastSent > 500) { lastSent = now(); kit.progress({ score: Math.max(bestThisRace, Math.floor(dist)), pct: Math.min(1, Math.max(bestThisRace, dist) / 1000), text: Math.max(bestThisRace, Math.floor(dist)) + "m" }); }
   $("dist").textContent = Math.floor(dist);
@@ -219,7 +236,7 @@ const now = () => performance.now();
 const up = new THREE.Vector3();
 /* Where you are on the tunnel wall, as one smooth path. Near each corner you run around a rounded
    curve, so you (and the camera) roll onto the next wall gradually, like in Run. */
-const CORNER = 0.9; // how many columns either side of a corner the roll is spread over
+const CORNER = 0.5; // how many columns either side of a corner the roll is spread over
 const surf = { x: 0, y: 0, roll: 0, nx: 0, ny: 1 };
 function surfaceAt(uu) {
   const sideIdx = Math.floor(uu / SIDE), o = uu - sideIdx * SIDE - 2.5;
@@ -263,7 +280,7 @@ requestAnimationFrame(frame);
 const KEYMAP = { ArrowLeft: "L", a: "L", A: "L", ArrowRight: "R", d: "R", D: "R" };
 addEventListener("keydown", (e) => {
   if (!document.querySelector(".ftg-title.hide")) return;
-  if (KEYMAP[e.key]) { keys[KEYMAP[e.key]] = 1; e.preventDefault(); }
+  if (KEYMAP[e.key]) { e.preventDefault(); if (!e.repeat) { keys[KEYMAP[e.key]] = 1; moveT = 0; } }
   if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
     e.preventDefault();
     if (!running && $("over").classList.contains("on")) $("again").click(); else jumpQueued = true;
@@ -272,7 +289,7 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => { if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = 0; });
 document.querySelectorAll("#pad .btn").forEach((b) => {
   const k = b.dataset.k;
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (k === "J") jumpQueued = true; else keys[k] = 1; });
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (k === "J") jumpQueued = true; else { keys[k] = 1; moveT = 0; } });
   for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => { if (k !== "J") keys[k] = 0; });
 });
 canvas.addEventListener("pointerdown", () => { if (running) jumpQueued = true; });
@@ -281,7 +298,7 @@ $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 kit = FTGKit.create({
   slug: "tunnel-dash", title: "Tunnel Dash", kind: "race", multiplayer: false, rank: "high",
   blurb: "Dash through a tunnel in the sky! Jump the gaps, and when the floor disappears, run up the walls and the whole tunnel spins with you.",
-  howTo: "<p>Use <b>← →</b> (or the buttons) to move and <b>Space</b> or <b>↑</b> to jump.</p><p>Keep running onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor. Use this to get around big holes!</p><p>You get faster the further you go.</p>",
+  howTo: "<p>Use <b>← →</b> (or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p>Step into a hole and you'll fall, so watch the path ahead. You get faster the further you go.</p>",
   hostOptions: [{ key: "runs", label: "Runs each", value: 3, choices: [[1, "1 run"], [3, "3 runs"], [5, "5 runs"]] }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
   onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; bestThisRace = 0; startRun(); }
