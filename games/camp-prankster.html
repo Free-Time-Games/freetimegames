@@ -26,7 +26,7 @@ body{background:#0d1030!important;touch-action:none}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:Nunito,sans-serif}
 #hud>*{pointer-events:auto}
-#hud>.burrowNav,#hud>.joy,#hud>.hint,#hud>.alert{pointer-events:none}
+#hud>.burrowNav,#hud>.joy,#hud>.hint,#hud>.alert,#hud>.roomtag{pointer-events:none}
 .chores{position:absolute;left:12px;top:12px;width:min(300px,44vw);background:rgba(20,24,58,.86);color:var(--chalk);border-radius:18px;padding:10px 12px 12px;box-shadow:0 6px 0 rgba(0,0,0,.25),0 18px 30px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.08)}
 .chores .tbar{position:relative;height:22px;border-radius:999px;background:#0b0e28;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
 .chores .tbar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#3fbf6a,#9ee63a);border-radius:999px;transition:width .5s}
@@ -45,6 +45,9 @@ body{background:#0d1030!important;touch-action:none}
 .chores .jam{color:#ffd166;font-weight:800}
 .alert{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;font:700 17px Fredoka,sans-serif;color:#fff;background:#d7263d;box-shadow:0 5px 0 #8c1426,0 12px 24px rgba(0,0,0,.4);animation:pulse 1s infinite;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
 @keyframes pulse{50%{filter:brightness(1.25)}}
+.roomtag{position:absolute;left:50%;top:64px;transform:translateX(-50%);padding:5px 16px;border-radius:999px;font:700 17px Fredoka,sans-serif;color:#fff;background:rgba(20,24,58,.8);border:2px solid rgba(255,209,102,.6);opacity:0;pointer-events:none;white-space:nowrap}
+.roomtag.show{animation:roomIn 2.2s ease-out forwards}
+@keyframes roomIn{0%{opacity:0;transform:translate(-50%,-8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
 .acts{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(2,auto);gap:10px;justify-items:center}
 .act{position:relative;width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;font:700 13px Fredoka,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   background:radial-gradient(circle at 35% 30%,#4a5396,#262c66);box-shadow:0 6px 0 #11143a,0 12px 24px rgba(0,0,0,.4);transition:transform .08s,opacity .2s}
@@ -124,6 +127,8 @@ body{background:#0d1030!important;touch-action:none}
 .pc canvas{flex:none}
 .pc.out{opacity:.45;cursor:default;background:#9aa0c8}
 .pc.sel{outline:4px solid var(--amber)}
+.pc.pal .nm>span:first-child{color:#e4294c}
+.pc.pal{background:#ffe3e8}
 .pc .vbadge{position:absolute;top:-6px;right:-6px;background:#3fbf6a;color:#fff;border-radius:999px;font:800 11px Nunito;padding:2px 7px}
 .pc .dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
 .pc .dots i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(0,0,0,.3)}
@@ -131,6 +136,30 @@ body{background:#0d1030!important;touch-action:none}
 .pc .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc .confirm{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px}
 .pc .confirm .btn{min-height:36px;padding:4px 10px}
+/* vote reveal */
+.vtoks{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.vtok{width:24px;height:24px;border-radius:50%;background:#e9e4d6;box-shadow:0 0 0 2px #1d2147;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font:800 13px Nunito;color:#4b5078;opacity:0;transform:scale(0);animation:vpop .35s cubic-bezier(.2,1.7,.4,1) forwards}
+.vtok.still{opacity:.55;transform:none;animation:none}
+@keyframes vpop{to{opacity:1;transform:scale(1)}}
+.pc .vcount{position:absolute;top:-9px;right:-9px;min-width:30px;height:30px;padding:0 6px;border-radius:999px;background:#1d2147;color:#fff;font:700 17px/30px Fredoka;text-align:center;box-shadow:0 0 0 3px #fffaf0;opacity:0;transform:scale(0);animation:vpop .35s cubic-bezier(.2,1.7,.4,1) var(--dd) forwards}
+.mgrid.revealed .pc.lose{animation:vdim .5s var(--dd) forwards}
+.mgrid.revealed .pc.top{animation:vtop .6s var(--dd) forwards;z-index:1}
+.mgrid.revealed .pc.tied{animation:vtie .6s var(--dd) forwards}
+.pc.top .vcount{background:#e4294c}
+@keyframes vdim{to{opacity:.4;filter:saturate(.4)}}
+@keyframes vtop{40%{transform:scale(1.12)}to{transform:scale(1.05);box-shadow:0 0 0 4px #ff4f6d,0 0 24px 6px rgba(255,79,109,.7)}}
+@keyframes vtie{to{box-shadow:0 0 0 4px #ffd166}}
+.pc .stamp{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%) rotate(-6deg) scale(2.4);font:700 12px Fredoka;letter-spacing:1px;color:#e4294c;border:3px solid #e4294c;border-radius:8px;padding:1px 8px;background:rgba(255,250,240,.9);opacity:0;pointer-events:none;white-space:nowrap;animation:vstamp .4s ease-in calc(var(--dd) + .35s) forwards}
+@keyframes vstamp{to{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1)}}
+.vbanner{position:relative;height:44px;margin:6px 0 2px;font:700 22px/44px Fredoka;text-align:center;border-radius:14px;background:#11143a;overflow:hidden}
+.vbanner span{position:absolute;inset:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+.vbanner .counting{color:#c9cdf6;animation:vout .25s var(--dd) forwards}
+.vbanner .final{opacity:0;transform:scale(.6);animation:vpop .45s cubic-bezier(.2,1.7,.4,1) var(--dd) forwards;color:#ffd166}
+.vbanner .final.out{color:#ff8fa3}
+@keyframes vout{to{opacity:0;transform:translateY(-10px)}}
+.vgroup{display:flex;align-items:center;gap:8px;background:#11143a;color:#fff;border-radius:12px;padding:4px 10px;font:700 14px Fredoka}
+.vgroup .vtoks{margin:0}
+@media (prefers-reduced-motion:reduce){.vtok,.pc .vcount,.vbanner .final,.pc .stamp{animation-duration:.01s}.mgrid.revealed .pc.top{animation:none;box-shadow:0 0 0 4px #ff4f6d}}
 .mbottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1.35fr);gap:10px}
 .chat{background:#11143a;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-height:230px;min-width:0}
 .chatlog{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;overscroll-behavior:contain;word-break:break-word}
@@ -185,7 +214,7 @@ body{background:#0d1030!important;touch-action:none}
   .chores{width:min(230px,46vw);padding:8px;font-size:13px}.chores ul{font-size:12.5px}.chores h3{font-size:14px}
   .mgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .card2{padding:12px}.card2 h2{font-size:20px}
-  .alert{font-size:14px;top:58px}
+  .alert{font-size:14px;top:58px} .roomtag{top:100px;font-size:14px}
 }
 @media (max-width:700px){ .mbottom{grid-template-columns:1fr} }
 @media (max-height:520px){ .chatlog{height:110px} .topr{top:60px}
@@ -216,6 +245,7 @@ body{background:#0d1030!important;touch-action:none}
     <ul id="tlist"></ul>
   </div>
   <div class="alert hide" id="alert"></div>
+  <div class="roomtag" id="roomTag"></div>
   <div class="topr"><button class="btn ghost" id="mapBtn">🗺️ Map</button></div>
   <div class="acts">
     <button class="act red hide" id="aSab"><span class="key">F</span><span class="ic">🎭</span>Sabotage</button>
@@ -612,7 +642,7 @@ const SAB_INFO = {
 /* ---------- state shared by everyone ---------- */
 const S = {
   phase: "title", online: false, isHost: false, me: null, hostId: null, net: "solo",
-  players: new Map(), bodies: [], bar: { d: 0, t: 1 }, sab: null, doors: {}, meeting: null, opts: {},
+  players: new Map(), bodies: [], bar: { d: 0, t: 1 }, sab: null, doors: {}, doorCd: {}, lastRoom: null, meeting: null, opts: {},
   myRole: "camper", partners: [], tasks: [], snzAt: 0, sabAt: 0, bellAt: 0, bellsLeft: 1, panel: null, gid: 0
 };
 const ME = () => S.players.get(S.me);
@@ -625,6 +655,8 @@ function addPlayer(o) {
 function spawnSpot(i, n) { const a = (i / Math.max(1, n)) * Math.PI * 2 - Math.PI / 2; return { x: SPAWN.x + Math.cos(a) * 2.6, y: SPAWN.y + Math.sin(a) * 2.6 }; }
 
 /* ---------- world queries ---------- */
+const doorsLocked = () => Object.values(S.doors).some((u) => u > now());
+const sabBusy = () => !!S.sab || doorsLocked(); // something is already sabotaged
 const doorClosed = (x, y) => { const b = doorOf[x + "," + y]; return !!(b && S.doors[b] && S.doors[b] > now()); };
 const opq = (x, y) => { const c = at(x, y); return opaque(c) || (c === "D" && doorClosed(x, y)); };
 function los(x0, y0, x1, y1) {
@@ -744,11 +776,128 @@ function emojiSprite(ch) {
   return (emojiCache[ch] = c);
 }
 
+/* ---------- chore props: a little drawn object for every station (no more emoji tiles) ----------
+   (X,Y) is the station spot, u is pixels per tile, t is time for small animations. */
+function drawProp(g, id, X, Y, u, t = 0) {
+  const kind = id.replace(/_(a|b)$/, "").replace(/\d$/, "");
+  g.save(); g.translate(X, Y); g.lineJoin = "round"; g.lineCap = "round";
+  const L = (w) => (g.lineWidth = w * u);
+  const shadow = (w = 0.42, h = 0.13, y = 0.3) => { g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, y * u, w * u, h * u, 0, 0, 7); g.fill(); };
+  const box = (x, y, w, h, r, fill, edge = "#2a1a10") => { g.fillStyle = fill; g.strokeStyle = edge; L(0.04); g.beginPath(); g.roundRect(x * u, y * u, w * u, h * u, r * u); g.fill(); g.stroke(); };
+  const dot = (x, y, r, fill, edge) => { g.fillStyle = fill; g.beginPath(); g.arc(x * u, y * u, r * u, 0, 7); g.fill(); if (edge) { g.strokeStyle = edge; L(0.035); g.stroke(); } };
+  const line = (pts, col, w) => { g.strokeStyle = col; L(w); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x * u, y * u) : g.moveTo(x * u, y * u))); g.stroke(); };
+  switch (kind) {
+    case "beds": // three rolled-up sleeping bags and a pillow
+      shadow(0.5, 0.14, 0.32);
+      [["#e8413c", -0.26, 0.12], ["#3b6fe0", 0.06, 0.16], ["#2fae4e", -0.1, -0.12]].forEach(([c, x, y]) => { g.fillStyle = c; g.strokeStyle = shade(c, -0.45); L(0.04); g.beginPath(); g.roundRect((x - 0.22) * u, (y - 0.12) * u, 0.44 * u, 0.24 * u, 0.12 * u); g.fill(); g.stroke(); dot(x + 0.2, y, 0.11, shade(c, 0.35), shade(c, -0.45)); g.strokeStyle = shade(c, -0.2); L(0.025); g.beginPath(); g.arc((x + 0.2) * u, y * u, 0.05 * u, 0, 5); g.stroke(); });
+      box(0.2, -0.32, 0.26, 0.18, 0.07, "#fff", "#b9b2a0"); break;
+    case "tap": // a pipe with a red tap wheel
+      shadow(0.32, 0.1);
+      box(-0.08, -0.6, 0.16, 0.85, 0.06, "#8fa3ad", "#3d4b52"); box(-0.08, -0.12, 0.42, 0.14, 0.06, "#8fa3ad", "#3d4b52");
+      box(0.26, -0.12, 0.1, 0.24, 0.04, "#6f838d", "#3d4b52");
+      g.save(); g.translate(0, -0.3 * u); g.rotate(S.sab && S.sab.type === "water" ? t * 4 : 0); dot(0, 0, 0.17, "#e4294c", "#7a1020"); line([[-0.17, 0], [0.17, 0]], "#7a1020", 0.04); line([[0, -0.17], [0, 0.17]], "#7a1020", 0.04); g.restore();
+      { const p = (t * 1.2) % 1; g.fillStyle = `rgba(120,200,255,${1 - p})`; g.beginPath(); g.arc(0.31 * u, (0.16 + p * 0.18) * u, 0.035 * u, 0, 7); g.fill(); } break;
+    case "gauge": // a round dial on a pipe
+      shadow(0.3, 0.1); box(-0.06, -0.3, 0.12, 0.6, 0.05, "#8fa3ad", "#3d4b52");
+      dot(0, -0.38, 0.26, "#f4f1e6", "#3d4b52");
+      g.strokeStyle = "#e4294c"; L(0.05); g.beginPath(); g.arc(0, -0.38 * u, 0.19 * u, Math.PI * 1.65, Math.PI * 1.95); g.stroke();
+      { const a = Math.PI * (0.85 + 0.6 * (0.5 + Math.sin(t * 0.9) * 0.5)); line([[0, -0.38], [Math.cos(a) * 0.18, -0.38 + Math.sin(a) * 0.18]], "#1d2147", 0.04); } dot(0, -0.38, 0.04, "#1d2147"); break;
+    case "cams": // two security monitors on a stand
+      shadow(0.5, 0.12, 0.28); box(-0.06, -0.05, 0.12, 0.32, 0.03, "#3b3f47");
+      for (const sx of [-0.25, 0.25]) { box(sx - 0.22, -0.55, 0.44, 0.34, 0.05, "#2b2f3a", "#111"); g.fillStyle = `rgba(110,180,255,${0.65 + Math.sin(t * 6 + sx * 9) * 0.15})`; g.fillRect((sx - 0.17) * u, -0.5 * u, 0.34 * u, 0.24 * u); dot(sx + 0.15, -0.47, 0.025, "#ff3b3b"); } break;
+    case "bottles": // a water cooler and two bottles
+      shadow(0.42, 0.12); box(-0.2, -0.25, 0.4, 0.5, 0.06, "#e9edf2", "#6f838d");
+      g.fillStyle = "rgba(90,170,240,.85)"; g.strokeStyle = "#2a5f9e"; L(0.035); g.beginPath(); g.roundRect(-0.17 * u, -0.7 * u, 0.34 * u, 0.46 * u, 0.12 * u); g.fill(); g.stroke();
+      dot(-0.07, -0.55, 0.05, "rgba(255,255,255,.6)"); box(-0.05, -0.12, 0.1, 0.08, 0.02, "#3b6fe0");
+      for (const [bx, c] of [[0.32, "#4fd18b"], [-0.32, "#ff8a1f"]]) { box(bx - 0.07, -0.12, 0.14, 0.36, 0.05, c, shade(c, -0.45)); box(bx - 0.04, -0.18, 0.08, 0.07, 0.02, "#fff", "#555"); } break;
+    case "fix_lights": // the fuse box
+      shadow(0.38, 0.1); box(-0.3, -0.7, 0.6, 0.8, 0.06, "#9aa1a6", "#3d4b52");
+      for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#1d2147" : "#ffd23f"; g.beginPath(); g.moveTo((-0.3 + i * 0.15) * u, 0.1 * u); g.lineTo((-0.15 + i * 0.15) * u, 0.1 * u); g.lineTo((-0.1 + i * 0.15) * u, -0.02 * u); g.lineTo((-0.25 + i * 0.15) * u, -0.02 * u); g.fill(); }
+      for (let i = 0; i < 3; i++) { const off = S.sab && S.sab.type === "lights"; box(-0.22 + i * 0.16, -0.6, 0.12, 0.38, 0.03, "#2b2f3a"); box(-0.2 + i * 0.16, off ? -0.32 : -0.58, 0.08, 0.08, 0.02, off ? "#e4294c" : "#4fd18b"); }
+      g.fillStyle = "#ffda5c"; drawBolt(g, 0, -0.1 * u, 0.06 * u); break;
+    case "wires": // a junction box with dangling wires
+      shadow(0.36, 0.1); box(-0.28, -0.66, 0.56, 0.5, 0.05, "#5f7f8f", "#2f4450");
+      [["#e8413c", -0.16], ["#3b6fe0", 0], ["#f5d327", 0.16]].forEach(([c, x], i) => { g.strokeStyle = c; L(0.06); g.beginPath(); g.moveTo(x * u, -0.16 * u); g.quadraticCurveTo((x + Math.sin(t * 2 + i) * 0.08) * u, 0.12 * u, (x + 0.05 - i * 0.05) * u, 0.2 * u); g.stroke(); });
+      dot(0, -0.42, 0.08, "#ffd166", "#2f4450"); break;
+    case "bell": // brass bell on a wooden post
+      shadow(0.4, 0.12); box(-0.06, -0.95, 0.12, 1.2, 0.03, "#7a4a2a"); box(-0.34, -1.0, 0.68, 0.1, 0.04, "#7a4a2a");
+      g.save(); g.translate(0.18 * u, -0.9 * u); g.rotate(Math.sin(t * 2) * 0.08);
+      g.fillStyle = "#ffc93c"; g.strokeStyle = "#8a5a00"; L(0.04); g.beginPath(); g.moveTo(-0.14 * u, 0.32 * u); g.quadraticCurveTo(-0.14 * u, 0.04 * u, 0, 0.04 * u); g.quadraticCurveTo(0.14 * u, 0.04 * u, 0.14 * u, 0.32 * u); g.lineTo(0.18 * u, 0.36 * u); g.lineTo(-0.18 * u, 0.36 * u); g.closePath(); g.fill(); g.stroke();
+      dot(0, 0.4, 0.04, "#8a5a00"); line([[0, 0.4], [0.02, 0.75]], "#e6d3a8", 0.025); g.restore(); break;
+    case "wood": // stacked firewood
+      shadow(0.5, 0.13);
+      for (const [x, y] of [[-0.3, 0.05], [0, 0.05], [0.3, 0.05], [-0.15, -0.2], [0.15, -0.2], [0, -0.45]]) { dot(x, y, 0.15, "#c08a5a", "#5e3c22"); g.strokeStyle = "#8f5c38"; L(0.02); g.beginPath(); g.arc(x * u, y * u, 0.07 * u, 0, 7); g.stroke(); } break;
+    case "dishes": // a wash tub with plates and bubbles
+      shadow(0.44, 0.12); g.fillStyle = "#9aa4aa"; g.strokeStyle = "#4a5056"; L(0.04); g.beginPath(); g.moveTo(-0.4 * u, -0.3 * u); g.lineTo(0.4 * u, -0.3 * u); g.lineTo(0.3 * u, 0.2 * u); g.lineTo(-0.3 * u, 0.2 * u); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#bfe6ff"; g.beginPath(); g.ellipse(0, -0.3 * u, 0.36 * u, 0.09 * u, 0, 0, 7); g.fill();
+      for (const [x, r] of [[-0.12, 0.16], [0.14, 0.13]]) { g.fillStyle = "#fff"; g.strokeStyle = "#7fb7e6"; L(0.03); g.beginPath(); g.ellipse(x * u, -0.38 * u, r * u, 0.07 * u, -0.3, 0, 7); g.fill(); g.stroke(); }
+      for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; g.globalAlpha = 1 - p; dot(-0.2 + i * 0.2, -0.42 - p * 0.35, 0.045 + p * 0.03, "rgba(255,255,255,.85)"); } g.globalAlpha = 1; break;
+    case "recycle": // three coloured bins
+      shadow(0.52, 0.12, 0.28);
+      [["#e4294c", -0.33], ["#f5d327", 0], ["#3b6fe0", 0.33]].forEach(([c, x]) => { box(x - 0.14, -0.38, 0.28, 0.6, 0.04, c, shade(c, -0.5)); box(x - 0.16, -0.46, 0.32, 0.1, 0.03, shade(c, -0.25), shade(c, -0.5)); }); break;
+    case "lock": // a padlocked gear chest
+      shadow(0.46, 0.12); box(-0.4, -0.45, 0.8, 0.6, 0.06, "#8a5a35", "#3d2410"); box(-0.4, -0.45, 0.8, 0.18, 0.06, "#a76c3e", "#3d2410");
+      g.strokeStyle = "#6b7178"; L(0.05); g.beginPath(); g.arc(0, -0.27 * u, 0.09 * u, Math.PI, 0); g.stroke(); box(-0.12, -0.27, 0.24, 0.22, 0.04, "#ffc93c", "#8a5a00"); dot(0, -0.16, 0.03, "#3a2200"); break;
+    case "admin": // the camp map board on a stand
+      shadow(0.46, 0.12, 0.32); line([[-0.3, 0.3], [-0.2, -0.2]], "#5e3c22", 0.07); line([[0.3, 0.3], [0.2, -0.2]], "#5e3c22", 0.07);
+      box(-0.45, -0.75, 0.9, 0.6, 0.04, "#e9dcb2", "#5e3c22"); g.fillStyle = "#4f8a45"; g.fillRect(-0.38 * u, -0.68 * u, 0.3 * u, 0.2 * u); g.fillStyle = "#2d6aa0"; g.fillRect(0.12 * u, -0.66 * u, 0.24 * u, 0.4 * u);
+      g.fillStyle = "#b99a6b"; g.fillRect(-0.38 * u, -0.42 * u, 0.5 * u, 0.06 * u); dot(-0.18, -0.55, 0.04, "#e4294c"); break;
+    case "photo_ul": // a laptop
+      shadow(0.38, 0.1, 0.22); box(-0.32, -0.62, 0.64, 0.44, 0.04, "#3b3f47", "#111"); g.fillStyle = `rgba(110,200,255,${0.75 + Math.sin(t * 3) * 0.1})`; g.fillRect(-0.26 * u, -0.56 * u, 0.52 * u, 0.32 * u);
+      g.fillStyle = "#fff"; g.fillRect(-0.18 * u, -0.36 * u, 0.36 * u * (0.5 + 0.5 * Math.sin(t)) , 0.04 * u); g.fillStyle = "#9aa1a6"; g.strokeStyle = "#3b3f47"; L(0.035); g.beginPath(); g.moveTo(-0.36 * u, -0.18 * u); g.lineTo(0.36 * u, -0.18 * u); g.lineTo(0.42 * u, 0.04 * u); g.lineTo(-0.42 * u, 0.04 * u); g.closePath(); g.fill(); g.stroke(); break;
+    case "ring": // a ring toss peg with rings
+      shadow(0.36, 0.1); box(-0.3, 0.02, 0.6, 0.14, 0.05, "#7a4a2a"); box(-0.04, -0.7, 0.08, 0.76, 0.03, "#e6d3a8", "#8a6a3a");
+      ["#e8413c", "#ffd23f", "#3b6fe0"].forEach((c, i) => { g.strokeStyle = c; L(0.07); g.beginPath(); g.ellipse(0, (-0.02 - i * 0.12) * u, 0.18 * u, 0.06 * u, 0, 0, 7); g.stroke(); }); break;
+    case "eggs": // a straw nest with eggs
+      shadow(0.42, 0.12, 0.2); g.fillStyle = "#d9b25a"; g.strokeStyle = "#8a6a2a"; L(0.04); g.beginPath(); g.ellipse(0, 0, 0.42 * u, 0.2 * u, 0, 0, 7); g.fill(); g.stroke();
+      g.strokeStyle = "#b8903f"; L(0.025); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo((-0.35 + i * 0.13) * u, 0.1 * u); g.lineTo((-0.28 + i * 0.13) * u, -0.08 * u); g.stroke(); }
+      for (const [x, y, c] of [[-0.16, -0.1, "#fffaf0"], [0.04, -0.14, "#f6dfc0"], [0.2, -0.08, "#fffaf0"], [-0.02, -0.02, "#f6dfc0"]]) { g.fillStyle = c; g.strokeStyle = "#b9a58a"; L(0.025); g.beginPath(); g.ellipse(x * u, y * u, 0.09 * u, 0.12 * u, 0, 0, 7); g.fill(); g.stroke(); } break;
+    case "compass": // a big brass compass on a post
+      shadow(0.32, 0.1); box(-0.06, -0.35, 0.12, 0.62, 0.03, "#7a4a2a"); dot(0, -0.5, 0.27, "#ffc93c", "#8a5a00"); dot(0, -0.5, 0.2, "#fffaf0");
+      g.save(); g.translate(0, -0.5 * u); g.rotate(Math.sin(t * 0.8) * 0.5); g.fillStyle = "#e4294c"; g.beginPath(); g.moveTo(0, -0.17 * u); g.lineTo(0.05 * u, 0); g.lineTo(-0.05 * u, 0); g.fill(); g.fillStyle = "#1d2147"; g.beginPath(); g.moveTo(0, 0.17 * u); g.lineTo(0.05 * u, 0); g.lineTo(-0.05 * u, 0); g.fill(); g.restore(); break;
+    case "canoe": // a bailing bucket and sponge
+      shadow(0.34, 0.1, 0.22); g.fillStyle = "#3b6fe0"; g.strokeStyle = "#1d3a80"; L(0.04); g.beginPath(); g.moveTo(-0.26 * u, -0.4 * u); g.lineTo(0.26 * u, -0.4 * u); g.lineTo(0.2 * u, 0.2 * u); g.lineTo(-0.2 * u, 0.2 * u); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#7ec8ff"; g.beginPath(); g.ellipse(0, -0.4 * u, 0.26 * u, 0.07 * u, 0, 0, 7); g.fill(); g.strokeStyle = "#9aa1a6"; L(0.03); g.beginPath(); g.arc(0, -0.4 * u, 0.28 * u, Math.PI, 0); g.stroke();
+      box(0.24, 0, 0.24, 0.16, 0.04, "#f5d327", "#8a6a00"); break;
+    case "spell": // a painting easel with the camp sign
+      shadow(0.4, 0.11, 0.28); line([[-0.28, 0.28], [-0.08, -0.8]], "#7a4a2a", 0.06); line([[0.28, 0.28], [0.08, -0.8]], "#7a4a2a", 0.06);
+      box(-0.4, -0.72, 0.8, 0.5, 0.04, "#fffaf0", "#5e3c22"); g.fillStyle = "#e4294c"; g.fillRect(-0.3 * u, -0.6 * u, 0.12 * u, 0.06 * u); g.fillStyle = "#3b6fe0"; g.fillRect(-0.14 * u, -0.6 * u, 0.12 * u, 0.06 * u); g.fillStyle = "#2fae4e"; g.fillRect(0.02 * u, -0.6 * u, 0.12 * u, 0.06 * u);
+      g.strokeStyle = "#c9b27c"; L(0.025); g.setLineDash([0.05 * u, 0.04 * u]); g.beginPath(); g.moveTo(-0.3 * u, -0.38 * u); g.lineTo(0.3 * u, -0.38 * u); g.stroke(); g.setLineDash([]);
+      for (const [x, c] of [[-0.38, "#ffd23f"], [0.38, "#ff6fb5"]]) { box(x - 0.08, 0.06, 0.16, 0.16, 0.04, c, shade(c, -0.45)); } break;
+    case "photo_dl": // a camera on a tripod
+      shadow(0.34, 0.1, 0.3); for (const dx of [-0.25, 0, 0.25]) line([[0, -0.35], [dx, 0.28]], "#3b3f47", 0.04);
+      box(-0.24, -0.66, 0.48, 0.32, 0.06, "#2b2f3a", "#111"); dot(0.02, -0.5, 0.12, "#4a5396", "#111"); dot(0.05, -0.53, 0.04, "#bfe6ff");
+      box(-0.18, -0.74, 0.14, 0.08, 0.02, "#2b2f3a", "#111"); if (Math.sin(t * 2.5) > 0.96) { g.fillStyle = "rgba(255,255,240,.8)"; g.beginPath(); g.arc(0.02 * u, -0.5 * u, 0.5 * u, 0, 7); g.fill(); } break;
+    case "radio": // a camp radio set
+      shadow(0.4, 0.11, 0.2); line([[0.22, -0.4], [0.35, -0.95]], "#9aa1a6", 0.03); dot(0.35, -0.95, 0.04, "#e4294c");
+      box(-0.38, -0.45, 0.76, 0.55, 0.08, "#8a5a35", "#3d2410"); box(-0.32, -0.38, 0.34, 0.38, 0.05, "#3d2410");
+      g.strokeStyle = "#8a5a35"; L(0.02); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-0.3 * u, (-0.32 + i * 0.09) * u); g.lineTo(0, (-0.32 + i * 0.09) * u); g.stroke(); }
+      dot(0.18, -0.3, 0.08, "#e9dcb2", "#3d2410"); dot(0.18, -0.08, 0.06, "#e9dcb2", "#3d2410"); break;
+    case "fix_radio": { // the radio antenna with a blinking light
+      shadow(0.34, 0.1); const jam = S.sab && S.sab.type === "radio";
+      line([[-0.22, 0.25], [0, -1.0]], "#6b7178", 0.05); line([[0.22, 0.25], [0, -1.0]], "#6b7178", 0.05); line([[-0.15, -0.15], [0.15, -0.15]], "#6b7178", 0.04); line([[-0.08, -0.55], [0.08, -0.55]], "#6b7178", 0.04);
+      g.fillStyle = "#e9edf2"; g.strokeStyle = "#6b7178"; L(0.035); g.beginPath(); g.ellipse(0.16 * u, -0.72 * u, 0.12 * u, 0.2 * u, -0.5, 0, 7); g.fill(); g.stroke();
+      dot(0, -1.02, 0.06, Math.sin(t * (jam ? 14 : 4)) > 0 ? (jam ? "#ff3b3b" : "#4fd18b") : "#333"); break;
+    }
+    default: dot(0, -0.2, 0.25, "#ffd166", "#3a2200");
+  }
+  g.restore();
+}
+const propCache = {};
+/* a small picture of a station's prop, for arrows, map pins and the chore list */
+function propSprite(id) {
+  if (propCache[id]) return propCache[id];
+  const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
+  const tall = ["bell", "fix_radio"].includes(id); drawProp(g, id, 48, tall ? 82 : 66, tall ? 62 : 82, 0);
+  return (propCache[id] = c);
+}
+const STATION_NAME = { bell: "Ring the bell", cams: "Watch the cameras", admin: "Check the camp map", tap1: "Hold the tap", tap2: "Hold the tap", fix_lights: "Fix the lights", fix_radio: "Retune the radio" };
+
 /* ---------- drawing ---------- */
 function chookPos(i, t) { const cx = CHOOK.x, cy = CHOOK.y; return { x: cx + Math.sin(t * 0.31 + i * 2.1) * CHOOK.rx + Math.sin(t * 0.7 + i) * 0.3, y: cy + Math.cos(t * 0.23 + i * 1.7) * CHOOK.ry, f: Math.cos(t * 0.31 + i * 2.1) > 0 ? 1 : -1 }; }
 function stationActive(id) { // what should glow
   if (S.sab && SAB_INFO[S.sab.type] && SAB_INFO[S.sab.type].stations.includes(id)) return "fix";
-  if (!isPrankMe()) { for (const t of S.tasks) if (!t.done && t.stations[t.step] === id) return S.sab && S.sab.type === "radio" ? null : "task"; }
+  for (const t of S.tasks) if (!t.done && t.stations[t.step] === id) return S.sab && S.sab.type === "radio" && !isPrankMe() ? null : "task"; // Pranksters see their pretend chores glow too, so they can fake them
   return null;
 }
 function drawWorld(g, camX, camY, z, w, h, o) {
@@ -764,6 +913,13 @@ function drawWorld(g, camX, camY, z, w, h, o) {
   const inView = (x, y, m = 2) => x > sx - m && x < sx + w / z + m && y > sy - m && y < sy + h / z + m;
   // closed doors
   for (const k in doorOf) { if (!doorClosed(...k.split(",").map(Number))) continue; const [x, y] = k.split(",").map(Number); g.fillStyle = "#5b3a22"; g.fillRect(x * z, y * z, z, z); g.fillStyle = "#c98b4e"; for (let i = 0; i < 3; i++) g.fillRect(x * z + 3, y * z + 4 + i * (z / 3), z - 6, z / 5); g.fillStyle = "#ffd166"; g.beginPath(); g.arc(x * z + z / 2, y * z + z / 2, z * 0.12, 0, 7); g.fill(); }
+  // a padlock and countdown on the middle of each locked doorway
+  for (const b of Object.values(BUILDINGS)) {
+    const left = S.doors[b.id] ? Math.ceil(S.doors[b.id] - t) : 0; if (left <= 0) continue;
+    b.doors.forEach(([x, y], i) => { if (i % 3 !== 1 || !inView(x, y)) return; const cx = (x + 0.5) * z, cy = (y + 0.5) * z;
+      g.fillStyle = "#1d2147"; g.strokeStyle = "#ffd166"; g.lineWidth = z * 0.05; g.beginPath(); g.arc(cx, cy, z * 0.36, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.font = `800 ${z * 0.34}px Nunito`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🔒" + left, cx, cy + z * 0.02); });
+  }
   // campfire
   if (inView(FIRE.x, FIRE.y)) {
     const fx = FIRE.x * z, fy = FIRE.y * z;
@@ -780,13 +936,13 @@ function drawWorld(g, camX, camY, z, w, h, o) {
       g.fillStyle = `rgba(${rgb},${0.22 + pu * 0.12})`; g.beginPath(); g.ellipse(X, Y + z * 0.1, z * 0.75, z * 0.55, 0, 0, 7); g.fill(); // glowing floor pad
       g.strokeStyle = `rgba(${rgb},${0.55 + pu * 0.45})`; g.lineWidth = z * 0.09; g.beginPath(); g.arc(X, Y, z * (0.5 + pu * 0.1), 0, 7); g.stroke();
     }
-    const sz = act ? 0.4 : 0.3;
-    g.globalAlpha = act || !o.markers ? 1 : 0.6;
-    g.fillStyle = act ? "#fffaf0" : "rgba(255,250,240,.85)"; g.beginPath(); g.roundRect(X - z * sz, Y - z * sz, z * sz * 2, z * sz * 2, z * 0.14); g.fill();
-    if (act) { g.strokeStyle = act === "fix" ? "#e4294c" : "#ffb703"; g.lineWidth = z * 0.05; g.stroke(); }
-    g.drawImage(emojiSprite(STATION_ICON[st.id] || "❔"), X - z * (sz - 0.03), Y - z * (sz - 0.01), z * (sz - 0.03) * 2, z * (sz - 0.03) * 2);
-    g.globalAlpha = 1;
-    if (act === "task") { g.fillStyle = "#ffd166"; g.strokeStyle = "#3a2200"; g.lineWidth = z * 0.03; g.beginPath(); g.arc(X + z * 0.4, Y - z * 0.44, z * 0.18, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#3a2200"; g.font = `800 ${z * 0.27}px Nunito`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", X + z * 0.4, Y - z * 0.43); }
+    if (act) { // unfinished chores (gold) and sabotage fixes (red) glow round their outline until they're done
+      const pu = 0.5 + Math.sin(t * 4) * 0.5;
+      g.save(); g.shadowColor = act === "fix" ? "#ff4f6d" : "#ffc93c"; g.shadowBlur = z * (0.35 + pu * 0.3);
+      drawProp(g, st.id, X, Y, z, t); g.shadowBlur = z * 0.15; drawProp(g, st.id, X, Y, z, t); g.restore();
+    }
+    drawProp(g, st.id, X, Y, z, t);
+    if (act === "fix") { const bx = X + z * 0.42, by = Y - z * (["bell", "fix_radio"].includes(st.id) ? 1.15 : 0.85) - Math.abs(Math.sin(t * 4)) * z * 0.08; g.fillStyle = act === "fix" ? "#ff4f6d" : "#ffd166"; g.strokeStyle = act === "fix" ? "#fff" : "#3a2200"; g.lineWidth = z * 0.04; g.beginPath(); g.arc(bx, by, z * 0.2, 0, 7); g.fill(); g.stroke(); g.fillStyle = act === "fix" ? "#fff" : "#3a2200"; g.font = `800 ${z * 0.3}px Nunito`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", bx, by + z * 0.01); }
   }
   // sabotage effects
   if (S.sab && S.sab.type === "water") for (const id of ["tap1", "tap2"]) { const st = STATIONS[id]; for (let i = 0; i < 8; i++) { const p = (t * 1.6 + i / 8) % 1; g.fillStyle = `rgba(120,200,255,${1 - p})`; g.beginPath(); g.arc(st.x * z + Math.sin(i * 7) * p * z * 0.9, st.y * z - z * 0.4 - Math.sin(p * Math.PI) * z * 0.8, z * 0.06, 0, 7); g.fill(); } }
@@ -795,7 +951,13 @@ function drawWorld(g, camX, camY, z, w, h, o) {
   for (let i = 0; i < 4; i++) { const c = chookPos(i, t); if (inView(c.x, c.y)) drawChook(g, c.x * z, c.y * z, z, c.f, t + i); }
   // bodies and players (painter's order)
   const ents = [];
-  for (const b of S.bodies) if (o.showBody(b)) ents.push({ y: b.y - 0.2, f: () => { const p = S.players.get(b.id); drawSleepingBag(g, b.x * z, b.y * z, z, p ? p.col : "#888", t); } });
+  for (const b of S.bodies) if (o.showBody(b)) ents.push({ y: b.y - 0.2, f: () => {
+    const p = S.players.get(b.id); drawSleepingBag(g, b.x * z, b.y * z, z, p ? p.col : "#888", t);
+    const age = t - (b.t0 || 0); if (age < 1) { // a puff of dream-dust when someone is snoozed
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = z * (0.3 + age * 1.1); g.globalAlpha = 1 - age; g.fillStyle = i % 2 ? "#c9b8ff" : "#fff6c8"; g.beginPath(); g.arc(b.x * z + Math.cos(a) * r, b.y * z - z * 0.3 + Math.sin(a) * r * 0.6, z * (0.12 - age * 0.06), 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+    }
+  } });
   for (const p of S.players.values()) {
     if (p.gone || !o.showPlayer(p)) continue;
     ents.push({ y: p.y, f: () => {
@@ -856,6 +1018,37 @@ function render() {
     }
   }
   drawChoreGuides(w, h, camX, camY, z);
+  drawUsePrompt(w, h, camX, camY, z);
+}
+
+/* ---------- "what will Use do?" label under the thing you're standing at ---------- */
+const FINE_POINTER = matchMedia("(pointer:fine)").matches;
+function useSpot(u) {
+  if (!u) return null;
+  if (u.kind === "task") return STATIONS[u.task.stations[u.task.step]];
+  if (u.kind === "fix") return STATIONS[u.part];
+  if (u.kind === "burrow") return BURROWS[u.b];
+  return STATIONS[u.kind] || null;
+}
+function useText(u) {
+  if (u.kind === "task") return CHORE_INFO[u.task.kind].name;
+  if (u.kind === "fix") return STATION_NAME[u.part] || "Fix it";
+  if (u.kind === "burrow") return "Hop in the burrow";
+  if (u.kind === "bell") return S.bellsLeft <= 0 ? "No bell rings left" : S.sab ? "Fix the sabotage first!" : now() < S.bellAt ? `Bell ready in ${Math.ceil(S.bellAt - now())}s` : "Ring the bell";
+  return STATION_NAME[u.kind] || u.label;
+}
+function drawUsePrompt(w, h, camX, camY, z) {
+  const me = ME(), u = TG.use, st = useSpot(u); if (S.phase !== "play" || !me || me.b || !st || S.panel) return;
+  const s = DPR, X = w / 2 + (st.x - camX) * z, Y = h / 2 + (st.y - camY) * z + z * 0.75;
+  const ok = !$("aUse").disabled, txt = useText(u), key = FINE_POINTER ? "E" : "✋";
+  ctx.save(); ctx.font = `800 ${14 * s}px Nunito, sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  const tw = ctx.measureText(txt).width, kw = 24 * s, pw = tw + kw + 22 * s, ph = 30 * s, x0 = X - pw / 2;
+  ctx.fillStyle = ok ? "rgba(20,24,58,.92)" : "rgba(60,30,40,.92)"; ctx.strokeStyle = ok ? "#ffd166" : "#ff8fa3"; ctx.lineWidth = 2 * s;
+  ctx.beginPath(); ctx.roundRect(x0, Y - ph / 2, pw, ph, ph / 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = ok ? "#ffd166" : "#9aa0c8"; ctx.beginPath(); ctx.roundRect(x0 + 4 * s, Y - 11 * s, kw, 22 * s, 7 * s); ctx.fill();
+  ctx.fillStyle = "#3a2200"; ctx.textAlign = "center"; ctx.fillText(key, x0 + 4 * s + kw / 2, Y + 1 * s);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(txt, x0 + kw + 12 * s, Y + 1 * s);
+  ctx.restore();
 }
 
 /* ---------- chore guides: glowing markers on screen, arrows at the edge for chores further away ---------- */
@@ -883,7 +1076,7 @@ function drawChoreGuides(w, h, camX, camY, z) {
       const by = Y - z * (1.15 + pu * 0.15); ctx.fillStyle = "#ffd166"; ctx.lineWidth = 2 * s;
       ctx.beginPath(); ctx.moveTo(X - z * 0.15, by + z * 0.22); ctx.lineTo(X + z * 0.15, by + z * 0.22); ctx.lineTo(X, by + z * 0.44); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.arc(X, by, z * 0.3, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.drawImage(emojiSprite(icon), X - z * 0.24, by - z * 0.25, z * 0.48, z * 0.48);
+      ctx.drawImage(propSprite(st.id), X - z * 0.27, by - z * 0.29, z * 0.54, z * 0.54);
       continue;
     }
     const a = Math.atan2(dy, dx); let r = Math.min((w / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
@@ -894,7 +1087,7 @@ function drawChoreGuides(w, h, camX, camY, z) {
     ctx.save(); ctx.translate(ax, ay); ctx.lineWidth = 3 * s;
     ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(32 * s, 0); ctx.lineTo(14 * s, -12 * s); ctx.lineTo(14 * s, 12 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     ctx.beginPath(); ctx.arc(0, 0, 17 * s, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.drawImage(emojiSprite(icon), -13 * s, -13 * s, 26 * s, 26 * s);
+    ctx.drawImage(propSprite(st.id), -15 * s, -16 * s, 30 * s, 30 * s);
     const room = ROOM_BY[st.room]; if (room) { ctx.font = `800 ${12 * s}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const ty = Math.sin(a) > 0.5 ? -38 * s : 21 * s; ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(10,12,35,.9)"; ctx.strokeText(room.name, 0, ty); ctx.fillStyle = "#ffd166"; ctx.fillText(room.name, 0, ty); }
     ctx.restore();
   }
@@ -1001,7 +1194,7 @@ function applyMsg(d) {
   const me = ME();
   switch (d.t) {
     case "setup": {
-      S.gid = d.gid; S.opts = d.opts; S.players.clear(); S.bodies = []; S.sab = null; S.doors = {}; S.bar = { d: 0, t: 1 };
+      S.gid = d.gid; S.opts = d.opts; S.players.clear(); S.bodies = []; S.sab = null; S.doors = {}; S.doorCd = {}; S.lastRoom = null; S.bar = { d: 0, t: 1 };
       S.tasks = []; S.myRole = "camper"; S.partners = []; S.meeting = null; S.np = d.np || 1; S.bellsLeft = d.opts.bells ?? STANDARD_RULES.bells; S.phase = "intro";
       d.pl.forEach((o, i) => addPlayer(Object.assign({}, o, spawnSpot(i, d.pl.length))));
       closeAllPanels(); showHUD(false); showIntro();
@@ -1014,7 +1207,7 @@ function applyMsg(d) {
     case "bots": if (!S.isHost) for (const [id, x, y, vx, vy, f, b] of d.a) { const p = S.players.get(id); if (p) netUpdate(p, x, y, vx, vy, f, b); } break;
     case "snz": {
       const p = S.players.get(d.id); if (!p) break;
-      p.awake = false; S.bodies.push({ id: d.id, x: d.x, y: d.y });
+      p.awake = false; S.bodies.push({ id: d.id, x: d.x, y: d.y, t0: now() });
       if (d.id === S.me) { closeAllPanels(); toast2("💤 You were snoozed!<br><small>You're dreaming now. Float through walls and keep doing chores to help your team.</small>"); beep("snooze"); renderChores(); }
       else if (me && me.awake && canSee(me.x, me.y - 0.3, myVision() + 0.5, d.x, d.y)) beep("snooze");
       break;
@@ -1024,7 +1217,13 @@ function applyMsg(d) {
     case "sab": S.sab = { type: d.type, end: d.dur ? now() + d.dur : 0, taps: {} }; beep("alarm"); toast2(SAB_INFO[d.type].icon + " " + SAB_INFO[d.type].name + "!"); renderChores(); break;
     case "sabfix": if (S.sab && S.panel && S.panel.fix) closePanel(); S.sab = null; S.sabAt = now() + (d.cd || 30); beep("fixed"); renderChores(); break;
     case "taps": if (S.sab) S.sab.taps = d.taps; if (S.panel && S.panel.onTaps) S.panel.onTaps(); break;
-    case "door": S.doors[d.b] = now() + d.dur; beep("door"); break;
+    case "door": {
+      S.doors[d.b] = now() + d.dur; S.doorCd[d.b] = now() + 30; beep("door");
+      const bl = BUILDINGS[d.b];
+      if (me && me.awake && bl && !isPrankMe() && Math.hypot(me.x - (bl.x + bl.w / 2), me.y - (bl.y + bl.h / 2)) < Math.max(bl.w, bl.h) / 2 + 6) toast2(`🔒 The ${esc(bl.name)} doors slammed shut!<br><small>They open again in ${d.dur} seconds.</small>`);
+      if (isPrankMe() && bl) toast2(`🔒 ${esc(bl.name)} locked!`);
+      break;
+    }
     case "meet": {
       closeAllPanels(); joy.on = false; $("joy").classList.add("hide"); keys.clear();
       S.phase = "meeting"; S.bodies = []; if (S.sab && S.sab.type === "water") S.sab = null;
@@ -1036,10 +1235,14 @@ function applyMsg(d) {
     case "voted": if (S.meeting) { S.meeting.voted.add(d.id); renderMeeting(); } break;
     case "result": {
       if (!S.meeting) break;
-      S.meeting.result = d;
-      if (d.out) { const p = S.players.get(d.out); if (p) { p.awake = false; p.out = true; } }
+      S.meeting.result = d; S.meeting.revealAt = now();
       renderMeeting(); beep("reveal");
-      const gid = S.gid; setTimeout(() => { if (S.gid === gid && S.phase === "meeting") showEject(d); }, 3200);
+      // the voted-out camper stays on the board until the bus leaves, so the reveal isn't spoiled
+      const gid = S.gid; setTimeout(() => {
+        if (S.gid !== gid) return;
+        if (d.out) { const p = S.players.get(d.out); if (p) { p.awake = false; p.out = true; } }
+        if (S.phase === "meeting") showEject(d);
+      }, VOTE_REVEAL * 1000);
       break;
     }
     case "resume": {
@@ -1146,10 +1349,13 @@ function tally() {
   let left = null;
   if (out && confirm) left = [...S.players.values()].filter((p) => !p.gone && p.awake && p.id !== out && ROLE(p.id) === "prankster").length;
   emit({ t: "result", votes: rule("anon") ? null : m.votes, counts, out, tie: tie && best > 0, prank: out && confirm ? ROLE(out) === "prankster" : null, left });
-  H.resumeAt = now() + (out ? 10.5 : 7.5);
+  m.out = out;
+  H.resumeAt = now() + VOTE_REVEAL + (out ? 7.3 : 4.3);
 }
+const VOTE_REVEAL = 5; // seconds the vote reveal stays up before the bus scene
 function hostResume() {
-  H.resumeAt = 0; H.meeting = null;
+  const mo = H.meeting; H.resumeAt = 0; H.meeting = null;
+  if (mo && mo.out) { const p = S.players.get(mo.out); if (p) { p.awake = false; p.out = true; } }
   checkWin(); if (H.ended) return;
   const list = [...S.players.values()]; const pos = {};
   list.forEach((p, i) => { const s = spawnSpot(i, list.length); pos[p.id] = [+s.x.toFixed(2), +s.y.toFixed(2)]; });
@@ -1162,11 +1368,13 @@ function hostResume() {
 function fixSab() { H.water = 0; H.taps = {}; H.sabFixer = null; H.sabReady = now() + 30; emit({ t: "sabfix", cd: 30 }); }
 function hostSab(from, type, b) {
   if (S.phase !== "play" || ROLE(from) !== "prankster" || H.ended) return;
+  // only one sabotage at a time: a door lock counts too
+  if (sabBusy()) return;
   if (type === "door") {
     if (!BUILDINGS[b] || now() < (H.doorReady[b] || 0)) return;
     H.doorReady[b] = now() + 30; emit({ t: "door", b, dur: 10 }); return;
   }
-  if (!SAB_INFO[type] || S.sab || now() < H.sabReady) return;
+  if (!SAB_INFO[type] || now() < H.sabReady) return;
   H.sabReady = Infinity; H.taps = {};
   if (type === "water") H.water = now() + 40;
   emit({ t: "sab", type, dur: type === "water" ? 40 : 0 });
@@ -1186,7 +1394,7 @@ function hostOn(d, from) {
     }
     case "snz_req": hostSnooze(from, d.v); break;
     case "rep_req": { const b = S.bodies.find((x) => x.id === d.body), pp = hostPos(p); if (b && p.awake && Math.hypot(b.x - pp.x, b.y - pp.y) <= REPORT_RANGE + 1.5) startMeeting(from, d.body); break; }
-    case "bell_req": { const pp = hostPos(p); if (p.awake && (H.bells[from] || 0) < rule("bells") && now() >= H.bellReady && !(S.sab && S.sab.type === "water") && Math.hypot(STATIONS.bell.x - pp.x, STATIONS.bell.y - pp.y) < USE_RANGE + 1.2) startMeeting(from, null); break; }
+    case "bell_req": { const pp = hostPos(p); if (p.awake && (H.bells[from] || 0) < rule("bells") && now() >= H.bellReady && !S.sab && Math.hypot(STATIONS.bell.x - pp.x, STATIONS.bell.y - pp.y) < USE_RANGE + 1.2) startMeeting(from, null); break; }
     case "task_req": { const t = (H.tasks[from] || []).find((k) => k.id === d.tid); if (t && !t.done && ROLE(from) === "camper") { t.done = true; updateBar(); checkWin(); } break; }
     case "sab_req": hostSab(from, d.type, d.b); break;
     case "fix_req": {
@@ -1818,10 +2026,11 @@ function hudTick() {
   TG = myTargets(); measureHud();
   const t = now();
   const use = $("aUse");
-  use.disabled = !TG.use || (TG.use.kind === "bell" && (S.bellsLeft <= 0 || t < S.bellAt || (S.sab && S.sab.type === "water")));
+  const bell = TG.use && TG.use.kind === "bell";
+  use.disabled = !TG.use || (bell && (S.bellsLeft <= 0 || t < S.bellAt || !!S.sab));
   use.classList.toggle("ready", !use.disabled);
   use.querySelector(".ic").textContent = TG.use ? USE_ICON[TG.use.kind] : "✋";
-  $("useLbl").textContent = TG.use ? (TG.use.kind === "exitBurrow" ? "Pop out" : TG.use.kind === "bell" && S.bellsLeft <= 0 ? "No bells left" : TG.use.label) : "Use";
+  $("useLbl").textContent = TG.use ? (TG.use.kind === "exitBurrow" ? "Pop out" : bell && S.bellsLeft <= 0 ? "No bells left" : bell && S.sab ? "Fix it first!" : bell && t < S.bellAt ? `Bell in ${Math.ceil(S.bellAt - t)}s` : TG.use.label) : "Use";
   const rep = $("aRep"); rep.disabled = !TG.report; rep.classList.toggle("ready", !!TG.report); rep.classList.toggle("hide", !me.awake);
   const pr = isPrankMe(), snz = $("aSnz"), sab = $("aSab");
   snz.classList.toggle("hide", !pr || !me.awake); sab.classList.toggle("hide", !pr);
@@ -1829,7 +2038,7 @@ function hudTick() {
     const left = Math.ceil(S.snzAt - t);
     snz.disabled = !TG.snooze || left > 0; snz.classList.toggle("ready", !snz.disabled);
     setCd(snz, left > 0 ? left : 0);
-    const sl = Math.ceil(S.sabAt - t); sab.disabled = false; sab.classList.toggle("ready", !S.sab && sl <= 0); setCd(sab, !S.sab && sl > 0 ? sl : 0);
+    const sl = Math.ceil(S.sabAt - t), busy = sabBusy(); sab.disabled = false; sab.classList.toggle("ready", !busy && sl <= 0); setCd(sab, !busy && sl > 0 ? sl : 0);
   }
   // point each chore's arrow towards it
   for (const d of document.querySelectorAll("#tlist .dir")) {
@@ -1838,6 +2047,9 @@ function hudTick() {
     d.classList.toggle("here", near); d.textContent = near ? "✓" : "➜";
     d.style.transform = near ? "" : `rotate(${Math.atan2(st.y - me.y, st.x - me.x)}rad)`;
   }
+  // say which building you just walked into
+  const room = me.b ? null : roomAt(me.x, me.y);
+  if (room !== S.lastRoom) { S.lastRoom = room; if (room && room !== "paths") { const tg = $("roomTag"); tg.textContent = "📍 " + roomName(room); tg.classList.remove("show"); void tg.offsetWidth; tg.classList.add("show"); } }
   // alert banner
   const al = $("alert");
   if (S.sab) { al.classList.remove("hide"); al.textContent = S.sab.type === "water" ? `💧 Water tank burst! ${Math.max(0, Math.ceil(S.sab.end - t))}s. Hold both taps!` : S.sab.type === "lights" ? "💡 Lights out! Fix the generator" : "📻 Radio jammed! Retune it in the Radio Hut"; }
@@ -1857,7 +2069,7 @@ function doUse() {
   if (S.phase !== "play" || S.panel) return; const u = myTargets().use; if (!u) return; const me = ME();
   if (u.kind === "task") openChore(u.task);
   else if (u.kind === "fix") openFix(u.type, u.part);
-  else if (u.kind === "bell") { if (S.bellsLeft > 0 && now() >= S.bellAt) act({ t: "bell_req" }); else toast2(S.bellsLeft <= 0 ? "You've used your bell rings" : "The bell isn't ready yet"); }
+  else if (u.kind === "bell") { if (S.bellsLeft > 0 && now() >= S.bellAt && !S.sab) act({ t: "bell_req" }); else toast2(S.bellsLeft <= 0 ? "You've used your bell rings" : S.sab ? "🚨 You can't call a meeting during a sabotage.<br><small>Fix it first!</small>" : "The bell isn't ready yet"); }
   else if (u.kind === "cams") openCams();
   else if (u.kind === "admin") openAdmin();
   else if (u.kind === "burrow") { const bu = BURROWS[u.b]; me.b = u.b; me.x = bu.x; me.y = bu.y; sendPos(true); if (S.isHost) botsSeeBurrow(me, u.b); beep("door"); }
@@ -1884,8 +2096,9 @@ function openMap(sab) {
   const wrap = $("mapOv").querySelector(".mapwrap"); wrap.querySelectorAll(".sbtn").forEach((n) => n.remove());
   if (pr) {
     for (const type of ["lights", "radio", "water"]) { const b = el(`<button class="btn pink" data-s="${type}">${SAB_INFO[type].icon} ${SAB_INFO[type].name}</button>`); b.onclick = () => { act({ t: "sab_req", type }); closeMap(); }; row.appendChild(b); }
-    for (const bl of Object.values(BUILDINGS)) { const b = el(`<button class="btn ghost sbtn" title="Lock the doors of ${esc(bl.name)}">🔒</button>`); b.style.left = ((bl.x + bl.w / 2) / MW) * 100 + "%"; b.style.top = ((bl.y + bl.h / 2) / MH) * 100 + "%"; b.onclick = () => { act({ t: "sab_req", type: "door", b: bl.id }); b.disabled = true; beep("door"); }; wrap.appendChild(b); }
-    row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px">Lights out shrinks campers' torches. Radio jam hides their chore lists and cameras. A burst water tank must be fixed in 40 seconds by two campers, or the Pranksters win. 🔒 locks a building's doors for 10 seconds.</div>`));
+    for (const bl of Object.values(BUILDINGS)) { const b = el(`<button class="btn ghost sbtn" data-b="${bl.id}" title="Lock the doors of ${esc(bl.name)}">🔒</button>`); b.style.left = ((bl.x + bl.w / 2) / MW) * 100 + "%"; b.style.top = ((bl.y + bl.h / 2) / MH) * 100 + "%"; b.onclick = () => { if (sabBusy()) return; act({ t: "sab_req", type: "door", b: bl.id }); closeMap(); }; wrap.appendChild(b); }
+    row.appendChild(el(`<div class="sabbusy" style="flex-basis:100%;color:#ffb3c1;font:700 15px Fredoka"></div>`));
+    row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px">Only one sabotage can happen at a time. Lights out shrinks campers' torches. Radio jam hides their chore lists and cameras. A burst water tank must be fixed in 40 seconds by two campers, or the Pranksters win. 🔒 locks a building's doors for 10 seconds.</div>`));
   }
   else {
     row.appendChild(el(`<div style="flex-basis:100%;color:#c9cdf6;font-size:14px;font-weight:700">${isPrankMe() ? "🟡 Chores to pretend to do" : "🟡 Your chores"}${S.sab && SAB_INFO[S.sab.type] ? " · 🔴 Fix the sabotage here" : ""} · Your camper is marked YOU</div>`));
@@ -1907,17 +2120,17 @@ function openMap(sab) {
     for (const r of ROOMS) { const col = hot.get(r.id); if (!col) continue; g.save(); g.strokeStyle = col; g.lineWidth = 4 + pu * 2; g.shadowColor = col; g.shadowBlur = 14; g.setLineDash([10, 6]); g.lineDashOffset = -t * 20; g.strokeRect(r.x * 12 + 2, r.y * 12 + 2, r.w * 12 - 4, r.h * 12 - 4); g.restore(); }
     // map pins: a bouncing pin with the chore's picture, nudged apart if two chores share a spot
     const pinned = [];
-    const pin = (x, y, icon, fill, edge) => {
+    const pin = (x, y, id, fill, edge) => {
       for (let k = 0; k < 4 && pinned.some(([px, py]) => Math.hypot(px - x, py - y) < 30); k++) x += 30;
       pinned.push([x, y]);
       const by = y - 26 - pu * 4;
       g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + 2, 9, 4, 0, 0, 7); g.fill();
       g.fillStyle = fill; g.strokeStyle = edge; g.lineWidth = 3;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x - 9, by + 10); g.arc(x, by, 17, Math.PI * 0.8, Math.PI * 0.2); g.closePath(); g.fill(); g.stroke();
-      g.drawImage(emojiSprite(icon), x - 13, by - 13, 26, 26);
+      g.drawImage(propSprite(id), x - 15, by - 16, 30, 30);
     };
-    for (const { st, icon } of todo) pin(st.x * 12, st.y * 12, icon, "#ffd166", "#3a2200");
-    for (const st of sabSt) pin(st.x * 12, st.y * 12, STATION_ICON[st.id] || "❗", `rgba(255,79,109,${0.75 + pu * 0.25})`, "#fff");
+    for (const { st } of todo) pin(st.x * 12, st.y * 12, st.id, "#ffd166", "#3a2200");
+    for (const st of sabSt) pin(st.x * 12, st.y * 12, st.id, `rgba(255,79,109,${0.75 + pu * 0.25})`, "#fff");
     // building names; if a pin sits on top of the name, the name moves to the bottom of the building
     g.font = "700 15px Fredoka"; g.textAlign = "center"; g.textBaseline = "middle";
     for (const r of ROOMS) {
@@ -1932,7 +2145,12 @@ function openMap(sab) {
       g.fillStyle = me.col; g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.beginPath(); g.arc(mx, my, 10, 0, 7); g.fill(); g.stroke();
       g.font = "800 13px Nunito, sans-serif"; g.lineWidth = 4; g.strokeStyle = "rgba(10,12,35,.95)"; g.strokeText("YOU", mx, my + 22); g.fillStyle = "#fff"; g.fillText("YOU", mx, my + 22);
     }
-    if (pr) { const sl = Math.ceil(S.sabAt - t); row.querySelectorAll("[data-s]").forEach((b) => { b.disabled = !!S.sab || sl > 0 || (b.dataset.s === "water" && false); b.textContent = `${SAB_INFO[b.dataset.s].icon} ${SAB_INFO[b.dataset.s].name}${sl > 0 && !S.sab ? ` (${sl})` : ""}`; }); }
+    if (pr) {
+      const sl = Math.ceil(S.sabAt - t), busy = sabBusy();
+      row.querySelectorAll("[data-s]").forEach((b) => { b.disabled = busy || sl > 0; b.textContent = `${SAB_INFO[b.dataset.s].icon} ${SAB_INFO[b.dataset.s].name}${sl > 0 && !busy ? ` (${sl})` : ""}`; });
+      wrap.querySelectorAll("[data-b]").forEach((b) => { const cd = Math.ceil((S.doorCd[b.dataset.b] || 0) - t); b.disabled = busy || cd > 0; b.textContent = cd > 0 ? `🔒 ${cd}` : "🔒"; });
+      const bz = row.querySelector(".sabbusy"); bz.textContent = S.sab ? `${SAB_INFO[S.sab.type].icon} ${SAB_INFO[S.sab.type].name} is happening. Wait until it's fixed.` : busy ? "🔒 Some doors are locked. Wait until they open." : "";
+    }
   };
   draw(); clearInterval(mapLoop); mapLoop = setInterval(draw, 100);
 }
@@ -1983,22 +2201,47 @@ function renderMeeting() {
   card.innerHTML = `<div class="mtop"><div><h2>${body ? "💤 " + esc(body.name) + " was found snoozing!" : "📣 Emergency campfire meeting!"}</h2>
     <div class="sub">${body ? `${esc(caller ? caller.name : "Someone")} found them ${esc(roomPhrase(m.room))}.` : `${esc(caller ? caller.name : "Someone")} rang the campfire bell.`} ${me && !me.awake ? "You're dreaming, so you can watch but not vote or chat." : voting ? (m.myVote ? "You've voted. Waiting for everyone else…" : "Tap a camper to vote for them, or skip.") : m.result ? "" : "Talk it over! Voting opens soon."}</div></div>
     <div class="timer" id="mtimer"></div></div>
+    <div class="vbanner hide" id="vbanner"></div>
     <div class="mgrid" id="mgrid"></div>
     <div class="row2" style="justify-content:flex-start;margin-bottom:8px" id="skiprow"></div>
     <div class="mbottom"><div class="chat"><div class="qhead">Campfire chat</div><div class="chatlog"></div></div><div class="chat" id="qcBox"></div></div>`;
   const grid = card.querySelector("#mgrid");
-  const res = m.result, dotsFor = (id) => { if (!res) return ""; let arr = []; if (res.votes) for (const [v, tgt] of Object.entries(res.votes)) { if (tgt === id) { const vp = S.players.get(v); arr.push(vp ? vp.col : "#999"); } } else for (let i = 0; i < (res.counts[id] || 0); i++) arr.push("#bbb"); return `<span class="dots">${arr.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`; };
+  // Vote reveal: each voter's face pops onto the camper they voted for, one at a time, then the result is stamped on.
+  // Delays are measured from when the result arrived, so re-drawing the card mid-reveal doesn't restart it.
+  const res = m.result, el0 = res ? now() - m.revealAt : 0;
+  const nVotes = res ? Object.values(res.counts).reduce((a, b) => a + b, 0) : 0, step = Math.min(0.3, 2.4 / Math.max(1, nVotes));
+  const dd = nVotes * step + 0.4 - el0; // when the result is stamped on (may be negative after a re-draw)
+  let order = 0;
+  const votersFor = (id) => (res.votes ? Object.entries(res.votes).filter(([, tgt]) => tgt === id).map(([v]) => v) : Array(res.counts[id] || 0).fill(null));
+  const tokens = (ids) => { const w = el(`<span class="vtoks"></span>`); for (const vid of ids) { const vp = vid && S.players.get(vid); const tk = el(`<span class="vtok" style="animation-delay:${(order++ * step - el0).toFixed(2)}s" title="${vp ? esc(vp.name) : "Secret vote"}">${vp ? "" : "?"}</span>`); if (vp) tk.appendChild(avatar(Object.assign({}, vp, { awake: true }), 22)); w.appendChild(tk); } return w; };
+  const best = res ? Math.max(0, ...[...S.players.keys()].map((id) => res.counts[id] || 0)) : 0;
+  if (res) {
+    grid.style.setProperty("--dd", dd.toFixed(2) + "s"); grid.classList.add("revealed");
+    const op = res.out && S.players.get(res.out), n = res.out ? res.counts[res.out] : 0;
+    const msg = op ? `🚌 ${esc(op.name)} got the most votes (${n})` : res.tie ? "🤝 It's a tie! Nobody goes home." : nVotes ? "⏭️ Most campers skipped. Nobody goes home." : "🤐 Nobody voted. Nobody goes home.";
+    const vb = card.querySelector("#vbanner"); vb.classList.remove("hide"); vb.style.setProperty("--dd", dd.toFixed(2) + "s");
+    vb.innerHTML = `<span class="counting">🗳️ Counting the votes…</span><span class="final ${op ? "out" : ""}">${msg}</span>`;
+  }
   for (const p of S.players.values()) {
     if (p.gone) continue;
-    const out = !p.awake;
-    const b = el(`<button class="pc ${out ? "out" : ""} ${m.sel === p.id ? "sel" : ""}" data-id="${p.id}"><span class="av"></span><span class="nm"><span>${esc(p.name)}${p.id === S.me && p.name !== "You" ? " (you)" : ""}</span><small>${p.id === m.by ? "📣 called it " : ""}${out ? (p.out ? "🚌 went home" : "💤 snoozed") : ""}${isPrankMe() && (S.partners.includes(p.id) || p.id === S.me) ? " 🎭" : ""}</small>${dotsFor(p.id)}</span>${m.voted.has(p.id) && !res ? '<span class="vbadge">Voted</span>' : ""}</button>`);
+    const out = !p.awake, nv = res ? res.counts[p.id] || 0 : 0;
+    const rcls = !res ? "" : res.out === p.id ? "top" : res.tie && nv === best && nv > 0 ? "tied" : "lose";
+    const pal = isPrankMe() && (S.partners.includes(p.id) || p.id === S.me); // only Pranksters see who's on their team
+    const b = el(`<button class="pc ${out ? "out" : ""} ${m.sel === p.id ? "sel" : ""} ${rcls} ${pal ? "pal" : ""}" data-id="${p.id}"><span class="av"></span><span class="nm"><span>${esc(p.name)}${p.id === S.me && p.name !== "You" ? " (you)" : ""}</span><small>${p.id === m.by ? "📣 called it " : ""}${out ? (p.out ? "🚌 went home" : "💤 snoozed") : ""}${isPrankMe() && (S.partners.includes(p.id) || p.id === S.me) ? " 🎭" : ""}</small></span>${m.voted.has(p.id) && !res ? '<span class="vbadge">Voted</span>' : ""}${res && nv ? `<span class="vcount">${nv}</span>` : ""}${rcls === "top" ? '<span class="stamp">GOING HOME</span>' : ""}</button>`);
+    if (res) b.querySelector(".nm").appendChild(tokens(votersFor(p.id)));
     b.querySelector(".av").appendChild(avatar(p));
     if (m.sel === p.id && canVote) { const cf = el(`<span class="confirm"><button class="btn green">✓</button><button class="btn ghost">✕</button></span>`); cf.children[0].onclick = (e) => { e.stopPropagation(); castVote(p.id); }; cf.children[1].onclick = (e) => { e.stopPropagation(); m.sel = null; renderMeeting(); }; b.appendChild(cf); }
     b.onclick = () => { if (!canVote || out) return; m.sel = p.id; renderMeeting(); };
     grid.appendChild(b);
   }
   const sk = card.querySelector("#skiprow");
-  if (res) { const n = res.votes ? Object.values(res.votes).filter((v) => v === "skip").length : res.counts.skip || 0; sk.innerHTML = `<span class="clue" style="background:#11143a;color:#fff">Skipped: ${n}</span>`; }
+  if (res) {
+    const skip = el(`<span class="vgroup"><b>⏭️ Skipped (${res.counts.skip || 0})</b></span>`); skip.appendChild(tokens(votersFor("skip"))); sk.appendChild(skip);
+    if (res.votes) { // campers who were awake but never voted
+      const none = [...S.players.values()].filter((p) => !p.gone && (p.awake || p.id === res.out) && res.votes[p.id] == null).map((p) => p.id);
+      if (none.length) { const g = el(`<span class="vgroup"><b>😶 Didn't vote (${none.length})</b></span>`); const w = el(`<span class="vtoks"></span>`); for (const id of none) { const tk = el(`<span class="vtok still"></span>`); tk.appendChild(avatar(Object.assign({}, S.players.get(id), { awake: true }), 22)); w.appendChild(tk); } g.appendChild(w); sk.appendChild(g); }
+    }
+  }
   else { const sb = el(`<button class="btn ${m.sel === "skip" ? "gold" : "ghost"}" ${canVote ? "" : "disabled"}>⏭️ Skip vote</button>`); sb.onclick = () => { if (m.sel === "skip") castVote("skip"); else { m.sel = "skip"; renderMeeting(); } }; sk.appendChild(sb); if (m.sel === "skip" && canVote) sk.appendChild(el(`<span style="color:#c9cdf6">Tap again to confirm</span>`)); }
   renderChat();
   renderQuickChat();
@@ -2057,7 +2300,7 @@ function tickMeetingTimer() {
   const t = now();
   if (m.result) tm.textContent = "🗳️ Results";
   else if (t < m.talkEnd) tm.textContent = `💬 Talk: ${Math.ceil(m.talkEnd - t)}s`;
-  else tm.textContent = `🗳️ Vote: ${Math.max(0, Math.ceil(m.voteEnd - t))}s`;
+  else { const voters = [...S.players.values()].filter((p) => p.awake && !p.gone).length; tm.textContent = `🗳️ Vote: ${Math.max(0, Math.ceil(m.voteEnd - t))}s · ${Math.min(m.voted.size, voters)}/${voters} voted`; }
   if (!m.shownVote && t >= m.talkEnd) { m.shownVote = true; beep("reveal"); renderMeeting(); }
 }
 
@@ -2152,11 +2395,29 @@ function showEnd(d) {
   showCine("end", d, 0);
   try { const mine = (d.roles && d.roles[S.me]) || S.myRole, won = (mine === "prankster") === (d.win === "pranksters"); kit.track("camp_end", { label: `${mine} ${won ? "won" : "lost"} · ${d.why}`, value: Math.round((now() - (S.startedAt || now())) / 60) }); } catch (e) {}
   $("cineRoles").innerHTML = [...S.players.values()].filter((p) => !p.gone).map((p) => `<span class="${d.roles[p.id] === "prankster" ? "p" : ""}"><b style="color:${p.col}">●</b> ${esc(p.name)}${d.roles[p.id] === "prankster" ? " 🎭 Prankster" : ""}</span>`).join("");
+  // Like Among Us: after the result screen everyone goes back to the lobby (online) or camp setup (solo).
+  // Nobody is dropped straight into another round.
   const bt = $("cineBtns"); bt.innerHTML = "";
-  if (!S.online) { const a = el(`<button class="btn gold big">Play again</button>`); a.onclick = () => startSolo(S.opts); const b = el(`<button class="btn ghost big">Menu</button>`); b.onclick = () => { resetToTitle(); kit.showTitle(); }; bt.append(a, b); }
-  else if (S.isHost) { const a = el(`<button class="btn gold big">Play again</button>`); a.onclick = () => hostSetup(kit.players.map((p) => ({ id: p.id, name: p.name })), S.opts); const b = el(`<button class="btn big">Back to lobby</button>`); b.onclick = () => { resetToTitle(); kit.toLobby(); }; bt.append(a, b); }
-  else { bt.innerHTML = `<span class="clue" style="background:rgba(255,255,255,.15);color:#fff">Waiting for the host to start again…</span>`; const l = el(`<button class="btn ghost">Leave game</button>`); l.onclick = () => kit.openMenu(); bt.appendChild(l); }
+  const gid = S.gid, endAt = now() + END_TO_LOBBY;
+  const goLobby = () => {
+    if (S.gid !== gid || S.phase !== "end") return;
+    clearInterval(iv); resetToTitle();
+    if (!S.online) openSoloSetup(); else if (S.isHost) kit.toLobby();
+  };
+  const count = el(`<span class="clue" style="background:rgba(255,255,255,.15);color:#fff"></span>`);
+  const tick = () => {
+    if (S.gid !== gid || S.phase !== "end") return clearInterval(iv);
+    const left = Math.ceil(endAt - now());
+    count.textContent = !S.online || S.isHost ? `Back to the ${S.online ? "lobby" : "camp setup"} in ${Math.max(0, left)}…` : "Heading back to the lobby…";
+    if (left <= 0 && (!S.online || S.isHost)) goLobby();
+  };
+  const iv = setInterval(tick, 250); tick();
+  bt.appendChild(count);
+  if (!S.online) { const a = el(`<button class="btn gold big">Camp setup</button>`); a.onclick = goLobby; const b = el(`<button class="btn ghost big">Menu</button>`); b.onclick = () => { clearInterval(iv); resetToTitle(); kit.showTitle(); }; bt.append(a, b); }
+  else if (S.isHost) { const b = el(`<button class="btn gold big">Back to lobby now</button>`); b.onclick = goLobby; bt.append(b); }
+  else { const l = el(`<button class="btn ghost">Leave game</button>`); l.onclick = () => kit.openMenu(); bt.appendChild(l); }
 }
+const END_TO_LOBBY = 10; // seconds the win/lose screen stays up
 
 /* ---------- wardrobe + solo setup ---------- */
 function wardrobeHTML() {
@@ -2306,7 +2567,7 @@ kit = FTGKit.create({
   blurb: "Night falls at Camp Kookaburra. Do your chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp!",
   howTo: `<p><b>Campers</b> 🏕️ walk around camp doing chores (look for the yellow <b>!</b>). Finish every chore, or vote all the Pranksters onto the camp bus, to win.</p>
     <p><b>Pranksters</b> 🎭 secretly <b>snooze</b> campers into their sleeping bags, <b>sabotage</b> the camp and sneak through <b>wombat burrows</b>. Snooze enough campers, or let the water tank burst, to win.</p>
-    <p>Found a snoozing camper? Press <b>Report</b>. Or ring the <b>bell</b> at the campfire. Everyone meets at the campfire to share clues by tapping quick chat buttons, then votes. Snoozed campers become <b>dreamers</b> who float through walls and can still do chores.</p>
+    <p>Found a snoozing camper? Press <b>Report</b>. Or ring the <b>bell</b> at the campfire (but not while a sabotage is happening: fix it first!). Everyone meets at the campfire to share clues by tapping quick chat buttons, then votes. Snoozed campers become <b>dreamers</b> who float through walls and can still do chores.</p>
     <p><b>Move:</b> WASD, arrow keys, or drag anywhere on the screen. <b>E</b> use · <b>R</b> report · <b>Q</b> snooze · <b>F</b> sabotage · <b>M</b> map.</p>
     <p><b>Solo:</b> play with camp bots. <b>Online:</b> 4 to 12 players (bots can fill gaps). Over Supabase, groups of about 8 work best.</p>`,
   hostOptions: [
@@ -2322,7 +2583,7 @@ kit = FTGKit.create({
   onLobby() { resetToTitle(); }
 });
 requestAnimationFrame(frame);
-window.__cp = { S, showEject, showEnd, applyMsg, get H() { return H; }, hostSetup, get kit() { return kit; }, STATIONS, BURROWS, ME, act, hostOn, startSolo, myTargets, openChore, CHORES, field };
+window.__cp = { S, showEject, showEnd, applyMsg, get H() { return H; }, hostSetup, get kit() { return kit; }, STATIONS, BURROWS, ME, act, hostOn, startSolo, myTargets, openChore, CHORES, field, drawProp };
 
 })();
 </script>
