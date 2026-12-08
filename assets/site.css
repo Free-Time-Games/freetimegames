@@ -270,6 +270,7 @@ a.tag:hover{background:var(--gold);color:#2a1d00}
 .site-footer{margin-top:80px;border-top:1px solid var(--line);padding:40px 0 50px;color:var(--muted);font-size:15px}
 .site-footer .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
 .site-footer p{margin:10px 0 0;max-width:46ch}
+.site-footer .version{display:block;margin-top:18px;font-size:12px;font-weight:700;opacity:.75}
 .site-footer .links{display:flex;gap:6px 10px;flex-wrap:wrap;font-weight:800}
 .site-footer .links a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:12px}
 .site-footer .links a:hover{background:rgba(255,255,255,.06)}

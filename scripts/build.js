@@ -191,7 +191,21 @@ for (const g of games) {
   const ts = smallOf(g.thumb); if (ts) g.thumbSmall = ts;
   const ss = (g.shots || []).map(smallOf); if (ss.length && ss.every(Boolean)) g.shotsSmall = ss;
 }
-const catalogue = { generated: new Date().toISOString(), count: games.length, games };
+/* Version shown at the bottom of every page: v1.<number of commits>, so it goes up with every push.
+   .githooks/pre-push prints the same number when you push, so you can check the live site has caught up. */
+function siteVersion() {
+  const git = (cmd) => execSync(cmd, { cwd: ROOT, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  try {
+    // Netlify may check out only the latest commit; fetch the history so the count is right
+    if (git("git rev-parse --is-shallow-repository") === "true") { try { git("git fetch --unshallow --quiet"); } catch (e) {} }
+    const shallow = git("git rev-parse --is-shallow-repository") === "true";
+    return { number: shallow ? "" : "v1." + git("git rev-list --count HEAD"), commit: git("git rev-parse --short HEAD") };
+  } catch (e) {
+    return { number: "", commit: (process.env.COMMIT_REF || "").slice(0, 7) };
+  }
+}
+const version = Object.assign(siteVersion(), { built: new Date().toISOString() });
+const catalogue = { generated: version.built, version, count: games.length, games };
 fs.writeFileSync(path.join(ROOT, "games.json"), JSON.stringify(catalogue, null, 2));
 // Social share previews need a full web address for the picture, so fill it in from the site's URL.
 if (siteUrl && !/your-site/.test(siteUrl)) for (const f of ["index.html", "about.html", "teachers.html", "privacy.html", "play.html", "404.html"]) {
@@ -211,6 +225,7 @@ if (siteUrl) {
   fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 }
 
+console.log(`✔ Site version ${version.number || "(unknown)"} (${version.commit})`);
 console.log(`✔ Built catalogue with ${games.length} game(s):`);
 games.forEach((g) => console.log(`  - ${g.title}  [${g.genres.join(", ")} | ${g.subjects.join(", ")}${g.years ? " · Years " + g.years : ""}]`));
 if (warnings.length) { console.log("\n⚠ Notes:"); warnings.forEach((w) => console.log("  - " + w)); }

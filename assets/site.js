@@ -96,6 +96,12 @@
       <div>${brandHTML}<p>Free learning games made by ${esc(S.makers.charAt(0).toLowerCase() + S.makers.slice(1))}. No logins, no downloads.</p></div>
       <nav class="links" aria-label="Footer"><a href="index.html">Games</a><a href="teachers.html">For teachers</a><a href="about.html">About</a><a href="privacy.html">Privacy</a>${S.contactEmail && !/example\.com$/i.test(S.contactEmail) ? `<a href="mailto:${esc(S.contactEmail)}">Contact us</a>` : ""}</nav>
     </div>`;
+    // version stamped by scripts/build.js on every deploy, so you can check a push has gone live
+    const v = window.FTG_GAMES && window.FTG_GAMES.version;
+    if (v && (v.number || v.commit)) {
+      const when = v.built ? new Date(v.built).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+      footer.insertAdjacentHTML("beforeend", `<div class="wrap version" title="Commit ${esc(v.commit || "")}">${esc([v.number, v.commit, when && "updated " + when].filter(Boolean).join(" · "))}</div>`);
+    }
   }
   document.title = document.title.replace("{site}", S.name);
   // pages served from deeper paths (like the 404 page) need links that start from the site root
