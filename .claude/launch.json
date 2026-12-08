@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ftg-static",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\JASON~1.PSA\\AppData\\Local\\Temp\\claude\\s\\721192921025\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\jason.psanoudakis\\OneDrive - PVS\\Desktop\\FTG2\\freetimegames", "-Scratch", "C:\\Users\\JASON~1.PSA\\AppData\\Local\\Temp\\claude\\s\\721192921025\\scratchpad"],
+      "port": 8765
+    }
+  ]
+}

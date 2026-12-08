@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Shop</title>
+<meta name="arcade:title"       content="Stitch Shop">
+<meta name="arcade:description" content="Run your own fashion boutique! Design outfits for Aussie animal customers, set your prices, give the right change, then spend your profits on new fabrics, colours, patterns and shop upgrades.">
+<meta name="arcade:genre"       content="Strategy, Adventure">
+<meta name="arcade:subject"     content="Maths, The Arts">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Money: adding costs, profit, giving change, budgeting and saving up. Art: the colour wheel, colour harmony and choosing materials for a purpose">
+<meta name="arcade:emoji"       content="👗">
+<meta name="arcade:author"      content="Camp Kanga">
+<meta name="arcade:tags"        content="money, fashion, design, dress up, shop, business, budgeting, colour wheel, art">
+<link rel="stylesheet" href="lib/ftg-ui.css">
+<style>
+.bar{max-width:1180px;padding-bottom:6px}
+.bar .stat b{font-size:18px}
+.bar .seg .btn{font-size:15px;padding:8px 10px}
+#main{flex:1 1 auto;min-height:0;width:100%;max-width:1180px;overflow:auto;padding:4px 12px 84px;-webkit-overflow-scrolling:touch}
+.hidden{display:none!important}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.c{justify-content:center}
+.muted{color:var(--ink2);font-weight:700}
+.small{font-size:13px}
+h2.h{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 10px}
+h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;align-items:start}
+.side{display:flex;flex-direction:column;gap:12px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.panel+.panel{margin-top:12px}
+.side .panel+.panel{margin-top:0}
+.scene{padding:8px}
+.scene svg{width:100%;height:auto;display:block;border-radius:16px}
+/* customers */
+.cust{display:flex;gap:12px;align-items:flex-start}
+.cust .face{flex:0 0 96px}
+.cust .face svg{width:96px;height:106px}
+.bubble{flex:1;background:#f4f6ff;border-radius:18px;padding:10px 14px;position:relative}
+.bubble:before{content:"";position:absolute;left:-10px;top:22px;border:10px solid transparent;border-right-color:#f4f6ff;border-left:0}
+.bubble p{margin:4px 0 8px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:5px;align-items:center;padding:5px 10px;border-radius:999px;background:#fff;font-weight:800;font-size:13.5px;box-shadow:0 2px 0 #d5daf0}
+.chip.ok{background:#d6f7e0;color:#13703a;box-shadow:0 2px 0 #9fe0b4}
+.chip.no{background:#fff}
+.chip.lock{background:#ffefc9}
+.chip .sw{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.15)}
+.ico{background:none;border:0;font-size:20px;cursor:pointer;padding:0 4px}
+/* tiles */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs .btn{font-size:15px;min-height:38px;padding:8px 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.tile{border:0;background:#f4f6ff;border-radius:16px;padding:8px 5px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 13px/1.15 Nunito,sans-serif;box-shadow:0 3px 0 #d5daf0;position:relative;min-height:100px;color:var(--ink);text-align:center}
+.tile:hover{filter:brightness(1.03)}
+.tile.on{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 3px 0 #d58e12}
+.tile.locked{background:#e9ebf4;color:#6c7193}
+.tile.locked svg,.tile.locked .em{opacity:.55;filter:grayscale(.5)}
+.tile .lk{position:absolute;top:4px;right:5px;font-size:11px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 6px}
+.tile .trend{position:absolute;top:4px;left:5px;font-size:14px}
+.tile svg{width:70px;height:58px}
+.tile .em{font-size:36px;line-height:58px;height:58px}
+.tile small{font-weight:800;color:var(--ink2);font-size:11.5px}
+.tile .dot{width:46px;height:46px;border-radius:50%;margin:6px 0;border:3px solid rgba(0,0,0,.12);box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.tile.metal .dot{background-image:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,0) 50%,rgba(255,255,255,.5))!important}
+.opts{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.opts .lab{font-weight:900;font-size:13px;color:var(--ink2);min-width:72px}
+/* studio */
+.studio{display:grid;grid-template-columns:minmax(260px,370px) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.studio{grid-template-columns:1fr}.studio>.side{display:contents}.st-head{order:1}.st-mann{order:2}.st-opts{order:3}.st-rec{order:4}.st-btns{order:5}.studio .panel+.panel{margin-top:0}}
+.mann{display:flex;justify-content:center;background:radial-gradient(circle at 50% 35%,#fff 0,#fff5fa 55%,#ffe3f0 100%);border-radius:18px;padding:6px}
+.mann svg{width:100%;max-width:300px;height:auto;max-height:48vh;display:block}
+.harm{display:flex;gap:10px;align-items:center;margin-top:10px;background:#f4f6ff;border-radius:16px;padding:8px 10px}
+.harm svg{width:74px;height:74px;flex:0 0 74px}
+.harm b{font-family:Fredoka,sans-serif;font-size:17px}
+.receipt{width:100%;border-collapse:collapse;font-size:14.5px}
+.receipt td{padding:3px 2px;border-bottom:1px dashed #dfe3f3}
+.receipt td:last-child{text-align:right;font-family:Fredoka,sans-serif;font-size:16px;white-space:nowrap}
+.receipt tr.tot td{border:0;border-top:3px solid var(--ink);font-weight:900;font-size:17px;padding-top:6px}
+.receipt tr.neg td:last-child{color:#13894a}
+.sewbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px;padding-bottom:10px;border-bottom:2px dashed #e3e6f3}
+.sewbar span{flex:1;font-weight:800}
+.sewbar b{font-family:Fredoka,sans-serif;font-size:18px}
+.mini-req{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.mini-req svg{width:58px;height:64px;flex:0 0 58px}
+/* side cards */
+.trend-card{background:linear-gradient(135deg,#fff 0,#fff2fb 100%)}
+.goalbar{height:16px;border-radius:999px;background:#eef3ff;overflow:hidden;margin:6px 0}
+.goalbar i{display:block;height:100%;background:linear-gradient(90deg,#22c06b,#8be04a);border-radius:999px;transition:width .5s}
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 10px}
+.rack .it{background:#f4f6ff;border-radius:14px;padding:4px;text-align:center;position:relative;font-weight:800;font-size:13px}
+.rack .it svg{width:100%;height:86px}
+.rack .it .x{position:absolute;top:2px;right:2px;border:0;background:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:900;color:#c33}
+.rack .empty{border:3px dashed #d5daf0;border-radius:14px;min-height:110px;display:grid;place-items:center;color:#9aa0c0;font-size:26px}
+.show-card{background:linear-gradient(135deg,#2b2f66,#7b3fbf);color:#fff}
+.show-card .muted{color:#e6dcff}
+/* upgrades */
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+.ucard{background:#fff;border-radius:20px;box-shadow:var(--sh-sm);padding:12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;position:relative}
+.ucard .pv{height:84px;display:grid;place-items:center}
+.ucard .pv svg{height:84px;width:110px}
+.ucard .pv .em{font-size:54px}
+.ucard .pv .dot{width:64px;height:64px;border-radius:50%;border:4px solid rgba(0,0,0,.12)}
+.ucard b{font-family:Fredoka,sans-serif;font-size:18px}
+.ucard p{margin:0;font-size:13px;color:var(--ink2);font-weight:700;flex:1}
+.ucard .btn{width:100%;min-height:40px}
+.ucard .goalb{position:absolute;top:8px;right:8px;border:0;background:#f4f6ff;border-radius:999px;padding:4px 8px;cursor:pointer;font-weight:900;font-size:12px}
+.ucard .goalb.on{background:var(--gold)}
+.ucard.owned{background:#f0fff4}
+/* money book */
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 0;border-bottom:3px solid var(--ink)}
+.bars div{flex:1;max-width:70px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:900}
+.bars i{display:block;width:100%;border-radius:8px 8px 0 0;background:var(--leaf);min-height:3px}
+.bars i.neg{background:var(--red)}
+.ledger{width:100%;border-collapse:collapse;font-size:14px}
+.ledger td{padding:4px 6px;border-bottom:1px solid #eef0f7}
+.ledger td.a{text-align:right;font-family:Fredoka,sans-serif;font-size:15px;white-space:nowrap}
+.plus{color:#13894a}.minus{color:#d0303a}
+.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.trophy{background:#f4f6ff;border-radius:14px;padding:8px 10px;font-size:13px;font-weight:800;opacity:.5}
+.trophy.got{background:#fff3c4;opacity:1}
+.trophy span{font-size:22px;margin-right:6px}
+/* lookbook */
+.look{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.look .card{background:#fff;border-radius:18px;box-shadow:var(--sh-sm);padding:8px;text-align:center;font-weight:800;font-size:13px}
+.look .card svg{width:100%;height:190px;background:#fff5fa;border-radius:12px}
+.look .card .row{justify-content:center;gap:6px;margin-top:6px}
+.look .card .btn{min-height:34px;padding:6px 10px;font-size:14px}
+/* pop-ups */
+.overlay .card-box{max-width:min(640px,96vw);max-height:94vh;overflow:auto;padding:22px 22px}
+.overlay .card-box h2{font-size:30px}
+.overlay .card-box.noanim{animation:none}
+.overlay .card-box.wide{max-width:min(860px,96vw)}
+.showres{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start}
+.showres .mann svg{max-height:60vh}
+.showres .judge{width:auto;flex:1 1 140px;padding:6px}
+.showres .judge svg{width:46px;height:50px}
+.showres .judge .sc{font-size:26px}
+.showres .podium li{padding:4px 12px}
+@media(max-width:640px){.showres{grid-template-columns:1fr}.showres .mann{max-width:150px;margin:0 auto}}
+.overlay .card-box p{margin-bottom:12px}
+.pricebox{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tag{font:700 44px/1 Fredoka,sans-serif;background:#fff3c4;border-radius:16px 30px 30px 16px;padding:12px 26px 10px;box-shadow:inset 0 -5px 0 #ffd66b;min-width:150px;position:relative}
+.tag:before{content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateY(-50%);box-shadow:inset 0 2px 2px rgba(0,0,0,.2)}
+.pricebox .btn{min-width:64px}
+.facts{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;background:#f4f6ff;border-radius:16px;padding:10px 14px;margin:8px auto;max-width:400px;font-weight:800}
+.facts b{font-family:Fredoka,sans-serif;font-size:18px;text-align:right}
+.say{display:flex;gap:10px;align-items:center;text-align:left;margin:6px 0 10px}
+.say svg{width:80px;height:88px;flex:0 0 80px}
+.say .bubble{font-weight:800;font-size:17px}
+.stars{font-size:34px;letter-spacing:2px}
+.stars .off{filter:grayscale(1);opacity:.3}
+.checks{list-style:none;padding:0;margin:8px auto;max-width:430px;text-align:left}
+.checks li{padding:5px 10px;border-radius:12px;margin:3px 0;font-weight:800;background:#f4f6ff}
+.checks li.ok{background:#d6f7e0}
+/* money pieces */
+.till{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.tray{min-height:74px;background:#f4f6ff;border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0}
+.coin,.note{display:inline-grid;place-items:center;font:700 15px/1 Fredoka,sans-serif;cursor:pointer;border:0;color:#3b2a00;user-select:none}
+.coin{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c9,#e8b923 60%,#b8860b);box-shadow:0 3px 0 #8a6500,inset 0 0 0 3px rgba(255,255,255,.35)}
+.coin.s{background:radial-gradient(circle at 35% 30%,#fff,#c9cfd8 60%,#8c95a3);box-shadow:0 3px 0 #6b7280,inset 0 0 0 3px rgba(255,255,255,.5);color:#2a2f3a}
+.coin.sm{width:42px;height:42px;font-size:13px}
+.coin.big{width:56px;height:56px}
+.note{width:86px;height:46px;border-radius:8px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative;overflow:hidden}
+.note:after{content:"";position:absolute;right:8px;top:8px;width:22px;height:30px;border-radius:50%;background:rgba(255,255,255,.25)}
+.n500{background:linear-gradient(135deg,#d58ac8,#a8559f)}
+.n1000{background:linear-gradient(135deg,#4f8fe0,#2b5fae)}
+.n2000{background:linear-gradient(135deg,#f07a50,#c4412a)}
+.n5000{background:linear-gradient(135deg,#f2cf4a,#c79a12);color:#3b2a00;text-shadow:none}
+.n10000{background:linear-gradient(135deg,#4cc28a,#22875a)}
+.countup{background:#fff6d6;border-radius:14px;padding:8px 12px;font-weight:800;margin:6px 0}
+/* sewing */
+.sewing svg{width:220px;height:140px}
+.needle{animation:sew .18s ease-in-out infinite alternate}
+@keyframes sew{from{transform:translateY(-10px)}to{transform:translateY(4px)}}
+.pbar{height:14px;border-radius:999px;background:#eef3ff;overflow:hidden;margin:10px auto;max-width:300px}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5c9d,#ffc93c);animation:fill 1.3s linear forwards}
+@keyframes fill{to{width:100%}}
+.holo{animation:holo 4s linear infinite}
+@keyframes holo{to{filter:hue-rotate(360deg)}}
+.twinkle{animation:tw 1.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.45}to{opacity:1}}
+.judges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.judge{background:#f4f6ff;border-radius:16px;padding:8px;width:150px;opacity:0;animation:pop .4s forwards}
+.judge svg{width:60px;height:66px}
+.judge .sc{font:700 34px/1 Fredoka,sans-serif}
+.podium{list-style:none;padding:0;margin:8px auto;max-width:380px;text-align:left}
+.podium li{display:flex;justify-content:space-between;padding:7px 12px;border-radius:12px;margin:4px 0;font-weight:800;background:#f4f6ff}
+.podium li.me{background:#fff3c4;outline:3px solid var(--gold)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.mode{border:0;border-radius:18px;padding:12px;background:#f4f6ff;cursor:pointer;font:800 14px Nunito,sans-serif;color:var(--ink);box-shadow:0 4px 0 #d5daf0;text-align:center}
+.mode b{display:block;font:700 22px Fredoka,sans-serif;margin-bottom:4px}
+.mode.on{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 4px 0 #d58e12}
+.toastx{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7000;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);animation:pop .25s;max-width:92vw;text-align:center}
+.toastx.gold{background:var(--gold);color:#5a3500}
+.start{max-width:760px;margin:10px auto;text-align:center}
+.start .hero svg{width:200px;height:auto}
+.hint{background:#fff6d6;border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;margin:0 0 10px}
+@media(max-width:640px){
+  .bar{padding:8px 10px 4px;gap:6px}
+  .bar h1{font-size:22px!important;width:auto!important;margin-right:auto}
+  .bar h1 small{display:none}
+  .bar .stat{min-width:0;padding:3px 9px}.bar .stat b{font-size:15px}.bar .stat span{display:none}
+  #nav{order:5;width:100%;display:flex}#nav .btn{flex:1;font-size:20px;padding:6px}#nav .btn span{display:none}
+  .mann svg{max-height:32vh}
+  .scene{padding:4px}
+  .cust .face{flex-basis:64px}.cust .face svg{width:64px;height:72px}
+}
+@media(max-width:560px){.tile{min-height:92px}.tiles{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.tag{font-size:36px}}
+</style>
+<script src="lib/ftg-kit.js"></script>
+</head>
+<body>
+<header class="bar hidden" id="bar">
+  <h1>Stitch Shop<small id="shopName">Free Design</small></h1>
+  <div class="stat" id="stMoney"><b id="sMoney">$0</b><span>MONEY</span></div>
+  <div class="stat" id="stDay"><b id="sDay">1</b><span>DAY</span></div>
+  <div class="stat" id="stFans"><b id="sFans">0</b><span id="sLevel">FANS</span></div>
+  <nav class="seg" id="nav">
+    <button class="btn" data-act="go" data-v="shop">🏪<span> Shop</span></button>
+    <button class="btn" data-act="go" data-v="upgrades">🛍️<span> Upgrades</span></button>
+    <button class="btn" data-act="go" data-v="book">📒<span> Money Book</span></button>
+    <button class="btn" data-act="go" data-v="look">📸<span> Lookbook</span></button>
+  </nav>
+  <button class="btn ghost" data-act="settings" title="Settings">⚙️</button>
+</header>
+<main id="main"></main>
+<div class="overlay" id="ov"></div>
+
+<script>
+(function () {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const KEY = "stitchshop.v1", LKEY = "stitchshop.look", SKEY = "stitchshop.set";
+
+/* =====================================================================
+   DATA (all prices in cents)
+   ===================================================================== */
+const COLOURS = [
+  ["red", "Red", "#e63946", 0, "warm", 0], ["orange", "Orange", "#ff8c2b", 1, "warm", 10], ["yellow", "Sunny Yellow", "#ffd23f", 2, "warm", 0],
+  ["lime", "Lime", "#9be03a", 3, "cool", 15], ["green", "Green", "#2fb45a", 4, "cool", 0], ["mint", "Mint", "#5fe0b8", 5, "cool", 20],
+  ["teal", "Teal", "#17b3c9", 6, "cool", 20], ["sky", "Sky Blue", "#59a8ff", 7, "cool", 15], ["blue", "Blue", "#3a4fe0", 8, "cool", 0],
+  ["purple", "Purple", "#8b45d6", 9, "cool", 15], ["magenta", "Magenta", "#e03fc6", 10, "warm", 20], ["pink", "Hot Pink", "#ff5c9d", 11, "warm", 0],
+  ["babypink", "Fairy Floss", "#ffc4dc", 11, "pastel", 25], ["lilac", "Lilac", "#cdb6f7", 9, "pastel", 25], ["babyblue", "Baby Blue", "#bfe0ff", 7, "pastel", 25],
+  ["lemon", "Lemon", "#fff3a6", 2, "pastel", 25], ["navy", "Navy", "#23306e", 8, "dark", 30], ["brown", "Choc Brown", "#8a5a3c", 1, "dark", 20],
+  ["white", "White", "#fbfaf6", null, "neutral", 0], ["black", "Black", "#2a2b35", null, "dark", 0], ["grey", "Grey", "#a3a8b4", null, "neutral", 10],
+  ["cream", "Cream", "#f2e3c4", null, "neutral", 15], ["gold", "Gold", "#d6a72a", null, "metal", 60], ["silver", "Silver", "#c9cfd8", null, "metal", 60]
+].map(([id, n, hex, hue, fam, u]) => ({ id, n, hex, hue, fam, u: u * 100 }));
+const FAMS = {
+  warm: { n: "warm colours", say: "warm colours, like red, orange, yellow or pink", test: (c) => c.fam === "warm" },
+  cool: { n: "cool colours", say: "cool colours, like blue, green or purple", test: (c) => c.fam === "cool" },
+  pastel: { n: "pastel colours", say: "soft pastel colours", test: (c) => c.fam === "pastel" },
+  dark: { n: "dark colours", say: "dark colours, like navy, brown or black", test: (c) => c.fam === "dark" }
+};
+const FABRICS = [
+  ["cotton", "Cotton", 120, 0, 1, "Soft and comfy. Easy to wash."], ["denim", "Denim", 180, 0, 2, "Tough and strong, like jeans."],
+  ["linen", "Linen", 210, 25, 2, "Light and airy for hot days."], ["fleece", "Fleece", 190, 30, 2, "Fluffy, warm and cosy."],
+  ["lycra", "Stretchy Lycra", 230, 35, 2, "Stretches when you move."], ["wool", "Wool", 290, 45, 3, "Warm and woolly, from sheep!"],
+  ["tulle", "Tulle", 260, 55, 3, "See-through net that puffs up."], ["satin", "Satin", 340, 60, 3, "Smooth and shiny."],
+  ["velvet", "Velvet", 420, 75, 4, "Super soft and rich."], ["glitter", "Glitter", 380, 80, 4, "Sparkles everywhere!"],
+  ["leather", "Faux Leather", 450, 85, 4, "Shiny and tough. No animals harmed."], ["sequins", "Sequins", 520, 100, 5, "Hundreds of tiny mirrors."],
+  ["silk", "Silk", 560, 120, 5, "Silky smooth, spun by silkworms."], ["holo", "Holographic", 640, 160, 5, "Changes colour as it moves!"],
+  ["brocade", "Gold Brocade", 750, 200, 6, "Woven with golden thread. Royal!"]
+].map(([id, n, c, u, q, desc]) => ({ id, n, c, u: u * 100, q, desc }));
+const PATTERNS = [
+  ["plain", "Plain", 0, 0], ["stripes", "Stripes", 60, 0], ["spots", "Spots", 60, 0], ["checks", "Checks", 90, 20], ["zigzag", "Zigzags", 90, 20],
+  ["hearts", "Hearts", 120, 25], ["stars", "Stars", 120, 25], ["waves", "Waves", 120, 30], ["paws", "Paw Prints", 120, 30], ["flowers", "Flowers", 150, 35],
+  ["lemons", "Lemons", 150, 40], ["camo", "Camo", 150, 40], ["tartan", "Tartan", 180, 45], ["leopard", "Leopard Print", 180, 50],
+  ["lightning", "Lightning", 180, 50], ["rainbow", "Rainbow Stripes", 250, 70]
+].map(([id, n, c, u]) => ({ id, n, c, u: u * 100 }));
+const TRIMS = [
+  ["buttons", "Buttons", "🔘", 80, 0], ["pocket", "Pocket", "👝", 90, 0], ["bow", "Bow", "🎀", 150, 0], ["zip", "Zip", "🤐", 70, 15],
+  ["belt", "Belt", "🎗️", 160, 20], ["pompoms", "Pom-poms", "🍡", 150, 25], ["starpatch", "Star Patch", "⭐", 150, 25], ["heartpatch", "Heart Patch", "💖", 150, 25],
+  ["fringe", "Fringe", "🎐", 180, 30], ["flower", "Flower Patch", "🌼", 200, 30], ["lace", "Lace Edge", "🤍", 250, 40], ["ruffles", "Ruffles", "🌀", 220, 35],
+  ["sparkle", "Sparkle Hem", "✨", 300, 50], ["gems", "Gems", "💎", 350, 60], ["feathers", "Feathers", "🪶", 380, 70], ["pearls", "Pearls", "🦪", 450, 90]
+].map(([id, n, icon, c, u]) => ({ id, n, icon, c, u: u * 100 }));
+const ACCS = [
+  ["cap", "Cap", "🧢", "head", 150, 0], ["sunnies", "Sunnies", "🕶️", "face", 150, 0], ["sneakers", "Sneakers", "👟", "feet", 200, 0],
+  ["balloon", "Balloon", "🎈", "hand", 80, 10], ["partyhat", "Party Hat", "🥳", "head", 100, 15], ["thongs", "Thongs", "🩴", "feet", 100, 15],
+  ["sunhat", "Sun Hat", "👒", "head", 200, 20], ["bowtie", "Bow Tie", "🤵", "neck", 100, 20], ["beanie", "Beanie", "🧶", "head", 150, 25],
+  ["bunny", "Bunny Ears", "🐰", "head", 150, 25], ["scarf", "Scarf", "🧣", "neck", 150, 25], ["heartglasses", "Heart Glasses", "😍", "face", 200, 30],
+  ["handbag", "Handbag", "👜", "hand", 250, 35], ["flowercrown", "Flower Crown", "🌸", "head", 250, 40], ["boots", "Boots", "👢", "feet", 300, 40],
+  ["wand", "Magic Wand", "🪄", "hand", 200, 45], ["tophat", "Top Hat", "🎩", "head", 300, 60], ["sparkleshoes", "Sparkle Shoes", "👠", "feet", 350, 70],
+  ["crown", "Crown", "👑", "head", 400, 90]
+].map(([id, n, icon, slot, c, u]) => ({ id, n, icon, slot, c, u: u * 100 }));
+const SLOTS = { head: "Head", face: "Face", neck: "Neck", hand: "Hand", feet: "Feet" };
+const GARMENTS = [
+  ["tshirt", "T-shirt", 2, 300, 0, { sleeves: ["short", "long", "none"], neck: ["round", "v", "collar"] }],
+  ["skirt", "Skirt", 2, 300, 0, { length: ["knee", "mini", "long"] }],
+  ["dress", "Dress", 3, 500, 0, { sleeves: ["none", "short", "puff", "long"], neck: ["round", "v", "square", "collar"], length: ["knee", "mini", "long"] }],
+  ["shorts", "Shorts", 2, 300, 15, {}], ["pants", "Pants", 3, 400, 25, {}], ["swimsuit", "Swimsuit", 1, 400, 30, {}],
+  ["cape", "Super Cape", 3, 500, 35, {}], ["hoodie", "Hoodie", 4, 600, 40, { sleeves: ["long", "short"] }],
+  ["pjs", "Pyjamas", 4, 550, 40, { neck: ["collar", "round", "v"] }], ["overalls", "Overalls", 4, 600, 45, {}],
+  ["tutu", "Tutu", 2, 500, 50, { sleeves: ["none", "short", "puff", "long"] }], ["coat", "Coat", 5, 800, 80, {}],
+  ["blazer", "Blazer", 4, 800, 90, {}], ["ballgown", "Ball Gown", 7, 1400, 150, { sleeves: ["none", "puff", "short", "long"], neck: ["round", "v", "square"] }]
+].map(([id, n, m, v, u, o]) => ({ id, n, m, v, u: u * 100, o }));
+const OPTN = { sleeves: "Sleeves", neck: "Neckline", length: "Length" };
+const OPTV = { none: "None", short: "Short", long: "Long", puff: "Puffy", round: "Round", v: "V-neck", square: "Square", collar: "Collar", mini: "Mini", knee: "Knee" };
+const OCC = {
+  beach: { n: "beach day", icon: "🏖️", f: ["cotton", "linen", "lycra"], g: ["swimsuit", "shorts", "tshirt", "dress", "skirt"] },
+  winter: { n: "chilly winter day", icon: "❄️", f: ["wool", "fleece", "velvet"], g: ["hoodie", "coat", "pants", "pjs"] },
+  party: { n: "birthday party", icon: "🎉", f: ["satin", "sequins", "glitter", "tulle", "holo"], g: ["dress", "skirt", "tutu", "tshirt"] },
+  sport: { n: "sports carnival", icon: "⚽", f: ["lycra", "cotton", "fleece"], g: ["tshirt", "shorts", "hoodie", "pants"] },
+  sleep: { n: "sleepover", icon: "🌙", f: ["fleece", "cotton", "silk"], g: ["pjs", "tshirt", "pants"] },
+  fancy: { n: "fancy dinner", icon: "🍽️", f: ["silk", "satin", "velvet", "brocade"], g: ["dress", "ballgown", "blazer", "skirt", "pants"] },
+  costume: { n: "dress-up day", icon: "🦸", f: ["glitter", "leather", "sequins", "holo", "tulle"], g: ["cape", "tutu", "overalls", "dress"] },
+  farm: { n: "farm visit", icon: "🚜", f: ["denim", "cotton", "linen"], g: ["overalls", "pants", "shorts", "tshirt"] },
+  school: { n: "school day", icon: "🎒", f: ["cotton", "denim", "fleece"], g: ["tshirt", "shorts", "skirt", "hoodie", "pants"] },
+  wedding: { n: "wedding", icon: "💒", f: ["silk", "satin", "brocade", "tulle"], g: ["ballgown", "dress", "blazer"] }
+};
+const WALLS = [["stripes", "Candy Stripes", 0], ["damask", "Pink Swirls", 40], ["spots", "Mint Spots", 40], ["clouds", "Sky Clouds", 50], ["stars", "Night Stars", 60], ["gold", "Golden Palace", 120]].map(([id, n, u]) => ({ id, n, u: u * 100 }));
+const FLOORS = [["wood", "Wood Floor", 0], ["checker", "Checkerboard", 40], ["carpet", "Pink Carpet", 50], ["marble", "Marble", 90]].map(([id, n, u]) => ({ id, n, u: u * 100 }));
+const DECOR = [["plant", "Pot Plant", "🪴", 25], ["rug", "Fluffy Rug", "🟣", 30], ["lights", "Fairy Lights", "💡", 35], ["mirror", "Big Mirror", "🪞", 55], ["cat", "Shop Cat", "🐈", 60],
+  ["neon", "Neon Heart", "💗", 65], ["fish", "Fish Tank", "🐠", 70], ["sofa", "Comfy Couch", "🛋️", 80], ["disco", "Disco Ball", "🪩", 90], ["chandelier", "Chandelier", "✨", 150]].map(([id, n, icon, u]) => ({ id, n, icon, u: u * 100 }));
+const TOOLS = [
+  ["priceGun", "Price Gun", "🏷️", 25, "Shows the most each customer will happily pay."],
+  ["piggy", "Piggy Bank", "🐷", 30, "Save money in the Money Book and earn 5% interest every night."],
+  ["mag", "Fashion Magazine", "📰", 35, "See tomorrow's trend a day early. Trend outfits make customers pay more."],
+  ["scissors", "Sharp Scissors", "✂️", 40, "Waste less fabric. Saves money on every outfit."],
+  ["rack", "Bigger Rack", "🧥", 50, "Hang 8 outfits on your rack instead of 4."],
+  ["window", "Big Shop Window", "🪟", 60, "One more customer visits every day."],
+  ["poster", "Posters", "📣", 70, "Richer customers find your shop. Bigger budgets!"],
+  ["golden", "Golden Sewing Machine", "🧵", 250, "Super-neat stitching. Customers pay 10% more."]
+].map(([id, n, icon, u, desc]) => ({ id, n, icon, u: u * 100, desc }));
+const ANIMALS = [
+  { n: "Kora Koala", head: "#9aa3ad", ear: "koala", snout: "koala" }, { n: "Wally Wombat", head: "#8a6a4f", ear: "tiny", snout: "wide" },
+  { n: "Quinn Quokka", head: "#b98a5a", ear: "round", snout: "small" }, { n: "Kip Kangaroo", head: "#c98a52", ear: "long", snout: "muzzle" },
+  { n: "Emmy Emu", head: "#6b5d52", ear: "none", snout: "beak", beak: "#3b3430" }, { n: "Eddie Echidna", head: "#9a7552", ear: "none", snout: "long", extra: "spikes" },
+  { n: "Penny Platypus", head: "#7a5a3c", ear: "none", snout: "bill" }, { n: "Polly Possum", head: "#8c8c98", ear: "point", snout: "small", nose: "#ff8fb1" },
+  { n: "Kooky Kookaburra", head: "#ece4d6", ear: "none", snout: "beak", beak: "#3d3a35", extra: "stripe" }, { n: "Coco Cockatoo", head: "#fbfbf7", ear: "none", snout: "beak", beak: "#55595f", extra: "crest" },
+  { n: "Billie Bilby", head: "#a7a9c4", ear: "bilby", snout: "small", nose: "#ff8fb1" }, { n: "Lulu Penguin", head: "#4d6fa3", ear: "none", snout: "beak", beak: "#2a2b35", extra: "face" },
+  { n: "Dot Dingo", head: "#d99248", ear: "point", snout: "muzzle" }, { n: "Freddie Frog", head: "#5cc95a", ear: "none", snout: "frog", extra: "frogeyes" }
+];
+const RIVALS = [{ n: "Flossy Flamingo", a: 9 }, { n: "Duke Dugong", a: 1 }, { n: "Gigi Goanna", a: 13 }, { n: "Benny Brolga", a: 4 }, { n: "Maxi Magpie", a: 8 }, { n: "Rosie Rosella", a: 9 }];
+const THEMES = [
+  { n: "Under the Sea", icon: "🐠", c: ["teal", "blue", "sky", "mint", "babyblue", "navy", "silver"], f: ["satin", "silk", "sequins", "holo", "tulle", "lycra"], p: ["waves", "spots", "zigzag", "plain"] },
+  { n: "Outback Sunset", icon: "🌅", c: ["orange", "red", "yellow", "brown", "gold", "magenta"], f: ["linen", "denim", "leather", "cotton"], p: ["stripes", "zigzag", "plain"] },
+  { n: "Space Disco", icon: "🚀", c: ["purple", "navy", "black", "silver", "magenta"], f: ["sequins", "holo", "glitter", "leather"], p: ["stars", "lightning", "plain"] },
+  { n: "Garden Party", icon: "🌷", c: ["babypink", "mint", "lemon", "lilac", "green", "pink"], f: ["cotton", "linen", "silk", "tulle"], p: ["flowers", "checks", "lemons", "spots"] },
+  { n: "Snow Ball", icon: "❄️", c: ["white", "babyblue", "silver", "sky", "lilac"], f: ["velvet", "wool", "satin", "tulle", "brocade"], p: ["plain", "stars", "spots"] },
+  { n: "Rainbow Parade", icon: "🌈", c: ["red", "orange", "yellow", "green", "blue", "purple"], f: ["glitter", "cotton", "lycra", "tulle"], p: ["rainbow", "stripes", "hearts"] },
+  { n: "Superhero Squad", icon: "🦸", g: "cape", c: ["red", "blue", "yellow", "black", "gold"], f: ["lycra", "leather", "glitter"], p: ["lightning", "stars", "plain"] },
+  { n: "Jungle Safari", icon: "🦁", c: ["green", "brown", "cream", "lime", "orange"], f: ["linen", "denim", "cotton"], p: ["leopard", "camo", "plain"] },
+  { n: "Royal Ball", icon: "👑", g: "ballgown", c: ["gold", "purple", "navy", "white", "magenta"], f: ["velvet", "brocade", "silk", "satin"], p: ["plain", "tartan"] }
+];
+const LEVELS = [[0, "New Shop"], [8, "Local Favourite"], [25, "Town Famous"], [50, "City Star"], [90, "Fashion Legend"], [140, "Superstar Designer"]];
+const ACH = [
+  ["first", "🛍️", "First sale!"], ["ten", "😊", "10 happy customers"], ["fifty", "🏆", "50 happy customers"], ["five", "🌟", "A 5-star outfit"],
+  ["change5", "🪙", "Change champ: 5 right"], ["change25", "💰", "Money master: 25 right"], ["rich100", "💵", "Have $100"], ["rich500", "🤑", "Have $500"],
+  ["fab8", "🧵", "8 fabrics unlocked"], ["col16", "🎨", "16 colours unlocked"], ["show", "💃", "Walk the catwalk"], ["showwin", "🥇", "Win a fashion show"],
+  ["rack10", "🧥", "Sell 10 from the rack"], ["decor5", "🛋️", "5 shop decorations"], ["comp", "🎡", "Use complementary colours"], ["day50", "📈", "$50 profit in one day"],
+  ["saver", "🐷", "Save $50 in the piggy bank"], ["legend", "👑", "Become a Fashion Legend"]
+];
+
+const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
+const GM = byId(GARMENTS), FB = byId(FABRICS), CL = byId(COLOURS), PT = byId(PATTERNS), TR = byId(TRIMS), AC = byId(ACCS), TL = byId(TOOLS), DC = byId(DECOR), WL = byId(WALLS), FL = byId(FLOORS);
+const CATS = { g: GARMENTS, f: FABRICS, c: COLOURS, p: PATTERNS, t: TRIMS, a: ACCS, tools: TOOLS, deco: DECOR, wall: WALLS, floor: FLOORS };
+const CATMAP = { g: GM, f: FB, c: CL, p: PT, t: TR, a: AC, tools: TL, deco: DC, wall: WL, floor: FL };
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let G = null; // the saved shop
+let LB = store.get(LKEY) || []; // lookbook, shared by shop and free design
+const SET = Object.assign({ sound: true, change: true }, store.get(SKEY) || {});
+const U = { screen: "start", tab: "g", paint: "main", design: null, ctx: null, up: "g", free: false, newMode: "med", newName: "" };
+function save() { if (G) store.set(KEY, G); store.set(LKEY, LB); store.set(SKEY, SET); }
+
+const hard = () => G && G.mode === "hard";
+function money(c) {
+  c = Math.round(c || 0); const neg = c < 0; c = Math.abs(c);
+  if (hard()) return (neg ? "-" : "") + "$" + (c / 100).toFixed(2);
+  return (neg ? "-" : "") + "$" + Math.round(c / 100);
+}
+function unit(c) { return hard() ? c : Math.max(c > 0 ? 100 : 0, Math.round(c / 100) * 100); }
+function roundP(c) { return hard() ? Math.round(c / 5) * 5 : Math.round(c / 100) * 100; }
+function has(cat, id) { if (U.free) return true; return !!(G && G.un[cat] && G.un[cat].includes(id)); }
+const hasTool = (id) => !U.free && G && G.un.tools.includes(id);
+function level() { if (!G) return 0; let l = 0; LEVELS.forEach(([f], i) => { if (G.fans >= f) l = i; }); return l; }
+function charm() { if (!G) return 0; return G.un.deco.length + (G.un.wall.length - 1) + (G.un.floor.length - 1); }
+
+/* =====================================================================
+   DRAWING HELPERS
+   ===================================================================== */
+let UID = 0;
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+  return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+function starP(cx, cy, r, ri = r * 0.45) {
+  let d = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? ri : r; d += (i ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1); }
+  return d + "Z";
+}
+function heartP(x, y, s) { // x = centre, y = top
+  return `M${x},${y + s * 0.3}C${x},${y} ${x - s * 0.5},${y} ${x - s * 0.5},${y + s * 0.3}C${x - s * 0.5},${y + s * 0.6} ${x},${y + s * 0.8} ${x},${y + s}C${x},${y + s * 0.8} ${x + s * 0.5},${y + s * 0.6} ${x + s * 0.5},${y + s * 0.3}C${x + s * 0.5},${y} ${x},${y} ${x},${y + s * 0.3}Z`;
+}
+function flowerSVG(cx, cy, r, col, mid = "#ffd23f") {
+  let s = ""; for (let i = 0; i < 5; i++) { const a = (i * 2 * Math.PI) / 5; s += `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="${r * 0.8}" fill="${col}"/>`; }
+  return s + `<circle cx="${cx}" cy="${cy}" r="${r * 0.7}" fill="${mid}"/>`;
+}
+function patDef(id, p, M, A) {
+  const T = (w, h, inner) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${M}"/>${inner}</pattern>`;
+  switch (p) {
+    case "stripes": return T(20, 20, `<rect width="20" height="7" fill="${A}"/>`);
+    case "spots": return T(20, 20, `<circle cx="5" cy="5" r="3.3" fill="${A}"/><circle cx="15" cy="15" r="3.3" fill="${A}"/>`);
+    case "checks": return T(16, 16, `<rect width="8" height="16" fill="${A}" opacity=".45"/><rect width="16" height="8" fill="${A}" opacity=".45"/>`);
+    case "zigzag": return T(16, 12, `<path d="M-1,9 L4,3 L8,8 L12,3 L17,9" fill="none" stroke="${A}" stroke-width="2.6"/>`);
+    case "hearts": return T(24, 24, `<path d="${heartP(6, 3, 8)}" fill="${A}"/><path d="${heartP(18, 14, 8)}" fill="${A}"/>`);
+    case "stars": return T(24, 24, `<path d="${starP(6, 7, 5)}" fill="${A}"/><path d="${starP(18, 18, 5)}" fill="${A}"/>`);
+    case "waves": return T(20, 12, `<path d="M0,6 Q5,0 10,6 T20,6" fill="none" stroke="${A}" stroke-width="2.4"/>`);
+    case "paws": return T(26, 26, `<g fill="${A}"><ellipse cx="7" cy="9" rx="3.4" ry="2.8"/><circle cx="3.6" cy="5" r="1.4"/><circle cx="6" cy="3.6" r="1.4"/><circle cx="8.6" cy="3.6" r="1.4"/><circle cx="11" cy="5" r="1.4"/><ellipse cx="19" cy="21" rx="3.4" ry="2.8"/><circle cx="15.6" cy="17" r="1.4"/><circle cx="18" cy="15.6" r="1.4"/><circle cx="20.6" cy="15.6" r="1.4"/><circle cx="23" cy="17" r="1.4"/></g>`);
+    case "flowers": return T(28, 28, flowerSVG(7, 7, 3.2, A) + flowerSVG(21, 21, 3.2, A));
+    case "lemons": return T(26, 26, `<ellipse cx="8" cy="9" rx="5.5" ry="4" fill="#ffe04a" stroke="#d8a90f" stroke-width=".8"/><path d="M12,6 q4,-3 6,0 q-3,2 -6,0Z" fill="${A}"/><ellipse cx="20" cy="21" rx="5.5" ry="4" fill="#ffe04a" stroke="#d8a90f" stroke-width=".8"/>`);
+    case "camo": return T(32, 32, `<path d="M2,4 q6,-4 10,1 q3,5 -3,7 q-8,1 -7,-8Z" fill="${shade(M, -0.25)}"/><path d="M16,14 q8,-5 13,2 q2,7 -6,6 q-9,0 -7,-8Z" fill="${A}"/><path d="M4,22 q5,-3 9,2 q1,6 -5,6 q-6,-1 -4,-8Z" fill="${shade(A, -0.25)}"/><path d="M22,1 q5,0 6,4 q-2,4 -6,2Z" fill="${A}"/>`);
+    case "tartan": return T(24, 24, `<rect x="4" width="7" height="24" fill="${A}" opacity=".5"/><rect y="4" width="24" height="7" fill="${A}" opacity=".5"/><path d="M17,0 V24 M0,17 H24" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>`);
+    case "leopard": return T(26, 26, `<g fill="${shade(M, -0.12)}" stroke="${A}" stroke-width="2" stroke-dasharray="7 3"><ellipse cx="7" cy="7" rx="4.5" ry="3.5"/><ellipse cx="19" cy="18" rx="4" ry="3.2"/><ellipse cx="20" cy="5" rx="2.5" ry="2"/><ellipse cx="6" cy="20" rx="2.6" ry="2.1"/></g>`);
+    case "lightning": return T(24, 28, `<path d="M9,2 L4,13 L9,13 L6,24 L15,10 L10,10 L14,2Z" fill="${A}"/>`);
+    case "rainbow": return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="10" height="36">${["#e63946", "#ff8c2b", "#ffd23f", "#2fb45a", "#3a8bff", "#8b45d6"].map((c, i) => `<rect y="${i * 6}" width="10" height="6" fill="${c}"/>`).join("")}</pattern>`;
+    default: return T(10, 10, "");
+  }
+}
+function fabDef(id, f) {
+  const P = (w, h, inner, extra = "") => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"${extra}>${inner}</pattern>`;
+  const LG = (stops, x2 = 1, y2 = 0) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
+  switch (f) {
+    case "denim": return P(6, 6, `<rect width="6" height="6" fill="#0b1f4d" fill-opacity=".14"/><path d="M0,0 V6" stroke="#fff" stroke-opacity=".25" stroke-width="1.3"/>`, ` patternTransform="rotate(45)"`);
+    case "linen": return P(18, 8, `<path d="M0,2 H7 M10,2 H16 M3,6 H12" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>`);
+    case "fleece": return P(8, 8, `<circle cx="2" cy="2" r="1.9" fill="#fff" fill-opacity=".22"/><circle cx="6" cy="6" r="1.9" fill="#fff" fill-opacity=".22"/>`);
+    case "lycra": return LG([[0, "#fff", 0], [0.42, "#fff", 0.38], [0.55, "#fff", 0], [1, "#000", 0.08]], 1, 1);
+    case "wool": return P(10, 8, `<path d="M0,0 L5,6 L10,0" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1.6"/>`);
+    case "satin": return LG([[0, "#fff", 0], [0.28, "#fff", 0.5], [0.42, "#fff", 0], [0.7, "#000", 0.1], [0.86, "#fff", 0.35], [1, "#fff", 0]]);
+    case "silk": return LG([[0, "#fff", 0.32], [0.5, "#fff", 0], [0.8, "#fff", 0.22], [1, "#fff", 0.05]], 1, 1);
+    case "velvet": return `<radialGradient id="${id}" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>`;
+    case "tulle": return P(5, 5, `<path d="M0,0 L5,5 M5,0 L0,5" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/>`);
+    case "sequins": return P(7, 7, `<circle cx="3.5" cy="3.5" r="2.6" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/><circle cx="2.6" cy="2.6" r=".8" fill="#fff"/>`);
+    case "glitter": return P(10, 10, `<circle cx="2" cy="3" r=".9" fill="#fff"/><circle cx="7" cy="1.5" r=".7" fill="#ffe680"/><circle cx="5" cy="7" r="1" fill="#fff"/><circle cx="9" cy="8" r=".6" fill="#b9f0ff"/><circle cx="1" cy="9" r=".6" fill="#ffe680"/>`);
+    case "leather": return LG([[0, "#000", 0.25], [0.3, "#fff", 0.3], [0.4, "#000", 0.02], [1, "#000", 0.4]]);
+    case "holo": return LG([[0, "#ff5c9d", 0.35], [0.25, "#ffd23f", 0.3], [0.5, "#5fe0b8", 0.35], [0.75, "#59a8ff", 0.35], [1, "#cdb6f7", 0.4]], 1, 1);
+    case "brocade": return P(18, 18, `<path d="M9,2 C14,2 14,9 9,9 C4,9 4,16 9,16" fill="none" stroke="#f2cf63" stroke-opacity=".85" stroke-width="1.2"/><circle cx="2" cy="9" r="1.4" fill="#f2cf63" fill-opacity=".8"/><circle cx="16" cy="9" r="1.4" fill="#f2cf63" fill-opacity=".8"/>`);
+    default: return P(4, 4, `<path d="M0,0 H4" stroke="#000" stroke-opacity=".06"/>`);
+  }
+}
+const fabClass = (f) => (f === "holo" ? "holo" : f === "sequins" || f === "glitter" ? "twinkle" : "");
+
+/* ---------- garment shapes (viewBox 0 -24 240 424) ---------- */
+const SL = {
+  short: "M88,84 Q74,86 70,98 L64,126 L83,131 L91,106 Z",
+  long: "M88,84 Q74,86 70,98 L57,198 L78,203 L91,110 Z",
+  puff: "M90,82 C62,78 58,110 70,117 C79,122 90,116 91,106 Z"
+};
+const TOP = "M84,84 Q120,76 156,84 L152,128 Q147,156 146,174 L94,174 Q93,156 88,128 Z";
+const TOPH = "M84,84 Q120,76 156,84 L152,128 Q148,160 150,176 Q156,196 156,214 L84,214 Q84,196 90,176 Q92,160 88,128 Z";
+const COAT = "M84,84 Q120,76 156,84 L152,128 Q150,160 152,178 L162,304 L78,304 L88,178 Q90,160 88,128 Z";
+const SHORTS = "M92,166 L148,166 L156,248 L124,250 L120,214 L116,250 L84,248 Z";
+const PANTS = "M92,166 L148,166 L149,374 L124,374 L120,218 L116,374 L91,374 Z";
+const SWIM = "M94,92 Q120,106 146,92 L148,128 Q146,158 146,176 Q154,192 154,206 L132,214 Q120,226 108,214 L86,206 Q86,192 94,176 Q94,158 92,128 Z";
+const LEN = { mini: [244, 24], knee: [292, 34], long: [372, 46] };
+const NECK = {
+  round: { cut: "M101,76 L139,76 L139,81 Q120,99 101,81 Z", line: "M101,81 Q120,99 139,81" },
+  collar: { cut: "M101,76 L139,76 L139,81 Q120,99 101,81 Z", line: "M101,81 Q120,99 139,81" },
+  v: { cut: "M101,76 L139,76 L139,81 L120,112 L101,81 Z", line: "M101,81 L120,112 L139,81" },
+  square: { cut: "M101,76 L139,76 L139,99 L101,99 Z", line: "M101,81 L101,99 L139,99 L139,81" }
+};
+function skirtD(h, f, top = 166) { return `M96,${top} L144,${top} Q${144 + f * 0.35},${(top + h) / 2} ${144 + f},${h} Q120,${h + 9} ${96 - f},${h} Q${96 - f * 0.35},${(top + h) / 2} 96,${top} Z`; }
+function tutuD(w) { let d = `M98,166 L142,166 L${120 + w},226`; const n = 12; for (let i = 1; i <= n; i++) { const x = 120 + w - (i * 2 * w) / n; d += ` L${x.toFixed(1)},${i % 2 ? 238 : 226}`; } return d + " Z"; }
+const MANN = "#ecd3ad", MANN_D = "#c9a57a";
+
+function defaultsFor(gid) { const o = GM[gid].o; return { sleeves: o.sleeves ? o.sleeves[0] : null, neck: o.neck ? o.neck[0] : null, length: o.length ? o.length[0] : null }; }
+function metres(d) { return GM[d.g].m + (d.sleeves === "long" ? 1 : 0) + (d.length === "long" ? 1 : 0); }
+
+function buildGarment(d) {
+  const P = [], B = [], A = { hems: [], waist: null, chest: [105, 118], pocket: null, btn: null, neck: null, neckY: null, belt: [93, 147] };
+  const add = (arr, dd, c = "m", mir = false, op) => arr.push({ d: dd, c, mir, op });
+  const two = (arr, dd, c = "m") => { add(arr, dd, c); add(arr, dd, c, true); };
+  const sleeves = (s = d.sleeves) => { if (s && s !== "none" && SL[s]) two(P, SL[s]); };
+  const skirt = (len) => { const [h, f] = LEN[len] || LEN.knee; add(P, skirtD(h, f)); A.hems.push([96 - f, 144 + f, h, 4.5]); A.waist = 168; };
+  const lapels = () => two(P, "M104,80 L97,120 L118,136 L118,92 Z", "a");
+  switch (d.g) {
+    case "tshirt": add(P, TOPH); sleeves(); A.hems.push([84, 156, 214]); A.neck = d.neck; A.btn = [100, 204]; A.pocket = [128, 104]; A.waist = 176; A.belt = [89, 151]; break;
+    case "skirt": skirt(d.length); A.chest = [104, 196]; A.pocket = [102, 186]; A.btn = [176, 240]; break;
+    case "dress": add(P, TOP); skirt(d.length); sleeves(); A.neck = d.neck; A.btn = [100, 160]; A.pocket = [102, 196]; break;
+    case "shorts": add(P, SHORTS); A.hems.push([84, 118, 248], [122, 156, 248]); A.waist = 170; A.pocket = [98, 184]; A.chest = [130, 200]; A.btn = [176, 206]; break;
+    case "pants": add(P, PANTS); A.hems.push([91, 118, 374], [122, 149, 374]); A.waist = 170; A.pocket = [98, 184]; A.chest = [134, 240]; A.btn = [176, 208]; break;
+    case "swimsuit": two(P, "M98,94 L99,80 L105,80 L106,97 Z"); add(P, SWIM); A.waist = 172; A.neckY = 100; A.chest = [108, 126]; A.btn = [108, 200]; A.belt = [95, 145]; break;
+    case "cape":
+      add(B, "M86,80 Q120,90 154,80 L200,354 Q120,374 40,354 Z", "a"); add(B, "M88,82 Q120,92 152,82 L194,346 Q120,364 46,346 Z");
+      two(P, "M92,82 L74,56 L106,79 Z", "a"); P.push({ raw: `<circle cx="120" cy="86" r="7" fill="#f4c430" stroke="#b8860b" stroke-width="2"/>` });
+      A.hems.push([46, 98, 346], [142, 194, 346]); A.chest = [120, 118]; A.btn = null; A.pocket = null; break;
+    case "hoodie":
+      add(B, "M90,76 Q82,20 120,12 Q158,20 150,76 Z"); add(P, TOPH); sleeves(); add(P, "M98,178 L142,178 L148,208 L92,208 Z");
+      A.neck = "round"; P.push({ raw: `<path d="M112,88 L110,116 M128,88 L130,116" stroke="${"#fff"}" stroke-width="2.5" stroke-linecap="round"/>` });
+      A.hems.push([84, 156, 214]); A.btn = [100, 176]; A.pocket = null; A.waist = 176; A.belt = [89, 151]; break;
+    case "pjs": add(P, PANTS); add(P, TOPH); sleeves("long"); A.neck = d.neck; A.hems.push([84, 156, 214], [91, 118, 374], [122, 149, 374]); A.btn = [100, 206]; A.pocket = [128, 104]; A.waist = 176; A.belt = [89, 151]; break;
+    case "overalls":
+      add(P, TOP, "a"); two(P, SL.short, "a"); A.neck = "round"; add(P, PANTS); add(P, "M100,112 L140,112 L146,172 L94,172 Z");
+      two(P, "M100,113 L92,84 L99,82 L107,113 Z"); A.hems.push([91, 118, 374], [122, 149, 374]); A.btnPts = [[103, 118], [137, 118]];
+      A.pocket = [111, 128]; A.chest = [134, 240]; A.waist = 172; break;
+    case "tutu":
+      sleeves(); add(P, SWIM); two(P, "M98,94 L99,80 L105,80 L106,97 Z"); add(P, tutuD(56), "a", false, 0.92); add(P, tutuD(44), "m", false, 0.92);
+      A.hems.push([76, 164, 232]); A.waist = 168; A.neckY = 100; A.chest = [108, 126]; A.btn = [108, 160]; break;
+    case "coat": add(P, COAT); sleeves("long"); lapels(); P.push({ raw: `<path d="M120,136 V304" stroke="rgba(0,0,0,.25)" stroke-width="2"/>` }); A.hems.push([78, 162, 304]); A.btn = [150, 290]; A.btnX = 126; A.waist = 178; A.belt = [88, 152]; A.pocket = [94, 244]; A.chest = [136, 110]; break;
+    case "blazer": add(P, TOPH); sleeves("long"); lapels(); A.hems.push([84, 156, 214]); A.btn = [146, 204]; A.btnX = 124; A.pocket = [94, 186]; A.chest = [136, 110]; A.waist = 176; A.belt = [89, 151]; break;
+    case "ballgown":
+      add(P, skirtD(382, 96), "a", false, 0.95); add(P, skirtD(376, 82)); add(P, TOP); sleeves(); A.neck = d.neck;
+      A.hems.push([38, 202, 376, 4.5]); A.waist = 168; A.btn = [100, 160]; A.pocket = null; A.belt = [93, 147]; break;
+  }
+  if (d.g === "overalls" || d.g === "hoodie") A.neckFixed = true;
+  return { P, B, A };
+}
+
+function mannequinSVG() {
+  return `<ellipse cx="120" cy="392" rx="56" ry="8" fill="#000" opacity=".1"/>
+  <g stroke-linecap="round" fill="none"><path d="M108,206 L106,378 M132,206 L134,378 M84,90 L68,198 M156,90 L172,198" stroke="${MANN_D}" stroke-width="19"/>
+  <path d="M108,206 L106,378 M132,206 L134,378 M84,90 L68,198 M156,90 L172,198" stroke="${MANN}" stroke-width="15"/></g>
+  <circle cx="67" cy="204" r="8" fill="${MANN}" stroke="${MANN_D}" stroke-width="2"/><circle cx="173" cy="204" r="8" fill="${MANN}" stroke="${MANN_D}" stroke-width="2"/>
+  <path d="M86,82 Q120,74 154,82 L150,130 Q146,158 145,172 Q153,190 152,208 L88,208 Q87,190 95,172 Q94,158 90,130 Z" fill="${MANN}" stroke="${MANN_D}" stroke-width="2"/>
+  <rect x="111" y="62" width="18" height="22" fill="${MANN}"/><path d="M111,64 V80 M129,64 V80" stroke="${MANN_D}" stroke-width="2"/>
+  <circle cx="120" cy="44" r="26" fill="${MANN}" stroke="${MANN_D}" stroke-width="2"/>
+  <circle cx="111" cy="44" r="2.6" fill="#6b4a2b"/><circle cx="129" cy="44" r="2.6" fill="#6b4a2b"/>
+  <path d="M112,53 Q120,59 128,53" fill="none" stroke="#6b4a2b" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="104" cy="51" r="4" fill="#ff9aa8" opacity=".35"/><circle cx="136" cy="51" r="4" fill="#ff9aa8" opacity=".35"/>`;
+}
+
+function trimsSVG(d, A, u, Ac) {
+  let s = ""; const dk = shade(Ac, -0.4); const T = new Set(d.trims || []);
+  const hemPts = (step, off = 0) => { const pts = []; A.hems.forEach(([x1, x2, y, b = 0]) => { const n = Math.max(1, Math.round((x2 - x1) / step)); for (let i = 0; i <= n; i++) { const t = i / n; pts.push([x1 + (x2 - x1) * t, y + off + b * Math.sin(Math.PI * t)]); } }); return pts; };
+  const neckPts = () => { const pts = []; const y0 = A.neckY || (A.neck || A.neckFixed ? 85 : 84); for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push([103 + 34 * t, y0 + (A.neckY ? 0 : 12 * Math.sin(Math.PI * t))]); } return pts; };
+  const waistPts = () => { const y = A.waist || 176; const pts = []; for (let i = 0; i <= 6; i++) pts.push([A.belt[0] + 4 + ((A.belt[1] - A.belt[0] - 8) * i) / 6, y]); return pts; };
+  if (T.has("ruffles")) A.hems.forEach(([x1, x2, y, b = 0]) => { let p = `M${x1},${y - 2}`; const n = Math.max(2, Math.round((x2 - x1) / 10)); const w = (x2 - x1) / n; for (let i = 0; i < n; i++) p += ` q${w / 2},14 ${w},0`; p += ` L${x2},${y - 6} L${x1},${y - 6} Z`; s += `<path d="${p}" transform="translate(0 ${b})" fill="${Ac}" stroke="${dk}" stroke-width="1.5"/>`; });
+  if (T.has("fringe")) hemPts(5).forEach(([x, y]) => (s += `<path d="M${x},${y} L${x},${y + 13}" stroke="${Ac}" stroke-width="2.4" stroke-linecap="round"/>`));
+  if (T.has("lace")) hemPts(8).forEach(([x, y]) => (s += `<circle cx="${x}" cy="${y + 2}" r="4.4" fill="#fff" stroke="#d7d7de" stroke-width="1"/><circle cx="${x}" cy="${y + 3}" r="1.3" fill="#d7d7de"/>`));
+  if (T.has("feathers")) hemPts(11).forEach(([x, y], i) => (s += `<ellipse cx="${x}" cy="${y + 6}" rx="4.5" ry="9" fill="${i % 2 ? "#fff" : Ac}" stroke="${i % 2 ? "#ddd" : dk}" transform="rotate(${i % 2 ? 14 : -14} ${x} ${y + 6})"/>`));
+  if (T.has("pompoms")) hemPts(14).forEach(([x, y]) => (s += `<circle cx="${x}" cy="${y + 6}" r="4.8" fill="${Ac}" stroke="${dk}" stroke-width="1.2"/><circle cx="${x - 1.5}" cy="${y + 4.5}" r="1.5" fill="#fff" opacity=".6"/>`));
+  if (T.has("sparkle")) hemPts(12, -6).forEach(([x, y], i) => (s += `<path d="${starP(x, y + (i % 2 ? 3 : 0), 4.5, 1.6)}" fill="#ffe066" stroke="#e0a800" stroke-width=".6" class="twinkle"/>`));
+  if (T.has("belt")) { const [x1, x2] = A.belt, y = A.waist || 176; s += `<rect x="${x1}" y="${y - 5}" width="${x2 - x1}" height="10" rx="3" fill="${Ac}" stroke="${dk}" stroke-width="1.5"/><rect x="114" y="${y - 7}" width="12" height="14" rx="2" fill="none" stroke="#f4c430" stroke-width="3"/>`; }
+  if (T.has("zip") && A.btn) s += `<path d="M${A.btnX || 120},${A.btn[0]} V${A.btn[1]}" stroke="#aab2bf" stroke-width="4" stroke-dasharray="2 1.6"/><rect x="${(A.btnX || 120) - 3}" y="${A.btn[0]}" width="6" height="10" rx="2" fill="#7d8796"/>`;
+  if (T.has("buttons")) {
+    const pts = A.btnPts || (A.btn ? [0, 1, 2, 3].map((i) => [A.btnX || 120, A.btn[0] + 6 + ((A.btn[1] - A.btn[0] - 12) * i) / 3]) : [[120, 92]]);
+    pts.forEach(([x, y]) => (s += `<circle cx="${x + (T.has("zip") && !A.btnPts ? 8 : 0)}" cy="${y}" r="3.6" fill="${Ac}" stroke="${dk}" stroke-width="1.3"/><circle cx="${x - 1 + (T.has("zip") && !A.btnPts ? 8 : 0)}" cy="${y}" r=".7" fill="${dk}"/><circle cx="${x + 1 + (T.has("zip") && !A.btnPts ? 8 : 0)}" cy="${y}" r=".7" fill="${dk}"/>`));
+  }
+  if (T.has("pocket")) { const [x, y] = A.pocket || [100, 186]; s += `<rect x="${x}" y="${y}" width="20" height="17" rx="3" fill="url(#${u}p)" stroke="${dk}" stroke-width="1.5"/><rect x="${x + 2.5}" y="${y + 2.5}" width="15" height="12" rx="2" fill="none" stroke="${Ac}" stroke-width="1.2" stroke-dasharray="2.4 1.8"/>`; }
+  const [cx, cy] = A.chest;
+  if (T.has("flower")) s += `<g stroke="${dk}" stroke-width=".6">${flowerSVG(cx, cy, 4.2, Ac)}</g>`;
+  if (T.has("starpatch")) s += `<path d="${starP(cx + (T.has("flower") ? 16 : 0), cy, 8)}" fill="#ffd23f" stroke="#d58e12" stroke-width="1.4"/>`;
+  if (T.has("heartpatch")) s += `<path d="${heartP(cx - (T.has("flower") || T.has("starpatch") ? 16 : 0), cy - 7, 14)}" fill="${Ac}" stroke="${dk}" stroke-width="1.4"/>`;
+  if (T.has("gems")) ((A.neck || A.neckY || A.neckFixed) ? neckPts() : waistPts()).forEach(([x, y], i) => (s += `<path d="M${x},${y - 4} L${x + 3.5},${y} L${x},${y + 4} L${x - 3.5},${y} Z" fill="${["#6fe3ff", "#ff7ad9", "#b9f2ff"][i % 3]}" stroke="#fff" stroke-width=".8" class="twinkle"/>`));
+  if (T.has("pearls")) { const pts = neckPts(); pts.forEach(([x, y]) => (s += `<circle cx="${x}" cy="${y + 3}" r="2.8" fill="#fffdf6" stroke="#d6cdb8" stroke-width=".8"/>`)); }
+  if (T.has("bow")) { const y = A.waist || (A.neckY ? A.neckY + 4 : 92), x = 120; s += `<path d="M${x},${y} L${x - 15},${y - 9} L${x - 15},${y + 9} Z M${x},${y} L${x + 15},${y - 9} L${x + 15},${y + 9} Z M${x - 2},${y + 2} L${x - 8},${y + 18} M${x + 2},${y + 2} L${x + 8},${y + 18}" fill="${Ac}" stroke="${dk}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="4" fill="${Ac}" stroke="${dk}" stroke-width="1.5"/>`; }
+  return s;
+}
+
+function accSVG(acc, Ac) {
+  let s = ""; const dk = shade(Ac, -0.4);
+  const shoe = (x, dir, fill, stroke, extra = "") => `<path d="M${x - 9 * dir},372 L${x + 9 * dir},372 L${x + 10 * dir},380 Q${x + 22 * dir},381 ${x + 22 * dir},389 L${x - 10 * dir},389 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>${extra}`;
+  const feet = acc.feet;
+  if (feet === "sneakers") [[106, -1], [134, 1]].forEach(([x, d]) => (s += shoe(x, d, "#fff", "#b9bfcc", `<path d="M${x - 6 * d},380 L${x + 12 * d},382" stroke="${Ac}" stroke-width="3"/><path d="M${x - 10 * d},389 L${x + 22 * d},389" stroke="${Ac}" stroke-width="3"/>`)));
+  if (feet === "boots") [[106, -1], [134, 1]].forEach(([x, d]) => (s += `<rect x="${x - 10}" y="326" width="20" height="54" rx="4" fill="${Ac}" stroke="${dk}" stroke-width="1.6"/>` + shoe(x, d, Ac, dk)));
+  if (feet === "thongs") [[106, -1], [134, 1]].forEach(([x, d]) => (s += `<ellipse cx="${x + 4 * d}" cy="389" rx="16" ry="4" fill="${Ac}" stroke="${dk}"/><path d="M${x - 8},384 L${x + 4 * d},378 L${x + 10},385" fill="none" stroke="${dk}" stroke-width="2.5"/>`));
+  if (feet === "sparkleshoes") [[106, -1], [134, 1]].forEach(([x, d]) => (s += shoe(x, d, "#f2c94c", "#b8860b", `<circle cx="${x + 4 * d}" cy="383" r="1.5" fill="#fff" class="twinkle"/><circle cx="${x + 13 * d}" cy="385" r="1.2" fill="#fff" class="twinkle"/>`)));
+  switch (acc.neck) {
+    case "scarf": s += `<path d="M104,76 Q120,90 136,76 L139,88 Q120,102 101,88 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.6"/><path d="M124,92 L134,134 L123,136 L116,94 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.6"/><path d="M125,128 l-1,10 M129,127 l0,10" stroke="${dk}" stroke-width="1.5"/>`; break;
+    case "bowtie": s += `<path d="M120,88 L108,81 L108,95 Z M120,88 L132,81 L132,95 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.6"/><rect x="116" y="84" width="8" height="8" rx="2" fill="${Ac}" stroke="${dk}" stroke-width="1.5"/>`; break;
+  }
+  switch (acc.face) {
+    case "sunnies": s += `<rect x="102" y="37" width="16" height="11" rx="4" fill="#222"/><rect x="122" y="37" width="16" height="11" rx="4" fill="#222"/><path d="M118,41 L122,41 M102,40 L95,38 M138,40 L145,38" stroke="#222" stroke-width="2"/><path d="M105,40 l5,0" stroke="#fff" stroke-width="1.5" opacity=".7"/>`; break;
+    case "heartglasses": s += `<path d="${heartP(110, 35, 15)}" fill="#ff4f9a" fill-opacity=".9" stroke="#b0105a" stroke-width="1.6"/><path d="${heartP(130, 35, 15)}" fill="#ff4f9a" fill-opacity=".9" stroke="#b0105a" stroke-width="1.6"/><path d="M116,40 L124,40" stroke="#b0105a" stroke-width="2"/>`; break;
+  }
+  switch (acc.head) {
+    case "cap": s += `<path d="M93,32 Q93,5 120,5 Q147,5 147,32 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.8"/><path d="M140,30 Q164,28 174,36 L144,36 Z" fill="${dk}"/><circle cx="120" cy="6" r="3" fill="${dk}"/>`; break;
+    case "sunhat": s += `<ellipse cx="120" cy="28" rx="52" ry="11" fill="#f1d98c" stroke="#c9a75a" stroke-width="1.8"/><path d="M97,28 Q97,0 120,0 Q143,0 143,28 Z" fill="#f1d98c" stroke="#c9a75a" stroke-width="1.8"/><path d="M97,20 Q120,24 143,20 L143,28 Q120,32 97,28 Z" fill="${Ac}"/>`; break;
+    case "beanie": s += `<path d="M94,36 Q93,3 120,3 Q147,3 146,36 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.8"/><rect x="91" y="27" width="58" height="11" rx="5" fill="${shade(Ac, -0.15)}" stroke="${dk}" stroke-width="1.5"/><circle cx="120" cy="0" r="8" fill="#fff" stroke="#ddd"/>`; break;
+    case "partyhat": s += `<path d="M101,26 L120,-18 L139,26 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.8"/><circle cx="114" cy="12" r="2.5" fill="#fff"/><circle cx="125" cy="2" r="2.5" fill="#ffd23f"/><circle cx="127" cy="18" r="2.5" fill="#fff"/><circle cx="120" cy="-19" r="5" fill="#ffd23f" stroke="#d58e12"/>`; break;
+    case "crown": s += `<path d="M97,26 L97,2 L108,14 L120,-6 L132,14 L143,2 L143,26 Z" fill="#f4c430" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/><circle cx="120" cy="16" r="3.5" fill="#e63946"/><circle cx="106" cy="20" r="2.5" fill="#3a8bff"/><circle cx="134" cy="20" r="2.5" fill="#2fb45a"/>`; break;
+    case "tophat": s += `<rect x="103" y="-18" width="34" height="40" rx="3" fill="#2a2b35"/><rect x="103" y="10" width="34" height="7" fill="${Ac}"/><ellipse cx="120" cy="22" rx="30" ry="6" fill="#2a2b35"/>`; break;
+    case "flowercrown": for (let i = 0; i < 7; i++) { const a = Math.PI + (i * Math.PI) / 6; const x = 120 + Math.cos(a) * 26, y = 40 + Math.sin(a) * 24; s += `<g stroke="rgba(0,0,0,.2)" stroke-width=".5">${flowerSVG(x, y, 3.6, i % 2 ? Ac : "#ffb3d1", i % 2 ? "#fff" : "#ffd23f")}</g>`; } break;
+    case "bunny": s += `<ellipse cx="106" cy="-2" rx="8" ry="24" fill="#fff" stroke="#ddd" stroke-width="1.5" transform="rotate(-12 106 -2)"/><ellipse cx="106" cy="-2" rx="4" ry="17" fill="#ffb3c8" transform="rotate(-12 106 -2)"/><ellipse cx="134" cy="-2" rx="8" ry="24" fill="#fff" stroke="#ddd" stroke-width="1.5" transform="rotate(12 134 -2)"/><ellipse cx="134" cy="-2" rx="4" ry="17" fill="#ffb3c8" transform="rotate(12 134 -2)"/><path d="M96,30 Q120,8 144,30" fill="none" stroke="${Ac}" stroke-width="5" stroke-linecap="round"/>`; break;
+  }
+  switch (acc.hand) {
+    case "handbag": s += `<path d="M164,200 Q174,180 184,200" fill="none" stroke="${dk}" stroke-width="3"/><path d="M158,200 L190,200 L194,228 L154,228 Z" fill="${Ac}" stroke="${dk}" stroke-width="1.8"/><circle cx="174" cy="208" r="2.6" fill="#f4c430"/>`; break;
+    case "wand": s += `<path d="M172,206 L190,148" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><path d="${starP(192, 142, 11)}" fill="#ffd23f" stroke="#d58e12" stroke-width="1.5" class="twinkle"/><circle cx="206" cy="132" r="1.8" fill="#ffd23f" class="twinkle"/><circle cx="180" cy="128" r="1.4" fill="#ffd23f" class="twinkle"/>`; break;
+    case "balloon": s += `<path d="M173,204 Q186,170 194,128" fill="none" stroke="#777" stroke-width="1.2"/><ellipse cx="196" cy="104" rx="19" ry="23" fill="${Ac}" stroke="${dk}" stroke-width="1.6"/><path d="M192,127 L200,127 L196,121 Z" fill="${Ac}"/><ellipse cx="189" cy="94" rx="4" ry="7" fill="#fff" opacity=".45"/>`; break;
+  }
+  return s;
+}
+
+/* renderDesign: SVG of a design. o.noMann = garment only (for rack and tiles) */
+function renderDesign(d, o = {}) {
+  const u = "d" + ++UID;
+  const M = CL[d.main].hex, Ac = CL[d.accent].hex;
+  const { P, B, A } = buildGarment(d);
+  const out = shade(M, -0.38), outA = shade(Ac, -0.38), fc = fabClass(d.fabric);
+  const tulle = d.fabric === "tulle";
+  const piece = (p) => {
+    if (p.raw) return p.raw;
+    const fill = p.c === "a" ? Ac : `url(#${u}p)`, ol = p.c === "a" ? outA : out, op = p.op || (tulle ? 0.88 : 1);
+    const body = `<path d="${p.d}" fill="${fill}" fill-opacity="${op}"/><path d="${p.d}" fill="url(#${u}f)" class="${fc}"/><path d="${p.d}" fill="url(#${u}s)"/><path d="${p.d}" fill="none" stroke="${ol}" stroke-width="2" stroke-linejoin="round"/>`;
+    return p.mir ? `<g transform="translate(240 0) scale(-1 1)">${body}</g>` : body;
+  };
+  let neck = "";
+  const nk = A.neckFixed ? "round" : A.neck;
+  if (nk && NECK[nk]) {
+    neck = `<path d="${NECK[nk].cut}" fill="${MANN}"/><path d="${NECK[nk].line}" fill="none" stroke="${d.g === "overalls" ? outA : out}" stroke-width="2"/>`;
+    if (nk === "collar") neck += `<g>${["M103,80 L95,99 L120,95 Q110,90 103,80 Z"].map((dd) => `<path d="${dd}" fill="${Ac}" stroke="${outA}" stroke-width="1.6" stroke-linejoin="round"/><path d="${dd}" fill="${Ac}" stroke="${outA}" stroke-width="1.6" stroke-linejoin="round" transform="translate(240 0) scale(-1 1)"/>`).join("")}</g>`;
+  }
+  const defs = `<defs>${patDef(u + "p", d.pattern, M, Ac)}${fabDef(u + "f", d.fabric)}<linearGradient id="${u}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>`;
+  let vb = o.vb || "0 -24 240 424";
+  if (o.noMann && !o.vb) { // crop tightly around the garment so small previews are big
+    const ys = A.hems.map((h) => h[2] + 14), xs = A.hems.flatMap((h) => [h[0], h[1]]);
+    const top = B.length ? 8 : ["skirt", "shorts", "pants"].includes(d.g) ? 160 : 74;
+    const bot = Math.max(220, ...ys), l = Math.min(54, ...xs) - 6, r = Math.max(186, ...xs) + 6;
+    const w = r - l, h = bot - top, s = Math.max(w, h);
+    vb = `${l - (s - w) / 2} ${top - (s - h) / 2} ${s} ${s}`;
+  }
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs}${B.map(piece).join("")}${o.noMann ? "" : mannequinSVG()}${P.map(piece).join("")}${neck}${trimsSVG(d, A, u, Ac)}${o.noMann ? "" : accSVG(d.acc || {}, Ac)}</svg>`;
+}
+function swatchSVG(pattern, fabric, M, A) {
+  const u = "w" + ++UID;
+  return `<svg viewBox="0 0 70 58" aria-hidden="true"><defs>${patDef(u + "p", pattern, M, A)}${fabDef(u + "f", fabric)}</defs><rect x="2" y="2" width="66" height="54" rx="12" fill="url(#${u}p)" stroke="rgba(0,0,0,.15)" stroke-width="2"/><rect x="2" y="2" width="66" height="54" rx="12" fill="url(#${u}f)" class="${fabClass(fabric)}"/></svg>`;
+}
+
+/* ---------- customers ---------- */
+function animalSVG(i, mood = "ok", shirt = "#ff5c9d") {
+  const a = ANIMALS[i], H = a.head, D = shade(H, -0.32), L = shade(H, 0.5);
+  let ears = "", extra = "", snout = "", mouthY = 76, eyes = [[39, 47], [61, 47]];
+  const inner = "#ffb3c8";
+  switch (a.ear) {
+    case "koala": ears = `<circle cx="20" cy="30" r="17" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="20" cy="30" r="10" fill="#fff" opacity=".85"/><circle cx="80" cy="30" r="17" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="80" cy="30" r="10" fill="#fff" opacity=".85"/>`; break;
+    case "round": ears = `<circle cx="25" cy="27" r="11" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="25" cy="27" r="5.5" fill="${inner}"/><circle cx="75" cy="27" r="11" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="75" cy="27" r="5.5" fill="${inner}"/>`; break;
+    case "tiny": ears = `<circle cx="27" cy="27" r="7" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="73" cy="27" r="7" fill="${H}" stroke="${D}" stroke-width="2"/>`; break;
+    case "point": ears = `<path d="M22,40 L24,6 L44,25 Z" fill="${H}" stroke="${D}" stroke-width="2" stroke-linejoin="round"/><path d="M27,32 L28,15 L38,25 Z" fill="${inner}"/><path d="M78,40 L76,6 L56,25 Z" fill="${H}" stroke="${D}" stroke-width="2" stroke-linejoin="round"/><path d="M73,32 L72,15 L62,25 Z" fill="${inner}"/>`; break;
+    case "long": ears = `<ellipse cx="34" cy="12" rx="8" ry="22" fill="${H}" stroke="${D}" stroke-width="2" transform="rotate(-14 34 12)"/><ellipse cx="34" cy="12" rx="4" ry="15" fill="${inner}" transform="rotate(-14 34 12)"/><ellipse cx="66" cy="12" rx="8" ry="22" fill="${H}" stroke="${D}" stroke-width="2" transform="rotate(14 66 12)"/><ellipse cx="66" cy="12" rx="4" ry="15" fill="${inner}" transform="rotate(14 66 12)"/>`; break;
+    case "bilby": ears = `<ellipse cx="28" cy="10" rx="11" ry="27" fill="${H}" stroke="${D}" stroke-width="2" transform="rotate(-20 28 10)"/><ellipse cx="28" cy="10" rx="6" ry="20" fill="${inner}" transform="rotate(-20 28 10)"/><ellipse cx="72" cy="10" rx="11" ry="27" fill="${H}" stroke="${D}" stroke-width="2" transform="rotate(20 72 10)"/><ellipse cx="72" cy="10" rx="6" ry="20" fill="${inner}" transform="rotate(20 72 10)"/>`; break;
+  }
+  if (a.extra === "spikes") for (let k = 0; k < 9; k++) { const ang = Math.PI + (k * Math.PI) / 8; const x = 50 + Math.cos(ang) * 30, y = 50 + Math.sin(ang) * 30, x2 = 50 + Math.cos(ang) * 44, y2 = 50 + Math.sin(ang) * 44; const nx = Math.cos(ang + Math.PI / 2) * 5, ny = Math.sin(ang + Math.PI / 2) * 5; ears += `<path d="M${x - nx},${y - ny} L${x2},${y2} L${x + nx},${y + ny} Z" fill="#4a3424" stroke="#f3e6d0" stroke-width="1"/>`; }
+  if (a.extra === "crest") ears += `<path d="M44,24 Q36,2 48,-2 Q46,12 52,22 Q56,4 66,2 Q58,14 58,26 Z" fill="#ffd23f" stroke="#e0a800" stroke-width="1.5"/>`;
+  if (a.extra === "frogeyes") { ears += `<circle cx="33" cy="28" r="14" fill="${H}" stroke="${D}" stroke-width="2"/><circle cx="67" cy="28" r="14" fill="${H}" stroke="${D}" stroke-width="2"/>`; eyes = [[33, 27], [67, 27]]; }
+  if (a.extra === "face") extra += `<ellipse cx="50" cy="58" rx="22" ry="19" fill="#fff"/>`;
+  if (a.extra === "stripe") extra += `<path d="M24,44 Q38,40 50,46 Q62,40 76,44 L76,50 Q62,46 50,52 Q38,46 24,50 Z" fill="#5b4636" opacity=".85"/><path d="M28,30 Q50,16 72,30 Q60,26 50,28 Q40,26 28,30Z" fill="#8a6a4f"/>`;
+  switch (a.snout) {
+    case "koala": snout = `<ellipse cx="50" cy="61" rx="9" ry="12" fill="#2b2b33"/><ellipse cx="47" cy="56" rx="3" ry="4" fill="#fff" opacity=".35"/>`; mouthY = 80; break;
+    case "muzzle": snout = `<ellipse cx="50" cy="65" rx="15" ry="11" fill="${L}"/><ellipse cx="50" cy="58" rx="5.5" ry="3.8" fill="#2b2b33"/>`; mouthY = 72; break;
+    case "small": snout = `<circle cx="50" cy="59" r="4" fill="${a.nose || "#2b2b33"}"/>`; mouthY = 66; break;
+    case "wide": snout = `<ellipse cx="50" cy="64" rx="17" ry="11" fill="${shade(H, 0.2)}"/><ellipse cx="50" cy="58" rx="8" ry="4.5" fill="#2b2b33"/>`; mouthY = 70; break;
+    case "beak": snout = `<path d="M40,57 Q50,51 60,57 L50,73 Z" fill="${a.beak}" stroke="${shade(a.beak, -0.3)}" stroke-width="1"/>`; mouthY = 0; break;
+    case "bill": snout = `<ellipse cx="50" cy="67" rx="21" ry="10" fill="#3d3f48"/><circle cx="45" cy="63" r="1.6" fill="#222"/><circle cx="55" cy="63" r="1.6" fill="#222"/>`; mouthY = 0; break;
+    case "long": snout = `<path d="M44,56 L50,86 L56,56 Z" fill="#3b2a1e"/>`; mouthY = 0; break;
+    case "frog": snout = `<circle cx="45" cy="56" r="1.6" fill="#1d5a1c"/><circle cx="55" cy="56" r="1.6" fill="#1d5a1c"/>`; mouthY = 66; break;
+  }
+  const W = a.snout === "frog" ? 18 : 7;
+  const mouth = !mouthY ? "" : mood === "happy" ? `<path d="M${50 - W},${mouthY} Q50,${mouthY + 10} ${50 + W},${mouthY}" fill="#7a2f3a" stroke="#3b1d22" stroke-width="1.6"/>` : mood === "sad" ? `<path d="M${50 - W},${mouthY + 5} Q50,${mouthY - 2} ${50 + W},${mouthY + 5}" fill="none" stroke="#3b1d22" stroke-width="2.2" stroke-linecap="round"/>` : `<path d="M${50 - W},${mouthY} Q50,${mouthY + 5} ${50 + W},${mouthY}" fill="none" stroke="#3b1d22" stroke-width="2.2" stroke-linecap="round"/>`;
+  const eyeSVG = eyes.map(([x, y]) => mood === "happy" ? `<path d="M${x - 5},${y + 1} Q${x},${y - 6} ${x + 5},${y + 1}" fill="none" stroke="#1d2147" stroke-width="2.6" stroke-linecap="round"/>` : `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/><circle cx="${x}" cy="${y + 1}" r="3.6" fill="#1d2147"/><circle cx="${x + 1.3}" cy="${y - 0.6}" r="1.2" fill="#fff"/>`).join("");
+  const brows = mood === "sad" ? eyes.map(([x, y], k) => `<path d="M${x - 6},${y - 9 + (k ? -3 : 3)} L${x + 6},${y - 9 + (k ? 3 : -3)}" stroke="#1d2147" stroke-width="2.4" stroke-linecap="round"/>`).join("") : "";
+  const blush = `<circle cx="29" cy="62" r="5" fill="#ff7c9c" opacity="${mood === "happy" ? 0.6 : 0.3}"/><circle cx="71" cy="62" r="5" fill="#ff7c9c" opacity="${mood === "happy" ? 0.6 : 0.3}"/>`;
+  const sparkle = mood === "happy" ? `<path d="${starP(88, 14, 7, 2.5)}" fill="#ffd23f"/><path d="${heartP(12, 6, 12)}" fill="#ff5c9d"/>` : "";
+  return `<svg viewBox="0 -6 100 116" aria-hidden="true"><path d="M12,110 Q14,84 50,82 Q86,84 88,110 Z" fill="${shirt}" stroke="${shade(shirt, -0.3)}" stroke-width="2"/>${ears}<circle cx="50" cy="52" r="30" fill="${H}" stroke="${D}" stroke-width="2"/>${extra}${blush}${eyeSVG}${brows}${snout}${mouth}${sparkle}</svg>`;
+}
+
+/* ---------- shop scene ---------- */
+function wallDef(id, w) {
+  const T = (wd, h, bg, inner) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${wd}" height="${h}"><rect width="${wd}" height="${h}" fill="${bg}"/>${inner}</pattern>`;
+  switch (w) {
+    case "damask": return T(40, 40, "#ffd3e3", `<circle cx="20" cy="20" r="9" fill="none" stroke="#ffb3cf" stroke-width="3"/><circle cx="0" cy="0" r="5" fill="#ffb3cf"/><circle cx="40" cy="40" r="5" fill="#ffb3cf"/><circle cx="40" cy="0" r="5" fill="#ffb3cf"/><circle cx="0" cy="40" r="5" fill="#ffb3cf"/>`);
+    case "spots": return T(30, 30, "#c9f5e6", `<circle cx="8" cy="8" r="5" fill="#fff"/><circle cx="23" cy="23" r="5" fill="#fff"/>`);
+    case "clouds": return T(120, 70, "#bfe6ff", `<g fill="#fff"><ellipse cx="30" cy="20" rx="18" ry="8"/><ellipse cx="42" cy="16" rx="12" ry="8"/><ellipse cx="90" cy="52" rx="18" ry="8"/><ellipse cx="78" cy="48" rx="11" ry="7"/></g>`);
+    case "stars": return T(50, 50, "#2b2f66", `<path d="${starP(12, 12, 5)}" fill="#ffd23f"/><path d="${starP(37, 36, 3)}" fill="#fff"/><circle cx="40" cy="10" r="1.2" fill="#fff"/>`);
+    case "gold": return T(36, 36, "#f6e2a8", `<path d="M18,0 L36,18 L18,36 L0,18 Z" fill="none" stroke="#e0bf62" stroke-width="2"/><circle cx="18" cy="18" r="3" fill="#e0bf62"/>`);
+    default: return T(40, 40, "#fff4e6", `<rect width="20" height="40" fill="#ffe0ea"/>`);
+  }
+}
+function floorDef(id, f) {
+  const T = (wd, h, bg, inner) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${wd}" height="${h}"><rect width="${wd}" height="${h}" fill="${bg}"/>${inner}</pattern>`;
+  switch (f) {
+    case "checker": return T(40, 40, "#fff", `<rect width="20" height="20" fill="#2a2b35"/><rect x="20" y="20" width="20" height="20" fill="#2a2b35"/>`);
+    case "carpet": return T(12, 12, "#ff9ec4", `<circle cx="3" cy="3" r="1.4" fill="#ffb8d4"/><circle cx="9" cy="9" r="1.4" fill="#ff86b5"/>`);
+    case "marble": return T(90, 45, "#f4f1ee", `<path d="M0,10 Q30,20 50,8 T90,14 M10,40 Q40,28 70,38" fill="none" stroke="#d6d0cb" stroke-width="1.5"/><path d="M45,0 V45 M0,45 H90" stroke="#e5e0db"/>`);
+    default: return T(80, 20, "#d39b66", `<path d="M0,0 H80 M40,0 V20 M0,20 H80" stroke="#b07a48" stroke-width="2"/><path d="M10,10 Q20,8 30,10" stroke="#c48a55" fill="none"/>`);
+  }
+}
+function shopScene() {
+  const has_ = (id) => G.un.deco.includes(id), u = "sc" + ++UID;
+  const cust = G.queue[0];
+  const rackN = hasTool("rack") ? 8 : 4;
+  let rack = `<path d="M150,82 H340 M160,82 V214 M330,82 V214" stroke="#8b93a8" stroke-width="5" stroke-linecap="round"/><path d="M150,214 H175 M315,214 H345" stroke="#8b93a8" stroke-width="5" stroke-linecap="round"/>`;
+  const w = 180 / rackN;
+  G.rack.forEach((it, i) => {
+    const x = 160 + i * w;
+    rack += `<path d="M${x + w / 2},82 l0,6 m-8,6 l8,-6 l8,6" stroke="#666" stroke-width="2" fill="none"/><svg x="${x}" y="88" width="${w}" height="110">${renderDesign(it.d, { noMann: true }).replace("<svg ", '<svg width="100%" height="100%" ')}</svg>`;
+    rack += `<rect x="${x + w / 2 - 15}" y="186" width="30" height="14" rx="4" fill="#fff3c4" stroke="#d58e12"/><text x="${x + w / 2}" y="197" font-size="10" font-weight="800" text-anchor="middle" fill="#5a3500">${esc(money(it.price))}</text>`;
+  });
+  const lights = has_("lights") ? Array.from({ length: 16 }, (_, i) => `<circle cx="${20 + i * 40}" cy="${8 + (i % 2) * 6}" r="5" fill="${["#ff5c9d", "#ffd23f", "#59a8ff", "#2fb45a"][i % 4]}"/>`).join("") + `<path d="M0,6 Q40,18 80,6 T160,6 T240,6 T320,6 T400,6 T480,6 T560,6 T640,6" fill="none" stroke="#555" stroke-width="1.2"/>` : "";
+  const queue = G.queue.slice(1, 5).map((c, i) => `<svg x="${16 + i * 46}" y="222" width="46" height="54">${animalSVG(c.a, "ok", c.shirt).replace("<svg ", '<svg width="100%" height="100%" ')}</svg>`).join("");
+  return `<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your shop">
+  <defs>${wallDef(u + "w", G.wall)}${floorDef(u + "f", G.floor)}<radialGradient id="${u}g"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="640" height="216" fill="url(#${u}w)"/><rect y="216" width="640" height="84" fill="url(#${u}f)"/><rect y="210" width="640" height="9" fill="#fff" opacity=".85"/>
+  ${has_("rug") ? `<ellipse cx="250" cy="262" rx="120" ry="24" fill="#b67cff" opacity=".85"/><ellipse cx="250" cy="262" rx="100" ry="17" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" opacity=".6"/>` : ""}
+  <rect x="20" y="40" width="112" height="112" rx="10" fill="#9fdcff" stroke="#fff" stroke-width="8"/><circle cx="104" cy="70" r="14" fill="#ffd23f"/><path d="M28,132 Q60,110 90,132 T130,128 V146 H28 Z" fill="#57c26a"/><path d="M76,40 V152 M20,96 H132" stroke="#fff" stroke-width="5"/>
+  <rect x="44" y="160" width="64" height="24" rx="6" fill="#ff5c9d"/><text x="76" y="177" font-size="14" font-weight="900" text-anchor="middle" fill="#fff" font-family="Fredoka,sans-serif">OPEN</text><path d="M60,160 L76,150 L92,160" stroke="#888" fill="none" stroke-width="1.5"/>
+  ${lights}
+  <rect x="190" y="12" width="300" height="46" rx="23" fill="#fff" stroke="#ff5c9d" stroke-width="4"/><text x="340" y="42" font-size="22" font-weight="700" text-anchor="middle" fill="#1d2147" font-family="Fredoka,sans-serif">✂️ ${esc(G.name)}</text>
+  ${has_("chandelier") ? `<path d="M560,0 V24" stroke="#c9a227" stroke-width="2"/><path d="M528,34 Q560,58 592,34 L586,30 Q560,46 534,30 Z" fill="#f4c430" stroke="#b8860b"/>${[532, 546, 560, 574, 588].map((x) => `<circle cx="${x}" cy="${46 + (x % 28 === 0 ? 4 : 0)}" r="3" fill="#bff3ff" stroke="#fff"/>`).join("")}<circle cx="560" cy="40" r="30" fill="url(#${u}g)" opacity=".7"/>` : ""}
+  ${has_("disco") ? `<path d="M520,0 V22" stroke="#888" stroke-width="2"/><circle cx="520" cy="36" r="15" fill="#c9cfd8" stroke="#8c95a3"/><path d="M506,32 H534 M506,40 H534 M520,21 V51 M512,23 V49 M528,23 V49" stroke="#fff" stroke-width="1" opacity=".8"/><circle cx="515" cy="31" r="3" fill="#fff" class="twinkle"/>` : ""}
+  ${has_("neon") ? `<text x="610" y="110" font-size="38" text-anchor="middle" style="filter:drop-shadow(0 0 6px #ff5c9d)">💗</text>` : ""}
+  ${has_("mirror") ? `<ellipse cx="365" cy="130" rx="22" ry="40" fill="#cdeeff" stroke="#f4c430" stroke-width="6"/><path d="M352,110 L366,96 M354,124 L374,104" stroke="#fff" stroke-width="3" opacity=".8"/>` : ""}
+  ${rack}
+  ${cust ? `<svg x="420" y="58" width="128" height="148">${animalSVG(cust.a, "ok", cust.shirt).replace("<svg ", '<svg width="100%" height="100%" ')}</svg>` : `<text x="484" y="140" font-size="15" font-weight="800" text-anchor="middle" fill="#4b5078">No one at the counter</text>`}
+  <rect x="395" y="168" width="230" height="72" rx="10" fill="#fff" stroke="#e7c2d6" stroke-width="3"/><path d="M395,184 H625" stroke="#ffb3cf" stroke-width="10"/><rect x="395" y="236" width="230" height="8" fill="#e7c2d6"/>
+  <rect x="566" y="138" width="46" height="32" rx="6" fill="#8b93a8"/><rect x="572" y="144" width="34" height="10" rx="2" fill="#bff3c8"/><rect x="560" y="164" width="58" height="8" rx="3" fill="#6b7280"/>
+  ${has_("fish") ? `<rect x="410" y="136" width="56" height="34" rx="6" fill="#9fe3ff" stroke="#fff" stroke-width="3" opacity=".9"/><text x="438" y="162" font-size="20" text-anchor="middle">🐠</text>` : ""}
+  ${has_("plant") ? `<text x="608" y="290" font-size="52" text-anchor="middle">🪴</text>` : ""}
+  ${has_("sofa") ? `<text x="270" y="282" font-size="58" text-anchor="middle">🛋️</text>` : ""}
+  ${has_("cat") ? `<text x="352" y="288" font-size="34" text-anchor="middle">🐈</text>` : ""}
+  ${queue}
+  </svg>`;
+}
+
+/* =====================================================================
+   MONEY, MATCHING AND SCORING
+   ===================================================================== */
+function designCost(d) {
+  const f = FB[d.fabric], m = metres(d), fu = unit(f.c);
+  const lines = [[`${f.n}: ${m} m × ${money(fu)}`, m * fu]];
+  if (hasTool("scissors") && m * fu >= 300) lines.push(["✂️ Sharp scissors saving", -(hard() ? roundP(m * fu * 0.1) : 100)]);
+  const p = PT[d.pattern]; if (p.c) lines.push([`${p.n} pattern`, unit(p.c)]);
+  (d.trims || []).forEach((t) => lines.push([TR[t].n, unit(TR[t].c)]));
+  Object.values(d.acc || {}).forEach((a) => lines.push([AC[a].n, unit(AC[a].c)]));
+  if (U.free) lines.forEach((l) => (l[1] = 0));
+  return { lines, total: lines.reduce((s, l) => s + l[1], 0) };
+}
+function harmony(d) {
+  const a = CL[d.main], b = CL[d.accent];
+  if (a.id === b.id) return { k: "same", n: "All one colour", sc: 6, tip: "Try a second colour for your trims and pattern." };
+  if (a.hue == null || b.hue == null) return { k: "neutral", n: "Neutral pair", sc: 7, tip: "White, black, grey, cream, gold and silver go with everything." };
+  const diff = Math.min((a.hue - b.hue + 12) % 12, (b.hue - a.hue + 12) % 12);
+  return [
+    { k: "mono", n: "Monochrome", sc: 8, tip: "Light and dark of the same colour. Calm and classy!" },
+    { k: "analog", n: "Analogous", sc: 9, tip: "Neighbours on the colour wheel. They blend smoothly." },
+    { k: "analog", n: "Analogous", sc: 9, tip: "Neighbours on the colour wheel. They blend smoothly." },
+    { k: "contrast", n: "Bold contrast", sc: 7, tip: "Fun and bright! Try opposites for the biggest pop." },
+    { k: "triad", n: "Triadic", sc: 8, tip: "Spread evenly around the wheel. Lively!" },
+    { k: "split", n: "Split complementary", sc: 9, tip: "Nearly opposite. Bright but balanced." },
+    { k: "comp", n: "Complementary", sc: 10, tip: "Opposites on the colour wheel make each other POP!" }
+  ][diff];
+}
+function trendHits(d) { if (!G || !G.trend || U.free) return 0; const t = G.trend; return (d.main === t.c || d.accent === t.c ? 1 : 0) + (t.k === "p" ? (d.pattern === t.v ? 1 : 0) : (d.fabric === t.v ? 1 : 0)); }
+function colourOK(c, d) { if (c.colType === "id") return d.main === c.col; return FAMS[c.col].test(CL[d.main]); }
+function wishList(c, d) {
+  const o = OCC[c.occ];
+  const colLabel = c.colType === "id" ? CL[c.col].n : FAMS[c.col].n;
+  const colSw = c.colType === "id" ? `<i class="sw" style="background:${CL[c.col].hex}"></i>` : "🎨";
+  return [
+    { i: "👗", t: GM[c.g].n, ok: d && d.g === c.g, lock: !has("g", c.g), need: true },
+    { i: colSw, t: colLabel, ok: d && colourOK(c, d), lock: c.colType === "id" && !has("c", c.col) },
+    { i: "✨", t: c.pat ? PT[c.pat].n : "Any pattern", ok: d && (!c.pat || d.pattern === c.pat), lock: c.pat && !has("p", c.pat) },
+    { i: o.icon, t: `Fabric for a ${o.n}`, ok: d && o.f.includes(d.fabric), tip: "Good fabrics: " + o.f.map((f) => FB[f].n).join(", ") },
+    { i: "🌟", t: "Wow! 2+ trims or extras, or today's trend", ok: d && ((d.trims || []).length + Object.keys(d.acc || {}).length >= 2 || trendHits(d) > 0) }
+  ];
+}
+const starsOf = (c, d) => (d.g !== c.g ? 0 : wishList(c, d).filter((w) => w.ok).length);
+function willing(c, d) {
+  const st = starsOf(c, d), q = FB[d.fabric].q;
+  if (st >= 5) return c.budget;
+  let f = 0.55 + 0.09 * st + 0.03 * Math.max(0, q - 2) + 0.05 * trendHits(d) + Math.min(0.15, charm() * 0.012);
+  return Math.min(c.budget, Math.floor((c.budget * f) / (hard() ? 5 : 100)) * (hard() ? 5 : 100));
+}
+function chips(list) {
+  return `<div class="chips">${list.map((w) => `<span class="chip ${w.ok ? "ok" : w.lock ? "lock" : "no"}" title="${esc(w.tip || "")}">${w.ok ? "✅" : w.i} ${esc(w.t)}${w.lock ? " 🔒" : ""}</span>`).join("")}</div>`;
+}
+function reqText(c) {
+  const g = GM[c.g].n, o = OCC[c.occ];
+  const col = c.colType === "id" ? CL[c.col].n.toLowerCase() : FAMS[c.col].say;
+  const art = /^[aeiou]/i.test(g) ? "an" : "a";
+  return `Hi! I need ${g === "Pants" || g === "Shorts" || g === "Pyjamas" || g === "Overalls" ? "some" : art} ${g.toLowerCase()} for a ${o.n}. I love ${col}${c.pat ? `, with ${PT[c.pat].n.toLowerCase()}` : ""}. I can spend up to ${money(c.budget)}.`;
+}
+
+/* =====================================================================
+   DAYS AND CUSTOMERS
+   ===================================================================== */
+function makeTrend() {
+  const c = pick(COLOURS.filter((x) => x.fam !== "neutral")).id;
+  return Math.random() < 0.5 ? { c, k: "p", v: pick(PATTERNS.slice(1)).id } : { c, k: "f", v: pick(FABRICS).id };
+}
+const trendLabel = (t) => `${CL[t.c].n} + ${t.k === "p" ? PT[t.v].n : FB[t.v].n}`;
+function makeCustomer(taken) {
+  let occ = null, g = null;
+  const occs = Object.keys(OCC);
+  for (let k = 0; k < 40 && !g; k++) {
+    const o = pick(occs), gs = OCC[o].g.filter((x) => has("g", x));
+    if (!gs.length) continue;
+    const fresh = G.stats.sold < 3; // the first few customers always want something you can make
+    if (!OCC[o].f.some((f) => has("f", f)) && (fresh || Math.random() < 0.7)) continue;
+    occ = o; g = !fresh && Math.random() < 0.15 ? pick(OCC[o].g) : pick(gs);
+  }
+  if (!g) { occ = "school"; g = "tshirt"; }
+  let colType = "id", col;
+  if (Math.random() < 0.7) { const pool = COLOURS.filter((c) => has("c", c.id)); col = G.stats.sold >= 3 && Math.random() < 0.12 ? pick(COLOURS).id : pick(pool).id; }
+  else { colType = "fam"; const fams = ["warm", "cool", "dark"].concat(COLOURS.some((c) => c.fam === "pastel" && has("c", c.id)) ? ["pastel"] : []); col = pick(fams); }
+  let pat = null;
+  if (Math.random() < 0.55) { const pool = PATTERNS.filter((p) => p.id !== "plain" && has("p", p.id)); pat = G.stats.sold >= 3 && Math.random() < 0.15 ? pick(PATTERNS.slice(1)).id : pick(pool).id; }
+  let a; for (let k = 0; k < 20; k++) { a = Math.floor(Math.random() * ANIMALS.length); if (!taken.includes(a)) break; }
+  const cheapest = OCC[occ].f.map((f) => FB[f]).sort((x, y) => x.c - y.c)[0];
+  const gm = GM[g];
+  const base = (gm.m * unit(cheapest.c) + 250) * 2 + gm.v;
+  let b = base * rnd(1.05, 1.35) * (1 + 0.1 * level()) * (hasTool("poster") ? 1.15 : 1) * (hasTool("golden") ? 1.1 : 1);
+  b = hard() ? Math.round(b / 50) * 50 : Math.round(b / 100) * 100;
+  return { a, g, occ, colType, col, pat, budget: b, shirt: pick(COLOURS.slice(0, 12)).hex };
+}
+function startDay() {
+  G.trend = G.nextTrend || makeTrend(); G.nextTrend = makeTrend();
+  const n = Math.min(6, 3 + (hasTool("window") ? 1 : 0) + (level() >= 2 ? 1 : 0) + (level() >= 4 ? 1 : 0));
+  G.queue = []; const taken = [];
+  for (let i = 0; i < n; i++) { const c = makeCustomer(taken); taken.push(c.a); G.queue.push(c); }
+  G.log = { income: 0, tips: 0, rack: 0, mat: 0, rent: 0, unlock: 0, served: 0, interest: 0, show: 0, start: G.money };
+  G.show = G.day % 5 === 0 ? { theme: Math.floor(Math.random() * THEMES.length), done: false } : null;
+  save();
+}
+function ledger(t, a) { G.ledger.unshift({ d: G.day, t, a }); if (G.ledger.length > 150) G.ledger.length = 150; }
+function spend(c, t, kind) { G.money -= c; if (kind) G.log[kind] += c; ledger(t, -c); }
+function earn(c, t, kind) { G.money += c; if (kind) G.log[kind] += c; ledger(t, c); }
+
+/* =====================================================================
+   SOUND, SPEECH, TOASTS
+   ===================================================================== */
+let AUD = null;
+function tone(f, d = 0.08, type = "sine", v = 0.07, delay = 0) {
+  if (!SET.sound) return;
+  try {
+    AUD = AUD || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AUD.currentTime + delay, o = AUD.createOscillator(), g = AUD.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(AUD.destination); o.start(t); o.stop(t + d + 0.03);
+  } catch (e) {}
+}
+const SFX = {
+  click: () => tone(700, 0.04, "triangle", 0.04),
+  coin: () => { tone(988, 0.08, "square", 0.035); tone(1319, 0.25, "square", 0.035, 0.08); },
+  sew: () => { for (let i = 0; i < 12; i++) tone(180 + (i % 2) * 40, 0.04, "sawtooth", 0.025, i * 0.1); },
+  yay: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, "triangle", 0.06, i * 0.1)),
+  no: () => { tone(330, 0.15, "sine", 0.06); tone(247, 0.25, "sine", 0.06, 0.13); },
+  buy: () => [660, 880, 1320].forEach((f, i) => tone(f, 0.12, "triangle", 0.05, i * 0.07))
+};
+function speak(t) {
+  try { speechSynthesis.cancel(); const s = new SpeechSynthesisUtterance(String(t).replace(/[\u{1F000}-\u{1FFFF}☀-➿]/gu, "")); s.rate = 0.95; speechSynthesis.speak(s); } catch (e) {}
+}
+let toastT = null;
+function toast(msg, gold) {
+  const old = document.querySelector(".toastx"); if (old) old.remove();
+  const t = document.createElement("div"); t.className = "toastx" + (gold ? " gold" : ""); t.innerHTML = msg; document.body.appendChild(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
+}
+function award(id) {
+  if (!G || G.ach.includes(id)) return; const a = ACH.find((x) => x[0] === id); if (!a) return;
+  G.ach.push(id); setTimeout(() => { toast(`🏆 Trophy: ${a[1]} ${a[2]}`, true); SFX.yay(); }, 900);
+}
+function checkAch() {
+  if (!G) return; const s = G.stats;
+  if (s.sold >= 1) award("first"); if (s.sold >= 10) award("ten"); if (s.sold >= 50) award("fifty");
+  if (s.change >= 5) award("change5"); if (s.change >= 25) award("change25");
+  if (G.money >= 10000) award("rich100"); if (G.money >= 50000) award("rich500");
+  if (G.un.f.length >= 8) award("fab8"); if (G.un.c.length >= 16) award("col16");
+  if (s.rackSold >= 10) award("rack10"); if (charm() >= 5) award("decor5"); if (G.piggy >= 5000) award("saver"); if (level() >= 4) award("legend");
+}
+
+/* =====================================================================
+   OVERLAYS
+   ===================================================================== */
+function ov(html, cls = "") { const o = $("ov"); const again = o.classList.contains("on"); o.innerHTML = `<div class="card-box ${cls}${again ? " noanim" : ""}">${html}</div>`; o.classList.add("on"); const b = o.querySelector(".btn.gold,.btn.green"); if (b) setTimeout(() => b.focus(), 50); }
+function closeOv() { $("ov").classList.remove("on"); $("ov").innerHTML = ""; }
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function renderBar() {
+  const inGame = !!G && !U.free && U.screen !== "start";
+  $("bar").classList.toggle("hidden", U.screen === "start");
+  ["stMoney", "stDay", "stFans", "nav"].forEach((id) => $(id).classList.toggle("hidden", !inGame));
+  $("shopName").textContent = U.free ? "🎨 Free Design Studio" : G ? `${G.name} · ${LEVELS[level()][1]}` : "";
+  if (G) { $("sMoney").textContent = money(G.money); $("sDay").textContent = G.day; $("sFans").textContent = G.fans; $("sLevel").textContent = "FANS"; }
+  document.querySelectorAll("#nav .btn").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === U.screen ? "true" : "false"));
+}
+function render() {
+  renderBar();
+  const m = $("main");
+  const fn = { start: viewStart, shop: viewShop, studio: viewStudio, upgrades: viewUpgrades, book: viewBook, look: viewLook }[U.screen] || viewStart;
+  const st = m.scrollTop; m.innerHTML = fn(); if (U.keepScroll) m.scrollTop = st; U.keepScroll = false;
+}
+
+/* ---------- start ---------- */
+function viewStart() {
+  const sv = store.get(KEY);
+  const demo = { g: "dress", sleeves: "puff", neck: "collar", length: "knee", fabric: "satin", main: "pink", accent: "white", pattern: "spots", trims: ["bow", "lace"], acc: { head: "flowercrown", feet: "sparkleshoes" } };
+  if (U.making) return viewNew();
+  return `<div class="start panel">
+    <div class="hero">${renderDesign(demo)}</div>
+    <h2 class="h">Welcome to Stitch Shop!</h2>
+    <p class="muted">Design outfits, sell them to your customers and grow your shop.</p>
+    ${sv ? `<div class="hint">Your shop: <b>${esc(sv.name)}</b> · Day ${sv.day} · ${moneyFor(sv)} · ${sv.fans} fans</div>` : ""}
+    <div class="row c">
+      ${sv ? `<button class="btn gold big" data-act="continue">▶ Keep running my shop</button>` : ""}
+      <button class="btn ${sv ? "ghost" : "gold"} big" data-act="newShop">🏪 ${sv ? "Start a new shop" : "Open my shop"}</button>
+      <button class="btn pink big" data-act="freeDesign">🎨 Free Design</button>
+    </div>
+    <p class="muted small" style="margin-top:12px">Free Design: every fabric and colour is unlocked. Make anything and save it to your Lookbook.</p>
+  </div>`;
+}
+function moneyFor(sv) { return sv.mode === "hard" ? "$" + (sv.money / 100).toFixed(2) : "$" + Math.round(sv.money / 100); }
+const NAMES1 = ["Sunny", "Sparkly", "Kanga", "Koala", "Rainbow", "Gumnut", "Wattle", "Starry", "Velvet", "Button", "Lucky", "Twinkle"];
+const NAMES2 = ["Stitches", "Threads", "Boutique", "Fashion House", "Sew Shop", "Studio", "Wardrobe", "Designs"];
+function viewNew() {
+  if (!U.newName) U.newName = pick(NAMES1) + " " + pick(NAMES2);
+  const M = [["easy", "Years 1–2", "Whole dollars. Small change. Counting helper."], ["med", "Years 3–4", "Whole dollars. Bigger notes and change."], ["hard", "Years 5–6", "Dollars AND cents. Coins down to 5c."]];
+  return `<div class="start panel">
+    <h2 class="h">Open your shop</h2>
+    <p class="muted">Pick your money level. You can change it later in ⚙️ Settings.</p>
+    <div class="modes">${M.map(([id, n, d]) => `<button class="mode ${U.newMode === id ? "on" : ""}" data-act="newMode" data-v="${id}"><b>${n}</b>${d}</button>`).join("")}</div>
+    <p class="muted">Your shop's name:</p>
+    <div class="row c"><span class="tag" style="font-size:28px">${esc(U.newName)}</span><button class="btn ghost" data-act="reName">🎲 New name</button></div>
+    <div class="row c" style="margin-top:16px"><button class="btn ghost" data-act="backStart">Back</button><button class="btn gold big" data-act="openShop">Open the doors! 🎉</button></div>
+  </div>`;
+}
+
+/* ---------- shop ---------- */
+function viewShop() {
+  const c = G.queue[0];
+  const goal = G.goal && CATMAP[G.goal[0]] && CATMAP[G.goal[0]][G.goal[1]];
+  const rackN = hasTool("rack") ? 8 : 4;
+  let hint = "";
+  if (G.day === 1 && G.stats.sold === 0) hint = `<div class="hint">👋 A customer is waiting! Read what they want, then tap <b>Design it!</b></div>`;
+  else if (!c) hint = `<div class="hint">🌙 No more customers today. Make outfits for your rack, or close the shop for the day.</div>`;
+  const custCard = c ? `<div class="cust"><div class="face">${animalSVG(c.a, "ok", c.shirt)}</div>
+      <div class="bubble"><b>${esc(ANIMALS[c.a].n)}</b> <button class="ico" data-act="speak" title="Read it to me">🔊</button>
+      <p>${esc(reqText(c))}</p>${chips(wishList(c, null))}</div></div>
+      <div class="row" style="margin-top:12px"><button class="btn gold big" data-act="serve">✂️ Design it!</button><button class="btn ghost" data-act="skip">Sorry, I can't make that</button>
+      <span class="muted small">${G.queue.length - 1 ? `${G.queue.length - 1} more waiting` : "Last customer today"}</span></div>` : `<div class="row"><b>The shop is quiet.</b></div>`;
+  const show = G.show && !G.show.done ? THEMES[G.show.theme] : null;
+  return `${hint}<div class="grid2">
+   <div><div class="panel scene">${shopScene()}</div><div class="panel">${custCard}</div></div>
+   <div class="side">
+    ${show ? `<div class="panel show-card"><h3 class="h">🎪 Fashion Show today!</h3><p>Theme: <b>${show.icon} ${show.n}</b></p><p class="muted small">Entry ${money(entryFee())}. Win up to ${money(prizes()[0])}!</p><div class="row"><button class="btn gold" data-act="enterShow">Enter the show</button></div></div>` : ""}
+    <div class="panel trend-card"><h3 class="h">🔥 Today's trend</h3><div class="row"><i class="dot" style="display:inline-block;width:26px;height:26px;border-radius:50%;background:${CL[G.trend.c].hex};border:3px solid rgba(0,0,0,.15)"></i><b>${esc(trendLabel(G.trend))}</b></div><p class="muted small" style="margin:6px 0 0">Use the trend to make customers happier and sell more from your rack.${hasTool("mag") ? `<br>📰 Tomorrow: <b>${esc(trendLabel(G.nextTrend))}</b>` : ""}</p></div>
+    ${goal ? `<div class="panel"><h3 class="h">🎯 Saving for ${esc(goal.n)}</h3><div class="goalbar"><i style="width:${clamp((G.money / goal.u) * 100, 0, 100)}%"></i></div><p class="muted small" style="margin:0">${money(Math.min(G.money, goal.u))} of ${money(goal.u)}${G.money >= goal.u ? " · <b>You can buy it now!</b>" : ` · need ${money(goal.u - G.money)} more`}</p></div>` : `<div class="panel"><h3 class="h">🎯 Savings goal</h3><p class="muted small" style="margin:0">Tap 🎯 on anything in <b>Upgrades</b> to save up for it.</p></div>`}
+    <div class="panel"><h3 class="h">🧥 Shop rack (${G.rack.length}/${rackN})</h3>
+      <p class="muted small" style="margin:0">Outfits on the rack might sell to shoppers at the end of the day.</p>
+      <div class="rack">${G.rack.map((it, i) => `<div class="it">${renderDesign(it.d, { noMann: true })}<button class="x" data-act="unrack" data-v="${i}" title="Take off the rack">×</button>${money(it.price)}</div>`).join("")}${G.rack.length < rackN ? `<div class="empty">+</div>` : ""}</div>
+      <button class="btn green" data-act="rackMake" ${G.rack.length >= rackN ? "disabled" : ""}>👗 Make for the rack</button></div>
+    <button class="btn pink big" data-act="endDay">🌙 Close shop for the day</button>
+   </div></div>`;
+}
+
+/* ---------- studio ---------- */
+function newDesign(g) {
+  const gid = g && has("g", g) ? g : "dress";
+  return Object.assign({ g: gid, fabric: "cotton", main: "white", accent: "pink", pattern: "plain", trims: [], acc: {} }, defaultsFor(gid));
+}
+function tileLock(cat, it) { return has(cat, it.id) ? "" : `<span class="lk">🔒 ${money(it.u)}</span>`; }
+function viewStudio() {
+  const d = U.design, ctx = U.ctx, c = U.cust;
+  const cost = designCost(d), h = harmony(d);
+  let head = "";
+  if (ctx === "order") head = `<div class="mini-req">${animalSVG(c.a, "ok", c.shirt)}<div><b>${esc(ANIMALS[c.a].n)}</b> <button class="ico" data-act="speak">🔊</button><br><span class="muted small">Budget: up to ${money(c.budget)}</span></div></div>${chips(wishList(c, d))}`;
+  else if (ctx === "show") { const t = THEMES[G.show.theme]; head = `<h3 class="h">🎪 ${t.icon} ${t.n}</h3><p class="muted small" style="margin:0">Judges love: ${t.c.slice(0, 4).map((x) => CL[x].n).join(", ")} · ${t.f.slice(0, 3).map((x) => FB[x].n).join(", ")} · ${t.p.map((x) => PT[x].n).join(", ")}</p>`; }
+  else if (ctx === "rack") head = `<h3 class="h">🧥 Making an outfit for the rack</h3><p class="muted small" style="margin:0">Trend today: <b>${esc(trendLabel(G.trend))}</b></p>`;
+  else head = `<h3 class="h">🎨 Free Design</h3><p class="muted small" style="margin:0">Everything is unlocked. Make anything you like!</p>`;
+  const tabs = [["g", "👗 Clothes"], ["f", "🧵 Fabric"], ["c", "🎨 Colours"], ["p", "✨ Pattern"], ["t", "🎀 Trims"], ["a", "👒 Extras"]];
+  const tr = G && !U.free ? G.trend : null;
+  let body = "";
+  if (U.tab === "g") {
+    body = `<div class="tiles">${GARMENTS.map((g) => { const dd = Object.assign({}, d, defaultsFor(g.id), { g: g.id, trims: [], acc: {} }); return `<button class="tile ${d.g === g.id ? "on" : ""} ${has("g", g.id) ? "" : "locked"}" data-act="pick" data-k="g" data-v="${g.id}">${tileLock("g", g)}${renderDesign(dd, { noMann: true })}${g.n}<small>${g.m} m fabric</small></button>`; }).join("")}</div>`;
+    const o = GM[d.g].o;
+    body += `<div class="opts">${Object.keys(o).map((k) => `<div class="row"><span class="lab">${OPTN[k]}</span><div class="seg">${o[k].map((v) => `<button class="btn" data-act="opt" data-k="${k}" data-v="${v}" aria-pressed="${d[k] === v}">${OPTV[v]}${(k === "sleeves" || k === "length") && v === "long" ? " (+1 m)" : ""}</button>`).join("")}</div></div>`).join("")}</div>`;
+  } else if (U.tab === "f") {
+    body = `<div class="tiles">${FABRICS.map((f) => `<button class="tile ${d.fabric === f.id ? "on" : ""} ${has("f", f.id) ? "" : "locked"}" data-act="pick" data-k="f" data-v="${f.id}" title="${esc(f.desc)}">${tileLock("f", f)}${tr && tr.k === "f" && tr.v === f.id ? '<span class="trend">🔥</span>' : ""}${swatchSVG("plain", f.id, CL[d.main].hex, CL[d.accent].hex)}${f.n}<small>${money(unit(f.c))} per m · ${"★".repeat(f.q)}</small></button>`).join("")}</div>
+    <p class="muted small">${esc(FB[d.fabric].desc)} ${ctx === "order" ? `Good for a ${OCC[c.occ].n}: <b>${OCC[c.occ].f.map((f) => FB[f].n).join(", ")}</b>` : ""}</p>`;
+  } else if (U.tab === "c") {
+    body = `<div class="row" style="margin-bottom:10px"><span class="lab muted">Painting:</span><div class="seg"><button class="btn" data-act="paint" data-v="main" aria-pressed="${U.paint === "main"}">Main colour</button><button class="btn" data-act="paint" data-v="accent" aria-pressed="${U.paint === "accent"}">Accent colour</button></div><span class="muted small">Accent = pattern, collar and trims</span></div>
+    <div class="tiles">${COLOURS.map((cc) => `<button class="tile ${d[U.paint] === cc.id ? "on" : ""} ${has("c", cc.id) ? "" : "locked"} ${cc.fam === "metal" ? "metal" : ""}" data-act="pick" data-k="c" data-v="${cc.id}">${tileLock("c", cc)}${tr && tr.c === cc.id ? '<span class="trend">🔥</span>' : ""}<span class="dot" style="background:${cc.hex}"></span>${cc.n}<small>${d.main === cc.id ? "Main" : d.accent === cc.id ? "Accent" : "Free!"}</small></button>`).join("")}</div>`;
+  } else if (U.tab === "p") {
+    body = `<div class="tiles">${PATTERNS.map((p) => `<button class="tile ${d.pattern === p.id ? "on" : ""} ${has("p", p.id) ? "" : "locked"}" data-act="pick" data-k="p" data-v="${p.id}">${tileLock("p", p)}${tr && tr.k === "p" && tr.v === p.id ? '<span class="trend">🔥</span>' : ""}${swatchSVG(p.id, "cotton", CL[d.main].hex, CL[d.accent].hex)}${p.n}<small>${p.c ? "+" + money(unit(p.c)) : "Free"}</small></button>`).join("")}</div>`;
+  } else if (U.tab === "t") {
+    body = `<p class="muted small" style="margin-top:0">Tap to add or take off. You can have lots!</p><div class="tiles">${TRIMS.map((t) => `<button class="tile ${d.trims.includes(t.id) ? "on" : ""} ${has("t", t.id) ? "" : "locked"}" data-act="pick" data-k="t" data-v="${t.id}">${tileLock("t", t)}<span class="em">${t.icon}</span>${t.n}<small>+${money(unit(t.c))}</small></button>`).join("")}</div>`;
+  } else {
+    body = `<p class="muted small" style="margin-top:0">One extra for each spot: head, face, neck, hand and feet.</p>${Object.keys(SLOTS).map((sl) => `<h3 class="h" style="margin-top:8px">${SLOTS[sl]}</h3><div class="tiles">${ACCS.filter((a) => a.slot === sl).map((a) => `<button class="tile ${d.acc[sl] === a.id ? "on" : ""} ${has("a", a.id) ? "" : "locked"}" data-act="pick" data-k="a" data-v="${a.id}">${tileLock("a", a)}<span class="em">${a.icon}</span>${a.n}<small>+${money(unit(a.c))}</small></button>`).join("")}</div>`).join("")}`;
+  }
+  const doLabel = ctx === "free" ? "📸 Save to Lookbook" : `✂️ Sew it! (${money(cost.total)})`;
+  const short = !U.free && cost.total > G.money;
+  return `<div class="studio">
+    <div class="side">
+      <div class="panel st-head">${head}</div>
+      <div class="panel st-mann"><div class="mann">${renderDesign(d)}</div>
+        <div class="harm">${wheelSVG(d)}<div><b>${h.n}</b><br><span class="small muted">${h.tip}</span></div></div></div>
+      ${U.free ? "" : `<div class="panel st-rec"><h3 class="h">🧾 Cost to make</h3><table class="receipt">${cost.lines.map(([t, v]) => `<tr class="${v < 0 ? "neg" : ""}"><td>${esc(t)}</td><td>${money(v)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${money(cost.total)}</td></tr></table>
+        <p class="small muted" style="margin:6px 0 0">You have ${money(G.money)}. ${short ? `<b style="color:#d0303a">Not enough! Choose cheaper things.</b>` : `After sewing: ${money(G.money - cost.total)}`}</p></div>`}
+      <div class="row c st-btns"><button class="btn ghost" data-act="cancelStudio">✖ Cancel</button><button class="btn gold big" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div>
+    </div>
+    <div class="panel st-opts"><div class="sewbar"><span>${U.free ? "🎨 Make anything you like!" : `🧾 Cost: <b>${money(cost.total)}</b> · You have <b>${money(G.money)}</b>`}</span><button class="btn ghost" data-act="cancelStudio">✖</button><button class="btn gold" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div><div class="tabs seg">${tabs.map(([k, n]) => `<button class="btn" data-act="tab" data-v="${k}" aria-pressed="${U.tab === k}">${n}</button>`).join("")}</div>${body}</div>
+  </div>`;
+}
+function wheelSVG(d) {
+  const base = COLOURS.slice(0, 12); let s = "";
+  base.forEach((c, i) => { const a1 = ((i - 0.5) * 30 - 90) * Math.PI / 180, a2 = ((i + 0.5) * 30 - 90) * Math.PI / 180; s += `<path d="M50,50 L${50 + 44 * Math.cos(a1)},${50 + 44 * Math.sin(a1)} A44,44 0 0 1 ${50 + 44 * Math.cos(a2)},${50 + 44 * Math.sin(a2)} Z" fill="${c.hex}" stroke="#fff" stroke-width="1.5"/>`; });
+  s += `<circle cx="50" cy="50" r="17" fill="#fff"/>`;
+  [[d.main, "M"], [d.accent, "A"]].forEach(([id, l]) => { const c = CL[id]; if (c.hue == null) return; const a = (c.hue * 30 - 90) * Math.PI / 180; const x = 50 + 32 * Math.cos(a), y = 50 + 32 * Math.sin(a); s += `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#1d2147" stroke-width="2.5"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="900" text-anchor="middle" fill="#1d2147">${l}</text>`; });
+  const ca = CL[d.main], cb = CL[d.accent];
+  if (ca.hue != null && cb.hue != null && ca.hue !== cb.hue) { const p = (h) => [50 + 22 * Math.cos((h * 30 - 90) * Math.PI / 180), 50 + 22 * Math.sin((h * 30 - 90) * Math.PI / 180)]; const [x1, y1] = p(ca.hue), [x2, y2] = p(cb.hue); s += `<path d="M${x1},${y1} L${x2},${y2}" stroke="#1d2147" stroke-width="2" stroke-dasharray="3 2"/>`; }
+  return `<svg viewBox="0 0 100 100" aria-label="Colour wheel">${s}</svg>`;
+}
+
+/* ---------- upgrades ---------- */
+function viewUpgrades() {
+  const tabs = [["g", "👗 Clothes"], ["f", "🧵 Fabrics"], ["c", "🎨 Colours"], ["p", "✨ Patterns"], ["t", "🎀 Trims"], ["a", "👒 Extras"], ["deco", "🛋️ Shop decor"], ["tools", "🧰 Tools"]];
+  const cat = U.up;
+  const D = { g: "dress", sleeves: "short", neck: "round", length: "knee", fabric: "cotton", main: "pink", accent: "white", pattern: "spots", trims: [], acc: {} };
+  const card = (c, it, pv, desc) => {
+    const own = c === "wall" ? G.un.wall.includes(it.id) : c === "floor" ? G.un.floor.includes(it.id) : G.un[c].includes(it.id);
+    const isGoal = G.goal && G.goal[0] === c && G.goal[1] === it.id;
+    let btn;
+    if (own) btn = (c === "wall" || c === "floor") ? (G[c] === it.id ? `<button class="btn ghost" disabled>✔ Using</button>` : `<button class="btn" data-act="useDecor" data-k="${c}" data-v="${it.id}">Use it</button>`) : `<button class="btn ghost" disabled>✔ Yours</button>`;
+    else btn = G.money >= it.u ? `<button class="btn green" data-act="buy" data-k="${c}" data-v="${it.id}">Buy ${money(it.u)}</button>` : `<button class="btn ghost" disabled>${money(it.u)} · need ${money(it.u - G.money)}</button>`;
+    return `<div class="ucard ${own ? "owned" : ""}">${own ? "" : `<button class="goalb ${isGoal ? "on" : ""}" data-act="goal" data-k="${c}" data-v="${it.id}" title="Save up for this">🎯</button>`}<div class="pv">${pv}</div><b>${esc(it.n)}</b><p>${desc}</p>${btn}</div>`;
+  };
+  let cards = "";
+  if (cat === "g") cards = GARMENTS.map((g) => card("g", g, renderDesign(Object.assign({}, D, defaultsFor(g.id), { g: g.id }), { noMann: true }), `Uses ${g.m} m of fabric.`)).join("");
+  if (cat === "f") cards = FABRICS.map((f) => card("f", f, swatchSVG("plain", f.id, "#ff5c9d", "#fff"), `${esc(f.desc)}<br>${money(unit(f.c))} per metre · Quality ${"★".repeat(f.q)}<br>Good for: ${Object.values(OCC).filter((o) => o.f.includes(f.id)).map((o) => o.icon).join(" ")}`)).join("");
+  if (cat === "c") cards = COLOURS.map((c) => card("c", c, `<span class="dot" style="background:${c.hex}"></span>`, c.hue == null ? "A neutral. Goes with any colour." : `A ${c.fam} colour.`)).join("");
+  if (cat === "p") cards = PATTERNS.map((p) => card("p", p, swatchSVG(p.id, "cotton", "#ff5c9d", "#fff"), `${p.c ? money(unit(p.c)) + " each time you use it" : "Free to use"}`)).join("");
+  if (cat === "t") cards = TRIMS.map((t) => card("t", t, `<span class="em">${t.icon}</span>`, `${money(unit(t.c))} each time you use it`)).join("");
+  if (cat === "a") cards = ACCS.map((a) => card("a", a, `<span class="em">${a.icon}</span>`, `${SLOTS[a.slot]} · ${money(unit(a.c))} each time`)).join("");
+  if (cat === "deco") cards = `<div style="grid-column:1/-1"><p class="muted" style="margin:0">Every decoration adds <b>charm</b> ✨. Charm makes customers happier to pay more. Your charm: <b>${charm()}</b></p></div>` +
+    WALLS.map((w) => card("wall", w, `<svg viewBox="0 0 80 60" style="width:100px;height:76px;border-radius:12px"><defs>${wallDef("pw" + w.id, w.id)}</defs><rect width="80" height="60" fill="url(#pw${w.id})"/></svg>`, "Wallpaper")).join("") +
+    FLOORS.map((f) => card("floor", f, `<svg viewBox="0 0 80 60" style="width:100px;height:76px;border-radius:12px"><defs>${floorDef("pf" + f.id, f.id)}</defs><rect width="80" height="60" fill="url(#pf${f.id})"/></svg>`, "Floor")).join("") +
+    DECOR.map((x) => card("deco", x, `<span class="em">${x.icon}</span>`, "Shop decoration")).join("");
+  if (cat === "tools") cards = TOOLS.map((t) => card("tools", t, `<span class="em">${t.icon}</span>`, esc(t.desc))).join("");
+  return `<div class="panel" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">🛍️ Upgrades shop</h2><b>You have ${money(G.money)}</b></div>
+    <div class="tabs seg" style="margin-top:10px">${tabs.map(([k, n]) => `<button class="btn" data-act="upTab" data-v="${k}" aria-pressed="${cat === k}">${n}</button>`).join("")}</div>
+    <p class="muted small" style="margin:0">Spend wisely! Tap 🎯 to make something your savings goal.</p></div>
+    <div class="shopgrid">${cards}</div>`;
+}
+
+/* ---------- money book ---------- */
+function viewBook() {
+  const L = G.log, hist = G.hist || [];
+  const maxv = Math.max(100, ...hist.map((h) => Math.abs(h.p)));
+  const todayIn = L.income + L.tips + L.rack + L.show + L.interest, todayOut = L.mat + L.unlock + L.rent;
+  return `<div class="grid2"><div>
+    <div class="panel"><h2 class="h">📒 Money Book</h2>
+      <div class="facts" style="max-width:none"><span>💵 Money now</span><b>${money(G.money)}</b>
+      <span>➕ Money in today (sales, tips, prizes)</span><b class="plus">${money(todayIn)}</b>
+      <span>➖ Money out today (materials, upgrades)</span><b class="minus">${money(-todayOut)}</b>
+      <span>📈 Today's profit so far</span><b class="${todayIn - todayOut >= 0 ? "plus" : "minus"}">${money(todayIn - todayOut)}</b></div>
+      <p class="muted small"><b>Profit</b> = money in − money out. Spending on upgrades now can help you earn more later!</p></div>
+    <div class="panel"><h3 class="h">📊 Profit each day</h3>${hist.length ? `<div class="bars">${hist.slice(-10).map((h) => `<div><span>${money(h.p)}</span><i class="${h.p < 0 ? "neg" : ""}" style="height:${(Math.abs(h.p) / maxv) * 100}%"></i></div>`).join("")}</div><div class="bars" style="height:auto;border:0;padding-top:2px">${hist.slice(-10).map((h) => `<div>Day ${h.d}</div>`).join("")}</div>` : `<p class="muted">Close the shop at the end of the day to see your first bar.</p>`}</div>
+    <div class="panel"><h3 class="h">🧾 Everything you earned and spent</h3><table class="ledger">${G.ledger.slice(0, 60).map((e) => `<tr><td class="muted small">Day ${e.d}</td><td>${esc(e.t)}</td><td class="a ${e.a >= 0 ? "plus" : "minus"}">${e.a >= 0 ? "+" : ""}${money(e.a)}</td></tr>`).join("") || `<tr><td>Nothing yet!</td></tr>`}</table></div>
+  </div><div class="side">
+    ${hasTool("piggy") ? `<div class="panel"><h3 class="h">🐷 Piggy Bank</h3><div class="facts" style="max-width:none"><span>Saved</span><b>${money(G.piggy)}</b><span>Interest tonight (5%)</span><b class="plus">${money(interest())}</b></div>
+      <p class="muted small" style="margin:0 0 8px">Money in the piggy bank grows by 5% each night (up to ${money(hard() ? 2000 : 2000)} a night). You can't spend it until you take it out.</p>
+      <div class="row"><button class="btn green" data-act="piggy" data-v="500">Save ${money(500)}</button><button class="btn green" data-act="piggy" data-v="1000">Save ${money(1000)}</button><button class="btn ghost" data-act="piggy" data-v="-all">Take it all out</button></div></div>` : `<div class="panel"><h3 class="h">🐷 Piggy Bank</h3><p class="muted small" style="margin:0">Buy the Piggy Bank in Upgrades → Tools to save money and earn interest.</p></div>`}
+    <div class="panel"><h3 class="h">📈 Shop stats</h3><div class="facts" style="max-width:none"><span>Happy customers</span><b>${G.stats.sold}</b><span>5-star outfits</span><b>${G.stats.five}</b><span>Right change given</span><b>${G.stats.change}</b><span>Sold from the rack</span><b>${G.stats.rackSold}</b><span>Fashion show wins</span><b>${G.stats.wins}</b><span>Fans</span><b>${G.fans}</b><span>Shop level</span><b>${LEVELS[level()][1]}</b></div>
+      ${level() < LEVELS.length - 1 ? `<p class="muted small" style="margin:0">${LEVELS[level() + 1][0] - G.fans} more fans to become <b>${LEVELS[level() + 1][1]}</b>. Bigger shops get more customers with bigger budgets!</p>` : ""}</div>
+    <div class="panel"><h3 class="h">🏆 Trophies (${G.ach.length}/${ACH.length})</h3><div class="trophies">${ACH.map(([id, i, n]) => `<div class="trophy ${G.ach.includes(id) ? "got" : ""}"><span>${i}</span>${esc(n)}</div>`).join("")}</div></div>
+  </div></div>`;
+}
+const interest = () => Math.min(2000, hard() ? Math.floor((G.piggy * 0.05) / 5) * 5 : G.piggy >= 1000 ? Math.max(100, Math.round((G.piggy * 0.05) / 100) * 100) : 0);
+
+/* ---------- lookbook ---------- */
+function viewLook() {
+  return `<div class="panel" style="margin-bottom:12px"><h2 class="h" style="margin:0">📸 Lookbook</h2><p class="muted small" style="margin:6px 0 0">Every outfit you sell or save lands here (newest first, up to 40). ${U.free ? "" : "Tap <b>Make again</b> to sew a copy for your rack."}</p></div>
+  <div class="look">${LB.map((e, i) => `<div class="card">${renderDesign(e.d)}<div>${esc(e.t)}</div>${e.s != null ? `<div>${"⭐".repeat(e.s)}</div>` : ""}<div class="row">${U.free ? `<button class="btn" data-act="lookEdit" data-v="${i}">Edit</button>` : `<button class="btn" data-act="lookMake" data-v="${i}">Make again</button>`}<button class="btn ghost" data-act="lookDel" data-v="${i}" title="Delete">🗑️</button></div></div>`).join("") || `<p class="muted">Nothing here yet. Design something!</p>`}</div>
+  ${U.free ? `<div class="row c" style="margin-top:14px"><button class="btn gold big" data-act="freeNew">🎨 New design</button><button class="btn ghost big" data-act="backStart">Back</button></div>` : ""}`;
+}
+function addLook(d, t, s) { LB.unshift({ d: JSON.parse(JSON.stringify(d)), t, s }); if (LB.length > 40) LB.length = 40; }
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+function openStudio(ctx, design, cust) {
+  U.ctx = ctx; U.cust = cust || null; U.design = design; U.tab = "g"; U.paint = "main"; U.screen = "studio"; render(); $("main").scrollTop = 0;
+}
+function askUnlock(cat, id) {
+  if (U.free) return;
+  const it = CATMAP[cat][id];
+  const can = G.money >= it.u;
+  ov(`<h2>🔒 ${esc(it.n)}</h2><p>Unlock it for <b>${money(it.u)}</b>?<br>You have ${money(G.money)}${can ? `. After buying you'll have ${money(G.money - it.u)}.` : `. You need ${money(it.u - G.money)} more.`}</p>
+    <div class="row">${can ? `<button class="btn green big" data-act="buy" data-k="${cat}" data-v="${id}" data-then="pick">Unlock it!</button>` : `<button class="btn gold" data-act="goal" data-k="${cat}" data-v="${id}">🎯 Save up for it</button>`}<button class="btn ghost" data-act="closeOv">Not now</button></div>`);
+}
+const ACT = {
+  closeOv,
+  go(v) { if (U.screen === "studio" && v !== "studio") { if (!confirmLeave()) return; } U.screen = v; render(); $("main").scrollTop = 0; },
+  continue() { G = store.get(KEY); migrate(); U.free = false; U.screen = "shop"; render(); },
+  newShop() { U.making = true; U.newName = ""; render(); },
+  newMode(v) { U.newMode = v; render(); },
+  reName() { U.newName = pick(NAMES1) + " " + pick(NAMES2); render(); },
+  backStart() { U.making = false; U.free = false; U.screen = "start"; render(); },
+  openShop() {
+    const old = store.get(KEY);
+    if (old && !U.confirmNew) { U.confirmNew = true; ov(`<h2>Start again?</h2><p>This will close <b>${esc(old.name)}</b> (Day ${old.day}) for good. Your Lookbook stays.</p><div class="row"><button class="btn pink" data-act="openShop">Yes, new shop</button><button class="btn ghost" data-act="closeOvN">Keep my old shop</button></div>`); return; }
+    closeOv(); U.confirmNew = false;
+    G = newGame(U.newMode, U.newName); U.making = false; U.free = false; startDay(); U.screen = "shop"; render();
+    toast(`🎉 ${esc(G.name)} is open! You have ${money(G.money)} to start.`);
+  },
+  closeOvN() { U.confirmNew = false; closeOv(); },
+  freeDesign() { U.free = true; U.making = false; openStudio("free", newDesign("dress")); },
+  freeNew() { openStudio("free", newDesign("dress")); },
+  speak() { const c = U.screen === "studio" ? U.cust : G.queue[0]; if (c) speak(ANIMALS[c.a].n + " says: " + reqText(c)); },
+  serve() { const c = G.queue[0]; if (!c) return; openStudio("order", newDesign(c.g), c); },
+  skip() { const c = G.queue.shift(); toast(`${esc(ANIMALS[c.a].n)} waves goodbye. Maybe next time!`); save(); render(); },
+  rackMake() { openStudio("rack", newDesign("dress")); },
+  unrack(v) { const it = G.rack[+v]; ov(`<h2>Take it off the rack?</h2><p>You won't get back the ${money(it.cost)} it cost to make. It'll stay in your Lookbook.</p><div class="row"><button class="btn pink" data-act="unrackYes" data-v="${v}">Take it off</button><button class="btn ghost" data-act="closeOv">Keep it</button></div>`); },
+  unrackYes(v) { G.rack.splice(+v, 1); closeOv(); save(); render(); },
+  tab(v) { U.tab = v; U.keepScroll = true; render(); },
+  paint(v) { U.paint = v; U.keepScroll = true; render(); },
+  pick(v, b) {
+    const k = b.dataset.k, d = U.design;
+    if (!has(k, v)) return askUnlock(k, v);
+    if (k === "g") { if (d.g !== v) Object.assign(d, defaultsFor(v)); d.g = v; }
+    if (k === "f") d.fabric = v;
+    if (k === "c") { d[U.paint] = v; if (U.paint === "main" && !U.pickedAccent && d.accent === v) d.accent = v === "white" ? "pink" : "white"; if (U.paint === "accent") U.pickedAccent = true; }
+    if (k === "p") d.pattern = v;
+    if (k === "t") d.trims = d.trims.includes(v) ? d.trims.filter((x) => x !== v) : d.trims.concat(v);
+    if (k === "a") { const sl = AC[v].slot; if (d.acc[sl] === v) delete d.acc[sl]; else d.acc[sl] = v; }
+    U.keepScroll = true; render();
+  },
+  opt(v, b) { U.design[b.dataset.k] = v; U.keepScroll = true; render(); },
+  cancelStudio() { U.screen = U.free ? (U.ctx === "free" && LB.length ? "look" : "start") : "shop"; if (U.free && U.screen === "start") U.free = false; render(); },
+  sew() {
+    const d = U.design;
+    if (U.ctx === "free") { addLook(d, "My design", null); save(); toast("📸 Saved to your Lookbook!"); SFX.yay(); U.screen = "look"; render(); return; }
+    if (U.ctx === "order" && d.g !== U.cust.g) { SFX.no(); ov(`<div class="say">${animalSVG(U.cust.a, "sad", U.cust.shirt)}<div class="bubble">Oh no! I asked for ${/^[aeiou]/i.test(GM[U.cust.g].n) ? "an" : "a"} <b>${GM[U.cust.g].n}</b>, not ${/^[aeiou]/i.test(GM[d.g].n) ? "an" : "a"} ${GM[d.g].n}!</div></div><div class="row"><button class="btn gold" data-act="fixGarment">Switch to ${GM[U.cust.g].n}</button><button class="btn ghost" data-act="closeOv">OK</button></div>`); return; }
+    const cost = designCost(d);
+    if (cost.total > G.money) { SFX.no(); toast("Not enough money! Pick cheaper fabric or fewer trims."); return; }
+    spend(cost.total, `Materials: ${GM[d.g].n}`, "mat"); U.lastCost = cost.total; save(); renderBar();
+    SFX.sew();
+    ov(`<div class="sewing"><h2>Sewing…</h2><svg viewBox="0 0 220 140"><rect x="20" y="96" width="180" height="20" rx="6" fill="#ffb3cf"/><path d="M40,60 H170 Q186,60 186,76 V96 H150 V80 H60 V96 H40 Z" fill="#fff" stroke="#c9cde6" stroke-width="3"/><rect x="150" y="40" width="40" height="30" rx="8" fill="#ff5c9d"/><g class="needle"><rect x="70" y="80" width="4" height="22" fill="#8b93a8"/></g><path d="M20,106 H200" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/><circle cx="170" cy="55" r="6" fill="#fff"/></svg><div class="pbar"><i></i></div><p>Zip, zip, zip!</p></div>`);
+    setTimeout(() => { closeOv(); afterSew(); }, 1400);
+  },
+  fixGarment() { closeOv(); const d = U.design; Object.assign(d, defaultsFor(U.cust.g)); d.g = U.cust.g; render(); },
+  priceAdj(v) { U.price = Math.max(hard() ? 5 : 100, U.price + +v); U.keepPrice = true; (U.ctx === "rack" ? showRackPrice : showPrice)(); },
+  offer() { offerPrice(); },
+  sellAt() { U.price = U.offerW; acceptSale(); },
+  backToPrice() { showPrice(); },
+  till(v) { U.till.push(+v); SFX.coin(); showChange(); },
+  tillUndo() { U.till.pop(); showChange(); },
+  tillClear() { U.till = []; showChange(); },
+  countHelp() { U.showCount = !U.showCount; showChange(); },
+  giveChange() { checkChange(); },
+  doneSale() { closeOv(); U.screen = "shop"; render(); checkLevel(); },
+  hangRack() { const d = U.design; G.rack.push({ d: JSON.parse(JSON.stringify(d)), cost: U.lastCost, price: U.price }); addLook(d, "Rack outfit", null); save(); closeOv(); U.screen = "shop"; render(); toast("🧥 Hung on the rack! Shoppers might buy it tonight."); },
+  endDay() {
+    if (G.queue.length && !U.sureEnd) { U.sureEnd = true; ov(`<h2>Close early?</h2><p>${G.queue.length} customer${G.queue.length > 1 ? "s are" : " is"} still waiting. They'll go home if you close now.</p><div class="row"><button class="btn pink" data-act="endDay">Close the shop</button><button class="btn ghost" data-act="closeOvE">Keep serving</button></div>`); return; }
+    U.sureEnd = false; closeOv(); endDay();
+  },
+  closeOvE() { U.sureEnd = false; closeOv(); },
+  nextDay() { closeOv(); G.day++; startDay(); U.screen = "shop"; render(); if (G.show) toast(`🎪 It's Fashion Show day! Theme: ${THEMES[G.show.theme].n}`, true); checkLevel(); },
+  buy(v, b) {
+    const cat = b.dataset.k, it = CATMAP[cat][v];
+    if (G.money < it.u) { SFX.no(); toast(`You need ${money(it.u - G.money)} more.`); return; }
+    spend(it.u, `Bought ${it.n}`, "unlock"); G.un[cat].push(v);
+    if (G.goal && G.goal[0] === cat && G.goal[1] === v) G.goal = null;
+    if (cat === "wall" || cat === "floor") G[cat] = v;
+    SFX.buy(); toast(`🎉 You got ${esc(it.n)}!`); checkAch(); save(); closeOv();
+    if (b.dataset.then === "pick" && U.screen === "studio") { ACT.pick(v, { dataset: { k: cat } }); return; }
+    U.keepScroll = true; render();
+  },
+  goal(v, b) { const k = b.dataset.k; G.goal = G.goal && G.goal[0] === k && G.goal[1] === v ? null : [k, v]; save(); closeOv(); if (G.goal) toast(`🎯 Saving for ${esc(CATMAP[k][v].n)}. Check your progress in the shop.`); U.keepScroll = true; render(); },
+  useDecor(v, b) { G[b.dataset.k] = v; save(); U.keepScroll = true; render(); },
+  upTab(v) { U.up = v; render(); },
+  piggy(v) {
+    if (v === "-all") { const p = G.piggy; if (!p) return; G.piggy = 0; G.money += p; ledger("Took money out of piggy bank", p); }
+    else { const a = Math.min(+v, G.money); if (a <= 0) { toast("No money to save!"); return; } G.money -= a; G.piggy += a; ledger("Saved in piggy bank", -a); SFX.coin(); }
+    checkAch(); save(); U.keepScroll = true; render();
+  },
+  lookDel(v) { LB.splice(+v, 1); save(); U.keepScroll = true; render(); },
+  lookEdit(v) { openStudio("free", JSON.parse(JSON.stringify(LB[+v].d))); },
+  lookMake(v) {
+    const d = JSON.parse(JSON.stringify(LB[+v].d));
+    const locked = [["g", d.g], ["f", d.fabric], ["c", d.main], ["c", d.accent], ["p", d.pattern]].concat(d.trims.map((t) => ["t", t]), Object.values(d.acc).map((a) => ["a", a])).filter(([k, id]) => !has(k, id));
+    if (locked.length) { toast(`You need to unlock ${locked.map(([k, id]) => CATMAP[k][id].n).join(", ")} first.`); return; }
+    if (G.rack.length >= (hasTool("rack") ? 8 : 4)) { toast("Your rack is full!"); return; }
+    openStudio("rack", d);
+  },
+  enterShow() {
+    const fee = G.show.paid ? 0 : entryFee();
+    if (G.money < fee) { toast(`You need ${money(fee)} to enter.`); return; }
+    const t = THEMES[G.show.theme];
+    ov(`<h2>${t.icon} ${t.n}</h2><p>Design an outfit for the catwalk! Three judges score:</p><ul class="checks"><li>🎯 <b>Theme</b>: colours, fabric and pattern that fit "${t.n}"</li><li>🎡 <b>Colour harmony</b>: how well your two colours go together on the colour wheel</li><li>💡 <b>Creativity</b>: trims, extras, patterns and fancy fabric</li></ul><p>${fee ? `Entry fee: <b>${money(fee)}</b> (plus your materials)` : "You've already paid the entry fee."}</p><div class="row"><button class="btn gold big" data-act="showGo">Let's go!</button><button class="btn ghost" data-act="closeOv">Not now</button></div>`);
+  },
+  showGo() { closeOv(); if (!G.show.paid) { spend(entryFee(), "Fashion show entry fee", "unlock"); G.show.paid = true; } save(); openStudio("show", newDesign(THEMES[G.show.theme].g || "dress")); },
+  settings() {
+    ov(`<h2>⚙️ Settings</h2><div class="row c" style="flex-direction:column;align-items:stretch">
+      <button class="btn ${SET.sound ? "green" : "ghost"}" data-act="setSound">${SET.sound ? "🔊 Sound on" : "🔇 Sound off"}</button>
+      ${G && !U.free ? `<button class="btn ${SET.change ? "green" : "ghost"}" data-act="setChange">${SET.change ? "🪙 Giving change: ON" : "🪙 Giving change: OFF"}</button>
+      <p class="muted small" style="margin:6px 0">Money level:</p><div class="seg" style="justify-content:center">${[["easy", "Years 1–2"], ["med", "Years 3–4"], ["hard", "Years 5–6"]].map(([id, n]) => `<button class="btn" data-act="setMode" data-v="${id}" aria-pressed="${G.mode === id}">${n}</button>`).join("")}</div>` : ""}
+      <button class="btn ghost" data-act="closeOv" style="margin-top:12px">Done</button></div>`);
+  },
+  setSound() { SET.sound = !SET.sound; save(); ACT.settings(); },
+  setChange() { SET.change = !SET.change; save(); ACT.settings(); },
+  setMode(v) {
+    G.mode = v;
+    if (v !== "hard") { G.money = Math.round(G.money / 100) * 100; G.piggy = Math.round(G.piggy / 100) * 100; G.queue.forEach((c) => (c.budget = Math.round(c.budget / 100) * 100)); G.rack.forEach((r) => (r.price = Math.round(r.price / 100) * 100)); }
+    save(); ACT.settings(); render();
+  }
+};
+function confirmLeave() { return true; }
+function newGame(mode, name) {
+  return {
+    v: 1, mode, name, money: 3000, day: 1, fans: 0, wall: "stripes", floor: "wood", goal: null, rack: [], queue: [], trend: null, nextTrend: null, ledger: [], hist: [], log: null, show: null, piggy: 0, ach: [],
+    un: { g: ["tshirt", "skirt", "dress"], f: ["cotton", "denim"], c: ["red", "yellow", "green", "blue", "pink", "white", "black"], p: ["plain", "stripes", "spots"], t: ["buttons", "pocket", "bow"], a: ["cap", "sunnies", "sneakers"], wall: ["stripes"], floor: ["wood"], deco: [], tools: [] },
+    stats: { sold: 0, five: 0, change: 0, rackSold: 0, shows: 0, wins: 0 }
+  };
+}
+function migrate() { if (!G) return; G.hist = G.hist || []; G.un.tools = G.un.tools || []; if (!G.log || !G.queue) startDay(); }
+
+/* ---------- after sewing ---------- */
+function afterSew() {
+  if (U.ctx === "order") { U.keepPrice = false; showPrice(); }
+  else if (U.ctx === "rack") { U.keepPrice = false; showRackPrice(); }
+  else if (U.ctx === "show") judgeShow();
+}
+function priceBox() {
+  const s = hard() ? [[-100, "−$1"], [-50, "−50c"], [-5, "−5c"], [5, "+5c"], [50, "+50c"], [100, "+$1"]] : [[-500, "−$5"], [-100, "−$1"], [100, "+$1"], [500, "+$5"]];
+  const b = ([v, l]) => `<button class="btn ${v < 0 ? "ghost" : ""}" data-act="priceAdj" data-v="${v}">${l}</button>`;
+  return `<div class="pricebox">${s.filter((x) => x[0] < 0).map(b).join("")}<span class="tag">${money(U.price)}</span>${s.filter((x) => x[0] > 0).map(b).join("")}</div>`;
+}
+function showPrice() {
+  const c = U.cust, d = U.design, cost = U.lastCost;
+  if (!U.keepPrice) U.price = roundP(Math.min(c.budget, Math.max(cost * 2, cost + 300)));
+  U.keepPrice = false;
+  const profit = U.price - cost, w = willing(c, d);
+  ov(`<h2>🏷️ Set your price</h2>
+    <div class="say">${animalSVG(c.a, "ok", c.shirt)}<div class="bubble">Ooh, let me see! How much is it?</div></div>
+    ${priceBox()}
+    <div class="facts"><span>🧾 Cost to make</span><b>${money(cost)}</b><span>🏷️ Your price</span><b>${money(U.price)}</b><span>${profit >= 0 ? "📈 Profit" : "📉 Loss"} (price − cost)</span><b class="${profit >= 0 ? "plus" : "minus"}">${money(profit)}</b><span>👛 ${esc(ANIMALS[c.a].n.split(" ")[0])}'s budget</span><b>up to ${money(c.budget)}</b>${hasTool("priceGun") ? `<span>🏷️ Price Gun: will happily pay</span><b>${money(w)}</b>` : ""}</div>
+    ${profit < 0 ? `<p style="color:#d0303a">Careful! You'll lose money at this price.</p>` : U.price > c.budget ? `<p style="color:#d0303a">That's more than ${esc(ANIMALS[c.a].n.split(" ")[0])} can spend!</p>` : `<p class="small">Tip: a better outfit means customers will pay more. A fair price wins you fans!</p>`}
+    <div class="row"><button class="btn gold big" data-act="offer">Offer ${money(U.price)}</button></div>`);
+}
+function offerPrice() {
+  const c = U.cust, d = U.design, w = willing(c, d), nm = ANIMALS[c.a].n.split(" ")[0];
+  if (U.price > c.budget) { SFX.no(); ov(`<div class="say">${animalSVG(c.a, "sad", c.shirt)}<div class="bubble">Oh! I only have ${money(c.budget)}. That's too much for me.</div></div><div class="row"><button class="btn gold" data-act="backToPrice">Change my price</button></div>`); U.keepPrice = true; return; }
+  if (U.price > w) {
+    SFX.no(); U.offerW = w; U.keepPrice = true;
+    const miss = wishList(c, d).filter((x) => !x.ok).map((x) => x.t);
+    ov(`<div class="say">${animalSVG(c.a, "ok", c.shirt)}<div class="bubble">Hmm… ${miss.length ? `it's nice, but it's not quite what I asked for (missing: ${esc(miss.join(", ").toLowerCase())})` : "that's a bit too pricey for me"}. I'd pay <b>${money(w)}</b> for it.</div></div>
+      <p class="small">${nm} will pay less when the outfit doesn't match all their wishes.</p>
+      <div class="row"><button class="btn gold" data-act="sellAt">Sell for ${money(w)}</button><button class="btn ghost" data-act="backToPrice">Change my price</button></div>`);
+    return;
+  }
+  acceptSale();
+}
+function acceptSale() {
+  const c = U.cust, p = U.price;
+  let pay;
+  if (G.mode === "easy") pay = Math.ceil((p + 1) / 1000) * 1000;
+  else { pay = [500, 1000, 2000, 5000, 10000].find((n) => n >= p) || Math.ceil(p / 5000) * 5000; if (pay === p && Math.random() < 0.6) pay = [1000, 2000, 5000, 10000].find((n) => n > p) || pay + 5000; }
+  U.pay = pay; U.till = []; U.tries = 0; U.showCount = false;
+  if (!SET.change || pay === p) { finishSale(false); return; }
+  showChange();
+}
+function payPieces(v) { // break a payment into notes for display
+  const out = []; [10000, 5000, 2000, 1000, 500].forEach((n) => { while (v >= n) { out.push(n); v -= n; } }); return out;
+}
+function piece(c, act) {
+  const lab = c >= 100 ? "$" + c / 100 : c + "c";
+  const attrs = act ? `data-act="till" data-v="${c}" title="${lab}"` : "";
+  if (c >= 500) return `<button class="note n${c}" ${attrs}>${lab}</button>`;
+  const cls = c < 100 ? "coin s" + (c === 5 || c === 10 ? " sm" : "") + (c === 50 ? " big" : "") : "coin" + (c === 200 ? " sm" : "");
+  return `<button class="${cls}" ${attrs}>${lab}</button>`;
+}
+function countUp(price, paid) {
+  const steps = []; let cur = price;
+  for (const u of [10, 50, 100, 500, 1000, 2000, 5000, 10000]) { const nx = Math.ceil(cur / u) * u; if (nx > cur && nx <= paid) { steps.push([nx - cur, nx]); cur = nx; } }
+  if (cur < paid) steps.push([paid - cur, paid]);
+  return steps;
+}
+function showChange() {
+  const c = U.cust, given = U.till.reduce((a, b) => a + b, 0);
+  const den = G.mode === "easy" ? [100, 200, 500, 1000] : G.mode === "med" ? [100, 200, 500, 1000, 2000, 5000] : [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+  const steps = countUp(U.price, U.pay);
+  ov(`<h2>🪙 Give the change</h2>
+    <div class="say">${animalSVG(c.a, "happy", c.shirt)}<div class="bubble">Here's ${money(U.pay)}! ${payPieces(U.pay).map((n) => piece(n)).join(" ")}</div></div>
+    <div class="facts"><span>🏷️ Price</span><b>${money(U.price)}</b><span>💵 ${esc(ANIMALS[c.a].n.split(" ")[0])} paid</span><b>${money(U.pay)}</b><span>🪙 Change you're giving</span><b>${money(given)}</b></div>
+    ${U.showCount ? `<div class="countup">Count up from ${money(U.price)}: ${steps.map(([s, to]) => `+${money(s)} → <b>${money(to)}</b>`).join(", ")}.<br>Add up the jumps: ${steps.map(([s]) => money(s)).join(" + ")} = <b>${money(U.pay - U.price)}</b></div>` : ""}
+    <p class="small" style="margin:0">Tap the money to give it back:</p>
+    <div class="till">${den.map((n) => piece(n, true)).join("")}</div>
+    <div class="tray">${U.till.length ? U.till.map((n) => piece(n)).join("") : `<span class="muted">Change goes here</span>`}</div>
+    <div class="row"><button class="btn ghost" data-act="tillUndo">↩ Undo</button><button class="btn ghost" data-act="tillClear">Clear</button>${G.mode !== "hard" || U.tries ? `<button class="btn ghost" data-act="countHelp">🧮 Help me count</button>` : ""}<button class="btn gold big" data-act="giveChange">Give change ✔</button></div>`);
+}
+function checkChange() {
+  const given = U.till.reduce((a, b) => a + b, 0), need = U.pay - U.price, c = U.cust;
+  if (given === need) { finishSale(true); return; }
+  U.tries++; SFX.no();
+  if (U.tries >= 2) {
+    const steps = countUp(U.price, U.pay);
+    ov(`<div class="say">${animalSVG(c.a, "ok", c.shirt)}<div class="bubble">Let's count it together! The price is ${money(U.price)} and I paid ${money(U.pay)}.</div></div>
+      <div class="countup">Count up from ${money(U.price)}: ${steps.map(([s, to]) => `+${money(s)} → <b>${money(to)}</b>`).join(", ")}.<br>So the change is ${steps.map(([s]) => money(s)).join(" + ")} = <b>${money(need)}</b>.</div>
+      <div class="row"><button class="btn gold" data-act="tillClear">Try again</button></div>`);
+    U.till = []; return;
+  }
+  toast(given > need ? `That's too much! You gave ${money(given)}. Try again.` : `Not enough yet! You gave ${money(given)}. Try again.`);
+}
+function finishSale(changed) {
+  const c = U.cust, d = U.design, st = starsOf(c, d), w = willing(c, d), nm = ANIMALS[c.a].n;
+  const great = U.price <= w * 0.85;
+  let tip = 0;
+  if (st >= 4) tip += st === 5 ? 200 : 100;
+  if (great && st >= 3) tip += 100;
+  tip += Math.floor(charm() / 3) * 100;
+  let fans = (st >= 3 ? 1 : 0) + (st === 5 ? 1 : 0) + (great ? 1 : 0);
+  earn(U.price, `Sold ${GM[d.g].n} to ${nm}`, "income");
+  if (tip) earn(tip, `Tip from ${nm}`, "tips");
+  G.fans += fans; G.log.served++; G.stats.sold++; if (st === 5) { G.stats.five++; award("five"); }
+  if (changed && U.tries === 0) G.stats.change++;
+  if (harmony(d).k === "comp") award("comp");
+  addLook(d, `${GM[d.g].n} for ${nm}`, st);
+  G.queue.shift(); checkAch(); save(); renderBar(); SFX.coin(); if (st >= 4) setTimeout(SFX.yay, 250);
+  const quotes = ["Hmm, this isn't what I wanted at all…", "Not quite what I wanted, but OK.", "It's okay. Thanks.", "Nice! Pretty good.", "This is great, thank you!", "I LOVE it! It's perfect!"];
+  const wl = wishList(c, d);
+  ov(`<h2>${st >= 4 ? "🎉 Sold!" : "Sold!"}</h2>
+    <div class="say">${animalSVG(c.a, st >= 3 ? "happy" : "ok", c.shirt)}<div class="bubble">${quotes[st]}</div></div>
+    <div class="stars">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= st ? "" : "off"}">⭐</span>`).join("")}</div>
+    <ul class="checks">${wl.map((x) => `<li class="${x.ok ? "ok" : ""}">${x.ok ? "✅" : "⬜"} ${esc(x.t)}</li>`).join("")}</ul>
+    <div class="facts"><span>💵 Price paid</span><b class="plus">+${money(U.price)}</b>${tip ? `<span>💝 Tip</span><b class="plus">+${money(tip)}</b>` : ""}<span>🧾 Materials cost</span><b class="minus">${money(-U.lastCost)}</b><span>📈 Profit on this outfit</span><b class="${U.price + tip - U.lastCost >= 0 ? "plus" : "minus"}">${money(U.price + tip - U.lastCost)}</b><span>💖 New fans</span><b>+${fans}</b></div>
+    ${changed ? `<p class="small">${U.tries === 0 ? "🪙 Perfect change!" : "🪙 You got there!"}</p>` : ""}
+    <div class="row"><button class="btn gold big" data-act="doneSale">Next ▶</button></div>`);
+  window.FTGKit && FTGKit.track && FTGKit.track("sale", { value: st, label: GM[d.g].n });
+}
+function checkLevel() {
+  const l = level();
+  if (G.lastLevel == null) G.lastLevel = l;
+  if (l > G.lastLevel) { G.lastLevel = l; save(); SFX.yay(); ov(`<h2>⭐ Level up!</h2><p>Your shop is now <b>${LEVELS[l][1]}</b>!</p><p>More customers will visit, and they'll bring bigger budgets.</p><div class="row"><button class="btn gold big" data-act="closeOv">Woohoo!</button></div>`); }
+}
+
+/* ---------- rack ---------- */
+function rackValue(it) { return (it.cost * 2 + GM[it.d.g].v * 0.6) * (1 + 0.25 * trendHitsOf(it.d)) * (1 + Math.min(0.15, charm() * 0.012)) * (hasTool("golden") ? 1.1 : 1); }
+function trendHitsOf(d) { const t = G.trend; return (d.main === t.c || d.accent === t.c ? 1 : 0) + (t.k === "p" ? (d.pattern === t.v ? 1 : 0) : (d.fabric === t.v ? 1 : 0)); }
+const sellChance = (it) => clamp(1.25 - (0.75 * it.price) / rackValue(it), 0.05, 0.92);
+function showRackPrice() {
+  const cost = U.lastCost;
+  if (!U.keepPrice) U.price = roundP(cost * 2);
+  U.keepPrice = false;
+  const ch = sellChance({ d: U.design, cost, price: U.price });
+  const profit = U.price - cost;
+  ov(`<h2>🏷️ Price tag</h2><p>Shoppers might buy this tonight. Higher price = more profit, but fewer shoppers will buy it.</p>
+    ${priceBox()}
+    <div class="facts"><span>🧾 Cost to make</span><b>${money(cost)}</b><span>${profit >= 0 ? "📈 Profit if it sells" : "📉 Loss"}</span><b class="${profit >= 0 ? "plus" : "minus"}">${money(profit)}</b><span>🛍️ Chance it sells tonight</span><b>${Math.round(ch * 100)}%</b></div>
+    <div class="goalbar" style="max-width:400px;margin:4px auto 12px"><i style="width:${ch * 100}%"></i></div>
+    <div class="row"><button class="btn gold big" data-act="hangRack">Hang it on the rack</button></div>`);
+}
+
+/* ---------- end of day ---------- */
+function endDay() {
+  const sold = [];
+  G.rack = G.rack.filter((it) => { if (Math.random() < sellChance(it)) { sold.push(it); return false; } return true; });
+  sold.forEach((it) => { earn(it.price, `Rack sale: ${GM[it.d.g].n}`, "rack"); G.stats.rackSold++; G.fans += 1; });
+  let rent = G.mode === "easy" ? 200 : (G.mode === "hard" ? 450 : 500) + level() * 100, discount = false;
+  if (G.money - rent < 1000) { rent = Math.max(0, G.money - 1000); discount = true; }
+  if (rent) spend(rent, "Shop rent", "rent");
+  let intr = 0; if (hasTool("piggy") && G.piggy > 0) { intr = interest(); G.piggy += intr; G.log.interest += intr; if (intr) ledger("Piggy bank interest (kept in the piggy bank)", intr); }
+  const L = G.log;
+  const inn = L.income + L.tips + L.rack + L.show, out = L.mat + L.unlock + L.rent, profit = inn - out + intr;
+  G.hist.push({ d: G.day, p: profit }); if (G.hist.length > 30) G.hist.shift();
+  if (profit >= 5000) award("day50");
+  checkAch(); save(); renderBar(); SFX.yay();
+  ov(`<h2>🌙 End of Day ${G.day}</h2>
+    ${sold.length ? `<p>🧥 Shoppers bought ${sold.length} outfit${sold.length > 1 ? "s" : ""} from your rack!</p><div class="rack" style="max-width:420px;margin:0 auto 8px">${sold.map((it) => `<div class="it">${renderDesign(it.d, { noMann: true })}${money(it.price)}</div>`).join("")}</div>` : G.rack.length ? `<p>🧥 Nothing sold from the rack today. Try a lower price or today's trend.</p>` : ""}
+    <div class="facts" style="max-width:440px"><span>👗 Sales to customers (${L.served})</span><b class="plus">+${money(L.income)}</b><span>💝 Tips</span><b class="plus">+${money(L.tips)}</b><span>🧥 Rack sales</span><b class="plus">+${money(L.rack)}</b>${L.show ? `<span>🎪 Fashion show prize</span><b class="plus">+${money(L.show)}</b>` : ""}${intr ? `<span>🐷 Piggy bank interest</span><b class="plus">+${money(intr)}</b>` : ""}
+    <span>🧵 Materials</span><b class="minus">${money(-L.mat)}</b><span>🛍️ Upgrades and fees</span><b class="minus">${money(-L.unlock)}</b><span>🏠 Shop rent${discount ? " (landlord gave you a discount!)" : ""}</span><b class="minus">${money(-L.rent)}</b>
+    <span style="border-top:3px solid var(--ink);padding-top:4px">📈 Profit today</span><b style="border-top:3px solid var(--ink);padding-top:4px" class="${profit >= 0 ? "plus" : "minus"}">${money(profit)}</b></div>
+    <p>💵 You now have <b>${money(G.money)}</b>${G.piggy ? ` and ${money(G.piggy)} in your piggy bank` : ""}.</p>
+    ${hasTool("mag") ? `<p class="small">📰 Tomorrow's trend: <b>${esc(trendLabel(G.nextTrend))}</b></p>` : ""}
+    <div class="row"><button class="btn gold big" data-act="nextDay">☀️ Open Day ${G.day + 1}</button></div>`);
+  window.FTGKit && FTGKit.track && FTGKit.track("day_end", { value: G.day, label: "profit " + profit });
+}
+
+/* ---------- fashion show ---------- */
+const entryFee = () => (G.mode === "easy" ? 500 : 1000);
+const prizes = () => [6000, 3000, 1500].map((p) => Math.round((p * (1 + 0.25 * level())) / 100) * 100);
+function judgeShow() {
+  const d = U.design, t = THEMES[G.show.theme], h = harmony(d);
+  let theme = 1 + (t.c.includes(d.main) ? 3 : 0) + (t.c.includes(d.accent) || CL[d.accent].hue == null ? 2 : 0) + (t.f.includes(d.fabric) ? 3 : 0) + (t.p.includes(d.pattern) ? 1 : 0);
+  if (t.g && t.g === d.g) theme += 1;
+  theme = clamp(theme, 1, 10);
+  const extras = d.trims.length + Object.keys(d.acc).length;
+  const creative = clamp(2 + Math.min(4, extras) + (d.pattern !== "plain" ? 1 : 0) + Math.min(3, Math.floor(FB[d.fabric].q / 2)), 1, 10);
+  const total = theme + h.sc + creative;
+  const rivals = RIVALS.slice().sort(() => Math.random() - 0.5).slice(0, 3).map((r) => ({ n: r.n, s: clamp(Math.round(rnd(13, 21) + level() * 1.3 + Math.min(4, G.day / 8)), 8, 28) }));
+  const all = rivals.concat([{ n: "You! (" + G.name + ")", s: total, me: true }]).sort((a, b) => b.s - a.s || (a.me ? -1 : 1));
+  const place = all.findIndex((x) => x.me);
+  const prize = place < 3 ? prizes()[place] : 0;
+  if (prize) earn(prize, `Fashion show: ${["1st", "2nd", "3rd"][place]} place`, "show");
+  G.stats.shows++; award("show"); if (place === 0) { G.stats.wins++; award("showwin"); G.fans += 5; } else if (place < 3) G.fans += 2;
+  G.show.done = true; addLook(d, `${t.icon} ${t.n} catwalk`, null); checkAch(); save(); renderBar();
+  const J = [[3, "Theme", theme, theme >= 8 ? "Perfect for " + t.n + "!" : theme >= 5 ? "Fits the theme quite well." : "Hmm, doesn't feel like " + t.n + "."], [9, "Colour harmony", h.sc, h.n + "! " + h.tip], [13, "Creativity", creative, creative >= 8 ? "So many fabulous details!" : creative >= 5 ? "Some lovely touches." : "Try more trims and extras!"]];
+  ov(`<h2>🎪 ${t.icon} ${t.n}</h2><div class="showres"><div class="mann">${renderDesign(d)}</div><div>
+    <div class="judges">${J.map(([a, n, s, say], i) => `<div class="judge" style="animation-delay:${0.4 + i * 0.6}s">${animalSVG(a, s >= 7 ? "happy" : "ok", "#8b45d6")}<div class="small muted">${n}</div><div class="sc">${s}/10</div><div class="small">${esc(say)}</div></div>`).join("")}</div>
+    <div class="judge" style="width:auto;animation-delay:2.4s;background:none;padding:0"><h3 class="h">Total: ${total}/30</h3><ol class="podium">${all.map((x, i) => `<li class="${x.me ? "me" : ""}"><span>${["🥇", "🥈", "🥉", "4th"][i]} ${esc(x.n)}</span><b>${x.s}</b></li>`).join("")}</ol>
+    <p>${prize ? `You won <b>${money(prize)}</b>! 🎉` : "No prize this time. Keep practising your colour wheel!"}</p>
+    <div class="row"><button class="btn gold big" data-act="doneSale">Back to the shop</button></div></div></div></div>`, "wide");
+  if (place === 0) setTimeout(SFX.yay, 2400);
+  window.FTGKit && FTGKit.track && FTGKit.track("show", { value: total, label: "place " + (place + 1) });
+}
+
+/* =====================================================================
+   WIRING
+   ===================================================================== */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const f = ACT[b.dataset.act]; if (!f) return;
+  if (b.dataset.act !== "till") SFX.click();
+  f(b.dataset.v, b);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ov").classList.contains("on") && $("ov").querySelector('[data-act="closeOv"]')) closeOv(); });
+
+const kit = FTGKit.create({
+  slug: "stitch-shop", title: "Stitch Shop", kind: "race", multiplayer: false,
+  blurb: "Run your own fashion boutique! Design outfits for Aussie animal customers, set fair prices, give the right change and grow your shop.",
+  howTo: "<p><b>Customers</b> tell you what they want: the kind of clothes, colour, pattern and where they'll wear it. Make the outfit in your studio.</p><p>Everything costs money: <b>fabric</b> is charged per metre, and patterns, trims and extras cost extra. Then set a <b>price</b>. Price − cost = <b>profit</b>!</p><p>Give the right <b>change</b>, then spend your profit on new fabrics, colours, styles, shop decor and tools. Every 5th day there's a <b>Fashion Show</b> where judges score your theme, colour harmony and creativity.</p><p>Want to just create? Try <b>Free Design</b>: everything unlocked!</p>",
+  onSolo() { U.screen = "start"; U.making = false; U.free = false; render(); },
+  onLeaveGame() { save(); closeOv(); }
+});
+window.__ftgDebug = { get G() { return G; }, U, render, renderDesign, animalSVG, GARMENTS, ANIMALS };
+render();
+})();
+</script>
+</body>
+</html>
