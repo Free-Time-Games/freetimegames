@@ -67,7 +67,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .opts .lab{font-weight:900;font-size:13px;color:var(--ink2);min-width:72px}
 /* studio */
 .studio{display:grid;grid-template-columns:minmax(260px,370px) minmax(0,1fr);gap:14px;align-items:start}
-@media(max-width:860px){.studio{grid-template-columns:1fr}}
+@media(max-width:860px){.studio{grid-template-columns:1fr}.studio>.side{display:contents}.st-head{order:1}.st-mann{order:2}.st-opts{order:3}.st-rec{order:4}.st-btns{order:5}.studio .panel+.panel{margin-top:0}}
 .mann{display:flex;justify-content:center;background:radial-gradient(circle at 50% 35%,#fff 0,#fff5fa 55%,#ffe3f0 100%);border-radius:18px;padding:6px}
 .mann svg{width:100%;max-width:300px;height:auto;max-height:48vh;display:block}
 .harm{display:flex;gap:10px;align-items:center;margin-top:10px;background:#f4f6ff;border-radius:16px;padding:8px 10px}
@@ -109,7 +109,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .ucard.owned{background:#f0fff4}
 /* money book */
 .bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding:8px 4px 0;border-bottom:3px solid var(--ink)}
-.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:900}
+.bars div{flex:1;max-width:70px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:900}
 .bars i{display:block;width:100%;border-radius:8px 8px 0 0;background:var(--leaf);min-height:3px}
 .bars i.neg{background:var(--red)}
 .ledger{width:100%;border-collapse:collapse;font-size:14px}
@@ -130,6 +130,14 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .overlay .card-box{max-width:min(640px,96vw);max-height:94vh;overflow:auto;padding:22px 22px}
 .overlay .card-box h2{font-size:30px}
 .overlay .card-box.noanim{animation:none}
+.overlay .card-box.wide{max-width:min(860px,96vw)}
+.showres{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start}
+.showres .mann svg{max-height:60vh}
+.showres .judge{width:auto;flex:1 1 140px;padding:6px}
+.showres .judge svg{width:46px;height:50px}
+.showres .judge .sc{font-size:26px}
+.showres .podium li{padding:4px 12px}
+@media(max-width:640px){.showres{grid-template-columns:1fr}.showres .mann{max-width:150px;margin:0 auto}}
 .overlay .card-box p{margin-bottom:12px}
 .pricebox{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 .tag{font:700 44px/1 Fredoka,sans-serif;background:#fff3c4;border-radius:16px 30px 30px 16px;padding:12px 26px 10px;box-shadow:inset 0 -5px 0 #ffd66b;min-width:150px;position:relative}
@@ -183,11 +191,21 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .mode{border:0;border-radius:18px;padding:12px;background:#f4f6ff;cursor:pointer;font:800 14px Nunito,sans-serif;color:var(--ink);box-shadow:0 4px 0 #d5daf0;text-align:center}
 .mode b{display:block;font:700 22px Fredoka,sans-serif;margin-bottom:4px}
 .mode.on{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 4px 0 #d58e12}
-.toastx{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:7000;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);animation:pop .25s;max-width:92vw;text-align:center}
+.toastx{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7000;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);animation:pop .25s;max-width:92vw;text-align:center}
 .toastx.gold{background:var(--gold);color:#5a3500}
 .start{max-width:760px;margin:10px auto;text-align:center}
 .start .hero svg{width:200px;height:auto}
 .hint{background:#fff6d6;border-radius:14px;padding:8px 12px;font-weight:800;font-size:14px;margin:0 0 10px}
+@media(max-width:640px){
+  .bar{padding:8px 10px 4px;gap:6px}
+  .bar h1{font-size:22px!important;width:auto!important;margin-right:auto}
+  .bar h1 small{display:none}
+  .bar .stat{min-width:0;padding:3px 9px}.bar .stat b{font-size:15px}.bar .stat span{display:none}
+  #nav{order:5;width:100%;display:flex}#nav .btn{flex:1;font-size:20px;padding:6px}#nav .btn span{display:none}
+  .mann svg{max-height:32vh}
+  .scene{padding:4px}
+  .cust .face{flex-basis:64px}.cust .face svg{width:64px;height:72px}
+}
 @media(max-width:560px){.tile{min-height:92px}.tiles{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.tag{font-size:36px}}
 </style>
 <script src="lib/ftg-kit.js"></script>
@@ -199,10 +217,10 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
   <div class="stat" id="stDay"><b id="sDay">1</b><span>DAY</span></div>
   <div class="stat" id="stFans"><b id="sFans">0</b><span id="sLevel">FANS</span></div>
   <nav class="seg" id="nav">
-    <button class="btn" data-act="go" data-v="shop">🏪 Shop</button>
-    <button class="btn" data-act="go" data-v="upgrades">🛍️ Upgrades</button>
-    <button class="btn" data-act="go" data-v="book">📒 Money Book</button>
-    <button class="btn" data-act="go" data-v="look">📸 Lookbook</button>
+    <button class="btn" data-act="go" data-v="shop">🏪<span> Shop</span></button>
+    <button class="btn" data-act="go" data-v="upgrades">🛍️<span> Upgrades</span></button>
+    <button class="btn" data-act="go" data-v="book">📒<span> Money Book</span></button>
+    <button class="btn" data-act="go" data-v="look">📸<span> Lookbook</span></button>
   </nav>
   <button class="btn ghost" data-act="settings" title="Settings">⚙️</button>
 </header>
@@ -778,15 +796,16 @@ function makeCustomer(taken) {
   for (let k = 0; k < 40 && !g; k++) {
     const o = pick(occs), gs = OCC[o].g.filter((x) => has("g", x));
     if (!gs.length) continue;
-    if (!OCC[o].f.some((f) => has("f", f)) && Math.random() < 0.7) continue;
-    occ = o; g = Math.random() < 0.15 ? pick(OCC[o].g) : pick(gs);
+    const fresh = G.stats.sold < 3; // the first few customers always want something you can make
+    if (!OCC[o].f.some((f) => has("f", f)) && (fresh || Math.random() < 0.7)) continue;
+    occ = o; g = !fresh && Math.random() < 0.15 ? pick(OCC[o].g) : pick(gs);
   }
   if (!g) { occ = "school"; g = "tshirt"; }
   let colType = "id", col;
-  if (Math.random() < 0.7) { const pool = COLOURS.filter((c) => has("c", c.id)); col = Math.random() < 0.12 ? pick(COLOURS).id : pick(pool).id; }
+  if (Math.random() < 0.7) { const pool = COLOURS.filter((c) => has("c", c.id)); col = G.stats.sold >= 3 && Math.random() < 0.12 ? pick(COLOURS).id : pick(pool).id; }
   else { colType = "fam"; const fams = ["warm", "cool", "dark"].concat(COLOURS.some((c) => c.fam === "pastel" && has("c", c.id)) ? ["pastel"] : []); col = pick(fams); }
   let pat = null;
-  if (Math.random() < 0.55) { const pool = PATTERNS.filter((p) => p.id !== "plain" && has("p", p.id)); pat = Math.random() < 0.15 ? pick(PATTERNS.slice(1)).id : pick(pool).id; }
+  if (Math.random() < 0.55) { const pool = PATTERNS.filter((p) => p.id !== "plain" && has("p", p.id)); pat = G.stats.sold >= 3 && Math.random() < 0.15 ? pick(PATTERNS.slice(1)).id : pick(pool).id; }
   let a; for (let k = 0; k < 20; k++) { a = Math.floor(Math.random() * ANIMALS.length); if (!taken.includes(a)) break; }
   const cheapest = OCC[occ].f.map((f) => FB[f]).sort((x, y) => x.c - y.c)[0];
   const gm = GM[g];
@@ -975,14 +994,14 @@ function viewStudio() {
   const short = !U.free && cost.total > G.money;
   return `<div class="studio">
     <div class="side">
-      <div class="panel">${head}</div>
-      <div class="panel"><div class="mann">${renderDesign(d)}</div>
+      <div class="panel st-head">${head}</div>
+      <div class="panel st-mann"><div class="mann">${renderDesign(d)}</div>
         <div class="harm">${wheelSVG(d)}<div><b>${h.n}</b><br><span class="small muted">${h.tip}</span></div></div></div>
-      ${U.free ? "" : `<div class="panel"><h3 class="h">🧾 Cost to make</h3><table class="receipt">${cost.lines.map(([t, v]) => `<tr class="${v < 0 ? "neg" : ""}"><td>${esc(t)}</td><td>${money(v)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${money(cost.total)}</td></tr></table>
+      ${U.free ? "" : `<div class="panel st-rec"><h3 class="h">🧾 Cost to make</h3><table class="receipt">${cost.lines.map(([t, v]) => `<tr class="${v < 0 ? "neg" : ""}"><td>${esc(t)}</td><td>${money(v)}</td></tr>`).join("")}<tr class="tot"><td>Total</td><td>${money(cost.total)}</td></tr></table>
         <p class="small muted" style="margin:6px 0 0">You have ${money(G.money)}. ${short ? `<b style="color:#d0303a">Not enough! Choose cheaper things.</b>` : `After sewing: ${money(G.money - cost.total)}`}</p></div>`}
-      <div class="row c"><button class="btn ghost" data-act="cancelStudio">✖ Cancel</button><button class="btn gold big" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div>
+      <div class="row c st-btns"><button class="btn ghost" data-act="cancelStudio">✖ Cancel</button><button class="btn gold big" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div>
     </div>
-    <div class="panel"><div class="sewbar"><span>${U.free ? "🎨 Make anything you like!" : `🧾 Cost: <b>${money(cost.total)}</b> · You have <b>${money(G.money)}</b>`}</span><button class="btn ghost" data-act="cancelStudio">✖</button><button class="btn gold" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div><div class="tabs seg">${tabs.map(([k, n]) => `<button class="btn" data-act="tab" data-v="${k}" aria-pressed="${U.tab === k}">${n}</button>`).join("")}</div>${body}</div>
+    <div class="panel st-opts"><div class="sewbar"><span>${U.free ? "🎨 Make anything you like!" : `🧾 Cost: <b>${money(cost.total)}</b> · You have <b>${money(G.money)}</b>`}</span><button class="btn ghost" data-act="cancelStudio">✖</button><button class="btn gold" data-act="sew" ${short ? "disabled" : ""}>${doLabel}</button></div><div class="tabs seg">${tabs.map(([k, n]) => `<button class="btn" data-act="tab" data-v="${k}" aria-pressed="${U.tab === k}">${n}</button>`).join("")}</div>${body}</div>
   </div>`;
 }
 function wheelSVG(d) {
@@ -1049,7 +1068,7 @@ function viewBook() {
     <div class="panel"><h3 class="h">🏆 Trophies (${G.ach.length}/${ACH.length})</h3><div class="trophies">${ACH.map(([id, i, n]) => `<div class="trophy ${G.ach.includes(id) ? "got" : ""}"><span>${i}</span>${esc(n)}</div>`).join("")}</div></div>
   </div></div>`;
 }
-const interest = () => Math.min(2000, hard() ? Math.floor((G.piggy * 0.05) / 5) * 5 : Math.floor((G.piggy * 0.05) / 100) * 100);
+const interest = () => Math.min(2000, hard() ? Math.floor((G.piggy * 0.05) / 5) * 5 : G.piggy >= 1000 ? Math.max(100, Math.round((G.piggy * 0.05) / 100) * 100) : 0);
 
 /* ---------- lookbook ---------- */
 function viewLook() {
@@ -1168,12 +1187,12 @@ const ACT = {
     openStudio("rack", d);
   },
   enterShow() {
-    const fee = entryFee();
+    const fee = G.show.paid ? 0 : entryFee();
     if (G.money < fee) { toast(`You need ${money(fee)} to enter.`); return; }
     const t = THEMES[G.show.theme];
-    ov(`<h2>${t.icon} ${t.n}</h2><p>Design an outfit for the catwalk! Three judges score:</p><ul class="checks"><li>🎯 <b>Theme</b>: colours, fabric and pattern that fit "${t.n}"</li><li>🎡 <b>Colour harmony</b>: how well your two colours go together on the colour wheel</li><li>💡 <b>Creativity</b>: trims, extras, patterns and fancy fabric</li></ul><p>Entry fee: <b>${money(fee)}</b> (plus your materials)</p><div class="row"><button class="btn gold big" data-act="showGo">Let's go!</button><button class="btn ghost" data-act="closeOv">Not now</button></div>`);
+    ov(`<h2>${t.icon} ${t.n}</h2><p>Design an outfit for the catwalk! Three judges score:</p><ul class="checks"><li>🎯 <b>Theme</b>: colours, fabric and pattern that fit "${t.n}"</li><li>🎡 <b>Colour harmony</b>: how well your two colours go together on the colour wheel</li><li>💡 <b>Creativity</b>: trims, extras, patterns and fancy fabric</li></ul><p>${fee ? `Entry fee: <b>${money(fee)}</b> (plus your materials)` : "You've already paid the entry fee."}</p><div class="row"><button class="btn gold big" data-act="showGo">Let's go!</button><button class="btn ghost" data-act="closeOv">Not now</button></div>`);
   },
-  showGo() { closeOv(); const fee = entryFee(); spend(fee, "Fashion show entry fee", "unlock"); G.show.paid = true; save(); openStudio("show", newDesign(THEMES[G.show.theme].g || "dress")); },
+  showGo() { closeOv(); if (!G.show.paid) { spend(entryFee(), "Fashion show entry fee", "unlock"); G.show.paid = true; } save(); openStudio("show", newDesign(THEMES[G.show.theme].g || "dress")); },
   settings() {
     ov(`<h2>⚙️ Settings</h2><div class="row c" style="flex-direction:column;align-items:stretch">
       <button class="btn ${SET.sound ? "green" : "ghost"}" data-act="setSound">${SET.sound ? "🔊 Sound on" : "🔇 Sound off"}</button>
@@ -1379,11 +1398,11 @@ function judgeShow() {
   G.stats.shows++; award("show"); if (place === 0) { G.stats.wins++; award("showwin"); G.fans += 5; } else if (place < 3) G.fans += 2;
   G.show.done = true; addLook(d, `${t.icon} ${t.n} catwalk`, null); checkAch(); save(); renderBar();
   const J = [[3, "Theme", theme, theme >= 8 ? "Perfect for " + t.n + "!" : theme >= 5 ? "Fits the theme quite well." : "Hmm, doesn't feel like " + t.n + "."], [9, "Colour harmony", h.sc, h.n + "! " + h.tip], [13, "Creativity", creative, creative >= 8 ? "So many fabulous details!" : creative >= 5 ? "Some lovely touches." : "Try more trims and extras!"]];
-  ov(`<h2>🎪 ${t.icon} ${t.n}</h2><div class="mann" style="max-width:220px;margin:0 auto">${renderDesign(d)}</div>
+  ov(`<h2>🎪 ${t.icon} ${t.n}</h2><div class="showres"><div class="mann">${renderDesign(d)}</div><div>
     <div class="judges">${J.map(([a, n, s, say], i) => `<div class="judge" style="animation-delay:${0.4 + i * 0.6}s">${animalSVG(a, s >= 7 ? "happy" : "ok", "#8b45d6")}<div class="small muted">${n}</div><div class="sc">${s}/10</div><div class="small">${esc(say)}</div></div>`).join("")}</div>
-    <div class="judge" style="width:auto;animation-delay:2.4s;background:none"><h3 class="h">Total: ${total}/30</h3><ol class="podium">${all.map((x, i) => `<li class="${x.me ? "me" : ""}"><span>${["🥇", "🥈", "🥉", "4th"][i]} ${esc(x.n)}</span><b>${x.s}</b></li>`).join("")}</ol>
+    <div class="judge" style="width:auto;animation-delay:2.4s;background:none;padding:0"><h3 class="h">Total: ${total}/30</h3><ol class="podium">${all.map((x, i) => `<li class="${x.me ? "me" : ""}"><span>${["🥇", "🥈", "🥉", "4th"][i]} ${esc(x.n)}</span><b>${x.s}</b></li>`).join("")}</ol>
     <p>${prize ? `You won <b>${money(prize)}</b>! 🎉` : "No prize this time. Keep practising your colour wheel!"}</p>
-    <div class="row"><button class="btn gold big" data-act="doneSale">Back to the shop</button></div></div>`);
+    <div class="row"><button class="btn gold big" data-act="doneSale">Back to the shop</button></div></div></div></div>`, "wide");
   if (place === 0) setTimeout(SFX.yay, 2400);
   window.FTGKit && FTGKit.track && FTGKit.track("show", { value: total, label: "place " + (place + 1) });
 }
