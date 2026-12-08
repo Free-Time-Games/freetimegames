@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Outback Ute</title>
 <meta name="arcade:title"       content="Outback Ute">
-<meta name="arcade:description" content="Drive across the outback as far as you can! There are no fuel cans out here: press R to refuel by answering maths questions for your year level. Each right answer adds a quarter of a tank. Earn coins to buy new cars, paint and upgrades.">
+<meta name="arcade:description" content="Drive across the outback as far as you can! There are no fuel cans out here: press R to refuel by answering maths questions for your year level. Each right answer adds a quarter of a tank. Tilt in the air to nail your landings and flips, then spend your coins on new cars, paint and upgrades.">
 <meta name="arcade:genre"       content="Racing, Physics">
 <meta name="arcade:subject"     content="Maths">
 <meta name="arcade:years"       content="1-6">
@@ -27,7 +27,18 @@ html,body{height:100%;overflow:hidden}
 .pedal{position:fixed;bottom:18px;z-index:10;display:none;width:110px;height:110px;border-radius:26px;border:0;font:700 20px Fredoka,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 .pedal.brake{left:18px;bottom:78px;background:#ff5a5f;box-shadow:0 7px 0 #c22a36}
 .pedal.gas{right:18px;background:#5fd068;box-shadow:0 7px 0 #138a49}
+.pedal.nitro{right:18px;bottom:146px;width:90px;height:76px;font-size:17px;background:#8b5cf6;box-shadow:0 7px 0 #5b2fc0}
+.pedal.nitro.empty{opacity:.45}
 .pedal.on{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.meters{display:flex;flex-direction:column;gap:5px;background:#fff;border-radius:16px;padding:7px 12px;box-shadow:var(--sh-sm);min-width:150px}
+.meters div{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:center;font-size:15px;line-height:1}
+.meters i{height:10px;border-radius:5px;background:#f1e6d6;overflow:hidden;position:relative}
+.meters i b{position:absolute;inset:0;width:100%;border-radius:5px;background:#22b573;transition:background .3s}
+.meters i b.nitro{background:linear-gradient(90deg,#8b5cf6,#d07bff)}
+.meters i b.full{animation:glow .8s infinite alternate}
+@keyframes glow{to{filter:brightness(1.35)}}
+.meters.hit{animation:shake .4s}
+@media (max-width:760px){.meters{min-width:90px;padding:5px 8px}}
 @media (pointer:coarse){.pedal{display:block}}
 .refuel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:11;border:0;border-radius:20px;padding:8px 20px 10px;cursor:pointer;display:none;flex-direction:column;align-items:center;gap:2px;
   background:#ffc93c;color:#4a2a00;box-shadow:0 6px 0 #d58e12,0 12px 24px rgba(0,0,0,.25);font:700 22px/1 Fredoka,sans-serif;touch-action:manipulation}
@@ -69,7 +80,7 @@ html,body{height:100%;overflow:hidden}
 .years{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.years .chip{padding:8px 4px;font-size:15px}
 .years.need .chip{animation:nudge 1.2s infinite}
 @keyframes nudge{50%{box-shadow:0 3px 0 #d9c7ae,0 0 0 4px rgba(255,90,95,.45)}}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .how div{background:#fff;border-radius:14px;padding:8px 10px;font:800 13px/1.3 Nunito,sans-serif;box-shadow:0 3px 0 #eadfcd;display:flex;gap:8px;align-items:flex-start}
 .how div>b{font-size:22px;line-height:1}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
@@ -173,7 +184,9 @@ html,body{height:100%;overflow:hidden}
   <div class="stat"><b id="best">0 m</b><span>BEST</span></div>
   <div class="stat"><b id="runCoins">0</b><span>COINS</span></div>
   <div class="hearts" id="hearts" aria-label="Lives"></div>
+  <div class="meters" id="meters"><div title="Car health"><span>🔧</span><i><b id="hpBar"></b></i></div><div title="Nitro"><span>🚀</span><i><b id="nitroBar" class="nitro"></b></i></div></div>
 </div>
+<button class="pedal nitro" id="nitro" aria-label="Nitro boost">🚀 NITRO</button>
 <button class="pedal brake" id="brake" aria-label="Brake and reverse">BRAKE</button>
 <button class="pedal gas" id="gas" aria-label="Accelerate">GAS</button>
 <button class="refuel" id="refuel" aria-label="Refuel: answer a maths question for a quarter of a tank">⛽ REFUEL<small>+¼ tank per right answer <kbd>R</kbd></small></button>
@@ -192,7 +205,8 @@ html,body{height:100%;overflow:hidden}
       <div class="how">
         <div><b>⛽</b><span>Press <kbd>R</kbd> or tap <b>REFUEL</b> any time. Each right answer adds <b>¼ tank</b>.</span></div>
         <div><b>❤️</b><span>You have 3 hearts. A wrong answer loses one. <b>3 wrong</b> ends the run.</span></div>
-        <div><b>🔄</b><span>Flipped or stuck? Answer one right to get back on your wheels.</span></div>
+        <div><b>🛬</b><span>In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down. Land flat for a <b>Perfect landing</b>: coins and 🚀 nitro!</span></div>
+        <div><b>🔧</b><span>Crash landings damage your car. Run out of 🔧 and you break down. Flipped or broken? Answer one right to get going.</span></div>
       </div>
     </div>
     <div>
@@ -317,20 +331,27 @@ const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (c) 
 
 /* ---------- stages: each one drives differently ---------- */
 const STAGES = [
-  { name: "Red Centre", color: "#e8653a", desc: "Red dirt hills.", sky: ["#ffb36b", "#ffd9a0", "#fff0d0"], sun: "#fff6d8", far: "#e8875a", dirt: "#c8562e", spot: "#a8441f", plant: "spinifex", grav: 1, fric: 1, amp: 1, fuel: 1 },
-  { name: "Beach Dunes", color: "#14b8c8", desc: "Soft sand and big jumps.", sky: ["#6fd3ff", "#c9f1ff", "#fff4d6"], sun: "#fffbe0", far: "#1fa3c4", dirt: "#f2cf7a", spot: "#e0b85a", plant: "dunegrass", grav: 1, fric: 0.8, amp: 0.7, fuel: 1, ramps: true },
-  { name: "Snowy Mountains", color: "#6f84e8", desc: "Icy and slippery.", sky: ["#8fb4f0", "#dbe8ff", "#ffffff"], sun: "#ffffff", far: "#c9d8f0", dirt: "#f4f8ff", spot: "#d6e2f5", plant: "pine", grav: 1, fric: 0.32, amp: 1.3, fuel: 1 },
-  { name: "Rainforest Gorge", color: "#2f9e44", desc: "Jump the gaps!", sky: ["#2f7a4f", "#6fbf7f", "#cfe8b0"], sun: "#f7ffcf", far: "#1f5a3a", dirt: "#6b4a2a", spot: "#4a3018", plant: "fern", grav: 1, fric: 0.9, amp: 0.8, fuel: 1, gaps: true },
-  { name: "Moon Base", color: "#8b5cf6", desc: "Low gravity.", sky: ["#05061a", "#151a4a", "#2a2f6a"], sun: "#9fd0ff", far: "#3a3f6a", dirt: "#b8bdd0", spot: "#8f95ad", plant: "crater", grav: 0.35, fric: 1, amp: 1.2, fuel: 0.7 }
+  /* ramp / gap: [first one at x, spacing, random extra spacing]; null means none */
+  { name: "Red Centre", color: "#e8653a", desc: "Red dirt hills, ramps and dry creek beds.", sky: ["#ffb36b", "#ffd9a0", "#fff0d0"], sun: "#fff6d8", far: "#e8875a", dirt: "#c8562e", spot: "#a8441f", plant: "spinifex", grav: 1, fric: 1, amp: 1, fuel: 1, ramp: [3600, 3000, 2400], gap: [14000, 6000, 4000] },
+  { name: "Beach Dunes", color: "#14b8c8", desc: "Soft sand and big jumps.", sky: ["#6fd3ff", "#c9f1ff", "#fff4d6"], sun: "#fffbe0", far: "#1fa3c4", dirt: "#f2cf7a", spot: "#e0b85a", plant: "dunegrass", grav: 1, fric: 0.8, amp: 0.7, fuel: 1, ramp: [1500, 1000, 800], gap: null, rampBig: 1.25 },
+  { name: "Snowy Mountains", color: "#6f84e8", desc: "Icy, slippery ski jumps.", sky: ["#8fb4f0", "#dbe8ff", "#ffffff"], sun: "#ffffff", far: "#c9d8f0", dirt: "#f4f8ff", spot: "#d6e2f5", plant: "pine", grav: 1, fric: 0.32, amp: 1.3, fuel: 1, ramp: [2800, 2400, 2000], gap: [18000, 7000, 4000] },
+  { name: "Rainforest Gorge", color: "#2f9e44", desc: "Jump the gaps!", sky: ["#2f7a4f", "#6fbf7f", "#cfe8b0"], sun: "#f7ffcf", far: "#1f5a3a", dirt: "#6b4a2a", spot: "#4a3018", plant: "fern", grav: 1, fric: 0.9, amp: 0.8, fuel: 1, ramp: [5000, 3600, 3000], gap: [1500, 1500, 900] },
+  { name: "Moon Base", color: "#8b5cf6", desc: "Low gravity. Huge, floaty jumps.", sky: ["#05061a", "#151a4a", "#2a2f6a"], sun: "#9fd0ff", far: "#3a3f6a", dirt: "#b8bdd0", spot: "#8f95ad", plant: "crater", grav: 0.35, fric: 1, amp: 1.2, fuel: 0.7, ramp: [2600, 3200, 2600], gap: [9000, 5000, 3000] },
+  { name: "Stunt Park", color: "#ff6fae", desc: "Ramp after ramp. Land your flips!", sky: ["#5a2a8a", "#ff8a6b", "#ffd27a"], sun: "#ffe9a8", far: "#7a3a6a", dirt: "#d9813a", spot: "#b5612a", plant: "flags", grav: 1, fric: 1, amp: 0.6, fuel: 1, ramp: [1200, 800, 700], gap: [2600, 2200, 1500], rampBig: 1.35 }
 ];
 
 /* ---------- the garage: cars, paint, drivers, upgrades ---------- */
 const CARS = [
-  { id: "ute", name: "Roo's Ute", price: 0, w: 132, h: 30, dens: 0.0016, wx: [-44, 46], wr: 21, power: 1, grip: 1, air: 1, fuel: 1, susp: 1, desc: "A trusty all-rounder." },
-  { id: "buggy", name: "Dune Buggy", price: 200, w: 110, h: 24, dens: 0.0012, wx: [-42, 42], wr: 22, power: 1.15, grip: 0.95, air: 1.35, fuel: 1.05, susp: 0.9, desc: "Light and bouncy. Great in the air." },
-  { id: "rally", name: "Rally Car", price: 400, w: 124, h: 26, dens: 0.0015, wx: [-44, 44], wr: 19, power: 1.25, grip: 1.3, air: 1, fuel: 0.95, susp: 1.1, desc: "Quick, with super grip." },
-  { id: "monster", name: "Monster Truck", price: 700, w: 136, h: 32, dens: 0.0017, wx: [-50, 50], wr: 29, power: 1.3, grip: 1.2, air: 0.85, fuel: 1.2, susp: 1.25, desc: "Giant wheels roll over anything." },
-  { id: "rover", name: "Moon Rover", price: 1000, w: 126, h: 26, dens: 0.0014, wx: [-46, 46], wr: 20, power: 1.15, grip: 1.15, air: 1.5, fuel: 0.7, susp: 1.15, desc: "Sips fuel and balances well." }
+  /* tough: how well it handles rough landings. nitro: how fast it earns nitro. drv: where the driver sits [x, y, drawn in front of the body] */
+  { id: "ute", name: "Roo's Ute", price: 0, w: 132, h: 30, dens: 0.0016, wx: [-44, 46], wr: 21, power: 1, grip: 1, air: 1, fuel: 1, susp: 1, tough: 1.1, desc: "A trusty all-rounder." },
+  { id: "buggy", name: "Dune Buggy", price: 200, w: 110, h: 24, dens: 0.0012, wx: [-42, 42], wr: 22, power: 1.15, grip: 0.95, air: 1.35, fuel: 1.05, susp: 0.9, tough: 0.85, desc: "Light and bouncy. Great in the air." },
+  { id: "quad", name: "Quad Bike", price: 300, w: 84, h: 22, dens: 0.0013, wx: [-31, 31], wr: 18, power: 1.1, grip: 1.05, air: 1.75, fuel: 0.85, susp: 0.95, tough: 0.8, desc: "Tiny and twitchy. Spins fast for flips!" },
+  { id: "rally", name: "Rally Car", price: 400, w: 124, h: 26, dens: 0.0015, wx: [-44, 44], wr: 19, power: 1.25, grip: 1.3, air: 1, fuel: 0.95, susp: 1.1, tough: 1, desc: "Quick, with super grip." },
+  { id: "camper", name: "Camper Van", price: 550, w: 138, h: 40, dens: 0.0014, wx: [-46, 46], wr: 20, power: 1.05, grip: 1.05, air: 0.8, fuel: 0.7, susp: 1.05, tough: 1.15, drv: [34, 6, true], desc: "Top-heavy, but sips fuel." },
+  { id: "monster", name: "Monster Truck", price: 700, w: 136, h: 32, dens: 0.0017, wx: [-50, 50], wr: 29, power: 1.3, grip: 1.2, air: 0.85, fuel: 1.2, susp: 1.25, tough: 1.35, desc: "Giant wheels roll over anything." },
+  { id: "rover", name: "Moon Rover", price: 1000, w: 126, h: 26, dens: 0.0014, wx: [-46, 46], wr: 20, power: 1.15, grip: 1.15, air: 1.5, fuel: 0.7, susp: 1.15, tough: 1, desc: "Sips fuel and balances well." },
+  { id: "train", name: "Road Train", price: 1300, w: 200, h: 30, dens: 0.0016, wx: [-80, -50, 74], wr: 21, power: 1.4, grip: 1.25, air: 0.55, fuel: 1.35, susp: 1.2, tough: 1.6, drv: [66, 2, true], desc: "Long and heavy. Lands safely but hard to tilt." },
+  { id: "rocket", name: "Rocket Ute", price: 1800, w: 132, h: 30, dens: 0.0016, wx: [-44, 46], wr: 21, power: 1.2, grip: 1.1, air: 1.25, fuel: 1.1, susp: 1.1, tough: 1.1, nitro: 1.7, desc: "Earns nitro super fast. Blast off!" }
 ];
 const PAINTS = [["Outback Blue", "#3d5afe", 0], ["Sunset Red", "#ff4f5a", 0], ["Gum Green", "#22b573", 0], ["Wattle Gold", "#ffc93c", 40], ["Galah Pink", "#ff6fae", 40], ["Night Purple", "#7c4dff", 40], ["Ochre Orange", "#e8772b", 40], ["Reef Teal", "#14b8c8", 40], ["Snow White", "#eef0f8", 60], ["Road Black", "#2b2f45", 60]];
 const DRIVERS = [["roo", "Kip the Roo", 0], ["koala", "Bree the Koala", 150], ["wombat", "Bruno the Wombat", 150], ["cockatoo", "Sunny the Cockatoo", 150]];
@@ -339,11 +360,14 @@ const UPG = [
   { id: "tyres", name: "Tyres", ic: "🛞", desc: "More grip on hills, sand and ice." },
   { id: "susp", name: "Suspension", ic: "🔩", desc: "Softer, safer landings." },
   { id: "tank", name: "Fuel saver", ic: "⛽", desc: "Each quarter tank lasts longer." },
-  { id: "air", name: "Air control", ic: "🪂", desc: "Tilt more when you're in the air." }
+  { id: "air", name: "Air control", ic: "🪂", desc: "Tilt faster when you're in the air." },
+  { id: "cage", name: "Roll cage", ic: "🛡️", desc: "Rough landings do less damage." },
+  { id: "nitro", name: "Nitro", ic: "🚀", desc: "Stronger boosts that last longer." },
+  { id: "magnet", name: "Coin magnet", ic: "🧲", desc: "Grab coins from further away." }
 ];
 const UPG_COST = [50, 100, 180, 280, 400];
 const SAVE_KEY = "ftg.ute.v2";
-let save = { coins: 0, year: null, car: "ute", cars: ["ute"], paint: "#3d5afe", paints: PAINTS.filter((p) => !p[2]).map((p) => p[1]), driver: "roo", drivers: ["roo"], up: { engine: 0, tyres: 0, susp: 0, tank: 0, air: 0 }, bests: [], seenTip: 0 };
+let save = { coins: 0, year: null, car: "ute", cars: ["ute"], paint: "#3d5afe", paints: PAINTS.filter((p) => !p[2]).map((p) => p[1]), driver: "roo", drivers: ["roo"], up: { engine: 0, tyres: 0, susp: 0, tank: 0, air: 0, cage: 0, nitro: 0, magnet: 0 }, bests: [], seenTip: 0, seenAir: 0 };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (s) save = Object.assign(save, s, { up: Object.assign(save.up, s.up || {}) }); else save.bests = JSON.parse(localStorage.getItem("ftg.ute.bests") || "[]"); } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const stageBest = (i) => save.bests[i] || 0;
@@ -357,14 +381,23 @@ function makeLand(seed) {
   const r = mulberry(seed);
   waves = [[0.0016, 120], [0.0041, 46], [0.0093, 16], [0.00055, 170]].map(([f, a]) => ({ f: f * (0.8 + r() * 0.4), a, p: r() * 6.28 }));
   ramps = []; gaps = []; humps = [];
-  if (ST.ramps) for (let rx = 1500; rx < 200000; rx += 1100 + r() * 900) ramps.push({ x: rx, h: 60 + r() * 50 });
-  if (ST.gaps) for (let gx = 1500; gx < 200000; gx += 1500 + r() * 900) gaps.push({ x: gx, w: 110 + Math.min(110, gx / 300) + r() * 40 });
+  if (ST.gap) for (let gx = ST.gap[0]; gx < 200000; gx += ST.gap[1] + r() * ST.gap[2]) gaps.push({ x: gx, w: 110 + Math.min(110, gx / 300) + r() * 40 });
+  // ramps get taller the further you go; sometimes two come close together. None sit right next to a gap.
+  if (ST.ramp) for (let rx = ST.ramp[0]; rx < 200000; rx += r() < 0.2 ? 520 + r() * 200 : ST.ramp[1] + r() * ST.ramp[2]) {
+    if (gaps.some((g) => rx > g.x - 700 && rx < g.x + g.w + 500)) continue;
+    const m = rx / PX_PER_M; ramps.push({ x: rx, h: Math.min(150, (45 + m * 0.05) * (0.75 + r() * 0.55) * (ST.rampBig || 1)) });
+  }
   // steep humps start after about 150 m and grow taller and sharper
   for (let hx = 8000; hx < 200000; hx += 1300 + r() * 1400) { const m = (hx - 8000) / PX_PER_M; humps.push({ x: hx, h: Math.min(260, 35 + m * 0.22) * (0.6 + r() * 0.5) * (r() < 0.3 ? -0.7 : 1), w: Math.max(200, 480 - m * 0.12) * (0.85 + r() * 0.35) }); }
   buildHeights();
   items = [];
-  for (let cx = 500; cx < 200000; cx += 260 + r() * 500) if (!inGap(cx) && !inGap(cx + 120)) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: cx + k * 34 });
+  for (let cx = 500; cx < 200000; cx += 260 + r() * 500) if (!inGap(cx) && !inGap(cx + 120)) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: cx + k * 34, dy: 0 });
+  // an arc of coins in the air after each ramp and over each gap: only a big, clean jump collects them all
+  for (const rp of ramps) for (let k = 0; k < 6; k++) items.push({ type: "coin", x: rp.x + 90 + k * 55, dy: rp.h * 0.6 + 70 * Math.sin(Math.PI * (k + 1) / 7) + 30 });
+  for (const g of gaps) for (let k = 0; k < 4; k++) items.push({ type: "coin", x: g.x + g.w * (k + 0.5) / 4, dy: 70 + 40 * Math.sin(Math.PI * (k + 0.5) / 4) });
+  items.sort((a, b) => a.x - b.x);
 }
+const itemY = (it) => (inGap(it.x) ? baseY(it.x) : groundY(it.x)) - 46 - it.dy;
 const inGap = (x) => gaps.find((g) => x > g.x && x < g.x + g.w);
 const difficulty = (x) => Math.min(2.2, 1 + Math.max(0, (x - 300) / PX_PER_M - 80) / 340);
 function rawY(x) {
@@ -401,7 +434,9 @@ function groundY(x) {
 
 /* ---------- physics ---------- */
 let stallT = 0, engine, car, wheels, springs = [], fuel, dist, mode = "menu", alive, coins, upsideT, stuckT, emptyT, lives, qRight, qWrong, seed = 1, camX = 0, camY = 0, fx = [], kit, cfgNow;
-const keys = { gas: false, brake: false };
+const keys = { gas: false, brake: false, nitro: false };
+// landing and stunt state
+let health, nitro, boosting = false, airT = 0, airRot = 0, lastAng = 0, lastVy = 0, wasAir = false, streak = 0, perfects = 0, flipsDone = 0, shakeT = 0;
 function buildSegs(upTo) {
   while (genX < upTo) {
     const x1 = genX, x2 = genX + SEG;
@@ -416,7 +451,8 @@ function buildSegs(upTo) {
 }
 function stats() {
   const c = carCfg(), u = save.up;
-  return { power: c.power * (1 + 0.1 * u.engine), grip: c.grip * (1 + 0.12 * u.tyres), susp: Math.min(1.7, c.susp * (1 + 0.1 * u.susp)), fuel: c.fuel * (1 - 0.08 * u.tank), air: c.air * (1 + 0.15 * u.air) };
+  return { power: c.power * (1 + 0.1 * u.engine), grip: c.grip * (1 + 0.12 * u.tyres), susp: Math.min(1.7, c.susp * (1 + 0.1 * u.susp)), fuel: c.fuel * (1 - 0.08 * u.tank), air: c.air * (1 + 0.15 * u.air),
+    tough: c.tough * (1 + 0.14 * u.cage + 0.04 * u.susp), nitro: (c.nitro || 1), boost: 1 + 0.12 * u.nitro, magnet: 80 + 28 * u.magnet };
 }
 function placeCar(x) {
   if (car) Composite.remove(engine.world, [car, ...wheels, ...springs]);
@@ -427,10 +463,10 @@ function placeCar(x) {
   springs = [];
   c.wx.forEach((dx, i) => {
     springs.push(Constraint.create({ bodyA: car, pointA: { x: dx, y: c.h / 2 + 3 }, bodyB: wheels[i], stiffness: 0.25 * s.susp, damping: Math.min(0.4, 0.18 * s.susp), length: 8 + (c.wr - 21) * 0.6 }));
-    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx + (i ? -30 : 30), y: 0 }, bodyB: wheels[i], stiffness: 0.12 * s.susp, damping: 0.1 }));
+    springs.push(Constraint.create({ bodyA: car, pointA: { x: dx + (dx > 0 ? -30 : 30), y: 0 }, bodyB: wheels[i], stiffness: 0.12 * s.susp, damping: 0.1 }));
   });
   Composite.add(engine.world, [car, ...wheels, ...springs]);
-  upsideT = 0; stuckT = 0;
+  upsideT = 0; stuckT = 0; airT = 0; airRot = 0; wasAir = false; lastAng = car.angle; lastVy = 0;
 }
 function startRun() {
   ST = STAGES[stage]; seed = (Math.random() * 1e9) | 0;
@@ -441,6 +477,7 @@ function startRun() {
   buildSegs(2400);
   placeCar(150);
   fuel = FUEL_MAX; dist = 0; coins = 0; alive = true; stallT = 0; $("endRun").hidden = true; lives = 3; qRight = 0; qWrong = 0; emptyT = 0; fx = [];
+  tick.airTip = false; health = 100; nitro = carCfg().id === "rocket" ? 50 : 0; streak = 0; perfects = 0; flipsDone = 0; shakeT = 0; boosting = false;
   items.forEach((i) => (i.got = false));
   camX = 150; camY = car.position.y;
   $("best").textContent = stageBest(stage) + " m";
@@ -454,6 +491,7 @@ let tipT = 0, lowTipAt = 0;
 function showTip(html, ms) { const t = $("tip"); t.innerHTML = html; t.classList.remove("off"); clearTimeout(tipT); tipT = setTimeout(() => t.classList.add("off"), ms); }
 const runCoins = () => coins + Math.floor(dist / 10);
 function hud() {
+  if (engine) meters();
   $("dist").textContent = dist + " m"; $("runCoins").textContent = runCoins();
   const hearts = (n) => [0, 1, 2].map((i) => `<span class="${i < n ? "" : "lost"}">❤️</span>`).join("");
   $("hearts").innerHTML = hearts(lives); $("qHearts").innerHTML = hearts(lives);
@@ -463,7 +501,7 @@ function hud() {
 /* ---------- the run ending ---------- */
 function endRun(why) {
   if (!alive) return; alive = false; mode = "over";
-  setKey("gas", false); setKey("brake", false);
+  setKey("gas", false); setKey("brake", false); setKey("nitro", false);
   $("refuel").classList.remove("on"); $("quiz").classList.remove("on"); $("endRun").hidden = true;
   const earned = runCoins(), prevBest = stageBest(stage), nb = dist > prevBest, unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;
   save.coins += earned; if (nb) save.bests[stage] = dist; persist();
@@ -471,7 +509,7 @@ function endRun(why) {
   setTimeout(() => {
     $("overT").textContent = unlockedNow ? `${STAGES[stage + 1].name} unlocked!` : nb ? "New record!" : { lives: "Out of hearts!", rescue: "Stuck for good!", quit: "Run over" }[why] || "Run over";
     $("overP").textContent = { lives: "Three wrong answers ends the run. Have another go!", rescue: "You needed a right answer to get back on the road.", quit: "Nice driving!" }[why] || "";
-    $("overStats").innerHTML = [["Distance", `${dist} m`], ["Coins earned", `${earned}`], ["Right answers", `${qRight}`], ["Best on this stage", `${Math.max(dist, prevBest)} m`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
+    $("overStats").innerHTML = [["Distance", `${dist} m`], ["Coins earned", `${earned}`], ["Right answers", `${qRight}`], ["Perfect landings", `${perfects}`], ["Flips", `${flipsDone}`], ["Best on this stage", `${Math.max(dist, prevBest)} m`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
     $("over").classList.add("on"); $("again").focus();
   }, why === "quit" ? 0 : 700);
 }
@@ -482,7 +520,7 @@ const tankCells = (from, to) => { $("qTank").querySelectorAll(".cells i").forEac
 function openQuiz(kind) {
   if (!alive || mode === "quiz") return;
   if (kind === "fuel" && fuel >= FUEL_MAX - 0.5) { showTip("Your tank is already full! ⛽", 1800); return; }
-  mode = "quiz"; setKey("gas", false); setKey("brake", false);
+  mode = "quiz"; setKey("gas", false); setKey("brake", false); setKey("nitro", false);
   qState = { kind, done: false };
   $("tip").classList.add("off");
   $("quiz").classList.add("on"); $("refuel").classList.remove("on");
@@ -491,8 +529,8 @@ function openQuiz(kind) {
 function nextQuestion() {
   const k = qState.kind, q = makeQuestion(save.year || 3); qState.q = q; qState.done = false;
   const tag = $("qTag"); tag.className = "qtag" + (k === "fuel" || k === "empty" ? "" : " rescue");
-  tag.textContent = { fuel: "⛽ Refuel", empty: "⛽ Out of fuel!", flip: "🔄 You flipped!", stuck: "🪨 You're stuck!", gorge: "🕳️ Into the gorge!" }[k];
-  $("qWhy").innerHTML = k === "fuel" || k === "empty" ? `Get it right to add <b>¼ tank</b>. Get it wrong and you lose a heart.` : `Answer right to get back on your wheels. <b>A wrong answer ends your run!</b>`;
+  tag.textContent = { fuel: "⛽ Refuel", empty: "⛽ Out of fuel!", flip: "🔄 You flipped!", stuck: "🪨 You're stuck!", gorge: "🕳️ Into the gorge!", broken: "🔧 Broken down!" }[k];
+  $("qWhy").innerHTML = k === "fuel" || k === "empty" ? `Get it right to add <b>¼ tank</b>. Get it wrong and you lose a heart.` : `Answer right to ${k === "broken" ? "fix your car" : "get back on your wheels"}. <b>A wrong answer ends your run!</b>`;
   $("qTank").hidden = !(k === "fuel" || k === "empty");
   tankCells(fuel, fuel);
   const qq = $("qQ"); qq.textContent = q.q; qq.classList.toggle("long", q.q.length > 22);
@@ -513,7 +551,8 @@ function answer(c, btn) {
     qRight++; beep(880, 0.08); beep(1320, 0.12, 0.08);
     if (k === "fuel" || k === "empty") {
       const from = fuel; fuel = Math.min(FUEL_MAX, fuel + QUARTER); tankCells(from, fuel);
-      fb.className = "qfb good"; fb.textContent = fuel >= FUEL_MAX ? "Correct! Your tank is full. ⛽" : `Correct! +¼ tank. You now have ${tankWords(fuel)}.`;
+      const fixed = health < 100; health = Math.min(100, health + 15);
+      fb.className = "qfb good"; fb.textContent = (fuel >= FUEL_MAX ? "Correct! Your tank is full. ⛽" : `Correct! +¼ tank. You now have ${tankWords(fuel)}.`) + (fixed ? " 🔧 A little repair too!" : "");
       let first;
       if (fuel < FUEL_MAX) first = addBtn("Another question (+¼ tank)", "ghost big", nextQuestion);
       const go = addBtn("Keep driving ▶", "gold big", closeQuiz); (fuel >= FUEL_MAX ? go : first || go).focus();
@@ -536,7 +575,8 @@ function closeQuiz() { $("quiz").classList.remove("on"); mode = "drive"; emptyT 
 function rescueCar() {
   let x = car.position.x + (qState && qState.kind === "stuck" ? 90 : 0);
   const g = inGap(x) || gaps.find((gg) => x > gg.x - 300 && x < gg.x + gg.w + 50); if (g) x = g.x - 320;
-  placeCar(x); fx.push({ t: 0, x, y: car.position.y - 60, text: "Back on the road!" });
+  const broke = qState && qState.kind === "broken";
+  placeCar(x); health = Math.max(health, broke ? 100 : 40); fx.push({ t: 0, x, y: car.position.y - 60, text: broke ? "All fixed!" : "Back on the road!" });
 }
 $("qEnd").onclick = () => endRun("quit");
 $("endRun").onclick = () => endRun("quit");
@@ -573,9 +613,30 @@ function tick(dt) {
     }
     if (keys.brake) { for (const w of wheels) Body.setAngularVelocity(w, Math.max(-0.22, w.angularVelocity - 0.03)); if (!grounded) Body.setAngularVelocity(car, car.angularVelocity + airK); }
   }
+  boosting = false;
+  if (alive && fuel > 0 && keys.nitro && nitro > 0) { // nitro pushes the way the car points, so in the air it can wreck a landing too
+    boosting = true; nitro = Math.max(0, nitro - dt * 34 / s.boost);
+    const cs = Math.cos(car.angle), sn = Math.sin(car.angle), fwd = car.velocity.x * cs + car.velocity.y * sn;
+    if (fwd < 17) { const f = car.mass * 0.0009 * Math.max(0.5, ST.grav) * s.boost; Body.applyForce(car, car.position, { x: cs * f, y: sn * f }); }
+  }
+  // cap the spin in the air, so a flip takes timing rather than just holding a key
+  if (!grounded && Math.abs(car.angularVelocity) > 0.12) Body.setAngularVelocity(car, Math.sign(car.angularVelocity) * 0.12);
   Engine.update(engine, 1000 / 60);
   buildSegs(car.position.x + 2400);
+  meters();
+  shakeT = Math.max(0, shakeT - dt);
   if (!alive) return;
+  // airtime: count how far the car spins, then judge the landing
+  const onGround = wheels.some((w) => w.position.y > groundY(w.position.x) - c.wr - 5);
+  if (!onGround) {
+    wasAir = true; airT += dt; airRot += car.angle - lastAng; lastVy = car.velocity.y;
+    if (airT > 0.35 && save.seenAir < 4 && !tick.airTip) { tick.airTip = true; save.seenAir++; persist(); showTip("In the air: <b>→ GAS</b> tips the nose up, <b>← BRAKE</b> tips it down. Match the <b>green line</b> to land flat!", 5000); }
+  } else if (wasAir) {
+    wasAir = false;
+    if (airT > 0.45 && land()) { airT = 0; airRot = 0; lastAng = car.angle; openQuiz("broken"); return; }
+    airT = 0; airRot = 0;
+  }
+  lastAng = car.angle;
   // fuel: you burn more with your foot down
   fuel = Math.max(0, fuel - dt * (keys.gas ? 1.7 : 0.45) * s.fuel * ST.fuel);
   const speed = Math.hypot(car.velocity.x, car.velocity.y);
@@ -586,7 +647,8 @@ function tick(dt) {
   else if ((stallT += dt) > 14 && $("endRun").hidden) { $("endRun").hidden = false; showTip("Can't get up this hill? Back up for a run-up, or <b>end the run</b> and upgrade your <b>Engine</b> and <b>Tyres</b> in the Garage.", 6000); }
   // flipped: head on the ground, or upside down for a moment
   const cs = Math.cos(car.angle), sn = Math.sin(car.angle);
-  const hx = car.position.x + (6 * cs - -36 * sn), hy = car.position.y + (6 * sn + -36 * cs);
+  const dv = c.drv || [0, 0], lx = 6 + dv[0], ly = -36 + dv[1];
+  const hx = car.position.x + (lx * cs - ly * sn), hy = car.position.y + (lx * sn + ly * cs);
   const ang = Math.atan2(sn, cs);
   upsideT = Math.abs(ang) > 1.9 ? upsideT + dt : 0;
   if (hy > groundY(hx) - 6 || upsideT > 1.2) { fx.push({ t: 0, x: hx, y: hy - 30, text: "Flipped!" }); beep(180, 0.25); openQuiz("flip"); return; }
@@ -596,8 +658,48 @@ function tick(dt) {
   if (fuel > 0 && fuel < QUARTER && performance.now() - lowTipAt > 12000) { lowTipAt = performance.now(); showTip("⛽ Fuel is low! Press <b>R</b> or tap <b>REFUEL</b> and answer a maths question.", 3500); }
   for (const it of items) {
     if (it.got || it.x < car.position.x - 120) continue; if (it.x > car.position.x + 120) break;
-    if (Math.hypot(it.x - car.position.x, groundY(it.x) - 46 - car.position.y) < 80) { it.got = true; coins++; hud(); }
+    if (Math.hypot(it.x - car.position.x, itemY(it) - car.position.y) < s.magnet) { it.got = true; coins++; hud(); }
   }
+}
+/* judge a landing by how far the car is tilted from the slope it lands on. Returns true if the car broke down. */
+function land() {
+  const { s } = cfgNow, x = car.position.x, gy = (xx) => (inGap(xx) ? baseY(xx) : groundY(xx));
+  const slope = Math.atan2(gy(x + 30) - gy(x - 30), 60);
+  let rel = car.angle - slope; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  const deg = Math.abs(rel) * 180 / Math.PI, hit = Math.max(0.6, Math.min(1.8, lastVy / 9));
+  const flips = Math.floor((Math.abs(airRot) + 0.7) / (2 * Math.PI)), y = car.position.y - 80;
+  const say = (text, color, dy = 0) => fx.push({ t: 0, x, y: y - dy, text, color });
+  if (flips > 0 && deg < 26) {
+    const name = (airRot < 0 ? "Backflip" : "Frontflip");
+    say(flips === 1 ? `${name}! +${5 * flips}` : `${flips}× ${name}! +${5 * flips}`, "#d07bff", 40);
+    coins += 5 * flips; nitro += 25 * flips * s.nitro; flipsDone += flips;
+  }
+  if (deg < 12) {
+    streak++; perfects++; const bonus = 2 + Math.min(8, (streak - 1) * 2);
+    coins += bonus; nitro += 30 * s.nitro;
+    say(streak > 1 ? `Perfect ×${streak}! +${bonus}` : `Perfect landing! +${bonus}`, "#5fd068");
+    beep(660, 0.07); beep(990, 0.1, 0.07);
+  } else if (deg < 26) {
+    streak = 0;
+    if (lastVy > 15 * s.susp) { health -= 8 / s.tough; say("Hard landing!", "#ffc93c"); beep(260, 0.12); shakeT = 0.25; }
+    else { coins += 1; nitro += 12 * s.nitro; say("Nice landing +1", "#fff"); beep(660, 0.08); }
+  } else {
+    streak = 0;
+    const crash = deg >= 55, dmg = Math.round((crash ? 65 : 15 + (deg - 26) * 1.4) * hit / s.tough);
+    health -= dmg; shakeT = crash ? 0.6 : 0.35;
+    Body.setVelocity(car, { x: car.velocity.x * (crash ? 0.4 : 0.65), y: car.velocity.y });
+    say(`${crash ? "Crash landing!" : "Rough landing!"} −${dmg} 🔧`, "#ff5a5f");
+    beep(crash ? 120 : 200, crash ? 0.35 : 0.2);
+    $("meters").classList.remove("hit"); void $("meters").offsetWidth; $("meters").classList.add("hit");
+  }
+  nitro = Math.min(100, nitro); hud();
+  if (health <= 0) { health = 0; return true; }
+  return false;
+}
+function meters() {
+  const hp = $("hpBar"), nb = $("nitroBar"), h = health || 0, n = nitro || 0;
+  hp.style.width = h + "%"; hp.style.background = h > 60 ? "#22b573" : h > 30 ? "#ffc93c" : "#ff5a5f";
+  nb.style.width = n + "%"; nb.classList.toggle("full", n >= 100); $("nitro").classList.toggle("empty", n <= 0);
 }
 
 /* ---------- drawing ---------- */
@@ -613,6 +715,7 @@ function draw(dt) {
   for (let sx = 0; sx <= W + 40; sx += 40) { const wx = sx + camX * 0.2; ctx.lineTo(sx, H * 0.62 + Math.sin(wx * 0.004) * 30 + (Math.sin(wx * 0.0011) > 0.6 ? -60 : 0)); }
   ctx.lineTo(W, H); ctx.fill();
   ctx.save(); ctx.translate(W * 0.4, H * 0.58); ctx.scale(Z, Z); ctx.translate(-camX, -camY);
+  if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 30, (Math.random() - 0.5) * shakeT * 30);
   const x0 = camX - W * 0.4 / Z - 80, x1 = camX + W * 0.6 / Z + 80;
   const bottom = camY + H / Z + 50, xs = [];
   for (let x = Math.floor(x0 / 20) * 20; x <= x1; x += 20) xs.push(x);
@@ -632,6 +735,7 @@ function draw(dt) {
     const px = x + 60; if (inGap(px) || inGap(px + 10)) continue; const gy = groundY(px);
     if (ST.plant === "spinifex" || ST.plant === "dunegrass") { ctx.fillStyle = ST.plant === "spinifex" ? "#b5b44a" : "#8fbf5a"; ctx.beginPath(); for (let k = -3; k <= 3; k++) { ctx.moveTo(px, gy); ctx.lineTo(px + k * 9, gy - (ST.plant === "spinifex" ? 26 : 36) + Math.abs(k) * 5); ctx.lineTo(px + 4, gy); } ctx.fill(); }
     if (ST.plant === "pine" && (x / 170) % 2 === 0) { ctx.fillStyle = "#2f6b5a"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(px - 26 + k * 5, gy - 10 - k * 22); ctx.lineTo(px, gy - 50 - k * 22); ctx.lineTo(px + 26 - k * 5, gy - 10 - k * 22); ctx.fill(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(px - 8, gy - 82); ctx.lineTo(px, gy - 96); ctx.lineTo(px + 8, gy - 82); ctx.fill(); }
+    if (ST.plant === "flags") { const fl = ((x / 170) | 0) % 3; if (fl === 0) { ctx.fillStyle = "#1d2147"; ctx.fillRect(px - 2, gy - 70, 4, 70); ctx.fillStyle = ["#ffc93c", "#ff6fae", "#14b8c8"][((x / 510) | 0) % 3]; ctx.beginPath(); ctx.moveTo(px + 2, gy - 70); ctx.lineTo(px + 34, gy - 60); ctx.lineTo(px + 2, gy - 50); ctx.fill(); } else if (fl === 1) { ctx.fillStyle = "#2b2f45"; ctx.strokeStyle = "#555a78"; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(px, gy - 8 - k * 14, 20, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); } } }
     if (ST.plant === "fern") { ctx.strokeStyle = "#2f9e44"; ctx.lineWidth = 5; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + k * 14, gy - 40, px + k * 26, gy - 30 + Math.abs(k) * 4); ctx.stroke(); } }
   }
   for (let m = Math.ceil((x0 - 150) / PX_PER_M / 100) * 100; m * PX_PER_M + 150 <= x1; m += 100) {
@@ -640,14 +744,29 @@ function draw(dt) {
     ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sx - 42, sy - 104, 84, 38, 10); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1d2147"; ctx.font = "700 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", sx, sy - 77);
   }
+  // ramps get yellow and black stripes so you can see them coming
+  for (const rp of ramps) {
+    if (rp.x < x0) continue; if (rp.x - 180 > x1) break;
+    ctx.lineWidth = 9; for (let k = 0; k < 6; k++) { const a = rp.x - 180 + k * 30, b = a + 30; ctx.strokeStyle = k % 2 ? "#1d2147" : "#ffc93c"; ctx.beginPath(); ctx.moveTo(a, groundY(a) + 5); ctx.lineTo(b, groundY(Math.min(rp.x, b)) + 5); ctx.stroke(); }
+    ctx.fillStyle = "#8a5a34"; ctx.fillRect(rp.x - 6, groundY(rp.x) + 4, 8, baseY(rp.x) - groundY(rp.x));
+  }
   for (const it of items) {
     if (it.x < x0) continue; if (it.x > x1) break; if (it.got) continue;
-    const gy = groundY(it.x);
-    ctx.fillStyle = "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, gy - 46, 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = it.dy ? "#ffe066" : "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, itemY(it), 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  // landing guide: while flying, a line shows the slope you'll land on. Green = lined up.
+  if (wasAir && airT > 0.15 && mode === "drive") {
+    const lx = car.position.x + car.velocity.x * 12, gy = (xx) => (inGap(xx) ? baseY(xx) : groundY(xx)), ly = gy(lx);
+    const slope = Math.atan2(gy(lx + 30) - gy(lx - 30), 60); let rel = car.angle - slope; rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) * 180 / Math.PI;
+    ctx.save(); ctx.translate(lx, ly - 8); ctx.rotate(slope); ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = rel < 12 ? "#22b573" : rel < 26 ? "#ffc93c" : "#ff5a5f"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.setLineDash([16, 10]);
+    ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "butt"; ctx.restore();
+    ctx.save(); ctx.translate(car.position.x, car.position.y); ctx.rotate(car.angle); ctx.globalAlpha = 0.5; ctx.strokeStyle = ctx.fillStyle = rel < 12 ? "#22b573" : rel < 26 ? "#ffc93c" : "#ff5a5f"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-80, 34); ctx.lineTo(80, 34); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
   }
   const wp = wheels.map((w) => ({ x: w.position.x, y: w.position.y, a: w.angle }));
-  drawCar(ctx, carCfg(), save.paint, save.driver, car.position.x, car.position.y, car.angle, wp);
-  for (const f of fx) { f.t += dt; ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(f.text, f.x, f.y - f.t * 40); ctx.fillStyle = "#fff"; ctx.fillText(f.text, f.x, f.y - f.t * 40); }
+  drawCar(ctx, carCfg(), save.paint, save.driver, car.position.x, car.position.y, car.angle, wp, boosting);
+  for (const f of fx) { f.t += dt * 0.7; ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(f.text, f.x, f.y - f.t * 40); ctx.fillStyle = f.color || "#fff"; ctx.fillText(f.text, f.x, f.y - f.t * 40); }
   ctx.globalAlpha = 1; fx = fx.filter((f) => f.t < 1);
   ctx.restore();
   if (mode === "drive" || mode === "quiz") drawDash();
@@ -666,8 +785,8 @@ function drawDriver(g, who) {
   else if (who === "koala") { g.fillStyle = "#2b2b38"; g.beginPath(); g.ellipse(18, -33, 5, 6, 0, 0, 7); g.fill(); }
   else { g.fillStyle = fur; g.beginPath(); g.ellipse(19, -32, who === "wombat" ? 7 : 8, 6, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1d2147"; g.beginPath(); g.arc(24, -33, 2.5, 0, 7); g.fill(); }
 }
-function drawCar(g, c, paint, who, x, y, angle, wp) {
-  const dark = shade(paint, 0.78), id = c.id;
+function drawCar(g, c, paint, who, x, y, angle, wp, flame) {
+  const dark = shade(paint, 0.78), id = c.id, dv = c.drv || [0, 0, false];
   for (const w of wp) {
     g.save(); g.translate(w.x, w.y); g.rotate(w.a); const r = c.wr;
     g.fillStyle = "#1d2147"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
@@ -677,13 +796,44 @@ function drawCar(g, c, paint, who, x, y, angle, wp) {
     g.restore();
   }
   g.save(); g.translate(x, y); g.rotate(angle); g.lineWidth = 4; g.strokeStyle = "#1d2147";
+  if (flame) { // nitro flame out the back
+    const L = 40 + Math.random() * 30, bx = -c.w / 2 - 4;
+    g.fillStyle = "#ff8a3c"; g.beginPath(); g.moveTo(bx, -12); g.quadraticCurveTo(bx - L, -2, bx - L * 1.2, 0); g.quadraticCurveTo(bx - L, 2, bx, 10); g.fill();
+    g.fillStyle = "#fff3b0"; g.beginPath(); g.moveTo(bx, -6); g.quadraticCurveTo(bx - L * 0.5, 0, bx - L * 0.65, 1); g.quadraticCurveTo(bx - L * 0.5, 2, bx, 6); g.fill();
+  }
   if (id === "rover") { g.fillStyle = "rgba(190,230,255,.45)"; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.fill(); }
-  drawDriver(g, who); g.strokeStyle = "#1d2147"; g.lineWidth = 4;
-  if (id === "ute") {
+  const driver = () => { g.save(); g.translate(dv[0], dv[1]); drawDriver(g, who); g.restore(); g.strokeStyle = "#1d2147"; g.lineWidth = 4; };
+  if (!dv[2]) driver();
+  if (id === "ute" || id === "rocket") {
     g.fillStyle = paint; g.beginPath(); g.roundRect(-14, -30, 46, 26, [10, 14, 0, 0]); g.fill(); g.stroke();
     g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(-6, -25, 32, 14, 5); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
     g.fillStyle = paint; g.beginPath(); g.roundRect(-66, -8, 132, 24, 8); g.fill(); g.stroke();
     g.fillStyle = dark; g.fillRect(-60, -16, 44, 10); g.strokeRect(-60, -16, 44, 10);
+    if (id === "rocket") { // a big rocket strapped in the tray
+      g.fillStyle = "#dfe4f2"; g.beginPath(); g.roundRect(-74, -34, 58, 18, 9); g.fill(); g.stroke();
+      g.fillStyle = "#ff5a5f"; g.beginPath(); g.moveTo(-16, -34); g.quadraticCurveTo(4, -25, -16, -16); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-70, -34); g.lineTo(-80, -42); g.lineTo(-62, -34); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = paint; g.fillRect(-56, -30, 8, 10);
+    }
+  } else if (id === "quad") {
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-42, -10, 84, 18, [8, 10, 6, 6]); g.fill(); g.stroke();
+    g.fillStyle = dark; g.beginPath(); g.arc(-31, -2, 22, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.stroke(); g.beginPath(); g.arc(31, -2, 22, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.stroke();
+    g.fillStyle = "#2b2f45"; g.beginPath(); g.roundRect(-18, -18, 30, 9, 4); g.fill();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(22, -12); g.lineTo(30, -36); g.lineTo(22, -40); g.stroke(); g.lineWidth = 4;
+  } else if (id === "camper") {
+    g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(-70, -44, 140, 58, [16, 22, 8, 8]); g.fill(); g.stroke();
+    g.fillStyle = paint; g.fillRect(-68, -4, 136, 14); g.beginPath(); g.moveTo(-68, -44 + 16); g.lineTo(-68, -24); g.lineTo(30, -24); g.lineTo(30, -40); g.lineTo(-54, -40); g.closePath(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
+    g.fillStyle = "#d6f3ff"; for (const wx of [-58, -30]) { g.beginPath(); g.roundRect(wx, -36, 22, 16, 4); g.fill(); g.lineWidth = 3; g.stroke(); } g.lineWidth = 4;
+    g.beginPath(); g.roundRect(26, -38, 38, 22, [4, 14, 4, 4]); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
+    g.fillStyle = dark; g.fillRect(-40, -52, 50, 8); g.strokeRect(-40, -52, 50, 8);
+  } else if (id === "train") {
+    g.fillStyle = paint; g.beginPath(); g.roundRect(-104, -40, 140, 46, 6); g.fill(); g.stroke();
+    g.fillStyle = dark; for (let k = 0; k < 4; k++) g.fillRect(-96 + k * 32, -34, 22, 34);
+    g.fillStyle = "#2b2f45"; g.fillRect(-104, 6, 208, 10);
+    g.fillStyle = paint; g.beginPath(); g.roundRect(40, -44, 62, 52, [8, 18, 4, 4]); g.fill(); g.stroke();
+    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(56, -38, 38, 20, [4, 12, 4, 4]); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
+    g.fillStyle = "#9aa3ad"; g.fillRect(44, -66, 7, 26); g.strokeRect(44, -66, 7, 26);
+    g.fillStyle = "#c9cde6"; g.beginPath(); g.roundRect(96, -12, 12, 22, 3); g.fill(); g.stroke();
   } else if (id === "buggy") {
     g.strokeStyle = "#1d2147"; g.lineWidth = 6; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
     g.strokeStyle = paint; g.lineWidth = 3; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
@@ -706,6 +856,11 @@ function drawCar(g, c, paint, who, x, y, angle, wp) {
     g.fillStyle = "#3a6fd8"; g.beginPath(); g.roundRect(-58, -14, 40, 8, 2); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(48, -4); g.lineTo(52, -34); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(52, -36, 6, Math.PI * 0.8, Math.PI * 2.2); g.fill(); g.stroke();
     g.strokeStyle = "rgba(29,33,71,.6)"; g.lineWidth = 3; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.stroke();
+  }
+  if (dv[2]) { // driver sits inside a cab: only show them through the window
+    const win = id === "train" ? [56, -38, 38, 20, [4, 12, 4, 4]] : [26, -38, 38, 22, [4, 14, 4, 4]];
+    g.save(); g.beginPath(); g.roundRect(...win); g.clip(); driver(); g.restore();
+    g.lineWidth = 3; g.strokeStyle = "#1d2147"; g.beginPath(); g.roundRect(...win); g.stroke(); g.lineWidth = 4;
   }
   g.fillStyle = "#ffc93c"; g.beginPath(); g.arc(c.w / 2 - 6, 2, 5, 0, 7); g.fill();
   g.fillStyle = "#ff5a5f"; g.fillRect(-c.w / 2, -2, 6, 8);
@@ -756,7 +911,7 @@ function showNote(t, bad) { const n = $("gNote"); n.textContent = t; n.style.col
 function renderShop() {
   const sh = $("shop"); sh.innerHTML = ""; sh.className = "shop " + { cars: "three", paint: "five", driver: "two", up: "one" }[tab];
   const bar = (v) => `<i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i>`, cc = carCfg();
-  $("pvStats").innerHTML = `<span>Speed</span>${bar(cc.power / 1.4)}<span>Grip</span>${bar(cc.grip / 1.4)}<span>Air</span>${bar(cc.air / 1.6)}<span>Fuel saving</span>${bar(0.7 / cc.fuel)}`;
+  $("pvStats").innerHTML = `<span>Speed</span>${bar(cc.power / 1.4)}<span>Grip</span>${bar(cc.grip / 1.4)}<span>Air</span>${bar(cc.air / 1.8)}<span>Tough</span>${bar(cc.tough / 1.6)}<span>Fuel saving</span>${bar(0.7 / cc.fuel)}`;
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.t === tab));
   $("bank").textContent = save.coins;
   if (tab === "cars") for (const c of CARS) {
@@ -822,14 +977,16 @@ addEventListener("keydown", (e) => {
     if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) { e.preventDefault(); setKey("gas", true); }
     if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) { e.preventDefault(); setKey("brake", true); }
     if (e.key === "r" || e.key === "R") { e.preventDefault(); openQuiz(fuel <= 0 ? "empty" : "fuel"); }
+    if ([" ", "Shift", "n", "N"].includes(e.key)) { e.preventDefault(); setKey("nitro", true); }
   }
   if (mode === "over" && (e.key === " " || e.key === "Enter") && document.activeElement === document.body) { e.preventDefault(); $("again").click(); }
 });
 addEventListener("keyup", (e) => {
   if (["ArrowRight", "ArrowUp", "d", "D", "w", "W"].includes(e.key)) setKey("gas", false);
   if (["ArrowLeft", "ArrowDown", "a", "A", "s", "S"].includes(e.key)) setKey("brake", false);
+  if ([" ", "Shift", "n", "N"].includes(e.key)) setKey("nitro", false);
 });
-for (const k of ["gas", "brake"]) {
+for (const k of ["gas", "brake", "nitro"]) {
   const el = $(k);
   el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (mode !== "drive") return; el.setPointerCapture(e.pointerId); setKey(k, true); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => setKey(k, false));
@@ -841,13 +998,13 @@ resize();
 kit = FTGKit.create({
   slug: "outback-ute", title: "Outback Ute", kind: "race", multiplayer: false, rank: "high",
   blurb: "Drive as far as you can across the outback. No fuel cans out here: answer maths questions to refuel, then spend your coins on new cars and upgrades!",
-  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse. In the air, they tilt the car.</p><p><b>Refuelling:</b> press <b>R</b> or tap <b>⛽ REFUEL</b> any time. Answer a maths question for your year level. Every right answer adds <b>¼ tank</b>.</p><p>You have <b>3 hearts</b>. A wrong answer loses one, and 3 wrong answers ends the run.</p><p>Flipped or stuck? Answer one question right to get back on your wheels, or the run ends.</p><p>Every 10 m earns a coin. Spend coins in the <b>Garage</b> on new cars, paint, drivers and upgrades.</p>",
+  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse. In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down.</p><p><b>Landings:</b> line your wheels up with the ground (the guide line turns green). A <b>Perfect landing</b> earns coins and 🚀 nitro; land flips for even more. Rough and crash landings damage your car 🔧, and if it breaks down you need a right answer to fix it.</p><p><b>Nitro:</b> hold <b>Space</b> or tap <b>🚀 NITRO</b> for a boost.</p><p><b>Refuelling:</b> press <b>R</b> or tap <b>⛽ REFUEL</b> any time. Answer a maths question for your year level. Every right answer adds <b>¼ tank</b>.</p><p>You have <b>3 hearts</b>. A wrong answer loses one, and 3 wrong answers ends the run.</p><p>Flipped or stuck? Answer one question right to get back on your wheels, or the run ends.</p><p>Every 10 m earns a coin. Spend coins in the <b>Garage</b> on new cars, paint, drivers and upgrades.</p>",
   onSolo() { showGarage(); },
   onLeaveGame() { mode = "menu"; alive = false; $("refuel").classList.remove("on"); ["over", "quiz", "garage"].forEach((id) => $(id).classList.remove("on")); }
 });
-window.__ftgState = () => engine && ({ x: car.position.x, y: car.position.y, ang: car.angle, vx: car.velocity.x, fuel, dist, alive, mode, lives, gy: groundY(car.position.x) });
+window.__ftgState = () => engine && ({ x: car.position.x, y: car.position.y, ang: car.angle, vx: car.velocity.x, fuel, dist, alive, mode, lives, gy: groundY(car.position.x), health, nitro, airT, perfects, flipsDone, coins, ramps: ramps.length, gaps: gaps.length });
 window.__ftgKeys = keys;
-window.__ute = { save, get mode() { return mode; }, get q() { return qState && qState.q; }, openQuiz, startRun, showGarage, set fuel(v) { fuel = v; }, get fuel() { return fuel; }, flip() { Body.setAngle(car, Math.PI); }, renderGarage, endRun };
+window.__ute = { save, get mode() { return mode; }, get q() { return qState && qState.q; }, openQuiz, startRun, showGarage, set fuel(v) { fuel = v; }, get fuel() { return fuel; }, set health(v) { health = v; }, flip() { Body.setAngle(car, Math.PI); }, renderGarage, endRun };
 })();
 </script>
 </body>

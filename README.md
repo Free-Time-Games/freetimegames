@@ -94,6 +94,12 @@ On phones (and small tablets) a game opens as a full-screen layer with a ✕ but
 
 With Node installed, run `node scripts/build.js` in this folder, then `npx serve .` and open the address it shows. The build lists every game and warns about any missing tags.
 
+### Checking an update has gone live
+
+The bottom of every page shows the site version, like `v1.20 · f2c0088 · updated 8 Dec 2026, 1:44 pm`. The number is `v1.` plus the number of commits, so it goes up with every push. When you push from the command line, it prints the version you're pushing (for example `site version v1.20`). Once Netlify has finished, the homepage footer should show the same number.
+
+To turn on that push message on a new computer, run `git config core.hooksPath .githooks` once in this folder. GitHub Desktop runs the hook too, but doesn't show its message, so run `git rev-list --count HEAD` to get the number instead.
+
 ---
 
 ## Turning on ads (once you have traffic and approval)

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Prints the version number the site footer will show once this push is live.
+# It matches scripts/build.js: v1.<number of commits>.
+# Turned on with: git config core.hooksPath .githooks
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  n=$(git rev-list --count "$local_sha")
+  short=$(git rev-parse --short "$local_sha")
+  echo ""
+  echo "  Pushing ${remote_ref#refs/heads/}: site version v1.$n ($short)"
+  echo "  Once Netlify finishes, the bottom of the homepage should say v1.$n."
+  echo ""
+done
+exit 0
