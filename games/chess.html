@@ -32,11 +32,11 @@
 .sq.sel .pc{transform:scale(1.1) translateY(-3px)}
 .sq.mv::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(29,33,71,.35)}
 .sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:5px solid rgba(29,33,71,.35)}
-.coord{position:absolute;font:900 11px Nunito,sans-serif;color:rgba(29,33,71,.6);pointer-events:none}
+.coord{position:absolute;font:900 11px var(--ftg-body,Nunito),sans-serif;color:rgba(29,33,71,.6);pointer-events:none}
 .coord.f{right:4px;bottom:2px}.coord.r{left:4px;top:3px}
 .side{width:min(92vw,260px);display:flex;flex-direction:column;gap:12px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-.panel h3{margin:0 0 8px;font:600 15px Fredoka,sans-serif;color:var(--muted)}
+.panel h3{margin:0 0 8px;font:600 15px var(--ftg-head,Fredoka),sans-serif;color:var(--muted)}
 .caps{min-height:30px;font-size:24px;line-height:1.1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif;word-break:break-all}
 .caps .w{color:#fff;text-shadow:0 0 2px #1d2147,0 0 2px #1d2147}.caps .b{color:#1d2147}
 .moves{max-height:180px;overflow:auto;font-weight:700;font-size:14px;color:var(--text);columns:2}
@@ -44,6 +44,17 @@
 @media (max-height:560px){.board{--s:min(92vw,calc(100vh - 100px),600px)}}
 /* short landscape screens (phones sideways): captured pieces and moves sit beside the board, not under it */
 @media (max-height:560px) and (min-aspect-ratio:4/3){.wrap{flex-wrap:nowrap;align-items:center}.board{--s:min(calc(100vh - 124px),calc(100vw - 290px),600px)}.side{width:min(30vw,220px);flex-direction:column;flex-wrap:nowrap}.side .panel{min-width:0;flex:none;padding:10px 12px}.moves{max-height:calc(100vh - 250px)}}
+/* THEME-CSS */
+.tt-chess{--tt-bg:linear-gradient(rgba(16,22,50,.82),rgba(16,22,50,.92)),repeating-conic-gradient(#3a4a80 0 25%,#1a2346 0 50%) 0 0/160px 160px;--tt-panel:rgba(14,18,40,.9);--tt-learn-sh:#0e1228;--tt-chip-sh:#0e1228;--tt-accent:#ffd23c;--tt-learn-head:#2a3a78;--tt-chip-ink:#1a2346}
+.tt-chess .pc{font-size:230px;fill:#f5ecd5;stroke:#0e1228;stroke-width:6px;paint-order:stroke fill}
+.tt-chess .pc.dk{fill:#2a3a78;stroke:#ffd23c}
+.tt-chess .fl{animation:chFloat 5s ease-in-out infinite}
+@keyframes chFloat{50%{transform:translateY(-24px) rotate(3deg)}}
+.tt-chess .path circle{animation:ftgTw 2s ease-in-out infinite}
+:root{--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-w:700;--ftg-logo-ink:#0e1228}
+.bar h1,.hud .name{color:#ffd23c;-webkit-text-stroke-color:#0e1228;text-shadow:0 4px 0 #0e1228}
+.stat b,.card-box h2{color:#2a3a78}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -317,7 +328,25 @@ const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart
 document.getElementById("new").onclick = again;
 document.getElementById("again").onclick = again;
 document.getElementById("look").onclick = () => document.getElementById("over").classList.remove("on");
+/* THEME-JS */
+// title screen: big chess pieces floating either side, with a knight's L-shaped move marked out
+const THEME = (() => {
+  const pc = (x, y, g, dk, d) => `<g transform="translate(${x} ${y})"><g class="fl" style="animation-delay:${d}s"><text class="pc${dk ? " dk" : ""}" text-anchor="middle">${g}</text></g></g>`;
+  const path = [[1280, 380], [1280, 300], [1280, 220], [1360, 220]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="12" fill="#ffd23c" style="animation-delay:${i * 0.25}s"/>`).join("");
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    ${pc(170, 560, "♛", false, 0)}${pc(330, 820, "♜", true, -1.2)}${pc(110, 870, "♟", false, -2.4)}
+    ${pc(1290, 620, "♞", true, -0.6)}${pc(1460, 520, "♚", false, -1.8)}${pc(1460, 880, "♝", false, -3)}<g class="path">${path}</g></svg>`;
+  return {
+    cls: "tt-chess",
+    logo: [["#fff3bf", "#ffd23c", "#c99400"], ["#dfe6ff", "#8fa2e8", "#3a4a9a"]],
+    art,
+    learn: { icon: "♟️", title: "Plan, predict, checkmate", text: "Every piece moves its own way. Before you move, think about what your opponent will do next." },
+    chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "2–6"], ["🧠", "Learn", "Planning ahead"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "chess", title: "Chess", kind: "versus",
   blurb: "The classic game of strategy. Take on the computer, play a friend on this device, or host an online game and share the code.",
   howTo: "<p>Each piece moves its own way. Tap a piece to see where it can go, then tap a highlighted square.</p><p>Put the other king in <b>check</b> so it can't escape, and that's <b>checkmate</b>. You win!</p><p><b>Online:</b> the host plays white and moves first.</p>",

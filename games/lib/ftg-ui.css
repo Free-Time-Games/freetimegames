@@ -197,3 +197,8 @@ button,input,select{font:inherit;color:inherit}
 .ftg-logo{font-weight:var(--ftg-logo-w,700)}
 .ftg-logo .s,.ftg-logo .o{color:var(--ftg-logo-ink,var(--ink));-webkit-text-stroke-color:var(--ftg-logo-ink,var(--ink))}
 .ftg-art text{font-family:var(--ftg-head,Fredoka),sans-serif}
+.ftg-art .scene{position:absolute;inset:0;width:100%;height:100%}
+.ftg-art .bob{animation:ftgBob 3s ease-in-out infinite}
+@keyframes ftgBob{50%{transform:translateY(-14px)}}
+.ftg-art .twinkle{animation:ftgTw 2.6s ease-in-out infinite}
+@keyframes ftgTw{50%{opacity:.15}}

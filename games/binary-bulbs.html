@@ -17,18 +17,32 @@
 <script src="lib/ftg-kit.js"></script>
 <style>
 .box{width:min(94vw,780px);background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center}
-.target{font:700 22px Fredoka,sans-serif;margin:0 0 18px}
+.target{font:700 22px var(--ftg-head,Fredoka),sans-serif;margin:0 0 18px}
 .target b{display:inline-block;background:var(--gold);color:#5a3500;border-radius:18px;padding:4px 22px;font-size:2.4em;vertical-align:middle;margin-left:8px;box-shadow:0 5px 0 #d58e12}
 .bulbs{display:flex;gap:clamp(6px,2vw,16px);justify-content:center}
 .bulb{flex:1;max-width:110px;cursor:pointer;border:0;background:none;padding:0;color:var(--ink)}
 .glass{aspect-ratio:3/4;border-radius:50% 50% 40% 40%;background:#e9edfb;border:4px solid #1d2147;display:grid;place-items:center;
-  font:700 clamp(20px,5vw,36px) Fredoka,sans-serif;transition:.2s;color:#8a90b8;box-shadow:inset 0 -8px 0 rgba(29,33,71,.08)}
+  font:700 clamp(20px,5vw,36px) var(--ftg-head,Fredoka),sans-serif;transition:.2s;color:#8a90b8;box-shadow:inset 0 -8px 0 rgba(29,33,71,.08)}
 .on .glass{background:radial-gradient(circle at 50% 40%,#fffbe0,#ffe27a 55%,#ffb300);color:#5a3500;box-shadow:0 0 36px #ffd84a,inset 0 -8px 0 rgba(160,90,0,.2)}
 .base{height:20px;width:52%;margin:3px auto 0;background:#4b5078;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
-.bit{margin-top:6px;font:700 28px Fredoka,ui-monospace,monospace}
+.bit{margin-top:6px;font:700 28px var(--ftg-head,Fredoka),ui-monospace,monospace}
 .total{margin:18px 0 6px;font-size:20px}
-.msg{min-height:1.8em;font:700 22px Fredoka,sans-serif;color:#13995a}
+.msg{min-height:1.8em;font:700 22px var(--ftg-head,Fredoka),sans-serif;color:#13995a}
 .row2{display:flex;gap:10px;justify-content:center;margin-top:6px}
+/* THEME-CSS */
+.tt-bulbs{--tt-bg:radial-gradient(circle at 50% 35%,#2c3170 0,#151845 60%,#0b0d2a 100%);--tt-panel:rgba(12,14,40,.88);--tt-learn-sh:#0b0d2a;--tt-chip-sh:#0b0d2a;--tt-accent:#ffd23c;--tt-learn-head:#3d3fb0;--tt-chip-ink:#151845}
+.tt-bulbs .bulb.on circle.g{animation:bbGlow 1.6s ease-in-out infinite alternate}
+@keyframes bbGlow{from{opacity:.35}to{opacity:.85}}
+.tt-bulbs .flip{animation:bbFlip 4s steps(1) infinite}
+@keyframes bbFlip{0%,49%{opacity:1}50%,100%{opacity:0}}
+.tt-bulbs .flip2{animation:bbFlip 4s steps(1) infinite reverse}
+.tt-bulbs .digits{animation:bbScroll 30s linear infinite}
+@keyframes bbScroll{to{transform:translateX(-800px)}}
+.tt-bulbs .ftg-blurb{border:3px solid rgba(255,210,60,.35)}
+:root{--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-w:800;--ftg-logo-ink:#0b0d2a}
+.bar h1,.hud .name{color:#ffd23c;-webkit-text-stroke-color:#151845;text-shadow:0 4px 0 #151845}
+.stat b{color:#3d3fb0}.card-box h2{color:#3d3fb0}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -75,7 +89,30 @@ function draw() {
 function reset() { bits = 4; solved = 0; $("solved").textContent = 0; $("lvl").textContent = 1; build(); newTarget(); }
 $("skip").onclick = newTarget;
 $("hint").onclick = () => { $("msg").textContent = `Hint: the biggest bulb you need is ${2 ** Math.floor(Math.log2(target))}.`; };
+/* THEME-JS */
+// title screen: a row of hanging bulbs counting in binary, with place values underneath and 1s and 0s scrolling past
+const THEME = (() => {
+  const vals = [128, 64, 32, 16, 8, 4, 2, 1], on = [0, 0, 1, 0, 1, 0, 1, 1];
+  const bulb = (i) => { const x = 120 + i * 194, lit = on[i];
+    const glass = (c) => `<path d="M${x - 36} ${330} a42 42 0 1 1 72 0 q-12 16 -12 34 h-48 q0 -18 -12 -34Z" fill="${c}" stroke="#0b0d2a" stroke-width="6"/>`;
+    return `<g class="bulb${lit ? " on" : ""}"><line x1="${x}" y1="0" x2="${x}" y2="230" stroke="#555a8a" stroke-width="5"/><rect x="${x - 20}" y="226" width="40" height="26" rx="4" fill="#9ea3c8" stroke="#0b0d2a" stroke-width="5"/>
+      ${lit ? `<circle class="g" cx="${x}" cy="300" r="95" fill="#ffe066"/>${glass("#fff3a0")}` : (i === 3 ? `<g class="flip"><circle class="g" cx="${x}" cy="300" r="95" fill="#ffe066" opacity=".5"/>${glass("#fff3a0")}</g><g class="flip2">${glass("#3a3f78")}</g>` : glass("#3a3f78"))}
+      <path d="M${x - 14} 300 l8 -14 l6 14 l6 -14 l8 14" stroke="${lit ? "#f08c00" : "#555a8a"}" stroke-width="4" fill="none"/>
+      <text x="${x}" y="440" text-anchor="middle" font-family="Lexend" font-weight="800" font-size="46" fill="${lit ? "#ffd23c" : "#6a6fa8"}">${lit ? 1 : 0}</text>
+      <text x="${x}" y="484" text-anchor="middle" font-family="Lexend" font-weight="600" font-size="24" fill="#9ea3c8">${vals[i]}</text></g>`; };
+  const digits = Array.from({ length: 160 }, (_, i) => `<text x="${i * 20}" y="880" font-family="Lexend" font-size="22" fill="#3d4290">${(i * 7) % 3 ? 1 : 0}</text>`).join("");
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${vals.map((_, i) => bulb(i)).join("")}<g class="digits">${digits}</g></svg>`;
+  return {
+    cls: "tt-bulbs",
+    logo: [["#fff7b0", "#ffd23c", "#f0a000"], ["#c5c8ff", "#7c80ff", "#3d3fb0"]],
+    art,
+    learn: { icon: "💡", title: "Count like a computer", text: "Each bulb is worth double the one beside it: 1, 2, 4, 8, 16… Turn bulbs on to add up to the number. (Up there: 32 + 8 + 2 + 1 = 43.)" },
+    chips: () => [["💡", "Bulbs", "On = 1, off = 0"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "4–6"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "binary-bulbs", title: "Binary Bulbs", kind: "race", rank: "high",
   blurb: "Computers count with only 1s and 0s. Switch the bulbs on and off to make each number, then race your class!",
   howTo: "<p>Each bulb is worth a number: 1, 2, 4, 8 and so on. Tap bulbs to turn them on. The <b>on</b> bulbs add up to your total.</p><p>Make the total match the target. Every 5 you solve unlocks a bigger bulb.</p><p><b>Class race:</b> most numbers solved before time runs out wins. Everyone gets the same numbers.</p>",
