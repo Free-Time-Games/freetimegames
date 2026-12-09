@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tunnel Dash</title>
 <meta name="arcade:title"       content="Tunnel Dash">
-<meta name="arcade:description" content="Dash through a tunnel floating in the sky. Jump the gaps, and when the floor runs out, run up the walls and the whole tunnel spins with you!">
+<meta name="arcade:description" content="Dash through a tunnel floating in the sky. Jump the gaps, run up the walls as the whole tunnel spins with you, and steer through the right answer gate for bonus metres and a bubble shield. The maths adapts to you across 12 levels.">
 <meta name="arcade:genre"       content="Action, Racing">
-<meta name="arcade:subject"     content="Brain Breaks">
+<meta name="arcade:subject"     content="Maths, Brain Breaks">
 <meta name="arcade:years"       content="1-6">
-<meta name="arcade:learn"       content="Spatial reasoning, quick reactions and rotation in 3D">
+<meta name="arcade:learn"       content="Adaptive mental maths over 12 levels that start at level 3 and settle where each player gets about 4 in 5 right: number facts, times tables and division, place value, rounding, fractions, decimals and percentages, plus spatial reasoning and quick reactions">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="3D, runner, arcade, reflexes">
+<meta name="arcade:tags"        content="3D, runner, arcade, reflexes, mental maths, times tables, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-maths.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/ftg-perf.js"></script>
 <style>
@@ -25,13 +26,41 @@ body{background:#8fdcff}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
 .hud .stat{pointer-events:auto}
 .hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .stat.lv b{color:#3d5afe}
+.hud .stat.st b{color:#e8772b}
+.hud .snd{pointer-events:auto;width:46px;height:46px;padding:0;border-radius:999px;font-size:20px;min-height:0}
 .runs{font:700 20px Fredoka,sans-serif}
+@media (max-width:640px){.hud .name{display:none}.hud{justify-content:center;gap:6px}}
 .pad{position:fixed;left:0;right:0;bottom:16px;display:none;justify-content:center;gap:16px;z-index:10}
 .pad .btn{width:84px;height:84px;border-radius:24px;font-size:34px;padding:0}
-@media (pointer:coarse){.pad{display:flex}}
-.tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;background:rgba(255,255,255,.88);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .5s}
+@media (pointer:coarse){.pad{display:flex;bottom:70px}}
+.tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .5s;pointer-events:none;white-space:nowrap}
 @media (pointer:coarse){.tip{display:none}}
 .ftg-board{z-index:4000}
+/* question banner */
+.qbar{position:fixed;left:50%;top:76px;transform:translate(-50%,-16px);opacity:0;transition:opacity .25s,transform .25s;z-index:9;background:#fff;border-radius:24px;padding:10px 16px 12px;box-shadow:0 6px 0 rgba(29,33,71,.18),0 16px 34px rgba(10,30,70,.25);text-align:center;pointer-events:none;width:max-content;max-width:94vw}
+.qbar.on{opacity:1;transform:translate(-50%,0)}
+.qbar .qk{font:900 11px Nunito,sans-serif;color:#6b7096;letter-spacing:.06em}
+.qbar .qq{font:700 clamp(26px,5vw,36px)/1.1 Fredoka,sans-serif;color:#1d2147;margin:2px 0}
+.qbar .qq.ok{color:#18a058}.qbar .qq.no{color:#e0393e}
+.qopts{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.qopts button{pointer-events:auto;cursor:pointer;min-width:86px;padding:4px 12px 6px;border:0;border-radius:16px;font:700 28px/1.1 Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .15s,opacity .2s}
+.qopts button small{display:block;font:900 10px Nunito,sans-serif;opacity:.9;letter-spacing:.05em;text-shadow:none}
+.qopts button.sel{transform:translateY(-3px) scale(1.06);outline:4px solid #1d2147}
+.qopts button.ok{background:#22c06b!important;transform:scale(1.12)}
+.qopts button.dim{opacity:.3}
+.qtime{height:7px;background:#eef0fb;border-radius:9px;margin-top:9px;overflow:hidden}
+.qtime b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffc93c,#ff6fae);border-radius:9px}
+.qwhy{font:800 14px Nunito,sans-serif;color:#4b5078;margin-top:4px;display:none}
+.qbar.done .qwhy{display:block}.qbar.done .qtime{display:none}
+@media (pointer:coarse){.qbar{top:68px}}
+/* pops and big messages */
+.pop{position:fixed;left:50%;top:44%;z-index:11;font:700 40px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:8px #1d2147;paint-order:stroke fill;pointer-events:none;animation:popUp 1.1s ease-out forwards;white-space:nowrap}
+@keyframes popUp{0%{transform:translate(-50%,10px) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
+.ready{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:11;font:700 clamp(56px,11vw,96px) Fredoka,sans-serif;color:#ffc93c;-webkit-text-stroke:12px #1d2147;paint-order:stroke fill;pointer-events:none;display:none}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-6px 0 18px}
+.stats div{background:#eef0fb;border-radius:14px;padding:6px 12px;font:800 14px Nunito,sans-serif;color:#4b5078}
+.stats b{display:block;font:700 22px Fredoka,sans-serif;color:#1d2147}
 </style>
 </head>
 <body>
@@ -40,16 +69,56 @@ body{background:#8fdcff}
   <div class="name">Tunnel Dash</div>
   <div class="stat"><b id="dist">0</b><span>METRES</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
+  <div class="stat lv"><b id="lv">3</b><span>MATHS LV</span></div>
+  <div class="stat st"><b id="streak">0</b><span>STREAK</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs" class="runs">1/3</b><span>RUN</span></div>
+  <button class="btn ghost snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
-<div class="tip" id="tip">← → to change lane &nbsp;·&nbsp; Space or ↑ to jump</div>
+<div class="qbar" id="qbar"><div class="qk" id="qk">RUN THROUGH THE RIGHT ANSWER</div><div class="qq" id="qq"></div><div class="qopts" id="qopts"></div><div class="qtime"><b id="qtime"></b></div><div class="qwhy" id="qwhy"></div></div>
+<div class="ready" id="ready">Ready</div>
+<div class="tip" id="tip">← → change lane · Space or ↑ jump · 1 2 3 steer to an answer</div>
 <div class="pad" id="pad"><button class="btn ghost" data-k="L" aria-label="Left">◀</button><button class="btn gold" data-k="J" aria-label="Jump">⬆</button><button class="btn ghost" data-k="R" aria-label="Right">▶</button></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">You fell!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Run again</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">You fell!</h2><p id="overP"></p><div class="stats" id="overS"></div><div class="row"><button class="btn gold big" id="again">Run again</button><button class="btn ghost" id="overLv">🧠 Maths level</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SIDE = 5, COLS = 20, H = 2.5, F = H - 0.1, ROWS = 80;
 const SIDE_COLS = [0xffc93c, 0xff6fae, 0x4cc9f0, 0x7be07f];
+const OPT_COLS = ["#ff4fa3", "#f5a300", "#2f9bff"], OPT_HEX = [0xff4fa3, 0xffb21e, 0x2f9bff];
+const M = FTGMaths.create();
+
+/* ---------- sound: tiny synth blips, no files ---------- */
+const SND = (() => {
+  let ac, muted = false;
+  try { muted = localStorage.getItem("ftg.tunnel.mute") === "1"; } catch (e) {}
+  function tone(f, d, type = "sine", v = 0.12, slide = 0, delay = 0) {
+    if (muted) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  return {
+    jump: () => tone(380, 0.16, "square", 0.05, 320),
+    step: () => tone(950, 0.03, "square", 0.015),
+    land: () => tone(160, 0.08, "sine", 0.08, -60),
+    ok: () => { tone(660, 0.12, "triangle", 0.14); tone(880, 0.12, "triangle", 0.14, 0, 0.09); tone(1320, 0.25, "triangle", 0.12, 0, 0.18); },
+    no: () => { tone(260, 0.18, "sawtooth", 0.06, -60); tone(190, 0.3, "sawtooth", 0.06, -60, 0.15); },
+    ask: () => { tone(520, 0.1, "sine", 0.1); tone(780, 0.14, "sine", 0.1, 0, 0.1); },
+    fall: () => tone(520, 0.8, "sine", 0.12, -440),
+    shield: () => { for (let i = 0; i < 4; i++) tone(700 + i * 260, 0.12, "sine", 0.09, 0, i * 0.06); },
+    pop: () => tone(240, 0.2, "triangle", 0.12, 500),
+    go: (hi) => tone(hi ? 880 : 520, hi ? 0.3 : 0.14, "triangle", 0.12),
+    toggle() { muted = !muted; try { localStorage.setItem("ftg.tunnel.mute", muted ? "1" : "0"); } catch (e) {} return muted; },
+    get muted() { return muted; }
+  };
+})();
+$("snd").textContent = SND.muted ? "🔇" : "🔊";
+$("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
 
 /* ---------- three.js scene ---------- */
 const canvas = $("c");
@@ -57,14 +126,29 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
 if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
-scene.background = new THREE.Color(0x8fdcff);
-scene.fog = new THREE.Fog(0xbfeaff, 22, 70);
+{ // sky: soft gradient from deep blue to pale horizon
+  const sc = document.createElement("canvas"); sc.width = 2; sc.height = 256;
+  const g = sc.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, "#3fa9ff"); gr.addColorStop(0.55, "#8fdcff"); gr.addColorStop(1, "#e4f7ff");
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256); scene.background = new THREE.CanvasTexture(sc);
+}
+scene.fog = new THREE.Fog(0xc8eeff, 24, 74);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7fb0ff, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(3, 6, 4); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7fb0ff, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(3, 6, 4); scene.add(sun);
 
-const tileGeo = new THREE.BoxGeometry(0.92, 0.2, 0.92);
-const tileMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+// tiles get a bevelled face from a little canvas texture, tinted by each tile's colour
+function tileTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "#e9e9e9"; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 64, 7); g.fillRect(0, 0, 7, 64);
+  g.fillStyle = "#b9b9b9"; g.fillRect(0, 57, 64, 7); g.fillRect(57, 0, 7, 64);
+  const r = g.createRadialGradient(26, 26, 4, 32, 32, 34); r.addColorStop(0, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(7, 7, 50, 50);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+const tileGeo = new THREE.BoxGeometry(0.94, 0.2, 0.94);
+const tileMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: tileTexture() });
 const tiles = new THREE.InstancedMesh(tileGeo, tileMat, ROWS * COLS);
 tiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(tiles);
@@ -73,36 +157,108 @@ for (let i = 0; i < ROWS * COLS; i++) tiles.setColorAt(i, col.set(0xffffff));
 
 // floating clouds for a sense of speed
 const clouds = [];
-const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-for (let i = 0; i < 26; i++) {
+const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+for (let i = 0; i < 30; i++) {
   const g = new THREE.Group();
-  for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9 + Math.random() * 0.8, 0), cloudMat); m.position.set(k * 1.1 - 1.1, Math.random() * 0.4, 0); g.add(m); }
-  const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 10;
-  g.position.set(Math.cos(a) * r, Math.sin(a) * r, -Math.random() * 80);
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 0.9, 1), cloudMat); m.position.set(k * 1.0 - 1.5, Math.random() * 0.5 - (k % 3 ? 0 : 0.3), Math.random() * 0.6); m.scale.y = 0.7; g.add(m); }
+  const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 12;
+  g.position.set(Math.cos(a) * r, Math.sin(a) * r, -Math.random() * 90);
   scene.add(g); clouds.push(g);
 }
 
 // the runner: a round little critter
 const hero = new THREE.Group();
 const bodyMat = new THREE.MeshLambertMaterial({ color: 0x7a5cff });
-const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), bodyMat); hero.add(body);
-const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshLambertMaterial({ color: 0xd9ccff })); belly.position.set(0, -0.06, -0.16); hero.add(belly);
+const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 16), bodyMat); hero.add(body);
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), new THREE.MeshLambertMaterial({ color: 0xd9ccff })); belly.position.set(0, -0.06, -0.16); hero.add(belly);
 const eyeW = new THREE.MeshLambertMaterial({ color: 0xffffff }), eyeB = new THREE.MeshBasicMaterial({ color: 0x1d2147 });
+const eyes = [], feet = {};
 for (const sx of [-1, 1]) {
-  const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), eyeW); e.position.set(sx * 0.12, 0.1, -0.28); hero.add(e);
-  const p = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eyeB); p.position.set(sx * 0.12, 0.1, -0.36); hero.add(p);
-  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 8), bodyMat); ear.position.set(sx * 0.17, 0.38, 0.02); ear.rotation.z = -sx * 0.35; hero.add(ear);
-  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffc93c })); foot.position.set(sx * 0.15, -0.32, -0.04); foot.name = "foot" + sx; hero.add(foot);
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), eyeW); e.position.set(sx * 0.12, 0.1, -0.28); hero.add(e); eyes.push(e);
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eyeB); p.position.set(sx * 0.12, 0.1, -0.36); hero.add(p); eyes.push(p);
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 10), bodyMat); ear.position.set(sx * 0.17, 0.38, 0.02); ear.rotation.z = -sx * 0.35; hero.add(ear);
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), new THREE.MeshLambertMaterial({ color: 0xff9fd0 })); inner.position.set(sx * 0.17, 0.36, -0.03); inner.rotation.z = -sx * 0.35; hero.add(inner);
+  const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff8fc8 })); cheek.position.set(sx * 0.21, -0.02, -0.25); hero.add(cheek);
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffc93c })); foot.scale.set(1, 0.7, 1.3); foot.position.set(sx * 0.15, -0.32, -0.04); hero.add(foot); feet[sx] = foot;
 }
+const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: 0xd9ccff })); tail.position.set(0, -0.08, 0.33); hero.add(tail);
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18), new THREE.MeshLambertMaterial({ color: 0x9ff5ee, transparent: true, opacity: 0.3, emissive: 0x2a8f88, depthWrite: false }));
+bubble.visible = false; hero.add(bubble);
 scene.add(hero);
+// soft shadow under the runner
+const shadowG = new THREE.Group();
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), new THREE.MeshBasicMaterial({ color: 0x1d2147, transparent: true, opacity: 0.28, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadowG.add(shadow); scene.add(shadowG);
+
+// particles: dust, confetti and bubbles, all one instanced mesh
+const PN = 160, pGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1), parts = new THREE.InstancedMesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), PN);
+parts.frustumCulled = false; scene.add(parts);
+const P = Array.from({ length: PN }, () => ({ life: 0 }));
+for (let i = 0; i < PN; i++) { parts.setColorAt(i, col.set(0xffffff)); tmp.scale.set(0, 0, 0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); }
+let pNext = 0;
+function burst(x, y, z, n, colors, spd = 3, gx = 0, gy = -1, size = 1) {
+  for (let k = 0; k < n; k++) {
+    const p = P[pNext]; pNext = (pNext + 1) % PN;
+    const a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI - Math.PI / 2, s = spd * (0.4 + Math.random() * 0.8);
+    Object.assign(p, { x, y, z, vx: Math.cos(a) * Math.cos(b) * s - gx * spd * 0.6, vy: Math.sin(b) * s - gy * spd * 0.6, vz: Math.sin(a) * Math.cos(b) * s, gx, gy, life: 0.6 + Math.random() * 0.6, max: 1.2, s: size * (0.6 + Math.random() * 0.8), r: Math.random() * 6 });
+    parts.setColorAt(pNext === 0 ? PN - 1 : pNext - 1, col.set(colors[k % colors.length]));
+  }
+  parts.instanceColor.needsUpdate = true;
+}
+function updateParts(dt) {
+  for (let i = 0; i < PN; i++) {
+    const p = P[i];
+    if (p.life <= 0) { if (p.was) { p.was = false; tmp.scale.set(0, 0, 0); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix); } continue; }
+    p.was = true; p.life -= dt;
+    p.vx += p.gx * 9 * dt; p.vy += p.gy * 9 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += dt * 8;
+    const s = p.s * Math.min(1, p.life * 2.5);
+    tmp.position.set(p.x, p.y, p.z); tmp.rotation.set(p.r, p.r * 0.7, 0); tmp.scale.set(s, s, s); tmp.updateMatrix(); parts.setMatrixAt(i, tmp.matrix);
+  }
+  parts.instanceMatrix.needsUpdate = true;
+}
+
+// whoosh lines when you get an answer right
+const LN = 36, lines = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.025, 3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), LN);
+lines.frustumCulled = false; scene.add(lines);
+const L = Array.from({ length: LN }, () => ({ a: Math.random() * 6.3, r: 1.2 + Math.random() * 0.9, z: -Math.random() * 40 }));
+let boostT = 0;
+
+// answer signs: three floating boards with a post, re-used for every question
+function makeSign(i) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 160;
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.94), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false, depthWrite: false }));
+  board.position.set((1 - i) * 0.4, 1.45, 0); g.add(board); // outer signs lean in so they clear the walls
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.95, 0.07), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true }));
+  post.position.y = 0.47; g.add(post);
+  g.visible = false; scene.add(g);
+  return { g, board, post, c, tex, i };
+}
+function paintSign(s, text, color, tick) {
+  const g = s.c.getContext("2d"); g.clearRect(0, 0, 256, 160);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.fillStyle = "rgba(29,33,71,.35)"; rr(10, 16, 236, 138, 30); g.fill();
+  g.fillStyle = color; rr(8, 6, 240, 138, 30); g.fill();
+  g.lineWidth = 9; g.strokeStyle = "#fff"; rr(12, 10, 232, 130, 26); g.stroke();
+  let fs = 92; g.font = `700 ${fs}px Fredoka, sans-serif`;
+  while (g.measureText(text).width > 200 && fs > 40) { fs -= 4; g.font = `700 ${fs}px Fredoka, sans-serif`; }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.lineWidth = 12; g.strokeStyle = "rgba(29,33,71,.85)"; g.strokeText(text, 128, 80);
+  g.fillStyle = "#fff"; g.fillText(text, 128, 80);
+  if (tick) { g.font = "700 46px Fredoka, sans-serif"; g.fillStyle = "#fff"; g.fillText(tick, 218, 32); }
+  s.tex.needsUpdate = true;
+}
+const signs = [0, 1, 2].map(makeSign);
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 84 : 70; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 
 /* ---------- level generation (seeded, so everyone in a race gets the same tunnel) ---------- */
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-let rng, level, genRow, safeCol, pattern;
-function resetLevel(seed) { rng = mulberry(seed); level = []; genRow = 0; safeCol = 2; pattern = { kind: "solid", left: 25 }; }
+let rng, level, safeAt, genRow, safeCol, pattern;
+function resetLevel(seed) { rng = mulberry(seed); level = []; safeAt = []; genRow = 0; safeCol = 2; pattern = { kind: "solid", left: 25 }; }
 function genTo(r) {
   while (genRow <= r) {
     const row = new Uint8Array(COLS).fill(1), d = Math.min(1, genRow / 700);
@@ -131,20 +287,30 @@ function genTo(r) {
       for (const k of [-1, 0, 1]) { const c = (safeCol + k + COLS) % COLS; if (!(pattern.kind === "side" && Math.floor(c / SIDE) === pattern.side) || k === 0) row[c] = 1; }
     }
     pattern.left--;
-    level[genRow] = row; genRow++;
+    level[genRow] = row; safeAt[genRow] = safeCol; genRow++;
   }
 }
-const tileAt = (r, c) => { if (r < 0) return 1; genTo(r); return level[r][((c % COLS) + COLS) % COLS]; };
+const wrapC = (c) => ((c % COLS) + COLS) % COLS;
+const tileAt = (r, c) => { if (r < 0) return 1; genTo(r); return level[r][wrapC(c)]; };
+// make some tiles solid (used for answer gates and the bubble rescue) and redraw those rows
+function forceSolid(r0, r1, cols) {
+  genTo(r1);
+  for (let r = Math.max(0, r0); r <= r1; r++) {
+    for (const c of cols) level[r][wrapC(c)] = 1;
+    const slot = ((r % ROWS) + ROWS) % ROWS; if (slotRow[slot] === r) slotRow[slot] = -999;
+  }
+}
 
 /* ---------- placing tiles around the tunnel ---------- */
 const slotRow = new Int32Array(ROWS).fill(-999);
-function sideXY(s, o, out) { // point on side s, offset o along it, at distance d from centre
+function sideXY(s, o, out) { // point on side s, offset o along it
   if (s === 0) { out.x = o; out.y = -1; } else if (s === 1) { out.x = 1; out.y = o; } else if (s === 2) { out.x = -o; out.y = 1; } else { out.x = -1; out.y = -o; }
   return out;
 }
 const pt = { x: 0, y: 0 };
 function buildRow(r) {
   const slot = ((r % ROWS) + ROWS) % ROWS; slotRow[slot] = r;
+  const isGate = gate && (r === gate.r || r === gate.r - 1);
   for (let c = 0; c < COLS; c++) {
     const idx = slot * COLS + c, s = Math.floor(c / SIDE), o = (c % SIDE) - 2;
     if (!tileAt(r, c)) { tmp.scale.set(0, 0, 0); tmp.position.set(0, 0, 0); }
@@ -154,8 +320,10 @@ function buildRow(r) {
       tmp.position.set(x, y, -(r + 0.5)); tmp.rotation.set(0, 0, s * Math.PI / 2); tmp.scale.set(1, 1, 1);
     }
     tmp.updateMatrix(); tiles.setMatrixAt(idx, tmp.matrix);
-    const zone = Math.floor(r / 150) % 4, base = SIDE_COLS[(s + zone) % 4];
-    col.set(base); if ((r + c) % 2) col.multiplyScalar(0.88); tiles.setColorAt(idx, col);
+    const k = isGate ? gate.cols.indexOf(c) : -1;
+    if (k >= 0) col.set(OPT_HEX[k]).multiplyScalar(1.08);
+    else { const zone = Math.floor(r / 150) % 4, base = SIDE_COLS[(s + zone) % 4]; col.set(base); if ((r + c) % 2) col.multiplyScalar(0.88); }
+    tiles.setColorAt(idx, col);
   }
 }
 function updateTiles(front) {
@@ -165,77 +333,208 @@ function updateTiles(front) {
 }
 
 /* ---------- game state ---------- */
-let u, lane, moveT = 0, h, vh, dist, speed, grounded, falling, alive, running = false, camRoll = 0, keys = { L: 0, R: 0 }, jumpQueued = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, bestThisRace = 0, lastSent = 0, t0 = 0;
+let u, lane, moveT = 0, h, vh, dist, speed, grounded, falling, alive, running = false, camRoll = 0, keys = { L: 0, R: 0 }, jumpQueued = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, bestThisRace = 0, lastSent = 0;
+let bonus = 0, streak = 0, shield = false, gate = null, nextGateAt = 45, asked = 0, right = 0, lvStart = 3, readyT = 0, attract = true, shake = 0, squash = 0, lastMilestone = 0, blinkT = 2;
 try { best = +localStorage.getItem("ftg.tunnel.best") || 0; } catch (e) {}
 $("best").textContent = best;
+const score = () => Math.floor(dist || 0) + bonus;
 
 function startRun() {
-  resetLevel(seed); slotRow.fill(-999);
-  u = 2.5; lane = 2; moveT = 0; h = 0; vh = 0; dist = 0; speed = 6.5; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0; t0 = performance.now();
+  resetLevel(seed); slotRow.fill(-999); clearGate();
+  u = 2.5; lane = 2; moveT = 0; h = 0; vh = 0; dist = 0; speed = 6.5; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0;
+  bonus = 0; streak = 0; shield = false; nextGateAt = 40; asked = 0; right = 0; lvStart = M.level(); readyT = 1.4; attract = false; lastMilestone = 0; boostT = 0;
+  hero.rotation.set(0, 0, 0);
   $("over").classList.remove("on"); updateTiles(0); hud();
-  setTimeout(() => ($("tip").style.opacity = 0), 4000);
+  setTimeout(() => ($("tip").style.opacity = 0), 6000);
 }
 function die() {
-  alive = false; running = false;
-  const m = Math.floor(dist);
+  alive = false; running = false; clearGate();
+  const m = score();
   if (online) {
     bestThisRace = Math.max(bestThisRace, m); runsLeft--;
     kit.progress({ score: bestThisRace, pct: Math.min(1, bestThisRace / 1000), text: bestThisRace + "m" });
-    if (runsLeft > 0) { $("overT").textContent = `${m} metres!`; $("overP").textContent = `${runsLeft} run${runsLeft > 1 ? "s" : ""} left. Your best counts.`; $("again").textContent = "Next run"; $("over").classList.add("on"); }
+    if (runsLeft > 0) { $("overT").textContent = `${m} metres!`; $("overP").textContent = `${runsLeft} run${runsLeft > 1 ? "s" : ""} left. Your best counts.`; $("again").textContent = "Next run"; showOver(); }
     else kit.finish({ score: bestThisRace, text: bestThisRace + "m" });
     hud(); return;
   }
   window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: m, label: "metres" });
   const nb = m > best; if (nb) { best = m; try { localStorage.setItem("ftg.tunnel.best", best); } catch (e) {} $("best").textContent = best; }
-  $("overT").textContent = nb ? "New best!" : "You fell!"; $("overP").textContent = `You ran ${m} metres.`; $("again").textContent = "Run again";
-  $("over").classList.add("on");
+  $("overT").textContent = nb ? "New best!" : "You fell!";
+  $("overP").textContent = bonus ? `You ran ${Math.floor(dist)} m and earned ${bonus} bonus metres from answer gates.` : `You ran ${Math.floor(dist)} metres. Run through the right answer gates for bonus metres!`;
+  $("again").textContent = "Run again"; showOver();
+}
+function showOver() {
+  const lv = M.level();
+  $("overS").innerHTML = `<div><b>${score()} m</b>total</div><div><b>${right}/${asked}</b>answers right</div><div><b>${lv}${lv > lvStart ? " ⬆" : lv < lvStart ? " ⬇" : ""}</b>maths level</div>`;
+  setTimeout(() => $("over").classList.add("on"), 650);
 }
 function hud() {
-  $("dist").textContent = Math.floor(dist || 0);
+  $("dist").textContent = score();
+  $("lv").textContent = M.level();
+  $("streak").textContent = (streak ? "🔥" + streak : "0") + (shield ? " 🫧" : "");
   $("runsBox").style.display = online ? "" : "none";
   $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
+}
+function pop(text, color = "#fff", dy = 0) {
+  const el = document.createElement("div"); el.className = "pop"; el.textContent = text; el.style.color = color; el.style.top = `calc(44% + ${dy}px)`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+
+/* ---------- answer gates: a question, three signs, run through the right one ---------- */
+function clearGate() {
+  if (gate) { const g = gate; gate = null; for (let r = g.r - 1; r <= g.r; r++) { const slot = ((r % ROWS) + ROWS) % ROWS; if (slotRow[slot] === r) slotRow[slot] = -999; } }
+  signs.forEach((s) => (s.g.visible = false));
+  $("qbar").classList.remove("on", "done");
+}
+function makeGate() {
+  const q = M.ask(3);
+  const sp = Math.min(speed, 11.5), secs = 4.4 + q.L * 0.16 + Math.min(1.5, q.q.length * 0.05);
+  const lead = Math.round(clamp(sp * secs, 34, 72)), R = Math.floor(dist) + lead;
+  genTo(R + 8);
+  // all three gates sit on one wall (the wall the safe path is on), so the signs line up side by side
+  const mid = Math.floor(safeAt[R] / SIDE) * SIDE + 2, cols = [mid - 2, mid, mid + 2];
+  forceSolid(R - 12, R + 3, [-3, -2, -1, 0, 1, 2, 3].map((k) => mid + k));
+  gate = { q, r: R, mid, cols, from: dist, t0: performance.now(), done: false, doneT: 0, pick: -1 };
+  for (let r = R - 1; r <= R; r++) { const slot = ((r % ROWS) + ROWS) % ROWS; if (slotRow[slot] === r) slotRow[slot] = -999; }
+  signs.forEach((s, i) => {
+    paintSign(s, q.opts[i], OPT_COLS[i]);
+    const p = surfaceAt(cols[i] + 0.5);
+    s.g.position.set(p.x, p.y, -(R + 0.5)); s.g.rotation.set(0, 0, p.roll); s.g.visible = true; s.g.scale.setScalar(0.01);
+    s.board.material.opacity = 1; s.post.material.opacity = 1; s.born = 0;
+  });
+  // the banner: question, and the three answers in the same left-to-right order as the signs
+  $("qk").textContent = "RUN THROUGH THE RIGHT ANSWER";
+  $("qq").className = "qq"; $("qq").textContent = q.q.includes("?") ? q.q : q.q + " = ?";
+  $("qopts").innerHTML = q.opts.map((o, i) => `<button data-i="${i}" style="background:${OPT_COLS[i]}"><small>${["◀ LEFT · 1", "MIDDLE · 2", "RIGHT · 3 ▶"][i]}</small>${o}</button>`).join("");
+  $("qopts").querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); steerTo(+b.dataset.i); }));
+  $("qwhy").textContent = "";
+  $("qbar").classList.remove("done"); $("qbar").classList.add("on");
+  SND.ask();
+}
+// jump the lane straight to an answer's column (the 1 2 3 keys, or tapping an answer)
+function steerTo(i) {
+  if (!gate || gate.done || falling) return;
+  let d = wrapC(gate.cols[i] - wrapC(lane)); if (d > 10) d -= COLS;
+  lane += d; SND.step();
+  $("qopts").querySelectorAll("button").forEach((b, k) => b.classList.toggle("sel", k === i));
+}
+function laneChoice() {
+  if (!gate) return -1;
+  let d = wrapC(Math.floor(u) - gate.mid); if (d > 10) d -= COLS;
+  return d === -2 ? 0 : d === 0 ? 1 : d === 2 ? 2 : -1;
+}
+function resolveGate() {
+  const g = gate; g.done = true; g.doneT = 0;
+  const i = laneChoice(), ok = i >= 0 && g.q.opts[i] === g.q.a, ci = g.q.opts.indexOf(g.q.a);
+  g.pick = i; g.ok = ok;
+  const btns = $("qopts").querySelectorAll("button");
+  btns.forEach((b, k) => { b.classList.remove("sel"); b.classList.toggle("ok", k === ci); b.classList.toggle("dim", k !== ci); });
+  $("qbar").classList.add("done");
+  $("qq").textContent = (ok ? "✔ " : "") + g.q.full;
+  const sp = surfaceAt(u);
+  if (i >= 0) {
+    asked++;
+    const res = M.answer(g.q, ok);
+    if (res.up) setTimeout(() => { pop(`🧠 Level ${res.after}!`, "#9fd0ff", 60); }, 500);
+    if (res.down) $("qk").textContent = `MATHS LEVEL ${res.after}: A BIT EASIER FOR A WHILE`;
+  }
+  if (ok) {
+    right++; streak++;
+    const add = 20 + 5 * Math.min(streak - 1, 6); bonus += add;
+    $("qq").className = "qq ok"; $("qk").textContent = streak > 1 ? `CORRECT! ${streak} IN A ROW` : "CORRECT!";
+    $("qwhy").textContent = "";
+    pop(`+${add} m`, "#ffc93c");
+    SND.ok(); boostT = 1.2;
+    burst(hero.position.x, hero.position.y, hero.position.z - 0.6, 40, ["#ffc93c", "#ff4fa3", "#4cc9f0", "#7be07f", "#ffffff"], 5, -sp.nx, -sp.ny, 1.2);
+    if (streak % 3 === 0 && !shield) { shield = true; setTimeout(() => { pop("🫧 Bubble shield!", "#9ff5ee", 60); SND.shield(); }, 450); }
+  } else {
+    streak = 0;
+    $("qq").className = "qq no"; $("qk").textContent = i < 0 ? "MISSED THE GATES! THE ANSWER WAS" : "NOT QUITE. THE ANSWER IS";
+    $("qwhy").textContent = g.q.why || "";
+    SND.no(); shake = 0.25;
+  }
+  hud();
+  nextGateAt = dist + 50 + Math.random() * 35;
 }
 
 /* ---------- main loop ---------- */
 let last = performance.now();
+const paused = () => !!document.querySelector(".ftg-menu") || ($("ftgMathsPanel") && $("ftgMathsPanel").classList.contains("on"));
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (running && alive) step(dt);
-  render(now);
+  if (running && alive && !paused()) step(dt);
+  else if (attract) { dist = (dist || 0) + dt * 5; updateTiles(Math.floor(dist)); }
+  updateParts(dt);
+  render(now, dt);
   requestAnimationFrame(frame);
 }
 function step(dt) {
-  speed = Math.min(17, 6.5 + dist / 110); // gentle start, faster the further you get
+  if (readyT > 0) {
+    const before = readyT; readyT -= dt;
+    const el = $("ready"); el.style.display = "block";
+    if (before > 0.45 && readyT <= 0.45) { el.textContent = "Go!"; SND.go(true); }
+    else if (before === 1.4) { el.textContent = "Ready…"; SND.go(false); }
+    if (readyT <= 0) el.style.display = "none";
+    if (readyT > 0.45) return;
+  }
+  // gentle start, faster the further you get; eases off a little while you read a question
+  let want = Math.min(17, 6.5 + dist / 110);
+  if (gate && !gate.done) want = Math.min(want, 11.5);
+  speed += (want - speed) * Math.min(1, dt * 2);
   dist += speed * dt;
   // lanes: each press moves one tile; holding keeps stepping. You glide to the middle of the tile.
   const dir = keys.R - keys.L;
   if (!falling) {
-    if (dir && (moveT -= dt) <= 0) { lane += dir; moveT = 0.17; }
+    if (dir && (moveT -= dt) <= 0) { lane += dir; moveT = 0.17; SND.step(); }
     if (!dir) moveT = 0;
     const target = lane + 0.5, gap = target - u, glide = 11 * dt;
     u = Math.abs(gap) <= glide ? target : u + Math.sign(gap) * glide;
   }
-  if (jumpQueued && grounded) { vh = 7.4; grounded = false; }
+  if (jumpQueued && grounded) { vh = 7.4; grounded = false; squash = -0.25; SND.jump(); }
   jumpQueued = false;
   const r = Math.floor(dist), c = Math.floor(u);
   if (grounded) {
-    if (!tileAt(r, c)) { grounded = false; falling = true; vh = 0; }
+    if (!tileAt(r, c)) { grounded = false; falling = true; vh = 0; SND.fall(); }
   } else {
     vh -= 24 * dt; h += vh * dt;
     if (h <= 0 && vh <= 0 && !falling) {
-      if (tileAt(r, c)) { h = 0; vh = 0; grounded = true; }
-      else falling = true;
+      if (tileAt(r, c)) { h = 0; vh = 0; grounded = true; squash = 0.3; SND.land(); const sp = surfaceAt(u); burst(hero.position.x - sp.nx * 0.3, hero.position.y - sp.ny * 0.3, hero.position.z, 8, ["#ffffff", "#e6e6ff"], 1.6, -sp.nx, -sp.ny, 0.7); }
+      else { falling = true; SND.fall(); }
     }
   }
-  if (h < -4) die();
+  // the bubble shield catches you once and pops you back onto the path
+  if (falling && shield && h < -0.7) rescue();
+  if (h < -4) return die();
+  // questions
+  if (!gate && dist >= nextGateAt) makeGate();
+  if (gate && !gate.done) {
+    const left = gate.r - dist, all = gate.r - gate.from;
+    $("qtime").style.width = clamp((left / all) * 100, 0, 100) + "%";
+    const i = laneChoice(); $("qopts").querySelectorAll("button").forEach((b, k) => b.classList.toggle("sel", k === i));
+    if (dist >= gate.r + 0.5 && !falling) resolveGate();
+  } else if (gate && gate.done && dist > gate.r + 30) clearGate();
   updateTiles(r);
-  if (online && now() - lastSent > 500) { lastSent = now(); kit.progress({ score: Math.max(bestThisRace, Math.floor(dist)), pct: Math.min(1, Math.max(bestThisRace, dist) / 1000), text: Math.max(bestThisRace, Math.floor(dist)) + "m" }); }
-  $("dist").textContent = Math.floor(dist);
+  // a little cheer every 100 m
+  const m100 = Math.floor(dist / 100);
+  if (m100 > lastMilestone) { lastMilestone = m100; pop(`${m100 * 100} m!`, "#ffffff", -80); }
+  if (online && performance.now() - lastSent > 500) { lastSent = performance.now(); const s = Math.max(bestThisRace, score()); kit.progress({ score: s, pct: Math.min(1, s / 1000), text: s + "m" }); }
+  $("dist").textContent = score();
 }
-const now = () => performance.now();
+function rescue() {
+  shield = false;
+  const r = Math.floor(dist) + 1; genTo(r + 8);
+  const sc = safeAt[r + 3];
+  forceSolid(r, r + 6, [sc - 1, sc, sc + 1]);
+  let d = wrapC(sc - wrapC(lane)); if (d > 10) d -= COLS;
+  lane += d; u = lane + 0.5; h = 0.1; vh = 9.5; falling = false; grounded = false;
+  SND.pop(); pop("🫧 Saved!", "#9ff5ee");
+  const sp = surfaceAt(u);
+  burst(sp.x, sp.y, -dist, 30, ["#9ff5ee", "#ffffff", "#4cc9f0"], 4, -sp.nx, -sp.ny, 1);
+  hud();
+}
 const up = new THREE.Vector3();
 /* Where you are on the tunnel wall, as one smooth path. Near each corner you run around a rounded
-   curve, so you (and the camera) roll onto the next wall gradually, like in Run. */
+   curve, so you (and the camera) roll onto the next wall gradually. */
 const CORNER = 0.5; // how many columns either side of a corner the roll is spread over
 const surf = { x: 0, y: 0, roll: 0, nx: 0, ny: 1 };
 function surfaceAt(uu) {
@@ -253,7 +552,7 @@ function surfaceAt(uu) {
   return surf;
 }
 let lastRender = 0;
-function render(t) {
+function render(t, fdt) {
   const rdt = Math.min(0.05, ((t - lastRender) || 16) / 1000); lastRender = t;
   const sp = surfaceAt(u || 2.5);
   // the camera follows the runner's roll smoothly (frame-rate independent)
@@ -261,17 +560,62 @@ function render(t) {
   const lift = (h || 0) + 0.34;
   const z = -(dist || 0);
   hero.position.set(sp.x + sp.nx * lift, sp.y + sp.ny * lift, z);
-  hero.rotation.set(0, 0, sp.roll);
-  const run = (t / 90) % (Math.PI * 2);
-  body.scale.set(1, grounded ? 1 + Math.sin(run * 2) * 0.05 : 1.08, 1);
-  hero.getObjectByName("foot-1").position.y = -0.32 + (grounded ? Math.max(0, Math.sin(run)) * 0.08 : 0);
-  hero.getObjectByName("foot1").position.y = -0.32 + (grounded ? Math.max(0, -Math.sin(run)) * 0.08 : 0);
+  const lean = clamp(((lane ?? 2) + 0.5 - (u ?? 2.5)) * -0.35, -0.35, 0.35);
+  if (falling) { hero.rotation.x += rdt * 7; hero.rotation.z = sp.roll; }
+  else hero.rotation.set(grounded ? 0 : -0.25, 0, sp.roll + lean);
+  const run = (t / 85) % (Math.PI * 2);
+  squash += (0 - squash) * Math.min(1, rdt * 10);
+  const sq = grounded ? 1 + Math.sin(run * 2) * 0.05 - squash * 0.5 : 1.08;
+  body.scale.set(1 + (grounded ? squash * 0.4 : -0.04), sq, 1 + (grounded ? squash * 0.4 : -0.04));
+  feet[-1].position.y = -0.32 + (grounded ? Math.max(0, Math.sin(run)) * 0.1 : -0.04);
+  feet[1].position.y = -0.32 + (grounded ? Math.max(0, -Math.sin(run)) * 0.1 : -0.04);
+  tail.position.y = -0.08 + Math.sin(run * 2) * 0.03;
+  blinkT -= rdt; const blink = blinkT < 0.12 ? 0.15 : 1; if (blinkT < 0) blinkT = 2 + Math.random() * 3;
+  eyes.forEach((e) => (e.scale.y = blink));
+  bubble.visible = !!shield; if (shield) { bubble.scale.setScalar(1 + Math.sin(t / 180) * 0.04); bubble.rotation.y = t / 900; }
+  // shadow sits on the tile under you and shrinks as you jump
+  const onTile = running && !falling && tileAt(Math.floor(dist || 0), Math.floor(u || 2.5));
+  shadowG.visible = !!(onTile || attract);
+  shadowG.position.set(sp.x + sp.nx * 0.012, sp.y + sp.ny * 0.012, z); shadowG.rotation.set(0, 0, sp.roll);
+  const ss = clamp(1 - (h || 0) * 0.35, 0.35, 1); shadow.scale.set(ss, ss, ss); shadow.material.opacity = 0.28 * ss;
+  // answer signs pop in, fade as you reach them, and fly away once answered
+  if (gate) {
+    signs.forEach((s, i) => {
+      s.born = Math.min(1, (s.born || 0) + rdt * 3);
+      const k = s.born, e = 1 + 0.35 * Math.sin(k * Math.PI) * (1 - k); // springy pop
+      let sc = k < 1 ? k * e : 1, op = 1;
+      const near = gate.r + 0.5 - (dist || 0);
+      if (!gate.done && near < 4) op = clamp(0.35 + near * 0.16, 0.35, 1);
+      if (gate.done) {
+        gate.doneT += rdt / 3;
+        const isRight = gate.q.opts[i] === gate.q.a;
+        sc = isRight ? 1 + gate.doneT * 2 : Math.max(0.01, 1 - gate.doneT * 3);
+        op = Math.max(0, 1 - gate.doneT * 1.5);
+        if (isRight && !s.ticked) { paintSign(s, gate.q.opts[i], "#22c06b", "✔"); s.ticked = true; }
+      } else s.ticked = false;
+      s.g.scale.setScalar(sc); s.board.material.opacity = op; s.post.material.opacity = op;
+    });
+  }
+  // whoosh lines
+  boostT = Math.max(0, boostT - rdt);
+  lines.material.opacity = Math.min(0.7, boostT * 0.8);
+  if (boostT > 0) {
+    for (let i = 0; i < LN; i++) {
+      const l = L[i]; l.z += rdt * 40; if (l.z > 4) l.z -= 44;
+      tmp.position.set(Math.cos(l.a) * l.r * 1.6, Math.sin(l.a) * l.r * 1.6, z + l.z - 6); tmp.rotation.set(0, 0, 0); tmp.scale.set(1, 1, 1); tmp.updateMatrix(); lines.setMatrixAt(i, tmp.matrix);
+    }
+    lines.instanceMatrix.needsUpdate = true;
+  }
   // camera sits between the tunnel centre and the runner, rolled so the wall you're on is the floor
+  shake = Math.max(0, shake - rdt);
+  const sx = shake ? (Math.random() - 0.5) * shake * 0.5 : 0, sy = shake ? (Math.random() - 0.5) * shake * 0.5 : 0;
   up.set(-Math.sin(camRoll), Math.cos(camRoll), 0);
-  camera.position.set(sp.x * 0.36 - up.x * 0.05, sp.y * 0.36 - up.y * 0.05, z + 4.8);
+  const fovBoost = boostT > 0 ? boostT * 6 : 0, baseFov = innerWidth < innerHeight ? 84 : 70;
+  if (Math.abs(camera.fov - (baseFov + fovBoost)) > 0.05) { camera.fov += (baseFov + fovBoost - camera.fov) * Math.min(1, rdt * 6); camera.updateProjectionMatrix(); }
+  camera.position.set(sp.x * 0.36 - up.x * 0.05 + sx, sp.y * 0.36 - up.y * 0.05 + sy, z + 4.8);
   camera.up.copy(up);
   camera.lookAt(sp.x * 0.5, sp.y * 0.5, z - 14);
-  for (const cl of clouds) { if (cl.position.z > z + 10) cl.position.z -= 90; }
+  for (const cl of clouds) { if (cl.position.z > z + 10) cl.position.z -= 100; }
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
@@ -279,12 +623,14 @@ requestAnimationFrame(frame);
 /* ---------- controls ---------- */
 const KEYMAP = { ArrowLeft: "L", a: "L", A: "L", ArrowRight: "R", d: "R", D: "R" };
 addEventListener("keydown", (e) => {
-  if (!document.querySelector(".ftg-title.hide")) return;
-  if (KEYMAP[e.key]) { e.preventDefault(); if (!e.repeat) { keys[KEYMAP[e.key]] = 1; moveT = 0; } }
-  if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-    e.preventDefault();
-    if (!running && $("over").classList.contains("on")) $("again").click(); else jumpQueued = true;
+  if (!document.querySelector(".ftg-title.hide") || paused()) return;
+  if ($("over").classList.contains("on")) {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("again").click(); }
+    return;
   }
+  if (KEYMAP[e.key]) { e.preventDefault(); if (!e.repeat) { keys[KEYMAP[e.key]] = 1; moveT = 0; } }
+  if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") { e.preventDefault(); jumpQueued = true; }
+  if (e.key === "1" || e.key === "2" || e.key === "3") steerTo(+e.key - 1);
 });
 addEventListener("keyup", (e) => { if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = 0; });
 document.querySelectorAll("#pad .btn").forEach((b) => {
@@ -292,19 +638,35 @@ document.querySelectorAll("#pad .btn").forEach((b) => {
   b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (k === "J") jumpQueued = true; else { keys[k] = 1; moveT = 0; } });
   for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => { if (k !== "J") keys[k] = 0; });
 });
-canvas.addEventListener("pointerdown", () => { if (running) jumpQueued = true; });
+// swipe left/right on the screen to change lane, swipe up or tap to jump
+let sw = null;
+canvas.addEventListener("pointerdown", (e) => { if (running) sw = { x: e.clientX, y: e.clientY, moved: false }; });
+canvas.addEventListener("pointermove", (e) => {
+  if (!sw || !running) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) { if (!falling) { lane += Math.sign(dx); SND.step(); } sw.x = e.clientX; sw.y = e.clientY; sw.moved = true; }
+  else if (dy < -36) { jumpQueued = true; sw.x = e.clientX; sw.y = e.clientY; sw.moved = true; }
+});
+canvas.addEventListener("pointerup", () => { if (sw && !sw.moved && running) jumpQueued = true; sw = null; });
+canvas.addEventListener("pointercancel", () => (sw = null));
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+$("overLv").onclick = () => FTGMaths.panel(M, hud);
 
 kit = FTGKit.create({
   slug: "tunnel-dash", title: "Tunnel Dash", kind: "race", multiplayer: false, rank: "high",
-  blurb: "Dash through a tunnel in the sky! Jump the gaps, and when the floor disappears, run up the walls and the whole tunnel spins with you.",
-  howTo: "<p>Use <b>← →</b> (or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p>Step into a hole and you'll fall, so watch the path ahead. You get faster the further you go.</p>",
+  blurb: "Dash through a tunnel in the sky! Jump the gaps, run up the walls as the tunnel spins, and steer through the right answer gate for bonus metres.",
+  howTo: "<p>Use <b>← →</b> (or swipe, or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> (or tap) to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p><b>Answer gates:</b> a maths question pops up with three coloured signs ahead. Run under the sign with the right answer for <b>bonus metres</b>. Press <b>1 2 3</b> (or tap an answer) to steer straight to it.</p><p>Get <b>3 in a row</b> for a 🫧 bubble shield that saves you from one fall.</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
   hostOptions: [{ key: "runs", label: "Runs each", value: 3, choices: [[1, "1 run"], [3, "3 runs"], [5, "5 runs"]] }],
+  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, hud) }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
-  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; bestThisRace = 0; startRun(); }
+  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; bestThisRace = 0; startRun(); },
+  onLeaveGame() { running = false; alive = false; clearGate(); $("over").classList.remove("on"); $("ready").style.display = "none"; attract = true; seed = 7; resetLevel(seed); slotRow.fill(-999); u = 2.5; lane = 2; h = 0; dist = 0; falling = false; grounded = true; hero.rotation.set(0, 0, 0); }
 });
+if (document.fonts && document.fonts.load) document.fonts.load("700 80px Fredoka");
 // idle tunnel behind the title screen
-seed = 7; resetLevel(seed); u = 2.5; h = 0; dist = 0; updateTiles(0);
+seed = 7; resetLevel(seed); u = 2.5; lane = 2; h = 0; dist = 0; grounded = true; updateTiles(0); hud();
+window.__ftgState = () => ({ dist, score: score(), lane, u, h, falling, running, alive, gate: gate && { r: gate.r, cols: gate.cols, mid: gate.mid, opts: gate.q.opts, a: gate.q.a, done: gate.done }, level: M.level(), streak, shield, asked, right });
+window.__ftgDebug = { steerTo, jump: () => (jumpQueued = true), safe: (r) => (genTo(r), safeAt[r]), tile: (r, c) => tileAt(r, c), lane: (c) => { let d = wrapC(c - wrapC(lane)); if (d > 10) d -= COLS; lane += d; } };
 })();
 </script>
 </body>
