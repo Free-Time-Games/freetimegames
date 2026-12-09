@@ -42,41 +42,6 @@
       <div class="genres" id="genres"></div>
     </section>
 
-    <section class="section" id="recent-sec" hidden>
-      <div class="sec-head"><div><h2>Jump back in</h2><p>Games you've played on this device.</p></div><button class="see-all" id="recent-clear" type="button">Clear</button></div>
-      <div class="row" id="row-recent"></div>
-    </section>
-
-    <section class="section" id="big-sec">
-      <div class="sec-head"><div><h2>Big adventures</h2><p>3D worlds to explore, for when you've got a whole lesson.</p></div></div>
-      <div class="row big" id="row-big"></div>
-    </section>
-
-    <section class="section" id="new-sec">
-      <div class="sec-head"><h2>New games</h2><a class="see-all" href="?sort=new#all">See all</a></div>
-      <div class="row" id="row-new"></div>
-    </section>
-
-    <section class="section" id="physics-sec">
-      <div class="sec-head"><div><h2>Fling, swing and slice</h2><p>Physics games where every throw and swing counts.</p></div><a class="see-all" href="?genre=Physics#all">See all</a></div>
-      <div class="row" id="row-physics"></div>
-    </section>
-
-    <section class="section" id="arcade-sec">
-      <div class="sec-head"><div><h2>Arcade</h2><p>Quick reflex games. How far can you get?</p></div><a class="see-all" href="?genre=Arcade#all">See all</a></div>
-      <div class="row" id="row-arcade"></div>
-    </section>
-
-    <section class="section" id="puzzle-sec">
-      <div class="sec-head"><div><h2>Puzzles</h2><p>Brain teasers to crack on your own or race your class.</p></div><a class="see-all" href="?genre=Puzzle#all">See all</a></div>
-      <div class="row" id="row-puzzle"></div>
-    </section>
-
-    <section class="section" id="classic-sec">
-      <div class="sec-head"><div><h2>Board and card games</h2><p>Chess, checkers, cards and other favourites, against the computer or a friend.</p></div><a class="see-all" href="?genre=Board%20%26%20Card#all">See all</a></div>
-      <div class="row" id="row-classic"></div>
-    </section>
-
     <section class="section" id="all">
       <div class="sec-head"><h2 id="all-title">All games</h2><span class="count" id="count"></span></div>
       <div class="filters" id="filters"></div>
@@ -96,9 +61,7 @@
   A.renderAd(document.getElementById("ad-home"), S.ads.slots.home);
   const byNew = games.slice().sort((a, b) => b.added.localeCompare(a.added));
   const gens = Object.keys(S.genres).filter((s) => games.some((g) => A.genresOf(g).includes(s)));
-  const is3D = (g) => (g.tags || []).some((t) => /3d/i.test(t)) || g.external;
   const has = (name) => (g) => A.genresOf(g).includes(name);
-  const bigOnes = games.filter((g) => has("Adventure")(g) || (is3D(g) && has("Strategy")(g)) || g.external);
 
   /* ----- Hero: console-style featured picker ----- */
   // the admin page can pick the featured games and their order; otherwise use featured games, then the newest
@@ -164,24 +127,6 @@
     const n = games.filter(has(s)).length;
     return `<a class="genre" style="--c:${A.genreInfo(s).color}" href="?genre=${encodeURIComponent(s)}#all">${A.genreIcon(s)}<b>${esc(s)}</b><small>${n} game${n === 1 ? "" : "s"}</small></a>`;
   }).join("");
-
-  /* ----- Rows ----- */
-  const fill = (id, list, secId) => {
-    document.getElementById(id).innerHTML = list.map(A.tileHTML).join("");
-    if (!list.length) document.getElementById(secId).style.display = "none";
-  };
-  const recentGames = A.recent.list().map((r) => games.find((g) => g.slug === r.s)).filter(Boolean);
-  if (recentGames.length) {
-    document.getElementById("recent-sec").hidden = false;
-    fill("row-recent", recentGames, "recent-sec");
-    document.getElementById("recent-clear").onclick = () => { A.store.del("ftg.recent"); document.getElementById("recent-sec").hidden = true; };
-  }
-  fill("row-big", bigOnes, "big-sec");
-  fill("row-new", byNew.slice(0, 12), "new-sec");
-  fill("row-physics", byNew.filter(has("Physics")), "physics-sec");
-  fill("row-arcade", byNew.filter(has("Arcade")), "arcade-sec");
-  fill("row-puzzle", byNew.filter(has("Puzzle")), "puzzle-sec");
-  fill("row-classic", games.filter(has("Board & Card")), "classic-sec");
 
   /* ----- All games with filters ----- */
   // ?genre= is what the site uses; ?subject= still works for teacher links

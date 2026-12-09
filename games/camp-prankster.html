@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Camp Prankster</title>
 <meta name="arcade:title"       content="Camp Prankster">
-<meta name="arcade:description" content="Night falls at Camp Kookaburra. Do your camp chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp. Find clues, talk it over at the campfire and vote them onto the bus home!">
+<meta name="arcade:description" content="Night falls at Camp Kookaburra. Do your camp chores, but watch out: a sneaky Prankster is spooking campers stiff and sabotaging the camp. Find clues, talk it over at the campfire and vote them onto the bus home!">
 <meta name="arcade:genre"       content="Party, Strategy, Adventure">
 <meta name="arcade:subject"     content="Maths, English, Brain Breaks">
 <meta name="arcade:years"       content="2-6">
@@ -283,7 +283,7 @@ body{background:#0d1030!important;touch-action:none}
   <div class="topr"><button class="btn ghost" id="mapBtn">🗺️ Map</button></div>
   <div class="acts">
     <button class="act red hide" id="aSab"><span class="key">F</span><span class="ic">🎭</span>Sabotage</button>
-    <button class="act red hide" id="aSnz"><span class="key">Q</span><span class="ic">💤</span>Snooze</button>
+    <button class="act red hide" id="aSnz"><span class="key">Q</span><span class="ic">👻</span>Spook</button>
     <button class="act" id="aRep"><span class="key">R</span><span class="ic">📣</span>Report</button>
     <button class="act" id="aUse"><span class="key">E</span><span class="ic">✋</span><span id="useLbl">Use</span></button>
   </div>
@@ -300,7 +300,7 @@ body{background:#0d1030!important;touch-action:none}
 <script>
 (() => {
 "use strict";
-/* ================= ART: critters, sleeping bags, dreamers, camp bus ================= */
+/* ================= ART: critters, spooked campers, camp bus ================= */
 const COLORS = [
   ["Red", "#e8413c"], ["Blue", "#3b6fe0"], ["Green", "#2fae4e"], ["Pink", "#ff6fb5"], ["Orange", "#ff8a1f"], ["Yellow", "#f5d327"],
   ["Purple", "#8f55e0"], ["Cyan", "#27c6d4"], ["Brown", "#8a5a35"], ["White", "#e9edf2"], ["Charcoal", "#4a505e"], ["Lime", "#9ee63a"],
@@ -345,35 +345,66 @@ function drawCritter(g, x, y, s, col, o = {}) {
   g.fillStyle = light; g.beginPath(); g.ellipse(0.12 * s, -0.3 * s, 0.2 * s, 0.17 * s, 0, 0, 7); g.fill();
   g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(-0.12 * s, -0.66 * s, 0.12 * s, 0.07 * s, -0.4, 0, 7); g.fill();
   // face
-  if (o.sleepy) {
+  if (o.scared) { // eyes popping, tiny pupils, mouth an "O" of fright
+    for (const ex of [0.05, 0.27]) { g.fillStyle = "#fff"; g.strokeStyle = "#1d2147"; g.lineWidth = 0.03 * s; g.beginPath(); g.arc(ex * s, -0.57 * s, 0.11 * s, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1d2147"; g.beginPath(); g.arc(ex * s + 0.01 * s, -0.56 * s, 0.03 * s, 0, 7); g.fill(); }
+    g.fillStyle = "#3a2030"; g.beginPath(); g.ellipse(0.17 * s, -0.36 * s, 0.07 * s, 0.09 * s, 0, 0, 7); g.fill();
+    g.fillStyle = "#ff8fa3"; g.beginPath(); g.ellipse(0.17 * s, -0.32 * s, 0.04 * s, 0.03 * s, 0, 0, 7); g.fill();
+  } else if (o.sleepy) {
     g.strokeStyle = "#1d2147"; g.lineWidth = 0.045 * s; g.lineCap = "round";
     for (const ex of [0.06, 0.26]) { g.beginPath(); g.arc(ex * s, -0.55 * s, 0.07 * s, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
   } else {
     for (const ex of [0.06, 0.26]) { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(ex * s, -0.56 * s, 0.085 * s, 0.11 * s, 0, 0, 7); g.fill(); g.fillStyle = "#1d2147"; g.beginPath(); g.arc(ex * s + 0.025 * s, -0.55 * s, 0.05 * s, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(ex * s + 0.04 * s, -0.575 * s, 0.018 * s, 0, 7); g.fill(); }
   }
-  g.fillStyle = "#3a2030"; g.beginPath(); g.ellipse(0.2 * s, -0.43 * s, 0.045 * s, 0.032 * s, 0, 0, 7); g.fill();
-  g.fillStyle = "rgba(255,110,140,.45)"; g.beginPath(); g.arc(0.32 * s, -0.42 * s, 0.05 * s, 0, 7); g.fill();
+  if (!o.scared) {
+    g.fillStyle = "#3a2030"; g.beginPath(); g.ellipse(0.2 * s, -0.43 * s, 0.045 * s, 0.032 * s, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(255,110,140,.45)"; g.beginPath(); g.arc(0.32 * s, -0.42 * s, 0.05 * s, 0, 7); g.fill();
+  }
+  if (o.spiky) { // fur standing on end
+    g.fillStyle = col; g.strokeStyle = out; g.lineWidth = 0.04 * s; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(-0.3 * s, -0.74 * s);
+    for (let i = 0; i < 5; i++) { const x0 = -0.3 + i * 0.12; g.lineTo((x0 + 0.06) * s, (-1.08 + (i % 2) * 0.06) * s); g.lineTo((x0 + 0.12) * s, -0.8 * s); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  if (o.cape) { // the "brave side" of a spooked camper wears a little hero cape
+    g.save(); g.globalAlpha *= 0.9; g.fillStyle = "#ff4f6d"; g.strokeStyle = "#a8183a"; g.lineWidth = 0.035 * s;
+    const fl = Math.sin(walk * 0.8) * 0.06 * s;
+    g.beginPath(); g.moveTo(-0.34 * s, -0.66 * s); g.quadraticCurveTo(-0.72 * s, -0.4 * s, -0.66 * s - fl, -0.02 * s); g.lineTo(-0.36 * s - fl, -0.1 * s); g.quadraticCurveTo(-0.36 * s, -0.4 * s, -0.2 * s, -0.68 * s); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
   if (o.nightcap) { g.fillStyle = "#4f5bd5"; g.beginPath(); g.moveTo(-0.3 * s, -0.78 * s); g.quadraticCurveTo(0, -1.2 * s, 0.42 * s, -1.0 * s); g.quadraticCurveTo(0.2 * s, -0.9 * s, 0.3 * s, -0.78 * s); g.closePath(); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(0.44 * s, -1.0 * s, 0.07 * s, 0, 7); g.fill(); g.fillRect(-0.32 * s, -0.82 * s, 0.64 * s, 0.07 * s); }
   else if (o.hat && o.hat !== "none") drawHat(g, o.hat, s, 1);
   g.restore();
 }
-/* Snoozed camper: tucked into a sleeping bag with Zzz */
-function drawSleepingBag(g, x, y, s, col, t) {
-  g.save(); g.translate(x, y);
-  g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(0.05 * s, 0.08 * s, 0.62 * s, 0.18 * s, 0, 0, 7); g.fill();
-  const out = shade(col, -0.45);
-  g.fillStyle = shade(col, -0.12); g.strokeStyle = out; g.lineWidth = 0.05 * s;
-  g.beginPath(); g.roundRect(-0.55 * s, -0.36 * s, 1.1 * s, 0.4 * s, 0.2 * s); g.fill(); g.stroke();
-  g.fillStyle = shade(col, 0.35); g.beginPath(); g.roundRect(-0.15 * s, -0.36 * s, 0.7 * s, 0.13 * s, 0.07 * s); g.fill();
-  g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 0.03 * s; g.setLineDash([0.06 * s, 0.05 * s]); g.beginPath(); g.moveTo(-0.15 * s, -0.16 * s); g.lineTo(0.5 * s, -0.16 * s); g.stroke(); g.setLineDash([]);
-  // head + pillow
-  g.fillStyle = "#fff"; g.beginPath(); g.roundRect(-0.78 * s, -0.42 * s, 0.34 * s, 0.4 * s, 0.1 * s); g.fill();
-  g.fillStyle = col; g.strokeStyle = out; g.lineWidth = 0.05 * s; g.beginPath(); g.arc(-0.48 * s, -0.26 * s, 0.22 * s, 0, 7); g.fill(); g.stroke();
-  g.beginPath(); g.arc(-0.6 * s, -0.46 * s, 0.08 * s, 0, 7); g.fill(); g.stroke();
-  g.strokeStyle = "#1d2147"; g.lineWidth = 0.035 * s; g.lineCap = "round";
-  for (const ex of [-0.52, -0.38]) { g.beginPath(); g.arc(ex * s, -0.28 * s, 0.045 * s, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
-  g.fillStyle = "#fff"; g.font = `700 ${0.28 * s}px Fredoka, sans-serif`; g.textAlign = "center";
-  for (let i = 0; i < 3; i++) { const p = ((t * 0.6 + i / 3) % 1); g.globalAlpha = 1 - p; g.font = `700 ${(0.18 + p * 0.2) * s}px Fredoka, sans-serif`; g.fillText("z", (-0.4 + p * 0.5) * s, (-0.6 - p * 0.7) * s); }
+/* Spooked camper: frozen stiff with fright like a stone statue. Fur on end, eyes popping, shaking, "!!" above.
+   Their colour still shows through the grey so everyone can tell who it is. */
+function mixHex(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join(""); }
+function drawSpooked(g, x, y, s, col, t) {
+  const stone = mixHex(col, "#a7adb8", 0.55), jit = Math.sin(t * 40) * 0.025 * s;
+  g.save(); g.translate(x + jit, y);
+  drawCritter(g, 0, 0, s, stone, { face: 1, scared: true, spiky: true });
+  // shaking lines either side
+  g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 0.045 * s; g.lineCap = "round";
+  const sh = (Math.sin(t * 18) + 1) * 0.04 * s;
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const yy = (-0.7 + i * 0.2) * s; g.beginPath(); g.moveTo(sd * (0.5 * s + sh), yy); g.lineTo(sd * (0.66 * s + sh), yy - 0.05 * s); g.stroke(); }
+  // a cold sweat drop
+  const dp = (t * 0.8) % 1; g.fillStyle = `rgba(140,210,255,${1 - dp})`; g.beginPath(); g.arc(-0.32 * s, (-0.82 + dp * 0.4) * s, 0.05 * s, 0, 7); g.fill();
+  // "!!" bobbing above
+  const bob = Math.abs(Math.sin(t * 5)) * 0.1 * s;
+  g.font = `900 ${0.5 * s}px Fredoka, sans-serif`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineWidth = 0.09 * s; g.strokeStyle = "#fff"; g.lineJoin = "round";
+  g.strokeText("!!", 0.05 * s, -1.2 * s - bob); g.fillStyle = "#ff4f6d"; g.fillText("!!", 0.05 * s, -1.2 * s - bob);
+  g.restore();
+}
+/* The "BOO!" burst the moment a camper is spooked */
+function drawBoo(g, x, y, s, age) {
+  const k = Math.min(1, age / 1.2), pop = age < 0.18 ? age / 0.18 * 1.25 : 1.25 - Math.min(1, (age - 0.18) / 0.2) * 0.25;
+  g.save(); g.translate(x, y - 0.9 * s); g.globalAlpha = 1 - Math.max(0, (k - 0.6) / 0.4);
+  // jagged starburst
+  g.fillStyle = "#ffe066"; g.strokeStyle = "#ff4f6d"; g.lineWidth = 0.06 * s; g.beginPath();
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = (i % 2 ? 0.45 : 0.75) * s * pop; g.lineTo(Math.cos(a) * r * 1.3, Math.sin(a) * r); }
+  g.closePath(); g.fill(); g.stroke();
+  g.font = `900 ${0.5 * s * pop}px Fredoka, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 0.1 * s; g.strokeStyle = "#fff"; g.strokeText("BOO!", 0, 0.03 * s); g.fillStyle = "#6b1fb1"; g.fillText("BOO!", 0, 0.03 * s);
+  // fright rays shooting out
+  g.strokeStyle = "#fff"; g.lineWidth = 0.05 * s; g.lineCap = "round";
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2, r0 = (0.9 + k * 0.9) * s; g.beginPath(); g.moveTo(Math.cos(a) * r0 * 1.2, Math.sin(a) * r0); g.lineTo(Math.cos(a) * (r0 + 0.3 * s) * 1.2, Math.sin(a) * (r0 + 0.3 * s)); g.stroke(); }
   g.restore();
 }
 function drawBolt(g, x, y, r) { g.beginPath(); g.moveTo(x + r * 0.2, y - r); g.lineTo(x - r * 0.45, y + r * 0.1); g.lineTo(x - r * 0.02, y + r * 0.1); g.lineTo(x - r * 0.2, y + r); g.lineTo(x + r * 0.45, y - r * 0.1); g.lineTo(x + r * 0.02, y - r * 0.1); g.closePath(); g.fill(); }
@@ -1007,18 +1038,15 @@ function drawWorld(g, camX, camY, z, w, h, o) {
   for (let i = 0; i < 4; i++) { const c = chookPos(i, t); if (inView(c.x, c.y)) drawChook(g, c.x * z, c.y * z, z, c.f, t + i); }
   // bodies and players (painter's order)
   const ents = [];
-  for (const b of S.bodies) if (o.showBody(b)) ents.push({ y: b.y - 0.2, f: () => {
-    const p = S.players.get(b.id); drawSleepingBag(g, b.x * z, b.y * z, z, p ? p.col : "#888", t);
-    const age = t - (b.t0 || 0); if (age < 1) { // a puff of dream-dust when someone is snoozed
-      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = z * (0.3 + age * 1.1); g.globalAlpha = 1 - age; g.fillStyle = i % 2 ? "#c9b8ff" : "#fff6c8"; g.beginPath(); g.arc(b.x * z + Math.cos(a) * r, b.y * z - z * 0.3 + Math.sin(a) * r * 0.6, z * (0.12 - age * 0.06), 0, 7); g.fill(); }
-      g.globalAlpha = 1;
-    }
-  } });
+  for (const b of S.bodies) if (o.showBody(b)) {
+    ents.push({ y: b.y, f: () => { const p = S.players.get(b.id); drawSpooked(g, b.x * z, b.y * z, z, p ? p.col : "#888888", t); } });
+    const age = t - (b.t0 || 0); if (age < 1.2) ents.push({ y: 999, f: () => drawBoo(g, b.x * z, b.y * z, z, age) }); // "BOO!" on top of everything
+  }
   for (const p of S.players.values()) {
     if (p.gone || !o.showPlayer(p)) continue;
     ents.push({ y: p.y, f: () => {
       const dream = !p.awake, pa = p.popAt ? t - p.popAt : 9;
-      const crit = () => drawCritter(g, p.x * z, p.y * z, z, p.col, { face: p.face, walk: p.walk, moving: p.moving, hat: p.hat, alpha: dream ? 0.5 : 1, float: dream, sleepy: dream, nightcap: dream });
+      const crit = () => drawCritter(g, p.x * z, p.y * z, z, p.col, { face: p.face, walk: p.walk, moving: p.moving, hat: p.hat, alpha: dream ? 0.55 : 1, float: dream, cape: dream });
       if (pa < 0.4) { // springing up out of a burrow: stretch tall, then settle
         const sy = pa < 0.16 ? 0.2 + (pa / 0.16) * 1.05 : 1.25 - ((pa - 0.16) / 0.24) * 0.25, sx = 1 / Math.sqrt(sy);
         g.save(); g.translate(p.x * z, p.y * z); g.scale(sx, sy); g.translate(-p.x * z, -p.y * z); crit(); g.restore();
@@ -1209,8 +1237,8 @@ function myTargets() {
 /* ================= NETWORK GLUE ================= */
 const PHRASES = {
   wasIn: { txt: "I was {r}.", need: "r" }, sawIn: { txt: "I saw {a} {r}.", need: "ar" }, sus: { txt: "{a} is sus!", need: "a" },
-  safe: { txt: "{a} is safe. I was with them.", need: "a" }, sawSnz: { txt: "I saw {a} snooze someone!", need: "a" }, sawBurrow: { txt: "I saw {a} jump into a burrow!", need: "a" },
-  found: { txt: "I found {a} asleep {r}!", need: "ar" }, chores: { txt: "I was doing my chores.", need: "" }, notMe: { txt: "It wasn't me!", need: "" },
+  safe: { txt: "{a} is safe. I was with them.", need: "a" }, sawSnz: { txt: "I saw {a} spook someone!", need: "a" }, sawBurrow: { txt: "I saw {a} jump into a burrow!", need: "a" },
+  found: { txt: "I found {a} spooked stiff {r}!", need: "ar" }, chores: { txt: "I was doing my chores.", need: "" }, notMe: { txt: "It wasn't me!", need: "" },
   where: { txt: "Where was it?", need: "" }, skip: { txt: "Let's skip this time.", need: "" }, vote: { txt: "Vote {a}!", need: "a" },
   rang: { txt: "I banged the drum.", need: "" }, lie: { txt: "That's not true!", need: "" }, idk: { txt: "I didn't see anything.", need: "" },
   with: { txt: "I was with {a}.", need: "a" }, sawChore: { txt: "I saw {a} doing a chore.", need: "a" }, fake: { txt: "{a} was pretending to do a chore!", need: "a" },
@@ -1220,7 +1248,7 @@ const PHRASES = {
 /* quick chat menu, grouped so it's easy to find the right thing to say */
 const QC_GROUPS = [
   ["📍 Where I was", [["wasIn", "📍"], ["with", "🤝"], ["chores", "🧹"], ["fixed", "🔧"]]],
-  ["👀 What I saw", [["sawIn", "👀"], ["sawSnz", "💤"], ["sawBurrow", "🕳️"], ["fake", "🎭"], ["sawChore", "✅"], ["follow", "👣"], ["idk", "🤷"]]],
+  ["👀 What I saw", [["sawIn", "👀"], ["sawSnz", "👻"], ["sawBurrow", "🕳️"], ["fake", "🎭"], ["sawChore", "✅"], ["follow", "👣"], ["idk", "🤷"]]],
   ["🗳️ Who did it?", [["sus", "🤨"], ["safe", "😇"], ["whereYou", "❓"], ["vote", "🗳️"]]],
   ["💬 Quick replies", [["agree", "👍"], ["lie", "🙅"], ["unsure", "🤔"], ["notMe", "😮"], ["trust", "🏕️"], ["voteNow", "⏱️"], ["skip", "⏭️"]]]
 ];
@@ -1298,7 +1326,7 @@ function applyMsg(d) {
     case "snz": {
       const p = S.players.get(d.id); if (!p) break;
       p.awake = false; S.bodies.push({ id: d.id, x: d.x, y: d.y, t0: now() });
-      if (d.id === S.me) { closeAllPanels(); toast2("💤 You were snoozed!<br><small>You're dreaming now. Float through walls and keep doing chores to help your team.</small>"); beep("snooze"); renderChores(); }
+      if (d.id === S.me) { closeAllPanels(); toast2("😱 BOO! You got spooked stiff!<br><small>Your brave side floats free. Glide through walls and keep doing chores to help your team.</small>"); beep("snooze"); renderChores(); }
       else if (me && me.awake && canSee(me.x, me.y - 0.3, myVision() + 0.5, d.x, d.y)) beep("snooze");
       break;
     }
@@ -2205,6 +2233,16 @@ function beep(kind) {
       ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(kind === "dig" ? 0.25 : 0.2, t0 + 0.03); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
       ns.connect(fl).connect(ng).connect(AC.destination); ns.start(t0); return;
     }
+    if (kind === "snooze") { // a spook: a wobbly ghostly "woooo" then a little "eek!"
+      const t0 = AC.currentTime, o = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain(), gn = AC.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(160, t0 + 0.55);
+      lfo.frequency.value = 9; lg.gain.value = 25; lfo.connect(lg).connect(o.frequency);
+      gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.14, t0 + 0.05); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+      o.connect(gn).connect(AC.destination); o.start(t0); lfo.start(t0); o.stop(t0 + 0.62); lfo.stop(t0 + 0.62);
+      const e = AC.createOscillator(), eg = AC.createGain(); e.type = "sine"; e.frequency.setValueAtTime(1100, t0 + 0.6); e.frequency.exponentialRampToValueAtTime(1900, t0 + 0.75);
+      eg.gain.setValueAtTime(0.0001, t0 + 0.6); eg.gain.exponentialRampToValueAtTime(0.09, t0 + 0.62); eg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8);
+      e.connect(eg).connect(AC.destination); e.start(t0 + 0.6); e.stop(t0 + 0.82); return;
+    }
     if (kind === "siren" || kind === "powerdown") { // a sliding tone
       const t0 = AC.currentTime, o = AC.createOscillator(), gn = AC.createGain(), len = kind === "siren" ? 0.7 : 0.8; o.type = kind === "siren" ? "sawtooth" : "square";
       if (kind === "siren") { o.frequency.setValueAtTime(520, t0); o.frequency.linearRampToValueAtTime(820, t0 + 0.35); o.frequency.linearRampToValueAtTime(520, t0 + 0.7); }
@@ -2246,10 +2284,10 @@ function renderChores() {
   if (isPrankMe()) {
     head.innerHTML = `🎭 You're a Prankster <small>tap to hide</small>`;
     const pals = S.partners.map((id) => S.players.get(id)).filter(Boolean);
-    note.innerHTML = `Snooze campers, sabotage the camp and blend in.${pals.length ? ` Your partner${pals.length > 1 ? "s" : ""}: ${pals.map((p) => `<b style="color:${p.col}">${esc(p.name)}</b>`).join(", ")}.` : ""} Pretend to do these:`;
+    note.innerHTML = `Spook campers, sabotage the camp and blend in.${pals.length ? ` Your partner${pals.length > 1 ? "s" : ""}: ${pals.map((p) => `<b style="color:${p.col}">${esc(p.name)}</b>`).join(", ")}.` : ""} Pretend to do these:`;
   } else {
     head.innerHTML = `🏕️ Your chores <small>tap to hide</small>`;
-    note.innerHTML = jam ? `<span class="jam">📻 The radio is jammed, so your list is all fuzzy!</span>` : me && !me.awake ? "💤 You're dreaming. Keep doing chores to help your team win!" : "";
+    note.innerHTML = jam ? `<span class="jam">📻 The radio is jammed, so your list is all fuzzy!</span>` : me && !me.awake ? "🦸 You're spooked stiff, but your brave side can still do chores to help your team win!" : "";
   }
   ul.innerHTML = jam && !isPrankMe() ? "" : S.tasks.map((t) => { const st = STATIONS[t.stations[Math.min(t.step, t.stations.length - 1)]]; return `<li class="${t.done ? "done" : ""}">${CHORE_INFO[t.kind].icon} <span><b>${esc(roomName(st.room))}:</b> ${esc(CHORE_INFO[t.kind].name)}${t.stations.length > 1 ? ` (${Math.min(t.step, t.stations.length)}/${t.stations.length})` : ""}</span>${t.done ? "" : `<i class="dir" data-st="${st.id}" aria-hidden="true">➜</i>`}</li>`; }).join("");
 }
@@ -2515,15 +2553,15 @@ function openAdmin() {
 }
 
 /* ---------- meeting ---------- */
-function avatar(p, size = 44) { const c = document.createElement("canvas"); c.width = c.height = size * 2; c.style.width = c.style.height = size + "px"; const g = c.getContext("2d"); drawCritter(g, size, size * 1.82, size * 1.75, p.col, { hat: p.hat, sleepy: !p.awake, alpha: p.awake ? 1 : 0.6 }); return c; }
+function avatar(p, size = 44) { const c = document.createElement("canvas"); c.width = c.height = size * 2; c.style.width = c.style.height = size + "px"; const g = c.getContext("2d"); const sp = !p.awake && !p.out; drawCritter(g, size, size * 1.82, size * 1.75, sp ? mixHex(p.col, "#a7adb8", 0.55) : p.col, { hat: p.hat, scared: sp, spiky: sp, alpha: p.awake || sp ? 1 : 0.6 }); return c; }
 function openMeeting() { $("meet").classList.remove("hide"); hideCine(); S.meeting.shownVote = now() >= S.meeting.talkEnd; renderMeeting(); }
 function renderMeeting() {
   const m = S.meeting; if (!m || $("meet").classList.contains("hide")) return;
   const me = ME(), caller = S.players.get(m.by), body = m.body && S.players.get(m.body);
   const voting = now() >= m.talkEnd && !m.result, canVote = voting && me && me.awake && !m.myVote;
   const card = $("meetCard");
-  card.innerHTML = `<div class="mtop"><div><h2>${body ? "💤 " + esc(body.name) + " was found snoozing!" : "📣 Emergency campfire meeting!"}</h2>
-    <div class="sub">${body ? `${esc(caller ? caller.name : "Someone")} found them ${esc(roomPhrase(m.room))}.` : `${esc(caller ? caller.name : "Someone")} banged the camp drum!`} ${me && !me.awake ? "You're dreaming, so you can watch but not vote or chat." : voting ? (m.myVote ? "You've voted. Waiting for everyone else…" : "Tap a camper to vote for them, or skip.") : m.result ? "" : "Talk it over! Voting opens soon."}</div></div>
+  card.innerHTML = `<div class="mtop"><div><h2>${body ? "😱 " + esc(body.name) + " was found spooked stiff!" : "📣 Emergency campfire meeting!"}</h2>
+    <div class="sub">${body ? `${esc(caller ? caller.name : "Someone")} found them ${esc(roomPhrase(m.room))}.` : `${esc(caller ? caller.name : "Someone")} banged the camp drum!`} ${me && !me.awake ? "You're spooked stiff, so you can watch but not vote or chat." : voting ? (m.myVote ? "You've voted. Waiting for everyone else…" : "Tap a camper to vote for them, or skip.") : m.result ? "" : "Talk it over! Voting opens soon."}</div></div>
     <div class="timer" id="mtimer"></div></div>
     <div class="vbanner hide" id="vbanner"></div>
     <div class="mgrid" id="mgrid"></div>
@@ -2551,7 +2589,7 @@ function renderMeeting() {
     const out = !p.awake, nv = res ? res.counts[p.id] || 0 : 0;
     const rcls = !res ? "" : res.out === p.id ? "top" : res.tie && nv === best && nv > 0 ? "tied" : "lose";
     const pal = isPrankMe() && (S.partners.includes(p.id) || p.id === S.me); // only Pranksters see who's on their team
-    const b = el(`<button class="pc ${out ? "out" : ""} ${m.sel === p.id ? "sel" : ""} ${rcls} ${pal ? "pal" : ""}" data-id="${p.id}"><span class="av"></span><span class="nm"><span>${esc(p.name)}${p.id === S.me && p.name !== "You" ? " (you)" : ""}</span><small>${p.id === m.by ? "📣 called it " : ""}${out ? (p.out ? "🚌 went home" : "💤 snoozed") : ""}${isPrankMe() && (S.partners.includes(p.id) || p.id === S.me) ? " 🎭" : ""}</small></span>${m.voted.has(p.id) && !res ? '<span class="vbadge">Voted</span>' : ""}${res && nv ? `<span class="vcount">${nv}</span>` : ""}${rcls === "top" ? '<span class="stamp">GOING HOME</span>' : ""}</button>`);
+    const b = el(`<button class="pc ${out ? "out" : ""} ${m.sel === p.id ? "sel" : ""} ${rcls} ${pal ? "pal" : ""}" data-id="${p.id}"><span class="av"></span><span class="nm"><span>${esc(p.name)}${p.id === S.me && p.name !== "You" ? " (you)" : ""}</span><small>${p.id === m.by ? "📣 called it " : ""}${out ? (p.out ? "🚌 went home" : "😱 spooked") : ""}${isPrankMe() && (S.partners.includes(p.id) || p.id === S.me) ? " 🎭" : ""}</small></span>${m.voted.has(p.id) && !res ? '<span class="vbadge">Voted</span>' : ""}${res && nv ? `<span class="vcount">${nv}</span>` : ""}${rcls === "top" ? '<span class="stamp">GOING HOME</span>' : ""}</button>`);
     if (res) b.querySelector(".nm").appendChild(tokens(votersFor(p.id)));
     b.querySelector(".av").appendChild(avatar(p));
     if (m.sel === p.id && canVote) { const cf = el(`<span class="confirm"><button class="btn green">✓</button><button class="btn ghost">✕</button></span>`); cf.children[0].onclick = (e) => { e.stopPropagation(); castVote(p.id); }; cf.children[1].onclick = (e) => { e.stopPropagation(); m.sel = null; renderMeeting(); }; b.appendChild(cf); }
@@ -2581,7 +2619,7 @@ function renderChat() {
 let qc = null, lastChat = 0;
 function renderQuickChat() {
   const box = $("meetCard").querySelector("#qcBox"), m = S.meeting, me = ME(); if (!box || !m) return;
-  if (!me || !me.awake || m.result) { box.innerHTML = `<div class="qhead">${m.result ? "Votes are in!" : "💤 Dreamers can't chat"}</div>`; return; }
+  if (!me || !me.awake || m.result) { box.innerHTML = `<div class="qhead">${m.result ? "Votes are in!" : "😱 Spooked campers can't chat"}</div>`; return; }
   const send = (msg) => { if (now() - lastChat < 1.2) return; lastChat = now(); qc = null; sayChat(msg); renderQuickChat(); };
   const keepScroll = box.querySelector(".qcscroll") ? box.querySelector(".qcscroll").scrollTop : 0;
   const nm = (id) => { const p = S.players.get(id); return p ? esc(p.name) : ""; };
@@ -2608,7 +2646,7 @@ function renderQuickChat() {
   const row = box.querySelector(".qc");
   if (pickWho) {
     for (const p of S.players.values()) if (!p.gone && p.id !== S.me && (p.awake || ["sawIn", "sawChore", "with", "follow", "fake", "sawBurrow"].includes(qc.p))) {
-      const b = el(`<button class="btn qbtn who" type="button"><span class="av"></span><span>${esc(p.name)}${p.awake ? "" : " 💤"}</span></button>`);
+      const b = el(`<button class="btn qbtn who" type="button"><span class="av"></span><span>${esc(p.name)}${p.awake ? "" : " 😱"}</span></button>`);
       b.querySelector(".av").appendChild(avatar(p, 28));
       b.onclick = () => { qc.a = p.id; if (!need.includes("r")) send(qc); else renderQuickChat(); };
       row.appendChild(b);
@@ -2668,7 +2706,7 @@ function drawCine() {
     bigText(pr ? "You're a Prankster" : "You're a Camper", w / 2, h * 0.2, m * 0.1, pr ? "#ff6b86" : "#6be39a");
     const np = S.np || 1;
     cg.font = `700 ${m * 0.04}px Fredoka`; cg.fillStyle = "#fff"; cg.textAlign = "center";
-    cg.fillText(pr ? (S.partners.length ? "Snooze campers and sabotage. Work with your partner!" : "Snooze campers and sabotage the camp. Don't get caught!") : `Do your chores and find the Prankster${np > 1 ? "s" : ""}. There ${np > 1 ? "are " + np + " Pranksters" : "is 1 Prankster"} at camp!`, w / 2, h * 0.3);
+    cg.fillText(pr ? (S.partners.length ? "Spook campers and sabotage. Work with your partner!" : "Spook campers and sabotage the camp. Don't get caught!") : `Do your chores and find the Prankster${np > 1 ? "s" : ""}. There ${np > 1 ? "are " + np + " Pranksters" : "is 1 Prankster"} at camp!`, w / 2, h * 0.3);
     gumTrees(w, h, h * 0.86, "#0c1430");
     const list = pr ? [ME(), ...S.partners.map((id) => S.players.get(id))].filter(Boolean) : [...S.players.values()];
     lineup(list, w, h * 0.74, Math.min(m * 0.2, h * 0.24), now(), false);
@@ -2701,7 +2739,7 @@ function drawCine() {
         cg.font = `700 ${m * 0.04}px Fredoka`; cg.fillStyle = "#ffe7a3"; cg.textAlign = "center"; cg.fillText(`${caller ? caller.name : "Someone"} banged the camp drum!`, w / 2, h * 0.3); }
       cg.restore();
     } else {
-      // Snoozing camper found: a torch beam sweeps the dark and lands on the sleeping bag
+      // Spooked camper found: a torch beam sweeps the dark and lands on the frozen camper
       const p = S.players.get(d.body), bx = w / 2, by = h * 0.7, ox = w * 0.08, oy = h * 1.05;
       cg.fillStyle = "rgba(5,6,20,.82)"; cg.fillRect(0, 0, w, h);
       const sweep = Math.min(1, t / 0.7), ease = 1 - (1 - sweep) ** 3, tx = w * 0.95 + (bx - w * 0.95) * ease, ty = h * 0.35 + (by - h * 0.35) * ease;
@@ -2709,10 +2747,10 @@ function drawCine() {
       const beam = cg.createRadialGradient(ox, oy, 0, ox, oy, len); beam.addColorStop(0, "rgba(255,245,200,.55)"); beam.addColorStop(1, "rgba(255,245,200,.12)");
       cg.fillStyle = beam; cg.beginPath(); cg.moveTo(ox, oy); cg.arc(ox, oy, len, ang - wid, ang + wid); cg.closePath(); cg.fill();
       cg.fillStyle = "rgba(255,245,200,.25)"; cg.beginPath(); cg.ellipse(tx, ty, m * 0.2, m * 0.1, 0, 0, 7); cg.fill();
-      if (p) { cg.save(); cg.globalAlpha = Math.min(1, ease * 1.4); drawSleepingBag(cg, bx, by, m * 0.25, p.col, now()); cg.restore(); }
+      if (p) { cg.save(); cg.globalAlpha = Math.min(1, ease * 1.4); drawSpooked(cg, bx, by, m * 0.25, p.col, now()); cg.restore(); }
       if (t > 0.75) {
         cg.save(); cg.translate(bx + m * 0.2, by - m * 0.25); const sc = popIn(0.75); cg.scale(sc, sc); bigText("!", 0, 0, m * 0.16, "#ff4f6d", "#fff"); cg.restore();
-        cg.save(); cg.translate(w / 2, h * 0.2); cg.scale(popIn(0.85), popIn(0.85)); bigText("Snoozing camper found!", 0, 0, m * 0.09, "#fff"); cg.restore();
+        cg.save(); cg.translate(w / 2, h * 0.2); cg.scale(popIn(0.85), popIn(0.85)); bigText("Spooked camper found!", 0, 0, m * 0.09, "#fff"); cg.restore();
         cg.font = `700 ${m * 0.04}px Fredoka`; cg.fillStyle = "#c9b8ff"; cg.textAlign = "center"; cg.fillText(`${caller ? caller.name : "Someone"} found ${p ? p.name : "a camper"} ${roomPhrase(d.room)}.`, w / 2, h * 0.3);
       }
     }
@@ -2744,7 +2782,7 @@ function drawCine() {
     const d = cine.data, campWin = d.win === "campers";
     gumTrees(w, h, h * 0.86, "#0c1430");
     bigText(campWin ? "Campers win!" : "Pranksters win!", w / 2, h * 0.16, m * 0.11, campWin ? "#6be39a" : "#ff6b86");
-    const why = { chores: "Every camp chore got done!", gone: "Every Prankster went home on the bus!", outnumber: "The Pranksters snoozed too many campers.", water: "The water tank burst and flooded the camp!" }[d.why] || "";
+    const why = { chores: "Every camp chore got done!", gone: "Every Prankster went home on the bus!", outnumber: "The Pranksters spooked too many campers stiff!", water: "The water tank burst and flooded the camp!" }[d.why] || "";
     cg.font = `700 ${m * 0.045}px Fredoka`; cg.fillStyle = "#fff"; cg.textAlign = "center"; cg.fillText(why, w / 2, h * 0.27);
     const winners = [...S.players.values()].filter((p) => !p.gone && (d.roles[p.id] === "prankster") === !campWin);
     // fit the winners between the heading and the list of roles
@@ -2921,8 +2959,8 @@ const RULE_OPTIONS = [
   { key: "speed", label: "Player speed", value: 1, choices: [[0.75, "0.75x"], [1, "1x"], [1.25, "1.25x"], [1.5, "1.5x"]] },
   { key: "cvis", label: "Camper vision", value: 0.5, choices: [[0.5, "0.5x"], [0.75, "0.75x"], [1, "1x"], [1.5, "1.5x"]] },
   { key: "pvis", label: "Prankster vision", value: 1.5, choices: [[1, "1x"], [1.5, "1.5x"], [1.75, "1.75x"], [2, "2x"]] },
-  { key: "kd", label: "Snooze distance", value: "s", choices: [["s", "Short"], ["m", "Medium"], ["l", "Long"]] },
-  { key: "cd", label: "Snooze cooldown", value: 22.5, choices: [[15, "15s"], [22.5, "22.5s"], [30, "30s"], [45, "45s"]] },
+  { key: "kd", label: "Spook distance", value: "s", choices: [["s", "Short"], ["m", "Medium"], ["l", "Long"]] },
+  { key: "cd", label: "Spook cooldown", value: 22.5, choices: [[15, "15s"], [22.5, "22.5s"], [30, "30s"], [45, "45s"]] },
   { key: "chores", label: "Chores each", value: 5, choices: [[3, "3"], [5, "5"], [7, "7"]] },
   { key: "talk", label: "Talk time", value: 15, choices: [[15, "15s"], [30, "30s"], [60, "60s"]] },
   { key: "vote", label: "Vote time", value: 120, choices: [[60, "60s"], [90, "90s"], [120, "120s"]] },
@@ -2936,11 +2974,11 @@ const RULE_OPTIONS = [
 MAPCV = renderMap();
 kit = FTGKit.create({
   slug: "camp-prankster", title: "Camp Prankster", kind: "party", maxPlayers: 12,
-  blurb: "Night falls at Camp Kookaburra. Do your chores, but watch out: a sneaky Prankster is snoozing campers and sabotaging the camp!",
+  blurb: "Night falls at Camp Kookaburra. Do your chores, but watch out: a sneaky Prankster is spooking campers and sabotaging the camp!",
   howTo: `<p><b>Campers</b> 🏕️ walk around camp doing chores (look for the yellow <b>!</b>). Finish every chore, or vote all the Pranksters onto the camp bus, to win.</p>
-    <p><b>Pranksters</b> 🎭 secretly <b>snooze</b> campers into their sleeping bags, <b>sabotage</b> the camp and sneak through <b>wombat burrows</b>. Snooze enough campers, or let the water tank burst, to win.</p>
-    <p>Found a snoozing camper? Press <b>Report</b>. Or bang the <b>camp drum</b> at the campfire (but not while a sabotage is happening: fix it first!). Everyone meets at the campfire to share clues by tapping quick chat buttons, then votes. Snoozed campers become <b>dreamers</b> who float through walls and can still do chores.</p>
-    <p><b>Move:</b> WASD, arrow keys, or drag anywhere on the screen. <b>E</b> use · <b>R</b> report · <b>Q</b> snooze · <b>F</b> sabotage · <b>M</b> map.</p>
+    <p><b>Pranksters</b> 🎭 secretly jump out and <b>spook</b> campers stiff, <b>sabotage</b> the camp and sneak through <b>wombat burrows</b>. Spook enough campers, or let the water tank burst, to win.</p>
+    <p>Found a camper frozen in fright? Press <b>Report</b>. Or bang the <b>camp drum</b> at the campfire (but not while a sabotage is happening: fix it first!). Everyone meets at the campfire to share clues by tapping quick chat buttons, then votes. Spooked campers stay frozen to the spot, but their <b>brave side</b> floats free, glides through walls and can still do chores.</p>
+    <p><b>Move:</b> WASD, arrow keys, or drag anywhere on the screen. <b>E</b> use · <b>R</b> report · <b>Q</b> spook · <b>F</b> sabotage · <b>M</b> map.</p>
     <p><b>Solo:</b> play with camp bots. <b>Online:</b> 4 to 12 players (bots can fill gaps). Over Supabase, groups of about 8 work best.</p>`,
   hostOptions: [
     { key: "pr", label: "Pranksters", value: 1, choices: [[1, "1"], [2, "2"], [3, "3"]] },
