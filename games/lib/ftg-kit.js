@@ -4,6 +4,8 @@
    (better on school Wi-Fi that blocks device-to-device traffic). Add ?net=local to test with two tabs. */
 (function () {
   const LIB = (document.currentScript && document.currentScript.src.replace(/[^/]*$/, "")) || "lib/";
+  // A game opened on its own (not inside play.html) listens for "Refresh everyone" and hidden games itself
+  try { if (window.top === window && /^https?:$/.test(location.protocol)) { const s = document.createElement("script"); s.src = LIB + "../../assets/refresh.js"; s.async = true; document.head.appendChild(s); } } catch (e) {}
   const $ = (sel, el = document) => el.querySelector(sel);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };

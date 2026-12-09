@@ -606,6 +606,9 @@ const thumbHTML = (g) => `<span class="th">${g.thumb ? `<img src="${esc(g.thumb)
 function renderManage() {
   app.innerHTML = `<div class="pagehead"><div><h1>Manage games</h1><p>Choose the games at the top of the home page, and hide any game you're fixing.</p></div><div class="right"><a class="btn" href="index.html" target="_blank" rel="noopener">Open the home page</a></div></div>
   <div class="grid">
+    <section class="card s12"><header><div><h3>Refresh everyone</h3><p>Reloads the site for everyone who has it open, within about 20 seconds, so they get the newest version of every game. Anyone playing a game you hide is moved off it automatically after you save.</p></div><div class="tools"><button class="btn primary" id="refreshAll">Refresh everyone</button></div></header>
+      <p id="refreshMsg" role="status" style="margin:0;color:var(--muted);font-weight:700"></p>
+    </section>
     <section class="card s12"><header><div><h3>Featured at the top of the home page</h3><p>These games show in the big carousel, in this order. Pick up to ${MAX_FEAT}.</p></div></header>
       <ol class="feat" id="featList"></ol>
       <div class="addrow"><select id="featAdd" aria-label="Game to add to the featured list"></select><button class="btn" id="featAddBtn">Add to featured</button></div>
@@ -619,6 +622,7 @@ function renderManage() {
   $("#featAddBtn").onclick = () => { const s = $("#featAdd").value; if (s && !M.featured.includes(s) && M.featured.length < MAX_FEAT) { M.featured.push(s); paintManage(); } };
   $("#undoBtn").onclick = () => { const o = JSON.parse(M.saved); M.featured = o.featured; M.hidden = new Set(o.hidden); paintManage(); };
   $("#saveBtn").onclick = saveManage;
+  $("#refreshAll").onclick = refreshEveryone;
   app.onclick = (e) => {
     const b = e.target.closest("[data-a]"); if (!b || !app.contains(b) || b.disabled) return;
     const s = b.dataset.s, i = M.featured.indexOf(s);
@@ -656,6 +660,15 @@ async function saveManage() {
   try { localStorage.setItem("ftg.site", JSON.stringify(value)); } catch (e) {}
   bar.classList.add("ok"); $("#saveMsg").textContent = "Saved. The site shows the change straight away."; $("#undoBtn").hidden = btn.hidden = true;
   setTimeout(() => { bar.classList.remove("ok"); $("#undoBtn").hidden = btn.hidden = false; $("#saveMsg").textContent = "You have unsaved changes"; bar.hidden = !mDirty(); }, 2600);
+}
+async function refreshEveryone() {
+  const btn = $("#refreshAll"), msg = $("#refreshMsg");
+  if (mDirty() && !confirm("You have unsaved changes to the games. Refresh everyone without saving them?")) return;
+  btn.disabled = true; btn.textContent = "Sending…";
+  const { error } = await sb.rpc("ftg_save_settings", { p_key: "refresh", p_value: { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString() } });
+  btn.disabled = false; btn.textContent = "Refresh everyone";
+  msg.innerHTML = error ? "Couldn't send the refresh: " + explain(error).replace(/<pre>[\s\S]*<\/pre>/, "")
+    : `Sent at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Open pages will reload within about 20 seconds.`;
 }
 function setView(v, noLoad) {
   S.view = v === "manage" ? "manage" : "stats";
