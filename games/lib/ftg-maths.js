@@ -102,15 +102,21 @@
     ]
   };
 
-  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  // subjects: maths lives here; English and HASS add theirs from ftg-english.js and ftg-hass.js
+  const SUBJ = { maths: { name: "Maths", gen: GEN, key: KEY, icon: "🧠" } };
+  function register(id, def) { SUBJ[id] = Object.assign({ key: "ftg." + id, icon: "📚" }, def); }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } }
+  function save(key, s) { try { localStorage.setItem(key, JSON.stringify(s)); } catch (e) {} }
 
-  function create() {
-    let S = load();
+  function create(subject) {
+    const SB = SUBJ[subject || "maths"] || SUBJ.maths, G = SB.gen, SKEY = SB.key;
+    const genFor = (L) => { for (let l = L; l >= 1; l--) if (G[l] && G[l].length) return G[l]; for (let l = L; l <= 12; l++) if (G[l] && G[l].length) return G[l]; };
+    let S = load(SKEY);
     if (S.rate == null) S = { rate: START, start: START, n: 0, ok: 0 };
     const recent = [];
     let streak = 0;
     const M = {
+      subject: SB.name, icon: SB.icon,
       level: () => clamp(Math.floor(S.rate), 1, 12),
       stats: () => ({ n: S.n || 0, ok: S.ok || 0, start: S.start || START }),
       ask(nOpt = 3, L) {
@@ -118,16 +124,16 @@
         if (!arguments[1] && L > 1 && Math.random() < 0.2) L--; // a little review from the level below
         let q = null;
         for (let g = 0; g < 30; g++) {
-          const c = pick(GEN[L])();
+          const c = pick(genFor(L))();
           if (!c) continue;
           q = c; if (!recent.includes(c.q)) break;
         }
         recent.push(q.q); if (recent.length > 12) recent.shift();
         const wr = [...new Set(q.w)].filter((w) => w !== q.a);
-        let k = 1; while (wr.length < nOpt - 1) { const v = isNaN(+q.a) ? q.a + "?" : dec(+q.a + k * (k % 2 ? 1 : -1)); k++; if (v !== q.a && !wr.includes(v) && !String(v).startsWith("-")) wr.push(v); }
+        let k = 1; while (wr.length < nOpt - 1 && !isNaN(+q.a) && k < 40) { const v = isNaN(+q.a) ? q.a + "?" : dec(+q.a + k * (k % 2 ? 1 : -1)); k++; if (v !== q.a && !wr.includes(v) && !String(v).startsWith("-")) wr.push(v); }
         q.opts = shuffle([q.a, ...shuffle(wr).slice(0, nOpt - 1)]);
         q.L = L; q.expect = 3000 + q.q.length * 120 + L * 250;
-        q.full = q.q.includes("?") ? q.q.replace("?", q.a) : `${q.q} = ${q.a}`;
+        q.full = SB !== SUBJ.maths ? q.q + " " + q.a : q.q.includes("?") ? q.q.replace("?", q.a) : `${q.q} = ${q.a}`;
         return q;
       },
       answer(q, ok, ms) {
@@ -136,11 +142,11 @@
         if (ok) { streak++; S.rate += 0.25 * k * (fast ? 1.3 : slow ? 0.75 : 1) * (1 + Math.min(streak, 5) * 0.3 * place); }
         else { streak = 0; S.rate -= 1.0 * k; }
         S.rate = clamp(S.rate, 1, MAXR); S.n = n + 1; S.ok = (S.ok || 0) + (ok ? 1 : 0);
-        save(S);
+        save(SKEY, S);
         const after = M.level();
         return { before, after, up: after > before, down: after < before, fast };
       },
-      setStart(lv) { S = { rate: lv, start: lv, n: 0, ok: 0 }; streak = 0; save(S); }
+      setStart(lv) { S = { rate: lv, start: lv, n: 0, ok: 0 }; streak = 0; save(SKEY, S); }
     };
     return M;
   }
@@ -158,7 +164,7 @@
     let pickLv = M.stats().start;
     const draw = () => {
       const s = M.stats(), lv = M.level();
-      el.innerHTML = `<div class="card-box"><h2>🧠 Maths level ${lv}</h2>
+      el.innerHTML = `<div class="card-box"><h2>${M.icon || "🧠"} ${M.subject || "Maths"} level ${lv}</h2>
         <div class="lvbar"><b style="width:${(lv / 12) * 100}%"></b></div>
         <p style="margin:0 0 6px">${s.n ? `${Math.round((s.ok / s.n) * 100)}% right from ${s.n} question${s.n === 1 ? "" : "s"}` : "No questions answered yet"}</p>
         <div class="note">Level 1 is about the start of Year 1 and level 12 is beyond Year 6. The level goes up when answers are right (and quick), and down when they're tricky, so most players get about 4 out of 5 right. Your level is shared by Camp Kanga's arcade games on this device.</div>
@@ -175,5 +181,5 @@
     draw(); el.classList.add("on");
   }
 
-  window.FTGMaths = { create, panel, levels: 12, start: START };
+  window.FTGMaths = { create, panel, register, levels: 12, start: START, util: { ri, pick, shuffle, mq } };
 })();

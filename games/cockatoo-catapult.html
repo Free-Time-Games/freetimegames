@@ -5,18 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cockatoo Catapult</title>
 <meta name="arcade:title"       content="Cockatoo Catapult">
-<meta name="arcade:description" content="The cane toads have built forts from the backyard to the outback! Pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.">
+<meta name="arcade:description" content="The cane toads have built forts from the backyard to the outback! Answer a Word Power question to turn your bird golden, then pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.">
 <meta name="arcade:genre"       content="Physics, Strategy">
-<meta name="arcade:subject"     content="Maths, Science">
+<meta name="arcade:subject"     content="English, Science, Maths">
 <meta name="arcade:years"       content="2-6">
-<meta name="arcade:learn"       content="Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down">
+<meta name="arcade:learn"       content="Adaptive English (spelling, word types, punctuation, prefixes, figurative language) that powers up golden birds, plus angles in degrees and how force changes a throw">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="physics, slingshot, angles, forces, destruction">
+<meta name="arcade:tags"        content="physics, slingshot, angles, forces, english, spelling, grammar, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/matter.min.js"></script>
+<script src="lib/ftg-maths.js"></script>
+<script src="lib/ftg-english.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -38,6 +41,31 @@ html,body{height:100%;overflow:hidden}
 .levels button small{display:block;font-size:13px;letter-spacing:1px;color:#ffb020;min-height:16px}
 .levels button:disabled{opacity:.4;cursor:default}
 .starsBig{font-size:46px;letter-spacing:6px;margin:-4px 0 10px}
+.wp{position:fixed;left:12px;top:74px;z-index:9;width:min(340px,40vw);background:#fff;border-radius:20px;padding:10px 12px 12px;box-shadow:0 6px 0 rgba(29,33,71,.2),0 14px 30px rgba(10,30,70,.25);transform:translateX(-120%);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.wp.on{transform:none}
+.wp .wk{font:900 11px Nunito,sans-serif;color:#b8860b;letter-spacing:.06em}
+.wp .wq{font:700 17px/1.2 Fredoka,sans-serif;color:#1d2147;margin:3px 0 8px}
+.wp .wo{display:grid;gap:6px}
+.wp .wo button{font:700 16px/1.15 Fredoka,sans-serif;border:0;border-radius:12px;padding:7px 10px;background:#eef3ff;color:#1d2147;box-shadow:0 3px 0 #c9cde6;cursor:pointer;text-align:left}
+.wp .wo button b{display:inline-block;width:20px;color:#8f95ad}
+.wp .wo button.ok{background:#5fd068;color:#fff;box-shadow:0 3px 0 #3a9a44}.wp .wo button.no{background:#ff8a8f;color:#fff;box-shadow:0 3px 0 #c8454c}
+.wp .ww{display:none;font-weight:800;font-size:14px;color:#4a4f7a;margin-top:8px}.wp.done .ww{display:block}
+.wp.done .wo button:not(.ok):not(.no){opacity:.45}
+.wp.gold{background:linear-gradient(#fff8d6,#fff)}
+@media (max-height:500px){.wp{top:62px;padding:8px 10px}.wp .wq{font-size:15px;margin-bottom:5px}.wp .wo button{font-size:14px;padding:5px 8px}}
+/* THEME-CSS */
+.tt-cocky{--tt-bg:linear-gradient(#5fc8ff 0%,#a8e6ff 55%,#e8fbff 100%);--tt-panel:rgba(22,70,40,.86);--tt-learn-sh:#2f7a3a;--tt-chip-sh:#2f7a3a;--tt-accent:#ffd84a;--tt-learn-head:#2f7a3a}
+.tt-cocky .scene{position:absolute;inset:0;width:100%;height:100%}
+.tt-cocky .bird{transform-box:fill-box;transform-origin:center;animation:ccFly 3.6s cubic-bezier(.35,0,.65,1) infinite}
+@keyframes ccFly{0%{transform:translate(-560px,190px) rotate(-30deg) scale(.8);opacity:0}8%{opacity:1}50%{transform:translate(0,-40px) rotate(0) scale(1)}88%{opacity:1}100%{transform:translate(560px,230px) rotate(35deg) scale(.9);opacity:0}}
+.tt-cocky .dots circle{animation:ccDot 3.6s linear infinite}
+@keyframes ccDot{0%,100%{opacity:.25}50%{opacity:.9}}
+.tt-cocky .toad{transform-box:fill-box;transform-origin:50% 100%;animation:ccToad 1.4s ease-in-out infinite}
+@keyframes ccToad{50%{transform:scaleY(.9) scaleX(1.06)}}
+.tt-cocky .cl{animation:stDrift2 40s linear infinite}
+@keyframes stDrift2{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
+.tt-cocky .ftg-blurb{border:3px solid rgba(255,216,74,.55)}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -46,12 +74,14 @@ html,body{height:100%;overflow:hidden}
   <div class="name">Cockatoo Catapult</div>
   <button class="btn ghost" id="lvBtn" type="button">Levels</button>
   <button class="btn ghost" id="redo" type="button" aria-label="Restart level">↺</button>
+  <button class="btn ghost" id="snd" type="button" aria-label="Sound on or off">🔊</button>
   <div class="stat"><b id="lvl">1-1</b><span>LEVEL</span></div>
   <div class="stat"><b id="score">0</b><span>SCORE</span></div>
 </div>
 <div class="rotate" aria-live="polite"><div><span>📱</span>Turn your device sideways to play.</div></div>
 <div class="tip" id="tip" style="opacity:0"></div>
-<div class="overlay" id="pick"><div class="card-box" style="max-width:560px"><h2>Choose a level</h2><div class="worlds" id="worlds"></div><p class="wdesc" id="wdesc"></p><div class="levels" id="levels"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pickClose">Close</button></div></div></div>
+<div class="wp" id="wp" aria-live="polite"><div class="wk">📚 WORD POWER · RIGHT ANSWER = GOLDEN BIRD</div><div class="wq" id="wpQ"></div><div class="wo" id="wpO"></div><div class="ww" id="wpW"></div></div>
+<div class="overlay" id="pick"><div class="card-box" style="max-width:560px"><h2>Choose a level</h2><div class="worlds" id="worlds"></div><p class="wdesc" id="wdesc"></p><div class="levels" id="levels"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pickEng" type="button">📚 English level</button><button class="btn ghost" id="pickClose">Close</button></div></div></div>
 <div class="overlay" id="over"><div class="card-box"><h2 id="overT">Toads gone!</h2><div class="starsBig" id="overS"></div><p id="overP"></p><div class="row"><button class="btn ghost big" id="retry">Try again</button><button class="btn gold big" id="next">Next level</button></div></div></div>
 <script>
 (() => {
@@ -110,13 +140,45 @@ let engine, toads, blocks, bird, queue, phase, settleT, score, levelIdx = 0, cur
 try { progress = JSON.parse(localStorage.getItem("ftg.cockatoo") || "{}"); } catch (e) {}
 const saveProg = () => { try { localStorage.setItem("ftg.cockatoo", JSON.stringify(progress)); } catch (e) {} };
 
+/* ---------- Word Power: an English question with every second bird (1st, 3rd, 5th...); a right answer makes it a golden bird ---------- */
+const M = FTGMaths.create("english"), SND = FTGSfx("ftg.cockatoo.mute");
+const sfx = new Proxy(SND, { get: (t, k) => (window.__ftgQuiet && typeof t[k] === "function" ? () => {} : t[k]) });
+$("snd").textContent = SND.muted ? "🔇" : "🔊";
+$("snd").onclick = () => { $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let birdNo = 0, wpQ = null, wpT0 = 0, wpHide, wpLv = { n: 0, ok: 0 }, shake = 0;
+function askWord() {
+  if (window.__ftgQuiet || ending || !bird || bird.launched) return;
+  clearTimeout(wpHide);
+  wpQ = M.ask(3); wpT0 = performance.now();
+  const el = $("wp"); el.classList.remove("done", "gold");
+  $("wpQ").textContent = wpQ.q; $("wpW").textContent = "";
+  $("wpO").innerHTML = wpQ.opts.map((o, i) => `<button type="button" data-i="${i}"><b>${i + 1}</b>${esc(o)}</button>`).join("");
+  $("wpO").querySelectorAll("button").forEach((b) => (b.onclick = () => answerWord(+b.dataset.i)));
+  el.classList.add("on"); sfx.ask();
+}
+function answerWord(i) {
+  if (!wpQ || $("wp").classList.contains("done") || !(i < wpQ.opts.length)) return;
+  const q = wpQ, ok = q.opts[i] === q.a, btns = $("wpO").querySelectorAll("button");
+  M.answer(q, ok, performance.now() - wpT0); wpLv.n++; if (ok) wpLv.ok++;
+  btns[i].classList.add(ok ? "ok" : "no"); if (!ok) btns[q.opts.indexOf(q.a)].classList.add("ok");
+  $("wp").classList.add("done");
+  if (ok) {
+    $("wp").classList.add("gold"); $("wpW").textContent = "✨ Golden bird! It's heavier and hits much harder.";
+    if (bird && !bird.launched) bird.gold = true;
+    sfx.ok(); pops.push({ x: SX, y: SY - 70, text: "GOLDEN!", life: 1.2, col: "#ffc93c" }); burst(SX, SY, "#ffc93c", 14);
+  } else { $("wpW").textContent = q.why; sfx.no(); }
+  wpQ = null; wpHide = setTimeout(hideWord, ok ? 1500 : 4500);
+}
+function hideWord() { clearTimeout(wpHide); $("wp").classList.remove("on"); wpQ = null; }
+
 const MAT = {
   w: { kind: "wood", density: 0.0012, hp: 14, pts: 50, col: "#d89a5c", line: "#a8693a" },
   s: { kind: "stone", density: 0.004, hp: 40, pts: 80, col: "#b8bdd0", line: "#8f95ad" },
   i: { kind: "glass", density: 0.0009, hp: 5, pts: 30, col: "rgba(170,230,255,.75)", line: "#ffffff" },
   x: { kind: "crate", density: 0.0012, hp: 4, pts: 100, col: "#ff5a5f", line: "#c22a36" }
 };
-function load(i) { levelIdx = i; build(LEVELS[i]); $("lvl").textContent = labelOf(i); hud(); $("over").classList.remove("on"); $("pick").classList.remove("on"); showTip(); }
+function load(i) { levelIdx = i; birdNo = 0; hideWord(); wpLv = { n: 0, ok: 0 }; build(LEVELS[i]); $("lvl").textContent = labelOf(i); hud(); $("over").classList.remove("on"); $("pick").classList.remove("on"); showTip(); }
 function build(L) {
   curL = L;
   engine = Engine.create({ positionIterations: 10, velocityIterations: 8, enableSleeping: true });
@@ -172,15 +234,18 @@ function kill(b) {
   Composite.remove(engine.world, b);
   wakeAll();
   const { x, y } = b.position;
-  if (pl.kind === "toad") { addPoints(pl.big ? 2000 : pl.helmet ? 800 : 500, x, y - 30, "#ffc93c"); burst(x, y, "#8a7a3a", 16); toads = toads.filter((t) => t !== b); return; }
+  if (pl.kind === "toad") { addPoints(pl.big ? 2000 : pl.helmet ? 800 : 500, x, y - 30, "#ffc93c"); burst(x, y, "#8a7a3a", 16); toads = toads.filter((t) => t !== b); shake = Math.max(shake, pl.big ? 14 : 7); sfx.tone(320, 0.18, "square", 0.06, -180); sfx.tone(180, 0.2, "triangle", 0.08, -80, 0.08); return; }
   blocks = blocks.filter((t) => t !== b);
+  sfx.noise(pl.kind === "glass" ? 0.25 : 0.18, pl.kind === "glass" ? 0.09 : 0.12, pl.kind === "glass" ? 5000 : pl.kind === "stone" ? 500 : 1100);
+  if (pl.kind === "glass") sfx.tone(2400, 0.12, "triangle", 0.03, 600);
   addPoints(pl.m.pts, x, y - 20);
   burst(x, y, pl.kind === "glass" ? "#cfefff" : pl.kind === "stone" ? "#b8bdd0" : pl.kind === "crate" ? "#ffc93c" : "#c98a52", pl.kind === "glass" ? 16 : 10);
   if (pl.kind === "crate") explode(x, y, 150, 14, "BOOM!");
 }
 // blasts push everything away and hurt what's close
 function explode(x, y, R, power, label) {
-  rings.push({ x, y, r: 10, R, life: 0.45 });
+  rings.push({ x, y, r: 10, R, life: 0.45 }); shake = Math.max(shake, 16);
+  sfx.noise(0.55, 0.28, 380); sfx.tone(90, 0.45, "sawtooth", 0.1, -50);
   if (label) pops.push({ x, y: y - 40, text: label, life: 0.9, col: "#ffc93c" });
   for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 150 + Math.random() * 350; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, col: i % 2 ? "#ffc93c" : "#ff4fa3" }); }
   wakeAll();
@@ -199,11 +264,13 @@ function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.rand
 function loadBird() {
   if (!queue.length) return false;
   const type = queue.shift();
-  bird = { type, bodies: [], launched: false, used: false, t: 0, rest: 0 }; phase = "aim"; return true;
+  bird = { type, bodies: [], launched: false, used: false, t: 0, rest: 0 }; phase = "aim"; if (birdNo++ % 2 === 0) askWord(); return true;
 }
 function launch(dx, dy) {
-  const info = BIRD_INFO[bird.type];
-  const b = Bodies.circle(SX, SY, info.r, { density: info.density, friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
+  const info = BIRD_INFO[bird.type], G = bird.gold ? 2.2 : 1;
+  if (wpQ) hideWord(); // flung without answering: a normal bird
+  sfx.noise(0.3, 0.07, 1800); sfx.tone(300, 0.25, "triangle", 0.07, 500);
+  const b = Bodies.circle(SX, SY, info.r * (bird.gold ? 1.12 : 1), { density: info.density * G, friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
   b.plugin = { kind: "bird" };
   Composite.add(engine.world, b);
   Body.setVelocity(b, { x: -dx * POWER, y: -dy * POWER });
@@ -211,18 +278,18 @@ function launch(dx, dy) {
 }
 function ability() {
   if (!bird || !bird.launched || bird.used || !bird.bodies.length) return;
-  const b = bird.bodies[0]; bird.used = true;
+  const b = bird.bodies[0]; bird.used = true; sfx.tone(900, 0.15, "square", 0.05, 400);
   const { x, y } = b.position, v = b.velocity;
   if (bird.type === "c") { Body.setVelocity(b, { x: v.x * 1.7, y: v.y * 1.1 }); pops.push({ x, y: y - 30, text: "SCREECH!", life: 0.9, col: "#ffc93c" }); }
   if (bird.type === "g") {
     pops.push({ x, y: y - 30, text: "SPLIT!", life: 0.9, col: "#ff9ab0" });
     for (const da of [-0.22, 0.22]) {
-      const c = Bodies.circle(x, y + da * 30, BIRD_INFO.g.r, { density: BIRD_INFO.g.density, friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
+      const c = Bodies.circle(x, y + da * 30, BIRD_INFO.g.r, { density: BIRD_INFO.g.density * (bird.gold ? 2.2 : 1), friction: 0.5, restitution: 0.35, frictionAir: 0.004, label: "bird" });
       c.plugin = { kind: "bird" }; const ca = Math.cos(da), sa = Math.sin(da);
       Composite.add(engine.world, c); Body.setVelocity(c, { x: v.x * ca - v.y * sa, y: v.x * sa + v.y * ca }); bird.bodies.push(c);
     }
   }
-  if (bird.type === "k") { Composite.remove(engine.world, b); bird.bodies = []; explode(x, y, 130, 13, "HA HA HA!"); }
+  if (bird.type === "k") { Composite.remove(engine.world, b); bird.bodies = []; explode(x, y, bird.gold ? 175 : 130, bird.gold ? 17 : 13, "HA HA HA!"); }
   if (bird.type === "m") { Body.setVelocity(b, { x: v.x * 0.15, y: 19 }); pops.push({ x, y: y - 30, text: "SWOOP!", life: 0.9, col: "#fff" }); }
 }
 
@@ -245,7 +312,11 @@ const release = () => {
   launch(dx, dy);
 };
 cv.addEventListener("pointerup", release); cv.addEventListener("pointercancel", () => (drag = null));
-addEventListener("keydown", (e) => { if (!document.querySelector(".ftg-title.hide")) return; if (e.key === " " && phase === "fly") { e.preventDefault(); ability(); } });
+addEventListener("keydown", (e) => {
+  if (!document.querySelector(".ftg-title.hide")) return;
+  if (e.key === " " && phase === "fly") { e.preventDefault(); ability(); }
+  if (/^[1-4]$/.test(e.key) && wpQ) answerWord(+e.key - 1);
+});
 const aimInfo = () => { if (!drag) return null; const dx = SX - drag.x, dy = SY - drag.y; return { power: Math.round(Math.hypot(dx, dy) / MAXPULL * 100), dx, dy }; };
 
 /* ---------- loop ---------- */
@@ -260,6 +331,7 @@ function frame(now) {
   for (const p of parts) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; } parts = parts.filter((p) => p.life > 0);
   for (const p of pops) { p.y -= 40 * dt; p.life -= dt; } pops = pops.filter((p) => p.life > 0);
   for (const r of rings) { r.life -= dt; r.r += (r.R - r.r) * Math.min(1, dt * 12); } rings = rings.filter((r) => r.life > 0);
+  shake *= Math.pow(0.02, dt);
   draw(); requestAnimationFrame(frame);
 }
 // Resting bodies "sleep" so towers stand still while you aim. Anything that was holding them up
@@ -274,6 +346,7 @@ function logic(dt) {
     bird.t += dt;
     const lead = bird.bodies[0];
     if (lead && bird.t % 0.05 < dt) trail.push({ x: lead.position.x, y: lead.position.y });
+    if (bird.gold && !window.__ftgQuiet) for (const b of bird.bodies) if (Math.random() < 0.5) parts.push({ x: b.position.x + (Math.random() - 0.5) * 20, y: b.position.y + (Math.random() - 0.5) * 20, vx: 0, vy: 40, life: 0.45, col: Math.random() < 0.5 ? "#ffc93c" : "#fff6c8" });
     const done = bird.bodies.every((b) => Math.hypot(b.velocity.x, b.velocity.y) < 0.6 || b.position.x > WW + 80 || b.position.x < -80);
     if ((done && bird.t > 1.2) || bird.t > 7 || !bird.bodies.length) bird.rest += dt;
     if (bird.rest > 0.6) {
@@ -304,6 +377,7 @@ function win() {
   $("overP").textContent = worldEnd ? `Next up: ${WORLDS[worldOf(levelIdx + 1)].name}. ${WORLDS[worldOf(levelIdx + 1)].desc}` : `Score ${score.toLocaleString()}. ${left ? `${left} bird${left > 1 ? "s" : ""} left over = bonus points!` : "Finish with birds to spare for more stars."}`;
   $("next").style.display = lastLevel ? "none" : ""; $("next").textContent = worldEnd ? "Next world" : "Next level"; $("retry").textContent = "Replay"; $("retry").style.display = "";
   if (online && lastLevel) { $("overP").textContent = "That's every level! Wait for the others to finish."; $("retry").style.display = "none"; }
+  wordLine(); hideWord(); sfx.win();
   $("over").classList.add("on");
 }
 function lose() {
@@ -311,7 +385,12 @@ function lose() {
   $("overT").textContent = "Out of birds!"; $("overS").textContent = "";
   $("overP").textContent = `${toads.length} toad${toads.length > 1 ? "s" : ""} still standing. Try a different angle, more power, or use your bird's tap power.`;
   $("next").style.display = "none"; $("retry").style.display = ""; $("retry").textContent = "Try again";
+  wordLine(); hideWord(); sfx.lose();
   $("over").classList.add("on");
+}
+function wordLine() {
+  let el = $("overW"); if (!el) { el = document.createElement("p"); el.id = "overW"; el.style.cssText = "font-weight:800;color:#b8860b;margin:-4px 0 12px"; $("overP").after(el); }
+  el.textContent = wpLv.n ? `📚 Word Power: ${wpLv.ok} of ${wpLv.n} right, ${wpLv.ok} golden bird${wpLv.ok === 1 ? "" : "s"}. English level ${M.level()}.` : `📚 Answer the Word Power question before you fling to make a golden bird.`;
 }
 const raceScore = () => Object.values(raceDone).reduce((a, b) => a + b, 0) + (online && !raceDone[levelIdx] ? score : 0);
 function sendRace() { if (online) kit.progress({ score: raceScore(), pct: Object.keys(raceDone).length / (LEVELS.length - raceStart), text: raceScore().toLocaleString() }); }
@@ -374,10 +453,16 @@ function drawToad(b) {
   ctx.beginPath(); ctx.moveTo(-r * 0.35, r * 0.05); ctx.quadraticCurveTo(0, r * (pl.hp < pl.max * 0.6 ? -0.05 : 0.22), r * 0.35, r * 0.05); ctx.stroke();
   ctx.restore();
 }
-function drawBird(type, x, y, ang, scale = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(scale, scale);
-  ctx.lineWidth = 3.5; ctx.strokeStyle = "#1d2147";
+function drawBird(type, x, y, ang, scale = 1, gold = false) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(scale * (gold ? 1.12 : 1), scale * (gold ? 1.12 : 1));
   const r = BIRD_INFO[type].r;
+  if (gold) {
+    const t = performance.now() / 300;
+    ctx.fillStyle = "rgba(255,201,60,.35)"; ctx.beginPath(); ctx.arc(0, 0, r + 10 + Math.sin(t) * 3, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ffc93c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#fff6c8"; for (let i = 0; i < 4; i++) { const a = t * 0.7 + i * 1.57; ctx.beginPath(); ctx.arc(Math.cos(a) * (r + 12), Math.sin(a) * (r + 12), 2.6, 0, 7); ctx.fill(); }
+  }
+  ctx.lineWidth = 3.5; ctx.strokeStyle = "#1d2147";
   if (type === "c") { ctx.fillStyle = "#ffd84a"; ctx.beginPath(); ctx.moveTo(-6, -14); ctx.quadraticCurveTo(-22, -40, -2, -30); ctx.quadraticCurveTo(-6, -46, 8, -28); ctx.quadraticCurveTo(10, -18, 4, -14); ctx.fill(); ctx.stroke(); }
   const body = { c: "#fff", g: "#ff8fb8", k: "#e8d2a8", m: "#1d2147" }[type], belly = { c: "#e8ecf8", g: "#c9cde6", k: "#fff6e0", m: "#fff" }[type];
   ctx.fillStyle = body; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
@@ -391,6 +476,10 @@ function drawBird(type, x, y, ang, scale = 1) {
   ctx.restore();
 }
 function draw() {
+  ctx.save(); if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  drawScene(); ctx.restore();
+}
+function drawScene() {
   const wd = worldOf(levelIdx);
   THEMES[wd]();
   if (!engine) return;
@@ -405,7 +494,7 @@ function draw() {
   if (bird && !bird.launched) {
     const bx = drag ? drag.x : SX, by = drag ? drag.y : SY;
     ctx.strokeStyle = "#5a2d1a"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(SX - 22, SY - 8); ctx.lineTo(bx, by); ctx.lineTo(SX + 22, SY - 8); ctx.stroke();
-    drawBird(bird.type, bx, by, drag ? Math.atan2(SY - by, SX - bx) : 0);
+    drawBird(bird.type, bx, by, drag ? Math.atan2(SY - by, SX - bx) : 0, 1, bird.gold);
     const a = aimInfo();
     if (a && a.power > 15) {
       const ang = Math.atan2(-a.dy, a.dx);
@@ -422,7 +511,7 @@ function draw() {
       ctx.fillStyle = "#fff"; rr(SX - 30, SY - 170, tw + 30, 40, 20); ctx.fill(); ctx.fillStyle = "#1d2147"; ctx.textAlign = "left"; ctx.fillText(label, SX - 15, SY - 142);
     } else if (!drag) { ctx.font = "700 18px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(29,33,71,.75)"; ctx.fillText(BIRD_INFO[bird.type].name, SX, SY - 34); }
   }
-  if (bird) for (const b of bird.bodies) drawBird(bird.type, b.position.x, b.position.y, b.angle);
+  if (bird) for (const b of bird.bodies) drawBird(bird.type, b.position.x, b.position.y, b.angle, 1, bird.gold);
   for (const r of rings) { ctx.globalAlpha = Math.max(0, r.life * 2); ctx.strokeStyle = "#ffc93c"; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke(); ctx.fillStyle = "rgba(255,201,60,.25)"; ctx.fill(); }
   ctx.globalAlpha = 1;
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 1.4); ctx.fillStyle = p.col; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); }
@@ -440,6 +529,7 @@ $("next").onclick = () => load(levelIdx + 1);
 $("redo").onclick = () => load(levelIdx);
 $("lvBtn").onclick = () => { if (online) { kit.toast("In a race you play the levels in order."); return; } pickWorld = worldOf(levelIdx); showPick(); };
 $("pickClose").onclick = () => $("pick").classList.remove("on");
+$("pickEng").onclick = () => FTGMaths.panel(M);
 const unlocked = (i) => i === 0 || !!progress[i - 1] || !!progress[i];
 function showPick() {
   const firstOf = (w) => LEVELS.findIndex((L, i) => worldOf(i) === w);
@@ -451,14 +541,50 @@ function showPick() {
   $("levels").querySelectorAll("button").forEach((b) => (b.onclick = () => load(+b.dataset.i)));
   $("pick").classList.add("on");
 }
+/* THEME-JS */
+// title screen: a sunny backyard, the slingshot, a golden cockatoo arcing over and a cane-toad fort
+const THEME = (() => {
+  const toad = (x, y, r, crown) => `<g class="toad" style="animation-delay:${-(x % 7) * 0.2}s"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.86}" fill="#9a8a42" stroke="#1d2147" stroke-width="6"/><ellipse cx="${x}" cy="${y + r * 0.38}" rx="${r * 0.6}" ry="${r * 0.34}" fill="#e4d58c"/>
+    ${[-1, 1].map((s) => `<circle cx="${x + s * r * 0.42}" cy="${y - r * 0.62}" r="${r * 0.3}" fill="#c8b25a" stroke="#1d2147" stroke-width="5"/><circle cx="${x + s * r * 0.42}" cy="${y - r * 0.6}" r="${r * 0.13}" fill="#1d2147"/>`).join("")}
+    <path d="M${x - r * 0.35} ${y + r * 0.05} Q${x} ${y + r * 0.25} ${x + r * 0.35} ${y + r * 0.05}" stroke="#1d2147" stroke-width="5" fill="none"/>
+    ${crown ? `<path d="M${x - r * 0.5} ${y - r * 0.95} L${x - r * 0.45} ${y - r * 1.4} L${x - r * 0.15} ${y - r * 1.1} L${x} ${y - r * 1.5} L${x + r * 0.15} ${y - r * 1.1} L${x + r * 0.45} ${y - r * 1.4} L${x + r * 0.5} ${y - r * 0.95} Z" fill="#ffc93c" stroke="#1d2147" stroke-width="5"/>` : ""}</g>`;
+  const wood = (x, y, w, h, c = "#d89a5c") => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="6" fill="${c}" stroke="#1d2147" stroke-width="6"/>`;
+  const dots = Array.from({ length: 14 }, (_, i) => { const t = i / 13, x = 330 + t * 1000, y = 640 - Math.sin(t * Math.PI) * 420 + t * 60; return `<circle cx="${x}" cy="${y}" r="7" fill="#fff" style="animation-delay:${-i * 0.12}s"/>`; }).join("");
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="1360" cy="150" r="80" fill="#fff4b0"/><circle cx="1360" cy="150" r="120" fill="#fff4b0" opacity=".3"/>
+    <g class="cl" fill="#fff" opacity=".9"><ellipse cx="200" cy="140" rx="90" ry="34"/><ellipse cx="260" cy="120" rx="60" ry="34"/></g>
+    <g class="cl" fill="#fff" opacity=".8" style="animation-delay:-20s"><ellipse cx="200" cy="260" rx="70" ry="26"/><ellipse cx="250" cy="245" rx="50" ry="26"/></g>
+    <path d="M0 720 Q300 600 640 700 T1300 660 T1600 690 V900 H0Z" fill="#8fe08a"/><path d="M0 780 Q400 700 800 770 T1600 750 V900 H0Z" fill="#5fd068"/>
+    <rect x="0" y="820" width="1600" height="80" fill="#b07a4a"/><rect x="0" y="812" width="1600" height="16" fill="#3fb050"/>
+    <g class="dots">${dots}</g>
+    <path d="M300 820 V700 L260 620 M300 700 L340 620" stroke="#1d2147" stroke-width="26" stroke-linecap="round" fill="none"/><path d="M300 820 V700 L260 620 M300 700 L340 620" stroke="#a86b3c" stroke-width="15" stroke-linecap="round" fill="none"/>
+    <g class="bird"><circle cx="830" cy="300" r="62" fill="#ffc93c" opacity=".35"/><path d="M810 258 Q770 190 822 214 Q812 170 852 216 Q858 240 846 254Z" fill="#ffd84a" stroke="#1d2147" stroke-width="6"/>
+      <circle cx="830" cy="300" r="44" fill="#fff" stroke="#1d2147" stroke-width="7"/><ellipse cx="814" cy="316" rx="24" ry="18" fill="#e8ecf8"/><circle cx="848" cy="288" r="6" fill="#1d2147"/>
+      <path d="M864 296 Q890 302 868 320Z" fill="#3a3f5c" stroke="#1d2147" stroke-width="5"/></g>
+    ${wood(1180, 740, 26, 150)}${wood(1340, 740, 26, 150)}${wood(1260, 655, 220, 24)}${wood(1260, 610, 60, 60, "#b8bdd0")}${wood(1420, 780, 26, 70, "rgba(170,230,255,.8)")}${wood(1500, 780, 26, 70, "rgba(170,230,255,.8)")}${wood(1460, 735, 120, 20)}
+    ${toad(1260, 780, 40)}${toad(1260, 540, 46, true)}${toad(1460, 690, 32)}</svg>`;
+  return {
+    cls: "tt-cocky",
+    logo: [["#fff6b0", "#ffd84a", "#f0a000"], ["#ffffff", "#e8ecf8", "#b8bfd8"], ["#b8f27a", "#5fd04a", "#239a3c"], ["#ffb0c8", "#ff7fae", "#d84a80"]],
+    art,
+    learn: { icon: "📚", title: "Word Power: make a golden bird", text: "Every second bird brings an English question. Answer it right before you fling and your bird turns golden, heavier and much harder-hitting." },
+    chips: () => {
+      const done = Object.keys(progress).length, stars = Object.values(progress).reduce((a, p) => a + (p.st || 0), 0);
+      return [["📚", "English level", M.level()], ["⭐", "Stars", `${stars} / ${LEVELS.length * 3}`], ["🐸", "Levels cleared", `${done} / ${LEVELS.length}`]];
+    }
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "cockatoo-catapult", title: "Cockatoo Catapult", kind: "race", multiplayer: false, rank: "high",
   blurb: "The cane toads have built forts from the backyard to the outback! Fling birds with the slingshot to knock them all out.",
-  howTo: "<p><b>Drag</b> the bird back from the slingshot and <b>let go</b>. The further you pull, the more power. Watch the <b>angle</b> in degrees while you aim.</p><p><b>Tap</b> (or press space) while a bird is flying to use its power: cockatoos speed up, galahs split into three, kookaburras laugh so loud things blast apart, and magpies dive-bomb.</p><p>Glass breaks easily, stone is tough, and red <b>BANG</b> crates explode. Toads in hard hats take extra hits.</p>",
+  howTo: "<p><b>📚 Word Power:</b> every second bird comes with an English question. Answer it right (tap, or press 1, 2 or 3) before you fling and the bird turns <b>golden</b>: heavier, tougher and much harder-hitting. The questions get harder or easier to match you.</p><p><b>Drag</b> the bird back from the slingshot and <b>let go</b>. The further you pull, the more power. Watch the <b>angle</b> in degrees while you aim.</p><p><b>Tap</b> (or press space) while a bird is flying to use its power: cockatoos speed up, galahs split into three, kookaburras laugh so loud things blast apart, and magpies dive-bomb.</p><p>Glass breaks easily, stone is tough, and red <b>BANG</b> crates explode. Toads in hard hats take extra hits.</p>",
   hostOptions: [
     { key: "world", label: "Start at", value: 0, choices: WORLDS.map((w, i) => [i, `${i + 1}. ${w.name}`]) },
     { key: "time", label: "Time", value: 300, choices: [[180, "3 min"], [300, "5 min"], [600, "10 min"]] }
   ],
+  extraButtons: [{ label: "📚 English level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => kit.refreshTitle()) }],
   onSolo() { online = false; let i = 0; while (i < LEVELS.length - 1 && progress[i]) i++; load(i); $("lvBtn").style.display = ""; },
   onStart(ctx) { online = true; raceDone = {}; raceStart = Math.max(0, LEVELS.findIndex((L, i) => worldOf(i) === ctx.opts.world)); $("lvBtn").style.display = "none"; load(raceStart); sendRace(); },
   onTimeUp() { $("over").classList.remove("on"); kit.finish({ score: raceScore(), text: raceScore().toLocaleString() }); }

@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Possum Snack</title>
 <meta name="arcade:title"       content="Possum Snack">
-<meta name="arcade:description" content="Pip the possum is hungry! Cut vines, bounce off lily pads, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. 50 levels across five worlds.">
+<meta name="arcade:description" content="Pip the possum is hungry! Cut vines, bounce off drums, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. Then answer Pip's word snack to fill the gumnut jar and unlock hats for Pip. 50 levels.">
 <meta name="arcade:genre"       content="Physics, Puzzle">
-<meta name="arcade:subject"     content="Science, Brain Breaks">
+<meta name="arcade:subject"     content="English, Science">
 <meta name="arcade:years"       content="1-6">
-<meta name="arcade:learn"       content="Forces and motion: gravity, swinging pendulums and predicting where a falling object will land">
+<meta name="arcade:learn"       content="Adaptive English after every second level (spelling, word types, plurals, punctuation, prefixes, idioms), plus forces and motion: gravity, swinging pendulums and predicting where a falling object will land">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="physics, puzzle, cutting, swipe, forces">
+<meta name="arcade:tags"        content="physics, puzzle, cutting, swipe, forces, english, spelling, grammar, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-maths.js"></script>
+<script src="lib/ftg-english.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 body{background:linear-gradient(#3b3f8f,#8b5cf6 60%,#ff9ab0);transition:background .6s}
@@ -35,7 +38,32 @@ canvas{display:block;border-radius:26px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
 .levels button:disabled{opacity:.4;cursor:default}
 .levels button.cur{background:#ffc93c}
 .starsBig{font-size:46px;letter-spacing:6px;margin:-4px 0 10px}
+.snack{background:linear-gradient(#f4fff0,#fff);border:3px solid #bfe8b0;border-radius:18px;padding:10px 12px 12px;margin:0 0 12px;text-align:center}
+.snack .sk{font:900 11px Nunito,sans-serif;color:#3a9a44;letter-spacing:.06em}
+.snack .sq{font:700 18px/1.2 Fredoka,sans-serif;color:#1d2147;margin:4px 0 8px}
+.snack .so{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.snack .so button{font:700 16px Fredoka,sans-serif;border:0;border-radius:999px;padding:8px 14px;background:#7b4fd0;color:#fff;box-shadow:0 3px 0 #4a2a8a;cursor:pointer}
+.snack .so button.ok{background:#5fd068;box-shadow:0 3px 0 #3a9a44}.snack .so button.no{background:#ff8a8f;box-shadow:0 3px 0 #c8454c}
+.snack.done .so button:not(.ok):not(.no){opacity:.4}
+.snack .sw{font-weight:800;font-size:14px;color:#4a4f7a;margin-top:8px;min-height:0}
+.snack .jar{font-size:13px;font-weight:800;color:#6b7096;margin-top:6px}
+.newhat{animation:hatpop .6s cubic-bezier(.3,1.6,.5,1)}@keyframes hatpop{from{transform:scale(.4)}to{transform:none}}
 .tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:#fff;border-radius:999px;padding:8px 18px;font-weight:800;color:#1d2147;box-shadow:0 5px 0 rgba(29,33,71,.25);max-width:92vw;text-align:center;transition:opacity .4s;pointer-events:none}
+/* THEME-CSS */
+.tt-possum{--tt-bg:linear-gradient(#120f45 0%,#3b2f8f 40%,#8b5cf6 75%,#ff9ab0 100%);--tt-panel:rgba(26,16,80,.86);--tt-learn-sh:#5b2fc8;--tt-chip-sh:#5b2fc8;--tt-accent:#9be59a;--tt-learn-head:#5b2fc8}
+.tt-possum .scene{position:absolute;inset:0;width:100%;height:100%}
+.tt-possum .tw{animation:psTw 2.6s ease-in-out infinite}
+@keyframes psTw{50%{opacity:.15}}
+.tt-possum .swing{transform-origin:0 0;animation:psSwing 3s ease-in-out infinite}
+@keyframes psSwing{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
+.tt-possum .fly{animation:psFly 7s ease-in-out infinite}
+@keyframes psFly{0%,100%{transform:translate(0,0);opacity:.9}25%{transform:translate(40px,-30px);opacity:.3}50%{transform:translate(80px,10px);opacity:1}75%{transform:translate(30px,40px);opacity:.4}}
+.tt-possum .pip{transform-box:fill-box;transform-origin:50% 100%;animation:psPeek 4s ease-in-out infinite}
+@keyframes psPeek{0%,100%{transform:translateY(0)}45%,55%{transform:translateY(-14px)}}
+.tt-possum .blink{transform-box:fill-box;transform-origin:center;animation:psBlink 4s infinite}
+@keyframes psBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.tt-possum .ftg-blurb{border:3px solid rgba(255,154,176,.45)}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -44,12 +72,14 @@ canvas{display:block;border-radius:26px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
   <button class="btn ghost" id="lvBtn" type="button">Levels</button>
   <button class="btn ghost" id="redo" type="button" aria-label="Restart level">↺</button>
   <div class="stat"><b id="lvl">1-1</b><span>LEVEL</span></div>
+  <button class="btn ghost" id="snd" type="button" aria-label="Sound on or off">🔊</button>
   <div class="stat"><b id="stars">0</b><span>STARS</span></div>
+  <div class="stat"><b id="nuts">0</b><span>GUMNUTS</span></div>
 </div>
 <div class="wrap"><canvas id="cv" aria-label="Possum Snack game. Swipe across vines to cut them, tap things to use them."></canvas></div>
 <div class="tip" id="tip" style="opacity:0"></div>
 <div class="overlay" id="pick"><div class="card-box" style="max-width:520px"><h2>Choose a level</h2><div class="worlds" id="worlds"></div><p class="wdesc" id="wdesc"></p><div class="levels" id="levels"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="pickClose">Close</button></div></div></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Yum!</h2><div class="starsBig" id="overS"></div><p id="overP"></p><div class="row"><button class="btn ghost big" id="retry">Try again</button><button class="btn gold big" id="next">Next level</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Yum!</h2><div class="starsBig" id="overS"></div><p id="overP"></p><div class="snack" id="snack"><div class="sk">🍃 PIP'S WORD SNACK · RIGHT ANSWER = A GUMNUT</div><div class="sq" id="snQ"></div><div class="so" id="snO"></div><div class="sw" id="snW"></div><div class="jar" id="snJ"></div></div><div class="row"><button class="btn ghost big" id="retry">Try again</button><button class="btn gold big" id="next">Next level</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
@@ -252,7 +282,52 @@ function load(i) {
   showTip(tip);
 }
 let tipT; function showTip(t) { clearTimeout(tipT); const el = $("tip"); if (!t) { el.style.opacity = 0; return; } el.textContent = t; el.style.opacity = 1; tipT = setTimeout(() => (el.style.opacity = 0), 6500); }
+/* ---------- Pip's word snack: an English question after every second level you finish; right answers fill the gumnut jar and unlock hats ---------- */
+const M = FTGMaths.create("english"), SND = FTGSfx("ftg.possum.mute");
+$("snd").textContent = SND.muted ? "🔇" : "🔊";
+$("snd").onclick = () => { $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
+const HATS = [[3, "party", "a party hat"], [8, "flower", "a gum blossom"], [15, "beanie", "a beanie"], [25, "sunnies", "some sunnies"], [40, "crown", "a golden crown"]];
+let nuts = 0; try { nuts = +localStorage.getItem("ftg.possum.nuts") || 0; } catch (e) {}
+const hatNow = () => { let h = null; for (const x of HATS) if (nuts >= x[0]) h = x; return h; };
+const nextHat = () => HATS.find((x) => nuts < x[0]);
+$("nuts").textContent = nuts;
+let snQ = null, snT0 = 0, winsSinceSnack = 0;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function jarText() { const n = nextHat(); return `🌰 ${nuts} gumnut${nuts === 1 ? "" : "s"}` + (n ? ` · ${n[0] - nuts} more for ${n[2]}` : " · Pip has every hat!") + ` · English level ${M.level()}`; }
+function askSnack() {
+  snQ = M.ask(3); snT0 = performance.now();
+  const el = $("snack"); el.classList.remove("done"); el.style.display = "";
+  $("snQ").textContent = snQ.q; $("snW").textContent = ""; $("snJ").textContent = jarText();
+  $("snO").innerHTML = snQ.opts.map((o, i) => `<button type="button" data-i="${i}">${esc(o)}</button>`).join("");
+  $("snO").querySelectorAll("button").forEach((b) => (b.onclick = () => answerSnack(+b.dataset.i)));
+}
+function answerSnack(i) {
+  if (!snQ || !(i < snQ.opts.length)) return;
+  const q = snQ, ok = q.opts[i] === q.a, btns = $("snO").querySelectorAll("button"); snQ = null;
+  M.answer(q, ok, performance.now() - snT0);
+  btns[i].classList.add(ok ? "ok" : "no"); if (!ok) btns[q.opts.indexOf(q.a)].classList.add("ok");
+  $("snack").classList.add("done");
+  if (ok) {
+    const before = hatNow(); nuts++; try { localStorage.setItem("ftg.possum.nuts", nuts); } catch (e) {}
+    $("nuts").textContent = nuts; const h = hatNow();
+    if (h && h !== before) { $("snW").innerHTML = `🎉 New hat! Pip is wearing <b>${h[2]}</b>.`; $("snW").classList.remove("newhat"); void $("snW").offsetWidth; $("snW").classList.add("newhat"); SND.win(); }
+    else { $("snW").textContent = "Crunch! A gumnut for Pip's jar."; SND.ok(); }
+  } else { $("snW").textContent = q.why; SND.no(); }
+  $("snJ").textContent = jarText();
+}
+addEventListener("keydown", (e) => { if (snQ && $("over").classList.contains("on") && /^[1-3]$/.test(e.key)) answerSnack(+e.key - 1); });
+function drawHat(up) {
+  const h = hatNow(); if (!h) return;
+  ctx.lineWidth = 3; ctx.strokeStyle = "#1d2147";
+  if (h[1] === "party") { ctx.fillStyle = "#ff4fa3"; ctx.beginPath(); ctx.moveTo(-13, -28); ctx.lineTo(13, -28); ctx.lineTo(2, -62); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffc93c"; ctx.fillRect(-9, -40, 16, 5); ctx.beginPath(); ctx.arc(2, -64, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (h[1] === "flower") { ctx.save(); ctx.translate(-22, -40); ctx.fillStyle = "#ff6f91"; for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.ellipse(0, -7, 2.5, 7, 0, 0, 7); ctx.fill(); } ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); ctx.restore(); }
+  if (h[1] === "beanie") { ctx.fillStyle = "#3d5afe"; ctx.beginPath(); ctx.ellipse(0, -24, 24, 20, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.roundRect(-25, -28, 50, 9, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, -46, 6, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (h[1] === "sunnies") { ctx.fillStyle = "#1d2147"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 13, -8, 11, 8, 0, 0, 7); ctx.fill(); } ctx.fillRect(-4, -11, 8, 3); ctx.fillStyle = "rgba(255,255,255,.6)"; for (const s of [-1, 1]) ctx.fillRect(s * 13 - 6, -12, 5, 2); }
+  if (h[1] === "crown") { ctx.fillStyle = "#ffc93c"; ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(-20, -48); ctx.lineTo(-9, -38); ctx.lineTo(0, -54); ctx.lineTo(9, -38); ctx.lineTo(20, -48); ctx.lineTo(18, -26); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#ff4f5a"; ctx.beginPath(); ctx.arc(0, -33, 3.5, 0, 7); ctx.fill(); }
+}
+const SFX = { cut: () => { SND.noise(0.12, 0.12, 6000); SND.tone(1400, 0.06, "square", 0.03, -600); }, star: () => SND.tone(1320, 0.18, "triangle", 0.1, 400), win: () => { SND.tone(200, 0.08, "square", 0.06, -60); SND.tone(200, 0.08, "square", 0.06, -60, 0.12); SND.tone(200, 0.08, "square", 0.06, -60, 0.24); }, lose: () => SND.lose(), pop: () => SND.pop(), boing: () => SND.tone(180, 0.3, "sine", 0.12, 300), puff: () => SND.noise(0.3, 0.1, 1200), warp: () => SND.tone(300, 0.35, "sine", 0.08, 900), grav: () => SND.tone(600, 0.3, "triangle", 0.08, -400), hook: () => SND.tone(500, 0.1, "square", 0.04, 200), bubble: () => SND.tone(400, 0.25, "sine", 0.08, 300) };
 function fx(kind, o) {
+  SFX[kind] && SFX[kind]();
   if (kind === "star") { $("stars").textContent = S.got + "/3"; for (let i = 0; i < 10; i++) effects.push({ x: o.x, y: o.y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 300, life: 0.6, col: "#ffc93c" }); }
   if (kind === "win") setTimeout(win, 900);
   if (kind === "lose") setTimeout(lose, 700);
@@ -273,6 +348,8 @@ function win() {
   if (!online && last) $("overP").textContent = "You've finished every level! Go back and collect any stars you missed.";
   $("next").style.display = last ? "none" : ""; $("next").textContent = worldEnd ? "Next world" : "Next level";
   $("retry").style.display = ""; $("retry").textContent = "Replay";
+  if (winsSinceSnack++ % 2 === 0) askSnack(); else $("snack").style.display = "none";
+  setTimeout(() => SND.win(), 150);
   $("over").classList.add("on");
 }
 function lose() {
@@ -282,6 +359,7 @@ function lose() {
   $("overS").textContent = "";
   $("overP").textContent = S.result === "spike" ? "The mango got squashed. Try a different moment." : "Pip didn't get the snack. Watch how the mango moves and try again.";
   $("next").style.display = "none"; $("retry").style.display = ""; $("retry").textContent = "Try again";
+  snQ = null; $("snack").style.display = "none";
   $("over").classList.add("on");
 }
 const raceScore = () => Object.values(raceDone).reduce((a, s) => a + 3 + s, 0);
@@ -389,6 +467,7 @@ function possum(x, y, open, up, eating) {
   ctx.fillStyle = "#ff7aa0"; ctx.beginPath(); ctx.ellipse(0, 1, 5, 3.5, 0, 0, 7); ctx.fill();
   const o = eating ? Math.abs(Math.sin(eating * 18)) * 0.6 : open;
   ctx.fillStyle = "#6b1f3a"; ctx.beginPath(); ctx.ellipse(0, 10 + o * 3, 7 + o * 6, 1.5 + o * 9, 0, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+  drawHat(up);
   ctx.restore();
 }
 function spikeBar(x1, y1, x2, y2, w) {
@@ -461,14 +540,53 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
+/* THEME-JS */
+// title screen: a moonlit gum tree, a mango swinging on a vine, fireflies, and Pip peeking up for a snack
+const THEME = (() => {
+  const stars = Array.from({ length: 46 }, (_, i) => `<circle class="tw" cx="${(i * 211) % 1600}" cy="${(i * 97) % 420}" r="${1.5 + (i % 3)}" fill="#fff" style="animation-delay:${-(i % 9) * 0.3}s"/>`).join("");
+  const flies = Array.from({ length: 9 }, (_, i) => `<circle class="fly" cx="${120 + i * 170}" cy="${380 + ((i * 131) % 300)}" r="6" fill="#fff59a" style="animation-delay:${-i * 0.8}s;filter:drop-shadow(0 0 8px #fff59a)"/>`).join("");
+  const hat = () => { const h = hatNow(); if (!h) return ""; const k = h[1];
+    return k === "party" ? `<path d="M-30 -86 L30 -86 L4 -170Z" fill="#ff4fa3" stroke="#1d2147" stroke-width="7"/><circle cx="4" cy="-174" r="12" fill="#ffc93c" stroke="#1d2147" stroke-width="6"/>`
+      : k === "flower" ? `<g transform="translate(-52 -110)">${Array.from({ length: 8 }, (_, i) => `<ellipse rx="7" ry="18" cy="-16" fill="#ff6f91" transform="rotate(${i * 45})"/>`).join("")}<circle r="10" fill="#ffc93c"/></g>`
+      : k === "beanie" ? `<path d="M-60 -70 A60 52 0 0 1 60 -70Z" fill="#3d5afe" stroke="#1d2147" stroke-width="7"/><rect x="-64" y="-82" width="128" height="22" rx="10" fill="#ffc93c" stroke="#1d2147" stroke-width="6"/><circle cx="0" cy="-128" r="14" fill="#fff" stroke="#1d2147" stroke-width="6"/>`
+      : k === "sunnies" ? `<ellipse cx="-30" cy="-24" rx="27" ry="19" fill="#1d2147"/><ellipse cx="30" cy="-24" rx="27" ry="19" fill="#1d2147"/><rect x="-8" y="-30" width="16" height="6" fill="#1d2147"/>`
+      : `<path d="M-46 -78 L-52 -130 L-24 -104 L0 -146 L24 -104 L52 -130 L46 -78Z" fill="#ffc93c" stroke="#1d2147" stroke-width="7"/><circle cy="-96" r="9" fill="#ff4f5a"/>`; };
+  const pip = () => `<g transform="translate(1290 900)"><g class="pip"><g transform="translate(0 -120)">
+    ${[-1, 1].map((s) => `<ellipse cx="${s * 56}" cy="-72" rx="28" ry="38" fill="#9aa0b8" stroke="#1d2147" stroke-width="7" transform="rotate(${s * 22} ${s * 56} -72)"/><ellipse cx="${s * 56}" cy="-66" rx="13" ry="23" fill="#ff9ab0" transform="rotate(${s * 22} ${s * 56} -66)"/>`).join("")}
+    <ellipse cx="0" cy="20" rx="96" ry="84" fill="#9aa0b8" stroke="#1d2147" stroke-width="8"/><ellipse cx="0" cy="44" rx="56" ry="44" fill="#e8e6f0"/>
+    <g class="blink">${[-1, 1].map((s) => `<circle cx="${s * 32}" cy="-20" r="22" fill="#1d2147"/><circle cx="${s * 32 + 8}" cy="-28" r="7" fill="#fff"/>`).join("")}</g>
+    <ellipse cx="0" cy="6" rx="13" ry="9" fill="#ff7aa0"/><ellipse cx="0" cy="34" rx="18" ry="20" fill="#6b1f3a" stroke="#1d2147" stroke-width="5"/>${hat()}</g></g></g>`;
+  const scene = () => `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${stars}
+    <circle cx="1330" cy="150" r="90" fill="#fff6c8"/><circle cx="1300" cy="130" r="16" fill="#efe2a8"/><circle cx="1360" cy="180" r="11" fill="#efe2a8"/><circle cx="1330" cy="150" r="150" fill="#fff6c8" opacity=".12"/>
+    <path d="M-20 60 Q300 20 620 90 T1100 70" stroke="#4a2f22" stroke-width="44" fill="none" stroke-linecap="round"/><path d="M-20 60 Q300 20 620 90 T1100 70" stroke="#6b4530" stroke-width="28" fill="none" stroke-linecap="round"/>
+    ${[[180, 70], [420, 60], [760, 96], [980, 80]].map(([x, y], i) => `<g fill="${i % 2 ? "#3fb050" : "#5fd068"}"><ellipse cx="${x}" cy="${y + 30}" rx="40" ry="14" transform="rotate(${30 - i * 18} ${x} ${y + 30})"/><ellipse cx="${x + 40}" cy="${y + 20}" rx="34" ry="12" transform="rotate(${-20 + i * 10} ${x + 40} ${y + 20})"/></g>`).join("")}
+    <g transform="translate(620 92)"><g class="swing"><path d="M0 0 C 20 80, -20 160, 0 260" stroke="#2f9e44" stroke-width="12" fill="none"/><path d="M0 0 C 20 80, -20 160, 0 260" stroke="#5fd068" stroke-width="6" fill="none" stroke-dasharray="14 10"/>
+      <circle cx="0" cy="300" r="44" fill="#ffb020" stroke="#1d2147" stroke-width="7"/><ellipse cx="-14" cy="286" rx="12" ry="8" fill="#fff4b0" opacity=".8"/><path d="M4 258 q16 -18 32 -6 q-16 12 -32 6" fill="#5fd068" stroke="#1d2147" stroke-width="5"/></g></g>
+    <path d="M300 92 C 300 200, 280 260, 300 330" stroke="#2f9e44" stroke-width="10" fill="none" opacity=".7"/><circle cx="300" cy="352" r="22" fill="#ffc93c" stroke="#1d2147" stroke-width="6"/>
+    <path d="M0 820 Q400 760 800 810 T1600 790 V900 H0Z" fill="#2a1f6a"/><path d="M0 860 Q500 820 1000 860 T1600 850 V900 H0Z" fill="#1d1650"/>
+    ${flies}${pip()}</svg>`;
+  return {
+    cls: "tt-possum",
+    logo: [["#ffd0a0", "#ffb020", "#e07b00"], ["#ffc0d8", "#ff7fae", "#d84a80"], ["#d8c8ff", "#a78bfa", "#6d42d8"], ["#b8f27a", "#5fd04a", "#239a3c"]],
+    get art() { return scene(); },
+    learn: { icon: "🍃", title: "Pip's word snack", text: "After every second level, Pip asks an English question. Right answers fill the gumnut jar and unlock hats for Pip to wear!" },
+    chips: () => {
+      const stars = Object.values(progress).reduce((a, s) => a + (s || 0), 0), n = nextHat(), h = hatNow();
+      return [["📚", "English level", M.level()], ["🌰", n ? `${n[0] - nuts} more for ${n[2]}` : "Every hat unlocked", `${nuts} gumnut${nuts === 1 ? "" : "s"}`], ["⭐", "Stars", `${stars} / ${LEVELS.length * 3}`]];
+    }
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "possum-snack", title: "Possum Snack", kind: "race", multiplayer: false, rank: "high",
   blurb: "Pip the possum is hungry! Cut vines, bounce, blow, warp and flip gravity to get the mango into Pip's mouth.",
-  howTo: "<p><b>Swipe</b> across a vine to cut it. Gravity does the rest!</p><p>Collect the <b>stars</b> on the way. Bubbles float the mango (tap to pop), dotted circles grab it with a new vine, and prickles squash it.</p><p>Later worlds add bouncy drums, puffers and gravity switches you <b>tap</b>, sliding vine anchors, and hollow logs that warp the mango.</p>",
+  howTo: "<p><b>🍃 Pip's word snack:</b> after every second level you finish, Pip asks an English question. Right answers fill the gumnut jar, and every few gumnuts unlocks a new hat for Pip. The questions get harder or easier to match you.</p><p><b>Swipe</b> across a vine to cut it. Gravity does the rest!</p><p>Collect the <b>stars</b> on the way. Bubbles float the mango (tap to pop), dotted circles grab it with a new vine, and prickles squash it.</p><p>Later worlds add bouncy drums, puffers and gravity switches you <b>tap</b>, sliding vine anchors, and hollow logs that warp the mango.</p>",
   hostOptions: [
     { key: "world", label: "Start at", value: 0, choices: WORLDS.map((w, i) => [i, `${i + 1}. ${w.name}`]) },
     { key: "time", label: "Time", value: 300, choices: [[180, "3 min"], [300, "5 min"], [600, "10 min"]] }
   ],
+  extraButtons: [{ label: "📚 English level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => kit.refreshTitle()) }],
   onSolo() { online = false; let i = 0; while (i < LEVELS.length - 1 && progress[i] != null) i++; load(i); $("lvBtn").style.display = ""; },
   onStart(ctx) { online = true; raceDone = {}; raceStart = Math.max(0, LEVELS.findIndex((L, i) => worldOf(i) === ctx.opts.world)); $("lvBtn").style.display = "none"; load(raceStart); sendRace(); },
   onTimeUp() { $("over").classList.remove("on"); kit.finish({ score: raceScore(), text: raceScore() + " pts" }); }

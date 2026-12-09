@@ -176,3 +176,20 @@ button,input,select{font:inherit;color:inherit}
 .ftg-menu{position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,18,50,.55);backdrop-filter:blur(3px)}
 .ftg-menu .ftg-card{width:min(420px,94vw)}
 .ftg-menu .row{flex-wrap:wrap}
+
+/* ---- themed title screens: a game passes theme {cls, art, logo, learn, chips} to FTGKit.create ---- */
+.ftg-title.themed{background:var(--tt-bg,#1d2147);backdrop-filter:none;-webkit-backdrop-filter:none}
+.ftg-art{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.ftg-title .ftg-fit{position:relative;z-index:1}
+.themed .ftg-fit{gap:14px}
+.themed .ftg-blurb{background:var(--tt-panel,rgba(29,33,71,.8));color:var(--tt-panel-ink,#fff);font-weight:700;box-shadow:0 6px 0 var(--tt-panel-sh,rgba(0,0,0,.18))}
+.ftg-learn{display:flex;gap:12px;align-items:center;width:min(600px,92vw);box-sizing:border-box;background:var(--tt-learn,#fff);border-radius:22px;padding:10px 18px 10px 10px;box-shadow:0 6px 0 var(--tt-learn-sh,rgba(10,20,60,.22));text-align:left;animation:pop .4s cubic-bezier(.3,1.5,.5,1) .1s both}
+.ftg-learn .ic{font-size:30px;width:54px;height:54px;display:grid;place-items:center;border-radius:16px;background:var(--tt-accent,#ffc93c);flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.ftg-learn b{display:block;font:700 19px/1.15 Fredoka,sans-serif;color:var(--tt-learn-head,#1d2147);margin-bottom:2px}
+.ftg-learn span{display:block;font-size:14px;line-height:1.3;font-weight:700;color:var(--tt-learn-ink,#4a4f7a)}
+.ftg-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;animation:pop .4s cubic-bezier(.3,1.5,.5,1) .18s both}
+.ftg-chip{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;justify-items:start;background:var(--tt-chip,rgba(255,255,255,.94));border-radius:16px;padding:6px 16px 6px 10px;box-shadow:0 4px 0 var(--tt-chip-sh,rgba(10,20,60,.18))}
+.ftg-chip .ic{grid-row:1/3;font-size:24px;line-height:1}
+.ftg-chip b{font:700 19px/1.05 Fredoka,sans-serif;color:var(--tt-chip-ink,#1d2147)}
+.ftg-chip small{font:800 10px/1.2 Nunito,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--tt-chip-label,#6b7096)}
+@media (prefers-reduced-motion:reduce){.ftg-art *{animation:none!important}}

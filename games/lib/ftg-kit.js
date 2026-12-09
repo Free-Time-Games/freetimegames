@@ -99,16 +99,16 @@
 
     /* ----- bubbly logo ----- */
     function logoHTML(text) {
-      let n = 0;
+      let n = 0; const COLS = (cfg.theme && cfg.theme.logo) || LOGO_COLS;
       return text.split(" ").map((w) => `<span class="w">${[...w].map((ch) => {
-        const c = LOGO_COLS[n % LOGO_COLS.length], r = ((n * 37) % 11) - 5, y = ((n * 53) % 7) - 3; n++;
+        const c = COLS[n % COLS.length], r = ((n * 37) % 11) - 5, y = ((n * 53) % 7) - 3; n++;
         return `<span class="lt" style="--r:${r}deg;--y:${y * 0.01}em;--d:${-n * 0.18}s;--c1:${c[0]};--c2:${c[1]};--c3:${c[2]}"><span class="s">${esc(ch)}</span><span class="o">${esc(ch)}</span><span class="f">${esc(ch)}</span></span>`;
       }).join("")}</span>`).join("");
     }
 
     /* ----- screens ----- */
     const title = document.createElement("div");
-    title.className = "ftg-title";
+    title.className = "ftg-title" + (cfg.theme ? " themed " + (cfg.theme.cls || "") : "");
     document.body.appendChild(title);
     const track = (ev, data, value) => trackTo(cfg.slug, ev, data, value);
     kit.track = (ev, data) => track(ev, data, data && typeof data.value === "number" ? data.value : undefined);
@@ -135,10 +135,10 @@
     }
     kit.openMenu = openMenu;
 
-    function screen(html) { title.classList.remove("hide"); title.innerHTML = `<div class="ftg-fit">${html}</div>`; menuBtn.style.display = "none"; fitScreen(); return title; }
+    function screen(html, main) { onMain = !!main; title.classList.remove("hide"); title.innerHTML = (cfg.theme && cfg.theme.art ? `<div class="ftg-art" aria-hidden="true">${cfg.theme.art}</div>` : "") + `<div class="ftg-fit">${html}</div>`; menuBtn.style.display = "none"; fitScreen(); return title; }
     /* never scroll: shrink the whole screen to fit if it is too tall or wide */
     function fitScreen() {
-      const f = title.firstElementChild; if (!f || title.classList.contains("hide")) return;
+      const f = title.querySelector(".ftg-fit"); if (!f || title.classList.contains("hide")) return;
       f.style.transform = "";
       const cs = getComputedStyle(title), avH = title.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), avW = title.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const sc = Math.min(1, avH / f.offsetHeight, avW / f.offsetWidth);
@@ -146,19 +146,23 @@
     }
     addEventListener("resize", fitScreen);
     kit.fit = fitScreen;
-    function hideTitle() { title.classList.add("hide"); menuBtn.style.display = ""; }
+    let onMain = false;
+    function hideTitle() { onMain = false; title.classList.add("hide"); menuBtn.style.display = ""; }
 
     function showTitle() {
       unseed(); hideBoard();
+      const T = cfg.theme || {}, chips = typeof T.chips === "function" ? T.chips() : T.chips;
       screen(`<div class="ftg-logo" aria-label="${esc(cfg.title)}">${logoHTML(cfg.title)}</div>
         <p class="ftg-blurb">${esc(cfg.blurb)}</p>
+        ${T.learn ? `<div class="ftg-learn"><span class="ic">${T.learn.icon || "🧠"}</span><div><b>${esc(T.learn.title)}</b><span>${T.learn.text}</span></div></div>` : ""}
+        ${chips && chips.length ? `<div class="ftg-chips">${chips.map((c) => `<div class="ftg-chip"><span class="ic">${c[0]}</span><b>${esc(c[2])}</b><small>${esc(c[1])}</small></div>`).join("")}</div>` : ""}
         <div class="ftg-btns">
           <button class="btn gold big" data-a="solo">▶ Play</button>
           ${cfg.multiplayer === false ? "" : `<button class="btn pink big" data-a="host">Host a game</button>
           <button class="btn big" data-a="join">Join a game</button>`}
           ${(cfg.extraButtons || []).map((b, i) => `<button class="btn ${b.cls || "ghost"} big" data-x="${i}">${esc(b.label)}</button>`).join("")}
           ${cfg.howTo ? '<button class="btn ghost big" data-a="how">How to play</button>' : ""}
-        </div>`);
+        </div>`, true);
       title.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => cfg.extraButtons[+b.dataset.x].onClick()));
       title.querySelector('[data-a="solo"]').onclick = () => { kit.online = false; track("mode", { mode: "solo" }); hideTitle(); cfg.onSolo && cfg.onSolo(); };
       if (cfg.multiplayer !== false) {
@@ -425,6 +429,7 @@
     kit.toLobby = () => { if (!kit.isHost || !bus) return; kit.started = false; bus.send({ k: "lobby" }); cfg.onLobby && cfg.onLobby(); renderLobby(); };
     kit.toast = toast;
     kit.showTitle = showTitle;
+    kit.refreshTitle = () => { if (onMain && !title.classList.contains("hide")) showTitle(); };
     kit.nameOf = (id) => (kit.players.find((p) => p.id === id) || {}).name || "Player";
     kit.logoHTML = logoHTML;
     kit.elapsed = () => performance.now() - startAt;

@@ -61,6 +61,17 @@ body{background:#8fdcff}
 .stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-6px 0 18px}
 .stats div{background:#eef0fb;border-radius:14px;padding:6px 12px;font:800 14px Nunito,sans-serif;color:#4b5078}
 .stats b{display:block;font:700 22px Fredoka,sans-serif;color:#1d2147}
+/* THEME-CSS */
+.tt-tunnel{--tt-bg:radial-gradient(circle at 50% 40%,#fffbe0 0,#aee9ff 12%,#5aa8ff 38%,#3a2f9e 74%,#1a1448 100%);--tt-panel:rgba(30,22,100,.86);--tt-learn-sh:#251c78;--tt-chip-sh:#251c78;--tt-accent:#ffc93c}
+.tt-tunnel .tun{position:absolute;left:50%;top:40%}
+.tt-tunnel .ring{position:absolute;left:-60vmax;top:-60vmax;width:120vmax;height:120vmax;box-sizing:border-box;border-radius:24%;border:3.4vmax dashed var(--c);box-shadow:inset 0 0 0 .7vmax rgba(255,255,255,.28);opacity:0;animation:ttZoom 4.8s cubic-bezier(.6,0,1,.5) var(--d) infinite}
+@keyframes ttZoom{0%{transform:scale(.03) rotate(0deg);opacity:0}14%{opacity:.9}100%{transform:scale(1.3) rotate(42deg);opacity:.9}}
+.tt-tunnel .sym{position:absolute;left:-.3em;top:-.6em;font:700 7vmin/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:.12em #3a2f9e;paint-order:stroke fill;opacity:0;animation:ttFly 4.8s cubic-bezier(.6,0,1,.5) var(--d) infinite}
+@keyframes ttFly{0%{transform:rotate(var(--a)) translateX(2vmax) rotate(calc(-1 * var(--a))) scale(.15);opacity:0}25%{opacity:1}100%{transform:rotate(var(--a)) translateX(75vmax) rotate(calc(-1 * var(--a))) scale(2.6);opacity:1}}
+.tt-tunnel .glow{position:absolute;left:50%;top:40%;width:34vmin;height:34vmin;margin:-17vmin;border-radius:50%;background:radial-gradient(#fff 0,rgba(255,255,255,.6) 30%,rgba(255,255,255,0) 70%);animation:ttPulse 1.6s ease-in-out infinite}
+@keyframes ttPulse{50%{transform:scale(1.3)}}
+.tt-tunnel .ftg-blurb{border:3px solid rgba(255,255,255,.25)}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -334,7 +345,7 @@ function updateTiles(front) {
 
 /* ---------- game state ---------- */
 let u, lane, moveT = 0, h, vh, dist, speed, grounded, falling, alive, running = false, camRoll = 0, keys = { L: 0, R: 0 }, jumpQueued = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, bestThisRace = 0, lastSent = 0;
-let bonus = 0, streak = 0, shield = false, gate = null, nextGateAt = 45, asked = 0, right = 0, lvStart = 3, readyT = 0, attract = true, shake = 0, squash = 0, lastMilestone = 0, blinkT = 2;
+let bonus = 0, streak = 0, shield = false, gate = null, nextGateAt = 70, asked = 0, right = 0, lvStart = 3, readyT = 0, attract = true, shake = 0, squash = 0, lastMilestone = 0, blinkT = 2;
 try { best = +localStorage.getItem("ftg.tunnel.best") || 0; } catch (e) {}
 $("best").textContent = best;
 const score = () => Math.floor(dist || 0) + bonus;
@@ -342,7 +353,7 @@ const score = () => Math.floor(dist || 0) + bonus;
 function startRun() {
   resetLevel(seed); slotRow.fill(-999); clearGate();
   u = 2.5; lane = 2; moveT = 0; h = 0; vh = 0; dist = 0; speed = 6.5; grounded = true; falling = false; alive = true; running = true; camRoll = 0; lastRender = 0;
-  bonus = 0; streak = 0; shield = false; nextGateAt = 40; asked = 0; right = 0; lvStart = M.level(); readyT = 1.4; attract = false; lastMilestone = 0; boostT = 0;
+  bonus = 0; streak = 0; shield = false; nextGateAt = 70; asked = 0; right = 0; lvStart = M.level(); readyT = 1.4; attract = false; lastMilestone = 0; boostT = 0;
   hero.rotation.set(0, 0, 0);
   $("over").classList.remove("on"); updateTiles(0); hud();
   setTimeout(() => ($("tip").style.opacity = 0), 6000);
@@ -454,7 +465,7 @@ function resolveGate() {
     SND.no(); shake = 0.25;
   }
   hud();
-  nextGateAt = dist + 50 + Math.random() * 35;
+  nextGateAt = dist + 85 + Math.random() * 45;
 }
 
 /* ---------- main loop ---------- */
@@ -652,12 +663,24 @@ canvas.addEventListener("pointercancel", () => (sw = null));
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 $("overLv").onclick = () => FTGMaths.panel(M, hud);
 
+/* THEME-JS */
+// title screen: flying down a spinning tile tunnel, with maths symbols whooshing past
+const TOUCH = matchMedia("(pointer:coarse)").matches;
+const THEME = {
+  cls: "tt-tunnel",
+  logo: [["#fff07a", "#ffc93c", "#f08c00"], ["#9ff5ff", "#3fd6f0", "#0f8fb8"], ["#ffb0e0", "#ff4fa3", "#c81d77"], ["#d8c8ff", "#8b5cf6", "#5b2fc8"], ["#b8f27a", "#5fd04a", "#239a3c"]],
+  art: `<div class="glow"></div><div class="tun">${["#ff4fa3", "#ffc93c", "#3fd6f0", "#8b5cf6", "#5fd068", "#ff8a3c", "#4a90ff", "#ff6b5a"].map((c, i) => `<i class="ring" style="--c:${c};--d:${-i * 0.6}s"></i>`).join("")}${["+", "×", "÷", "−", "=", "%", "7", "½"].map((s, i) => `<b class="sym" style="--a:${i * 45 + 20}deg;--d:${-i * 0.6 - 0.3}s">${s}</b>`).join("")}</div>`,
+  learn: { icon: "🧠", title: "Run through the right answer", text: "Maths gates pop up in the tunnel. Steer into the right sign for bonus metres. Three in a row gives you a bubble shield!" },
+  chips: () => [["🧠", "Maths level", M.level()], ["🏆", "Best run", (best || 0) + " m"], [TOUCH ? "👆" : "⌨️", "Controls", TOUCH ? "Swipe & tap" : "← →  Space"]]
+};
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "tunnel-dash", title: "Tunnel Dash", kind: "race", multiplayer: false, rank: "high",
   blurb: "Dash through a tunnel in the sky! Jump the gaps, run up the walls as the tunnel spins, and steer through the right answer gate for bonus metres.",
   howTo: "<p>Use <b>← →</b> (or swipe, or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> (or tap) to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p><b>Answer gates:</b> a maths question pops up with three coloured signs ahead. Run under the sign with the right answer for <b>bonus metres</b>. Press <b>1 2 3</b> (or tap an answer) to steer straight to it.</p><p>Get <b>3 in a row</b> for a 🫧 bubble shield that saves you from one fall.</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
   hostOptions: [{ key: "runs", label: "Runs each", value: 3, choices: [[1, "1 run"], [3, "3 runs"], [5, "5 runs"]] }],
-  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, hud) }],
+  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => { hud(); kit.refreshTitle(); }) }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
   onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; bestThisRace = 0; startRun(); },
   onLeaveGame() { running = false; alive = false; clearGate(); $("over").classList.remove("on"); $("ready").style.display = "none"; attract = true; seed = 7; resetLevel(seed); slotRow.fill(-999); u = 2.5; lane = 2; h = 0; dist = 0; falling = false; grounded = true; hero.rotation.set(0, 0, 0); }

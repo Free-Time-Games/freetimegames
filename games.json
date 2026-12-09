@@ -507,7 +507,7 @@
     {
       "slug": "sky-stack",
       "title": "Sky Stack",
-      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Every 4 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?",
+      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?",
       "genres": [
         "Arcade",
         "Physics"
@@ -701,14 +701,15 @@
     {
       "slug": "cockatoo-catapult",
       "title": "Cockatoo Catapult",
-      "description": "The cane toads have built forts from the backyard to the outback! Pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.",
+      "description": "The cane toads have built forts from the backyard to the outback! Answer a Word Power question to turn your bird golden, then pick your angle and power and fling cockatoos, galahs, kookaburras and magpies to knock them out. 38 levels across five worlds.",
       "genres": [
         "Physics",
         "Strategy"
       ],
       "subjects": [
-        "Maths",
-        "Science"
+        "English",
+        "Science",
+        "Maths"
       ],
       "years": "2–6",
       "yearList": [
@@ -718,7 +719,7 @@
         5,
         6
       ],
-      "learn": "Measuring angles in degrees, how angle and force change a throw, and how structures stand up or fall down",
+      "learn": "Adaptive English (spelling, word types, punctuation, prefixes, figurative language) that powers up golden birds, plus angles in degrees and how force changes a throw",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
@@ -726,7 +727,10 @@
         "slingshot",
         "angles",
         "forces",
-        "destruction"
+        "english",
+        "spelling",
+        "grammar",
+        "adaptive"
       ],
       "thumb": "games/thumbs/cockatoo-catapult.jpg",
       "shots": [
@@ -893,11 +897,12 @@
     {
       "slug": "galah-glide",
       "title": "Galah Glide",
-      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. How far can you fly?",
+      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. Every eighth tree is a Number Gate: fly through the gap with the right answer for bonus points. How far can you fly?",
       "genres": [
         "Arcade"
       ],
       "subjects": [
+        "Maths",
         "Brain Breaks"
       ],
       "years": "PP–6",
@@ -910,15 +915,17 @@
         5,
         6
       ],
-      "learn": "Timing, rhythm and focus",
+      "learn": "Adaptive maths from counting on to percentages, answered by flying through the right gap, plus timing, rhythm and focus",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
         "arcade",
         "flying",
-        "quick",
         "one button",
-        "reflexes"
+        "reflexes",
+        "maths",
+        "number facts",
+        "adaptive"
       ],
       "thumb": "games/thumbs/galah-glide.jpg",
       "shots": [
@@ -1037,14 +1044,14 @@
     {
       "slug": "possum-snack",
       "title": "Possum Snack",
-      "description": "Pip the possum is hungry! Cut vines, bounce off lily pads, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. 50 levels across five worlds.",
+      "description": "Pip the possum is hungry! Cut vines, bounce off drums, blow puffers, warp through hollow logs and flip gravity to get the mango into Pip's mouth. Then answer Pip's word snack to fill the gumnut jar and unlock hats for Pip. 50 levels.",
       "genres": [
         "Physics",
         "Puzzle"
       ],
       "subjects": [
-        "Science",
-        "Brain Breaks"
+        "English",
+        "Science"
       ],
       "years": "1–6",
       "yearList": [
@@ -1055,7 +1062,7 @@
         5,
         6
       ],
-      "learn": "Forces and motion: gravity, swinging pendulums and predicting where a falling object will land",
+      "learn": "Adaptive English after every second level (spelling, word types, plurals, punctuation, prefixes, idioms), plus forces and motion: gravity, swinging pendulums and predicting where a falling object will land",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
@@ -1063,7 +1070,11 @@
         "puzzle",
         "cutting",
         "swipe",
-        "forces"
+        "forces",
+        "english",
+        "spelling",
+        "grammar",
+        "adaptive"
       ],
       "thumb": "games/thumbs/possum-snack.jpg",
       "shots": [
@@ -1123,17 +1134,17 @@
     {
       "slug": "roo-bounce",
       "title": "Roo Bounce",
-      "description": "Bounce a kangaroo up and up through the clouds. Hop on springs, dodge the swooping magpies, and don't miss a platform!",
+      "description": "Bounce a kangaroo up and up through the clouds. Every so often you reach an Answer Ledge: land on the platform with the right answer about Australia and the world for a super bounce. Hop on springs, dodge the swooping magpies, and don't miss a platform!",
       "genres": [
         "Arcade",
         "Action"
       ],
       "subjects": [
+        "HASS",
         "Brain Breaks"
       ],
-      "years": "PP–6",
+      "years": "1–6",
       "yearList": [
-        0,
         1,
         2,
         3,
@@ -1141,14 +1152,19 @@
         5,
         6
       ],
-      "learn": "Timing, hand-eye coordination and planning a path",
+      "learn": "Adaptive HASS: Australian states, capitals and landmarks, maps and compass directions, First Nations history, colonisation, Federation, government and economics, plus timing and planning a path",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
         "arcade",
         "jumping",
-        "quick",
-        "reflexes"
+        "reflexes",
+        "hass",
+        "geography",
+        "history",
+        "civics",
+        "australia",
+        "adaptive"
       ],
       "thumb": "games/thumbs/roo-bounce.jpg",
       "shots": [

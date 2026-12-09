@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sky Stack</title>
 <meta name="arcade:title"       content="Sky Stack">
-<meta name="arcade:description" content="Drop each sliding block right on top of the last one and build the tallest tower you can. Every 4 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?">
+<meta name="arcade:description" content="Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?">
 <meta name="arcade:genre"       content="Arcade, Physics">
 <meta name="arcade:subject"     content="Maths, Brain Breaks">
 <meta name="arcade:years"       content="1-6">
@@ -61,6 +61,26 @@ html,body{height:100%;overflow:hidden}
 .stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-6px 0 18px}
 .stats div{background:#eef0fb;border-radius:14px;padding:6px 12px;font:800 14px Nunito,sans-serif;color:#4b5078}
 .stats b{display:block;font:700 22px Fredoka,sans-serif;color:#1d2147}
+/* THEME-CSS */
+.tt-stack{--tt-bg:linear-gradient(#1e1f6e 0%,#5a3fa8 35%,#ff8a5b 72%,#ffd27a 100%);--tt-panel:rgba(30,24,90,.86);--tt-learn-sh:#c2410c;--tt-chip-sh:#c2410c;--tt-accent:#ffc93c;--tt-learn-head:#c2410c}
+.tt-stack .stars i{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;animation:stTw 2.4s ease-in-out infinite}
+@keyframes stTw{50%{opacity:.2}}
+.tt-stack .sun{position:absolute;left:58%;bottom:16vh;width:26vmin;height:26vmin;border-radius:50%;background:radial-gradient(#fff4c2,#ffc93c 60%,#ff8a3c);box-shadow:0 0 80px 30px rgba(255,190,90,.45)}
+.tt-stack .city{position:absolute;left:0;right:0;bottom:0;width:100%;height:30vh}
+.tt-stack .tape{position:absolute;left:2.5vw;top:6vh;bottom:6vh;width:42px;border-radius:8px;background:repeating-linear-gradient(0deg,#1d2147 0 3px,transparent 3px 20px),repeating-linear-gradient(0deg,#1d2147 0 2px,transparent 2px 10px) right/14px 100% no-repeat,#ffd23c;box-shadow:0 6px 0 #c28a00,inset -3px 0 0 rgba(0,0,0,.15)}
+.tt-stack .tape b{position:absolute;left:46px;font:700 15px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 #1d2147;white-space:nowrap}
+.tt-stack .tower{position:absolute;left:14vw;bottom:6vh;display:flex;flex-direction:column-reverse;align-items:center}
+.tt-stack .blk{height:6.2vh;border:3px solid #1d2147;border-radius:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,transparent 0 10%,rgba(255,250,210,.85) 10% 18%,transparent 18% 28%) center/100% 42% no-repeat,var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.tt-stack .blk.top{animation:stDrop 3s cubic-bezier(.5,0,.6,1.4) infinite}
+@keyframes stDrop{0%,10%{transform:translateY(-40vh);opacity:0}12%{opacity:1}35%,85%{transform:none;opacity:1}100%{opacity:0}}
+.tt-stack .crane{position:absolute;right:3vw;bottom:5vh;height:78vh;overflow:visible}
+.tt-stack .hook{transform-origin:50% 0;transform-box:fill-box;animation:stSwing 3.2s ease-in-out infinite}
+@keyframes stSwing{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-7deg)}}
+.tt-stack .cloud{position:absolute;height:5vh;width:18vh;border-radius:99px;background:rgba(255,255,255,.5);animation:stDrift 30s linear infinite}
+@keyframes stDrift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.tt-stack .ftg-blurb{border:3px solid rgba(255,210,60,.5)}
+@media (max-width:700px){.tt-stack .tower{left:4vw;opacity:.55}.tt-stack .crane{opacity:.6}.tt-stack .tape{display:none}}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -73,7 +93,7 @@ html,body{height:100%;overflow:hidden}
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
   <button class="btn ghost snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
-<div class="hbox"><b id="height">0 m</b><span id="sum">0 blocks × 5 m = 0 m</span><span class="nq" id="nq">🏗️ Crane question in 4 blocks</span></div>
+<div class="hbox"><b id="height">0 m</b><span id="sum">0 blocks × 5 m = 0 m</span><span class="nq" id="nq">🏗️ Crane question in 6 blocks</span></div>
 <div class="perfect" id="perfect">Perfect!</div>
 <div class="mile" id="mile"><small>YOUR TOWER IS NOW TALLER THAN</small><b id="mileT"></b></div>
 <div class="tap" id="tap">Tap, click or press space to drop the block</div>
@@ -83,7 +103,7 @@ html,body{height:100%;overflow:hidden}
 (() => {
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const BLOCK_M = 5, SLAB = 0.6, START = 3.2, Q_EVERY = 4;
+const BLOCK_M = 5, SLAB = 0.6, START = 3.2, Q_EVERY = 6;
 const LANDMARKS = [
   [3.05, "a basketball hoop"], [5.5, "a giraffe"], [15, "Wave Rock"], [30, "a blue whale standing on its tail"], [56, "the Leaning Tower of Pisa"],
   [82.5, "Perth's Bell Tower"], [93, "the Statue of Liberty"], [96, "London's Elizabeth Tower (Big Ben)"], [134, "the Sydney Harbour Bridge"],
@@ -556,12 +576,38 @@ $("c").addEventListener("pointerdown", (e) => { e.preventDefault(); if (!qOpen) 
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 $("overLv").onclick = () => FTGMaths.panel(M, hudUpdate);
 
+/* THEME-JS */
+// title screen: a city at dusk, a tower going up against a measuring tape, and the crane swinging a golden block
+const TOUCH = matchMedia("(pointer:coarse)").matches;
+const THEME = (() => {
+  const cols = ["#ff6b5a", "#ffc93c", "#3fd6f0", "#8b5cf6", "#5fd068", "#ff8a3c", "#4a90ff"];
+  const stars = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 137) % 100}%;top:${(i * 53) % 45}%;animation-delay:${-(i % 7) * 0.35}s"></i>`).join("");
+  let x = 0, sky = "";
+  for (let i = 0; i < 30; i++) { const w = 40 + ((i * 37) % 50), h = 70 + ((i * 89) % 170); sky += `<rect x="${x}" y="${300 - h}" width="${w}" height="${h}" fill="${i % 2 ? "#2a2466" : "#342c7a"}"/>`; for (let wy = 300 - h + 12; wy < 290; wy += 22) for (let wx = x + 8; wx < x + w - 10; wx += 16) if ((wx * 7 + wy * 3 + i) % 5 < 2) sky += `<rect x="${wx}" y="${wy}" width="7" height="9" fill="#ffd27a" opacity=".8"/>`; x += w + 4; }
+  const blocks = Array.from({ length: 8 }, (_, i) => `<div class="blk${i === 7 ? " top" : ""}" style="--c:${cols[i % cols.length]};width:${30 - i * 1.6}vmin;transform:translateX(${((i * 37) % 9) - 4}px)"></div>`).join("");
+  const tape = [0, 50, 100, 150, 200, 250].map((m, i) => `<b style="bottom:${i * 18}%">${m} m</b>`).join("");
+  const crane = `<svg class="crane" viewBox="0 0 220 520" aria-hidden="true">
+    <g stroke="#1d2147" stroke-width="5" fill="none" stroke-linejoin="round"><path d="M150 520 V60 M182 520 V60" stroke="#ffc93c" stroke-width="9"/>${Array.from({ length: 11 }, (_, i) => `<path d="M150 ${520 - i * 42} L182 ${478 - i * 42}" stroke="#ffc93c" stroke-width="5"/>`).join("")}</g>
+    <rect x="-60" y="44" width="270" height="18" rx="4" fill="#ffc93c" stroke="#1d2147" stroke-width="5"/><rect x="170" y="62" width="44" height="30" rx="4" fill="#5a5f8a" stroke="#1d2147" stroke-width="5"/>
+    <rect x="140" y="20" width="50" height="26" rx="5" fill="#ff6b5a" stroke="#1d2147" stroke-width="5"/>
+    <g class="hook"><line x1="0" y1="62" x2="0" y2="250" stroke="#1d2147" stroke-width="4"/><rect x="-46" y="250" width="92" height="44" rx="6" fill="#ffd23c" stroke="#1d2147" stroke-width="5"/><text x="0" y="280" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1d2147">6 × 7</text></g></svg>`;
+  return {
+    cls: "tt-stack",
+    logo: [["#fff07a", "#ffc93c", "#f08c00"], ["#ffc0a8", "#ff6b5a", "#c8382c"], ["#a8f0ff", "#3fd6f0", "#0f8fb8"], ["#d8c8ff", "#8b5cf6", "#5b2fc8"]],
+    art: `<div class="stars">${stars}</div><div class="sun"></div><div class="cloud" style="top:14vh"></div><div class="cloud" style="top:30vh;animation-delay:-15s"></div>
+      <svg class="city" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">${sky}</svg><div class="tape">${tape}</div><div class="tower">${blocks}</div>${crane}`,
+    learn: { icon: "🏗️", title: "Crane questions", text: "Every 6 blocks the crane asks a maths question. Get it right for a golden full-size block. How many landmarks can you beat?" },
+    chips: () => [["🧠", "Maths level", M.level()], ["🏆", "Tallest tower", (best || 0) + " m"], [TOUCH ? "👆" : "⌨️", "Controls", TOUCH ? "Tap to drop" : "Space or click"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "sky-stack", title: "Sky Stack", kind: "race", multiplayer: false, rank: "high",
   blurb: "Drop each sliding block on top of the last one and build the tallest tower you can. Every block adds 5 metres, and the crane asks maths questions along the way!",
-  howTo: "<p><b>Tap, click or press space</b> to drop the sliding block.</p><p>Any part that hangs over the edge gets chopped off, so your blocks get smaller. Land it <b>perfectly</b> to keep the full size. Three perfect drops in a row makes the block grow.</p><p><b>Crane questions:</b> every 4 blocks the crane asks a maths question. Tap the answer or press <b>1 2 3 4</b>. Get it right and a <b>golden block</b> drops in at full size, fixing up your tower.</p><p>Each block is <b>5 metres</b> tall. Watch the measuring tape and see which famous landmarks you can beat!</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
+  howTo: "<p><b>Tap, click or press space</b> to drop the sliding block.</p><p>Any part that hangs over the edge gets chopped off, so your blocks get smaller. Land it <b>perfectly</b> to keep the full size. Three perfect drops in a row makes the block grow.</p><p><b>Crane questions:</b> every 6 blocks the crane asks a maths question. Tap the answer or press <b>1 2 3 4</b>. Get it right and a <b>golden block</b> drops in at full size, fixing up your tower.</p><p>Each block is <b>5 metres</b> tall. Watch the measuring tape and see which famous landmarks you can beat!</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
   hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
-  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, hudUpdate) }],
+  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => { hudUpdate(); kit.refreshTitle(); }) }],
   onSolo() { online = false; startRun(); },
   onStart(ctx) { online = true; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); },
   onLeaveGame() { running = false; alive = false; $("over").classList.remove("on"); reset(); }

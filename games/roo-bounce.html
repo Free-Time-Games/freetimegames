@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roo Bounce</title>
 <meta name="arcade:title"       content="Roo Bounce">
-<meta name="arcade:description" content="Bounce a kangaroo up and up through the clouds. Hop on springs, dodge the swooping magpies, and don't miss a platform!">
+<meta name="arcade:description" content="Bounce a kangaroo up and up through the clouds. Every so often you reach an Answer Ledge: land on the platform with the right answer about Australia and the world for a super bounce. Hop on springs, dodge the swooping magpies, and don't miss a platform!">
 <meta name="arcade:genre"       content="Arcade, Action">
-<meta name="arcade:subject"     content="Brain Breaks">
-<meta name="arcade:years"       content="PP-6">
-<meta name="arcade:learn"       content="Timing, hand-eye coordination and planning a path">
+<meta name="arcade:subject"     content="HASS, Brain Breaks">
+<meta name="arcade:years"       content="1-6">
+<meta name="arcade:learn"       content="Adaptive HASS: Australian states, capitals and landmarks, maps and compass directions, First Nations history, colonisation, Federation, government and economics, plus timing and planning a path">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="arcade, jumping, quick, reflexes">
+<meta name="arcade:tags"        content="arcade, jumping, reflexes, hass, geography, history, civics, australia, adaptive">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-maths.js"></script>
+<script src="lib/ftg-hass.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 body{background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,255,.05) 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,rgba(255,255,255,.05) 23px 24px) #1d1640!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
@@ -22,17 +25,28 @@ body{background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,2
 canvas{display:block;border-radius:0;image-rendering:pixelated;box-shadow:0 0 0 6px #fff,0 0 0 12px #ff4fa3,12px 12px 0 12px #0b0820;touch-action:none;background:#8fdcff}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
 .hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+/* THEME-CSS */
+.tt-roo{--tt-bg:linear-gradient(#3a7bd5 0%,#6fb6ff 55%,#bfe6ff 100%);--tt-panel:#1d2147;--tt-learn-sh:#1d2147;--tt-chip-sh:#1d2147;--tt-accent:#ff8a3c;--tt-learn-head:#c2410c}
+.tt-roo .scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;shape-rendering:crispEdges}
+.tt-roo .ftg-blurb,.tt-roo .ftg-learn,.tt-roo .ftg-chip{border-radius:6px;border:4px solid #1d2147}
+.tt-roo .ftg-learn .ic{border-radius:4px}
+.tt-roo .roo{animation:rbHop 1.1s cubic-bezier(.3,0,.7,1) infinite}
+@keyframes rbHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-150px)}}
+.tt-roo .cl{animation:rbCl 40s steps(80) infinite}
+@keyframes rbCl{from{transform:translateX(-300px)}to{transform:translateX(1800px)}}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
 <div class="hud">
   <div class="name">Roo Bounce</div>
+  <button class="btn ghost" id="snd" type="button" aria-label="Sound on or off" style="padding:8px 14px">🔊</button>
   <div class="stat"><b id="score">0</b><span>METRES</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>RUN</span></div>
 </div>
 <div class="wrap"><canvas id="cv" aria-label="Roo Bounce game"></canvas></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Oops!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Bounce again</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Oops!</h2><p id="overP"></p><p id="overM" style="font-weight:800;color:#c2410c;margin:-4px 0 14px"></p><div class="row"><button class="btn ghost" id="overLv" type="button">🌏 HASS level</button><button class="btn gold big" id="again">Bounce again</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
@@ -57,9 +71,31 @@ let rng, plats, birds, roo, camY, topGen, maxH, alive, running = false, keys = {
 try { best = +localStorage.getItem("ftg.roo.best") || 0; } catch (e) {}
 $("best").textContent = best;
 
+/* ---------- Answer Ledges: every 110 m a row of three platforms, each with an answer; land on the right one for a super bounce ---------- */
+const H = FTGMaths.create("hass"), SND = FTGSfx("ftg.roo.mute");
+$("snd").textContent = SND.muted ? "🔇" : "🔊";
+$("snd").onclick = () => { $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
+const ROW_EVERY = 1100, AW = 118, ACOL = ["#ff6b5a", "#14a8b8", "#8b5cf6"];
+let rows = [], lastRowH = 0, feedback = null, ledges = { n: 0, ok: 0 }, glow = 0;
+function makeRow(y) {
+  const q = H.ask(3), row = { y, q, done: false, shown: 0, plats: [] }, gap = (W - 3 * AW) / 4;
+  q.opts.forEach((o, i) => { const p = { x: gap + i * (AW + gap), y, w: AW, type: "ans", row, i, vx: 0, gone: false, crumble: 0 }; row.plats.push(p); plats.push(p); });
+  rows.push(row);
+}
+function landLedge(p) {
+  const row = p.row; if (row.done) return;
+  row.done = true; row.pick = p.i; const q = row.q, ok = q.opts[p.i] === q.a;
+  H.answer(q, ok, row.shown ? performance.now() - row.shown : null); ledges.n++;
+  if (ok) {
+    ledges.ok++; roo.vy = -1550; glow = 1.4; SND.ok(); SND.tone(300, 0.5, "triangle", 0.08, 700);
+    for (let i = 0; i < 24; i++) particles.push({ x: roo.x, y: p.y, vx: (Math.random() - 0.5) * 380, vy: -Math.random() * 300, life: 0.8, c: i % 2 ? "#ffc93c" : "#fff4b0" });
+    feedback = { ok: true, text: "Right! Super bounce!", life: 2.2 };
+  } else { SND.no(); feedback = { ok: false, text: `✗ ${q.full}`, why: q.why, life: 4.5 }; }
+}
 function gen(upTo) {
   while (topGen > upTo) {
     const hgt = 600 - topGen, d = Math.max(0, Math.min(1, hgt / 12000));
+    if (hgt > 450 && hgt - lastRowH > ROW_EVERY && !window.__ftgNoLedges) { lastRowH = hgt; topGen -= 80; makeRow(topGen); topGen -= 40; continue; }
     topGen -= 58 + d * 60 + rng() * (30 + d * 30);
     const r = rng();
     const type = hgt < 600 ? "wood" : r < 0.1 + d * 0.08 ? "spring" : r < 0.3 + d * 0.15 ? "move" : r < 0.42 + d * 0.2 ? "crumble" : "wood";
@@ -72,14 +108,15 @@ function gen(upTo) {
   }
 }
 function startRun() {
-  rng = mulberry(seed); plats = []; birds = []; particles = [];
+  rng = mulberry(seed); plats = []; birds = []; particles = []; rows = []; lastRowH = 0; feedback = null; ledges = { n: 0, ok: 0 }; glow = 0;
   plats.push({ x: W / 2 - 50, y: 600, w: 100, type: "wood", vx: 0, gone: false, crumble: 0 });
   topGen = 600; gen(-VH);
   roo = { x: W / 2, y: 560, vx: 0, vy: -760, face: 1, squash: 0 };
   camY = 0; maxH = 0; alive = true; running = true; $("over").classList.remove("on"); hud();
 }
 function die(msg) {
-  alive = false; running = false;
+  alive = false; running = false; SND.tone(520, 0.7, "triangle", 0.1, -420);
+  $("overM").textContent = ledges.n ? `🌏 Answer Ledges: ${ledges.ok} of ${ledges.n} right · HASS level ${H.level()}` : "🌏 Every 110 metres there's an Answer Ledge. Land on the right answer for a super bounce!";
   const m = Math.floor(maxH / 10);
   if (online) {
     raceBest = Math.max(raceBest, m); runsLeft--;
@@ -114,8 +151,9 @@ function step(dt) {
     if (p.gone || roo.vy <= 0) continue;
     if (prevY <= p.y && roo.y >= p.y && roo.x > p.x - 14 && roo.x < p.x + p.w + 14) {
       roo.y = p.y; roo.squash = 1;
-      if (p.type === "spring") { roo.vy = -1350; puff(roo.x, p.y, "#ffc93c"); }
-      else roo.vy = -800;
+      if (p.type === "spring") { roo.vy = -1350; puff(roo.x, p.y, "#ffc93c"); SND.tone(220, 0.35, "sine", 0.1, 600); }
+      else { roo.vy = -800; SND.tone(300, 0.07, "square", 0.025, 120); }
+      if (p.type === "ans") { landLedge(p); break; }
       if (p.type === "crumble") { p.gone = true; puff(p.x + p.w / 2, p.y, "#c98a52"); }
     }
   }
@@ -124,7 +162,7 @@ function step(dt) {
     b.x += b.vx * dt; b.flap += dt * 10; if (b.x < 10 || b.x > W - 10) b.vx *= -1;
     const dx = roo.x - b.x, dy = roo.y - 20 - b.y;
     if (Math.abs(dx) < 30 && Math.abs(dy) < 28) {
-      if (roo.vy > 0 && dy < -4) { b.dead = true; roo.vy = -900; puff(b.x, b.y, "#1d2147"); }
+      if (roo.vy > 0 && dy < -4) { b.dead = true; roo.vy = -900; puff(b.x, b.y, "#1d2147"); SND.noise(0.2, 0.14, 900); SND.tone(700, 0.2, "square", 0.05, -400); }
       else return die("Swooped!");
     }
   }
@@ -136,6 +174,10 @@ function step(dt) {
   maxH = Math.max(maxH, 560 - roo.y);
   gen(camY - VH);
   plats = plats.filter((p) => p.y < camY + VH + 60);
+  rows = rows.filter((r) => r.y < camY + VH + 60);
+  for (const r of rows) if (!r.shown && r.y > camY - 260) { r.shown = performance.now(); SND.ask(); }
+  if (feedback) { feedback.life -= dt; if (feedback.life <= 0) feedback = null; }
+  glow = Math.max(0, glow - dt);
   birds = birds.filter((b) => b.y < camY + VH + 60);
   if (roo.y > camY + VH + 40) die("Oops, you fell!");
   $("score").textContent = Math.floor(maxH / 10);
@@ -162,7 +204,8 @@ function draw(t) {
   if (camY > -40) { ctx.fillStyle = "#57c26a"; ctx.fillRect(0, 620, W, 200); ctx.fillStyle = "#33994a"; ctx.fillRect(0, 640, W, 200); }
   for (const p of plats) {
     if (p.gone) continue;
-    const col = { wood: ["#c98a52", "#5fd068"], move: ["#4a90ff", "#9fd0ff"], crumble: ["#d9a36b", "#e8c49a"], spring: ["#c98a52", "#5fd068"] }[p.type];
+    let col = { wood: ["#c98a52", "#5fd068"], move: ["#4a90ff", "#9fd0ff"], crumble: ["#d9a36b", "#e8c49a"], spring: ["#c98a52", "#5fd068"] }[p.type];
+    if (p.type === "ans") { const r = p.row, right = r.q.opts[p.i] === r.q.a; col = !r.done ? [ACOL[p.i], "#fff4e0"] : right ? ["#2f9e44", "#9be59a"] : r.pick === p.i ? ["#d9363e", "#ffb0b0"] : ["#8a8fa8", "#c9cde0"]; }
     ctx.fillStyle = INK; rr(p.x - 2, p.y - 2, p.w + 4, 20, 9); ctx.fill();
     ctx.fillStyle = col[0]; rr(p.x, p.y, p.w, 15, 7); ctx.fill();
     ctx.fillStyle = col[1]; rr(p.x, p.y, p.w, 6, 5); ctx.fill();
@@ -177,8 +220,39 @@ function draw(t) {
   for (const b of birds) drawBird(b);
   for (const pa of particles) { ctx.globalAlpha = Math.max(0, pa.life * 2); ctx.fillStyle = pa.c; ctx.beginPath(); ctx.arc(pa.x, pa.y, 5, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
+  if (glow > 0) { ctx.globalAlpha = Math.min(0.6, glow); ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(roo.x, roo.y - 30, 46, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   drawRoo();
   ctx.restore();
+}
+// crisp text drawn over the pixel picture: answer labels on the ledges and the question banner
+function wrap(g, text, maxW) { const words = String(text).split(" "), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
+function drawText() {
+  if (!roo || !rows) return;
+  const k = cv.width / W, g = screen; g.setTransform(k, 0, 0, k, 0, 0); g.textAlign = "center"; g.textBaseline = "middle";
+  for (const r of rows) {
+    if (!r.shown) continue;
+    for (const p of r.plats) {
+      const y = p.y - camY, cx = p.x + p.w / 2; if (y < -60 || y > VH + 20) continue;
+      let fs = 15, lines; do { g.font = `700 ${fs}px Fredoka, sans-serif`; lines = wrap(g, r.q.opts[p.i], p.w - 10); fs--; } while ((lines.length > 2 || lines.some((l) => g.measureText(l).width > p.w - 8)) && fs > 9);
+      const h = lines.length * (fs + 3) + 10, by = y - 8 - h;
+      const right = r.q.opts[p.i] === r.q.a, col = !r.done ? ACOL[p.i] : right ? "#2f9e44" : r.pick === p.i ? "#d9363e" : "#8a8fa8";
+      g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.roundRect(p.x + 1, by, p.w - 2, h, 8); g.fill();
+      g.lineWidth = 3; g.strokeStyle = col; g.stroke();
+      g.fillStyle = r.done && !right && r.pick !== p.i ? "#8a8fa8" : INK;
+      lines.forEach((l, j) => g.fillText(l, cx, by + 5 + (fs + 3) * (j + 0.5) + 1));
+    }
+  }
+  const up = rows.find((r) => r.shown && !r.done && r.y - camY < VH + 40);
+  let l1 = null, l2 = null, bg = "rgba(255,255,255,.95)", ink = INK;
+  if (up) { l1 = up.q.q; l2 = "Land on the right answer for a super bounce!"; }
+  else if (feedback) { l1 = feedback.ok ? `✓ ${feedback.text}` : feedback.text; l2 = feedback.ok ? null : feedback.why; bg = feedback.ok ? "rgba(233,255,230,.96)" : "rgba(255,240,239,.96)"; ink = feedback.ok ? "#1f7a34" : "#b8282e"; }
+  if (l1) {
+    g.font = "700 19px Fredoka, sans-serif"; const L1 = wrap(g, l1, W - 50); g.font = "800 13px Nunito, sans-serif"; const L2 = l2 ? wrap(g, l2, W - 50) : [];
+    const h = 14 + L1.length * 23 + L2.length * 17;
+    g.fillStyle = bg; g.beginPath(); g.roundRect(12, 10, W - 24, h, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = ink; g.font = "700 19px Fredoka, sans-serif"; L1.forEach((l, j) => g.fillText(l, W / 2, 10 + 7 + 11 + j * 23));
+    g.fillStyle = "#5b5f78"; g.font = "800 13px Nunito, sans-serif"; L2.forEach((l, j) => g.fillText(l, W / 2, 10 + 7 + L1.length * 23 + 8 + j * 17));
+  }
 }
 function drawBird(b) {
   ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.vx < 0 ? -1 : 1, 1); if (b.dead) ctx.rotate(2.6);
@@ -221,6 +295,7 @@ function frame(t) {
   if (running && alive) step(dt);
   draw(t);
   screen.setTransform(1, 0, 0, 1, 0, 0); screen.imageSmoothingEnabled = false; screen.drawImage(pix, 0, 0, cv.width, cv.height);
+  drawText();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -239,12 +314,41 @@ cv.addEventListener("pointerdown", (e) => { touches.set(e.pointerId, e.clientX);
 cv.addEventListener("pointermove", (e) => { if (touches.has(e.pointerId)) { touches.set(e.pointerId, e.clientX); touchKeys(); } });
 for (const ev of ["pointerup", "pointercancel", "pointerleave"]) cv.addEventListener(ev, (e) => { touches.delete(e.pointerId); touchKeys(); });
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
+$("overLv").onclick = () => FTGMaths.panel(H);
+window.__ftgState = () => ({ roo, camY, maxH, rows, plats, alive, ledges });
 
+/* THEME-JS */
+// title screen: a chunky pixel-art outback sky, stepped ledges with HASS answer flags and a hopping roo
+const THEME = (() => {
+  const P = 20, px = (x, y, w, h, c) => `<rect x="${x * P}" y="${y * P}" width="${w * P}" height="${h * P}" fill="${c}"/>`;
+  const ledge = (x, y, w, c, label) => `${px(x, y, w, 1, c)}${px(x, y + 1, w, 1, "#1d2147")}${label ? `<text x="${(x + w / 2) * P}" y="${(y - 0.4) * P}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="30" fill="#fff" stroke="#1d2147" stroke-width="7" paint-order="stroke">${label}</text>` : ""}`;
+  const cloud = (x, y) => `<g class="cl" style="animation-delay:${-x / 40}s">${px(x, y, 6, 1, "#fff")}${px(x - 1, y + 1, 9, 1, "#fff")}${px(x + 1, y - 1, 3, 1, "#fff")}</g>`;
+  // roo drawn as pixel blocks, facing right
+  const roo = [[3, 0, 1, 2], [5, 0, 1, 2], [2, 2, 5, 3], [6, 3, 2, 1], [1, 5, 5, 4], [0, 8, 2, 1], [-2, 9, 3, 1], [3, 9, 4, 1]];
+  const rooSvg = `<g transform="translate(1180 560)"><g class="roo">${roo.map(([x, y, w, h]) => `<rect x="${x * 12}" y="${y * 12}" width="${w * 12}" height="${h * 12}" fill="#c8743a"/>`).join("")}<rect x="60" y="36" width="12" height="12" fill="#1d2147"/><rect x="24" y="72" width="36" height="24" fill="#f2c79a"/></g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    ${cloud(6, 6)}${cloud(40, 10)}${cloud(66, 4)}
+    ${px(68, 6, 6, 6, "#ffe066")}${px(67, 7, 8, 4, "#ffe066")}
+    ${ledge(4, 34, 10, "#5fd068")}${ledge(10, 26, 7, "#ffc93c", "1788")}${ledge(4, 18, 7, "#3fd6f0", "1901")}${ledge(14, 11, 7, "#ff6b5a", "1770")}
+    ${ledge(58, 34, 10, "#5fd068")}${ledge(52, 28, 7, "#8b5cf6", "NSW")}${ledge(64, 22, 7, "#ff8a3c", "WA")}${ledge(58, 15, 7, "#3fd6f0", "VIC")}
+    ${px(0, 40, 80, 5, "#c2410c")}${px(0, 39, 80, 1, "#ff8a3c")}${Array.from({ length: 16 }, (_, i) => px(i * 5 + 1, 41 + (i % 2), 1, 1, "#8a2c08")).join("")}
+    ${rooSvg}</svg>`;
+  return {
+    cls: "tt-roo",
+    logo: [["#ffd0a0", "#ff8a3c", "#c2410c"], ["#fff07a", "#ffc93c", "#f08c00"], ["#b8f27a", "#5fd04a", "#239a3c"]],
+    art,
+    learn: { icon: "🌏", title: "Answer ledges", text: "Every 110 metres a row of answer ledges appears with a HASS question. Land on the right one for a super bounce!" },
+    chips: () => [["🌏", "HASS level", H.level()], ["🏆", "Highest bounce", `${best || 0} m`], [matchMedia("(pointer:coarse)").matches ? "👆" : "⌨️", "Controls", matchMedia("(pointer:coarse)").matches ? "Hold left or right" : "← → arrow keys"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "roo-bounce", title: "Roo Bounce", kind: "race", multiplayer: false, rank: "high",
   blurb: "Bounce a kangaroo up through the clouds! Land on platforms, boing off springs and stomp the swooping magpies.",
-  howTo: "<p>The roo bounces by itself. Use <b>← →</b>, or hold the left or right side of the screen, to steer.</p><p>Go off one side and you come back on the other. Yellow <b>springs</b> launch you high. Cracked platforms break after one bounce.</p><p>Land on a magpie from above to knock it out, but don't touch it any other way!</p>",
+  howTo: "<p>The roo bounces by itself. Use <b>← →</b>, or hold the left or right side of the screen, to steer.</p><p>Go off one side and you come back on the other. Yellow <b>springs</b> launch you high. Cracked platforms break after one bounce.</p><p>Land on a magpie from above to knock it out, but don't touch it any other way!</p><p><b>🌏 Answer Ledges:</b> every 110 metres there's a row of three coloured platforms, each with an answer about Australia and the world. Land on the right one for a <b>super bounce</b>. A wrong one still holds you up, and shows you the right answer. The questions get harder or easier to match you.</p>",
   hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
+  extraButtons: [{ label: "🌏 HASS level", cls: "ghost", onClick: () => FTGMaths.panel(H, () => kit.refreshTitle()) }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
   onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
 });
