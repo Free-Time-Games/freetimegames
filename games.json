@@ -153,13 +153,15 @@
     {
       "slug": "tunnel-dash",
       "title": "Tunnel Dash",
-      "description": "Dash through a tunnel floating in the sky. Jump the gaps, run up the walls as the whole tunnel spins with you, and steer through the right answer gate for bonus metres and a bubble shield. The maths adapts to you across 12 levels.",
+      "description": "Dash through a tunnel floating in the sky. Jump the gaps and run up the walls as the whole tunnel spins with you. Every 300 m the tunnel stops at three floating islands: answer a maths, English or HASS question on each to hop across, or the island crumbles under you!",
       "genres": [
         "Action",
         "Racing"
       ],
       "subjects": [
         "Maths",
+        "English",
+        "HASS",
         "Brain Breaks"
       ],
       "years": "1–6",
@@ -171,7 +173,7 @@
         5,
         6
       ],
-      "learn": "Adaptive mental maths over 12 levels that start at level 3 and settle where each player gets about 4 in 5 right: number facts, times tables and division, place value, rounding, fractions, decimals and percentages, plus spatial reasoning and quick reactions",
+      "learn": "Adaptive questions in maths, English and HASS, each over 12 levels that settle where each player gets about 4 in 5 right: number facts, times tables, fractions and percentages; spelling, grammar and word meanings; Australian geography, history and civics, plus spatial reasoning and quick reactions",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
@@ -181,6 +183,9 @@
         "reflexes",
         "mental maths",
         "times tables",
+        "spelling",
+        "grammar",
+        "hass",
         "adaptive"
       ],
       "thumb": "games/thumbs/tunnel-dash.jpg",
