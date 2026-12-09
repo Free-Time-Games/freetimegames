@@ -24,7 +24,7 @@ body{background:radial-gradient(circle at 50% 20%,#ffe3c8,#f6b39a 70%,#e88a7a)!i
 .wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
 canvas{display:block;border-radius:26px;box-shadow:0 0 0 10px #fff4e6,0 14px 0 10px #e8c8b0,0 34px 50px rgba(120,40,50,.35);touch-action:none;cursor:pointer}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 /* THEME-CSS */
 .tt-galah{--tt-bg:linear-gradient(#ffb3c7 0%,#ffd0a8 45%,#fff0c0 100%);--tt-panel:rgba(150,40,90,.88);--tt-learn-sh:#c2306e;--tt-chip-sh:#c2306e;--tt-accent:#ff9ec4;--tt-learn-head:#c2306e}
 .tt-galah .scene{position:absolute;inset:0;width:100%;height:100%}
@@ -36,6 +36,14 @@ canvas{display:block;border-radius:26px;box-shadow:0 0 0 10px #fff4e6,0 14px 0 1
 .tt-galah .par2{animation-duration:48s}
 @keyframes glPar{to{transform:translateX(-1600px)}}
 .tt-galah .ftg-blurb{border:3px solid rgba(255,255,255,.4)}
+/* type: hand-lettered Patrick Hand headings, galah pink and plum */
+:root{--ftg-head:"Patrick Hand";--ftg-logo-w:400;--ftg-logo-ink:#7a1f4a}
+html{font-synthesis-weight:none}
+.tt-galah{--tt-chip-ink:#7a1f4a}
+.tt-galah .ftg-learn b{font-size:22px}.tt-galah .ftg-chip b{font-size:21px}
+.btn{font-size:19px}.btn.big{font-size:24px}
+.bar h1,.hud .name{font-weight:400;color:#ffd0e4;-webkit-text-stroke-color:#7a1f4a!important;text-shadow:0 4px 0 #7a1f4a!important}
+.stat b{color:#c2306e;font-size:22px}.card-box h2{color:#c2306e;font-weight:400}
 /* /THEME-CSS */
 </style>
 </head>

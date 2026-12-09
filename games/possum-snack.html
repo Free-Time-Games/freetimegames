@@ -25,24 +25,24 @@ body{background:linear-gradient(#3b3f8f,#8b5cf6 60%,#ff9ab0);transition:backgrou
 .wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
 canvas{display:block;border-radius:26px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,10,50,.35);touch-action:none;cursor:crosshair}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 .hud .btn{padding:8px 14px}
 .worlds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0 12px}
-.worlds button{font:700 14px Fredoka,sans-serif;border:0;border-radius:12px;padding:8px 10px;background:#eef3ff;color:#1d2147;box-shadow:0 3px 0 #c9cde6;cursor:pointer}
+.worlds button{font:700 14px var(--ftg-head,Fredoka),sans-serif;border:0;border-radius:12px;padding:8px 10px;background:#eef3ff;color:#1d2147;box-shadow:0 3px 0 #c9cde6;cursor:pointer}
 .worlds button[aria-pressed="true"]{background:var(--wc,#1d2147);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .worlds button:disabled{opacity:.4;cursor:default}
 .wdesc{font-weight:800;color:#4a4f7a;margin:-4px 0 10px;font-size:14px}
 .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 4px}
-.levels button{font:700 20px Fredoka,sans-serif;border:0;border-radius:14px;padding:8px 0 4px;background:#eef3ff;color:#1d2147;box-shadow:0 4px 0 #c9cde6;cursor:pointer}
+.levels button{font:700 20px var(--ftg-head,Fredoka),sans-serif;border:0;border-radius:14px;padding:8px 0 4px;background:#eef3ff;color:#1d2147;box-shadow:0 4px 0 #c9cde6;cursor:pointer}
 .levels button small{display:block;font-size:12px;letter-spacing:1px;color:#ffb020;min-height:15px}
 .levels button:disabled{opacity:.4;cursor:default}
 .levels button.cur{background:#ffc93c}
 .starsBig{font-size:46px;letter-spacing:6px;margin:-4px 0 10px}
 .snack{background:linear-gradient(#f4fff0,#fff);border:3px solid #bfe8b0;border-radius:18px;padding:10px 12px 12px;margin:0 0 12px;text-align:center}
-.snack .sk{font:900 11px Nunito,sans-serif;color:#3a9a44;letter-spacing:.06em}
-.snack .sq{font:700 18px/1.2 Fredoka,sans-serif;color:#1d2147;margin:4px 0 8px}
+.snack .sk{font:900 11px var(--ftg-body,Nunito),sans-serif;color:#3a9a44;letter-spacing:.06em}
+.snack .sq{font:700 18px/1.2 var(--ftg-head,Fredoka),sans-serif;color:#1d2147;margin:4px 0 8px}
 .snack .so{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.snack .so button{font:700 16px Fredoka,sans-serif;border:0;border-radius:999px;padding:8px 14px;background:#7b4fd0;color:#fff;box-shadow:0 3px 0 #4a2a8a;cursor:pointer}
+.snack .so button{font:700 16px var(--ftg-head,Fredoka),sans-serif;border:0;border-radius:999px;padding:8px 14px;background:#7b4fd0;color:#fff;box-shadow:0 3px 0 #4a2a8a;cursor:pointer}
 .snack .so button.ok{background:#5fd068;box-shadow:0 3px 0 #3a9a44}.snack .so button.no{background:#ff8a8f;box-shadow:0 3px 0 #c8454c}
 .snack.done .so button:not(.ok):not(.no){opacity:.4}
 .snack .sw{font-weight:800;font-size:14px;color:#4a4f7a;margin-top:8px;min-height:0}
@@ -63,6 +63,13 @@ canvas{display:block;border-radius:26px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
 .tt-possum .blink{transform-box:fill-box;transform-origin:center;animation:psBlink 4s infinite}
 @keyframes psBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 .tt-possum .ftg-blurb{border:3px solid rgba(255,154,176,.45)}
+/* type: storybook: soft Baloo headings, handwritten Patrick Hand text, mango and night purple */
+:root{--ftg-head:"Baloo 2";--ftg-body:"Patrick Hand";--ftg-logo-w:800;--ftg-logo-ink:#2a1550}
+html{font-synthesis-weight:none}
+.tt-possum{--tt-chip-ink:#5b2fc8}
+.tt-possum .ftg-blurb{font-size:20px;font-weight:400}.tt-possum .ftg-learn span{font-size:16px;font-weight:400}
+.bar h1,.hud .name{color:#ffb020;-webkit-text-stroke-color:#2a1550;text-shadow:0 4px 0 #2a1550}
+.stat b{color:#6d42d8}.card-box h2{color:#5b2fc8}
 /* /THEME-CSS */
 </style>
 </head>

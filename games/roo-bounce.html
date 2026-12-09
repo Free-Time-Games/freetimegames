@@ -24,7 +24,7 @@ body{background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(255,255,2
 .wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
 canvas{display:block;border-radius:0;image-rendering:pixelated;box-shadow:0 0 0 6px #fff,0 0 0 12px #ff4fa3,12px 12px 0 12px #0b0820;touch-action:none;background:#8fdcff}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 /* THEME-CSS */
 .tt-roo{--tt-bg:linear-gradient(#3a7bd5 0%,#6fb6ff 55%,#bfe6ff 100%);--tt-panel:#1d2147;--tt-learn-sh:#1d2147;--tt-chip-sh:#1d2147;--tt-accent:#ff8a3c;--tt-learn-head:#c2410c}
 .tt-roo .scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;shape-rendering:crispEdges}
@@ -34,6 +34,13 @@ canvas{display:block;border-radius:0;image-rendering:pixelated;box-shadow:0 0 0 
 @keyframes rbHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-150px)}}
 .tt-roo .cl{animation:rbCl 40s steps(80) infinite}
 @keyframes rbCl{from{transform:translateX(-300px)}to{transform:translateX(1800px)}}
+/* type: chunky arcade capitals in heavy Lexend, clear Atkinson body, outback orange */
+:root{--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-w:900}
+.tt-roo{--tt-chip-ink:#1d2147}
+.tt-roo .ftg-logo .lt{text-transform:uppercase;animation-timing-function:steps(4)}
+.tt-roo .ftg-logo{letter-spacing:.02em;font-size:clamp(44px,9vw,104px)}
+.bar h1,.hud .name{font-weight:900;text-transform:uppercase;color:#ff8a3c;-webkit-text-stroke-width:0;text-shadow:3px 3px 0 #1d2147,-2px -2px 0 #1d2147,2px -2px 0 #1d2147,-2px 2px 0 #1d2147}
+.stat b{color:#c2410c;font-weight:900}.card-box h2{color:#c2410c;font-weight:900;text-transform:uppercase}
 /* /THEME-CSS */
 </style>
 </head>
