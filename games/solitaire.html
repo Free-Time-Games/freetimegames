@@ -19,15 +19,15 @@
 body{overflow-x:hidden}
 .table{position:relative;width:min(96vw,980px);flex:1;min-height:min(540px,calc(100vh - 90px));margin:6px auto 24px;touch-action:none;
   background:radial-gradient(circle at 50% 25%,#43c477,#279552 75%);border-radius:28px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12),0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3)}
-.slot{position:absolute;border-radius:10px;border:3px dashed rgba(255,255,255,.45);display:grid;place-items:center;color:rgba(255,255,255,.55);font:700 28px Fredoka,sans-serif}
+.slot{position:absolute;border-radius:10px;border:3px dashed rgba(255,255,255,.45);display:grid;place-items:center;color:rgba(255,255,255,.55);font:700 28px var(--ftg-head,Fredoka),sans-serif}
 .slot.stock{cursor:pointer;border-style:solid}
 .card{position:absolute;border-radius:9px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.25);cursor:pointer;
-  transition:left .18s ease,top .18s ease,transform .18s;font-family:Fredoka,Nunito,sans-serif;color:#1d2147;overflow:hidden;will-change:left,top}
+  transition:left .18s ease,top .18s ease,transform .18s;font-family:var(--ftg-head,Fredoka),var(--ftg-body,Nunito),sans-serif;color:#1d2147;overflow:hidden;will-change:left,top}
 .card.red{color:#e2363b}
 .card .tl{position:absolute;left:7%;top:4%;font-weight:700;line-height:.95;text-align:center;font-size:calc(var(--cw) * .25)}
 .card .tl i{display:block;font-style:normal;font-size:.85em;font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif}
 .card .mid{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw) * .5);font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif;padding-top:18%}
-.card .mid.face{font-family:Fredoka,sans-serif;font-weight:700;font-size:calc(var(--cw) * .48)}
+.card .mid.face{font-family:var(--ftg-head,Fredoka),sans-serif;font-weight:700;font-size:calc(var(--cw) * .48)}
 .card.down{background:linear-gradient(135deg,#2a3470,#1b2250);cursor:default}
 .card.down::after{content:"";position:absolute;inset:7%;border-radius:6px;border:2px solid rgba(255,201,60,.55);
   background:repeating-linear-gradient(45deg,rgba(255,201,60,.12) 0 6px,transparent 6px 12px)}
@@ -36,6 +36,22 @@ body{overflow-x:hidden}
 .card.hint{box-shadow:0 0 0 3px #ffc93c,0 3px 8px rgba(0,0,0,.25)}
 .card.flash{animation:flash .5s}
 @keyframes flash{50%{box-shadow:0 0 0 4px #ff5a5f}}
+/* THEME-CSS */
+.tt-sol{--tt-bg:radial-gradient(ellipse at 50% 40%,#2fa36b 0,#16683f 60%,#0b3d24 100%);--tt-panel:rgba(8,40,24,.9);--tt-learn-sh:#0b3d24;--tt-chip-sh:#0b3d24;--tt-accent:#ffd23c;--tt-learn-head:#16683f;--tt-chip-ink:#0b3d24}
+.tt-sol .card{position:absolute;width:12vh;height:17vh;border-radius:12px;background:#fffdf6;border:4px solid #0b3d24;box-shadow:0 6px 0 rgba(0,0,0,.3);font:400 4.4vh/1 "Abril Fatface",serif;padding:.6vh .8vh;box-sizing:border-box}
+.tt-sol .card i{position:absolute;right:1vh;bottom:.6vh;font-style:normal;font-size:7vh}
+.tt-sol .card.r{color:#d32f2f}.tt-sol .card.k{color:#1d2147}
+.tt-sol .card.bk{background:repeating-linear-gradient(45deg,#c62828 0 8px,#e53935 8px 16px)}
+.tt-sol .fan .card{transform-origin:50% 140%;animation:slFan 4s ease-in-out infinite}
+@keyframes slFan{0%,100%{transform:rotate(calc(var(--r) * .4))}50%{transform:rotate(var(--r))}}
+.tt-sol .bounce{animation:slBounce 2.6s cubic-bezier(.3,0,.7,1) infinite}
+@keyframes slBounce{0%{transform:translate(0,0)}25%{transform:translate(-3vw,22vh)}50%{transform:translate(-6vw,6vh)}75%{transform:translate(-9vw,24vh)}100%{transform:translate(-12vw,12vh);opacity:0}}
+:root{--ftg-display:"Abril Fatface";--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-ink:#0b3d24}
+.tt-sol .ftg-logo{font-size:clamp(56px,11vw,128px);letter-spacing:.01em}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#fffdf6;-webkit-text-stroke-color:#0b3d24;text-shadow:0 4px 0 #0b3d24}
+.stat b,.card-box h2{color:#16683f}
+@media (max-width:700px){.tt-sol .card{opacity:.35}}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -238,7 +254,24 @@ document.getElementById("draw").addEventListener("click", (e) => {
   document.querySelectorAll("#draw .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); deal();
 });
 addEventListener("resize", () => layout());
+/* THEME-JS */
+// title screen: green felt, a fanned hand of cards, a column counting down and a winning card bouncing away
+const THEME = (() => {
+  const c = (t, s, red, extra = "") => `<div class="card ${red ? "r" : "k"}" ${extra}>${t}<i>${s}</i></div>`;
+  const fan = [["A", "♠", 0], ["K", "♥", 1], ["Q", "♣", 0], ["J", "♦", 1]].map(([t, s, r], i) => c(t, s, r, `style="left:${4 + i * 2.2}vw;top:16vh;--r:${(i - 1.5) * 14}deg"`)).join("");
+  const col = [["K", "♠", 0], ["Q", "♥", 1], ["J", "♠", 0], ["10", "♦", 1], ["9", "♣", 0]].map(([t, s, r], i) => c(t, s, r, `style="right:5vw;top:${12 + i * 7}vh"`)).join("");
+  const art = `<div class="fan">${fan}</div>${col}<div class="card bk" style="left:3vw;bottom:8vh"></div><div class="card bk" style="left:4vw;bottom:9vh"></div><div class="bounce" style="position:absolute;right:20vw;top:10vh">${c("A", "♥", 1, 'style="position:relative"')}</div>`;
+  return {
+    cls: "tt-sol",
+    logo: [["#fffdf6", "#f1e6c8", "#c8b27a"], ["#ffcdd2", "#e53935", "#8e1b1b"]],
+    art,
+    learn: { icon: "🂡", title: "Ace up to King", text: "Count down in alternating colours, then build each suit from Ace up to King. Sorting, sequencing and a bit of patience." },
+    chips: () => [["🃏", "Goal", "Ace → King"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "2–6"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "solitaire", title: "Solitaire", kind: "race", rank: "high",
   blurb: "Build each suit from Ace up to King. Play on your own, or race your whole class on the exact same deal!",
   howTo: "<p>Move cards onto the bottom piles going <b>down in number</b> and swapping between red and black. Only a King can go in an empty space.</p><p>Build each suit from <b>Ace to King</b> in the four spots at the top. Tap the deck when you're stuck.</p><p><b>Class race:</b> everyone gets the same deal. Most cards sorted when time runs out wins.</p>",

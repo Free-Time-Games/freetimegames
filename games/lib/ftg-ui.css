@@ -202,3 +202,5 @@ button,input,select{font:inherit;color:inherit}
 @keyframes ftgBob{50%{transform:translateY(-14px)}}
 .ftg-art .twinkle{animation:ftgTw 2.6s ease-in-out infinite}
 @keyframes ftgTw{50%{opacity:.15}}
+/* a game's eye-catching display font (logo, title bar, card headings); buttons and tiles keep the readable --ftg-head */
+.ftg-logo,.bar h1,.ftg-learn b,.card-box h2,.ftg-card h2{font-family:var(--ftg-display,var(--ftg-head,Fredoka)),var(--ftg-head,Fredoka),sans-serif}

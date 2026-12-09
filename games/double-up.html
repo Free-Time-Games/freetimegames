@@ -22,13 +22,13 @@
   box-shadow:inset 0 -8px 0 rgba(0,0,0,.1),0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3)}
 .bg{position:absolute;width:var(--t);height:var(--t);border-radius:14px;background:#ffe2a6;box-shadow:inset 0 4px 0 rgba(160,100,20,.25)}
 .tile{position:absolute;width:var(--t);height:var(--t);border-radius:14px;display:grid;place-items:center;
-  font:700 calc(var(--t) * .4)/1 Fredoka,sans-serif;transition:transform .12s ease-in-out;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+  font:700 calc(var(--t) * .4)/1 var(--ftg-head,Fredoka),sans-serif;transition:transform .12s ease-in-out;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
 .tile.new{animation:appear .18s ease-out}
 .tile.merged .in{animation:pop .2s ease-out}
 .tile .in{display:block}
 @keyframes appear{from{opacity:0;scale:.3}}
 @keyframes pop{50%{transform:scale(1.18)}}
-.ladder{display:flex;flex-direction:column-reverse;gap:5px;font:600 14px Fredoka,sans-serif}
+.ladder{display:flex;flex-direction:column-reverse;gap:5px;font:600 14px var(--ftg-head,Fredoka),sans-serif}
 .ladder span{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--ink2);text-align:center;min-width:86px;box-shadow:0 3px 0 rgba(29,33,71,.12)}
 .ladder span.got{color:#2a1d00;background:var(--gold)}
 .ladder span.got:last-child{animation:pop .3s}
@@ -36,6 +36,20 @@
 @media (pointer:coarse){.pad{display:flex}}
 @media (max-width:760px){.ladder{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:94vw}.ladder span{min-width:0}}
 @media (max-height:560px){.board{--s:min(90vw,calc(100vh - 100px),520px)}}
+/* THEME-CSS */
+.tt-double{--tt-bg:radial-gradient(circle at 50% 30%,#fff8ec 0,#ffe0b2 60%,#ffcc80 100%);--tt-panel:rgba(121,56,0,.9);--tt-learn-sh:#c25e00;--tt-chip-sh:#c25e00;--tt-accent:#ffb74d;--tt-learn-head:#c25e00;--tt-chip-ink:#7a3a00}
+.tt-double .tl{animation:duFloat 4s ease-in-out infinite}
+@keyframes duFloat{50%{transform:translateY(-18px) rotate(4deg)}}
+.tt-double .mL{animation:duL 3s ease-in-out infinite}.tt-double .mR{animation:duR 3s ease-in-out infinite}
+@keyframes duL{0%,20%{transform:translateX(0);opacity:1}50%{transform:translateX(70px);opacity:1}55%,100%{transform:translateX(70px);opacity:0}}
+@keyframes duR{0%,20%{transform:translateX(0);opacity:1}50%{transform:translateX(-70px);opacity:1}55%,100%{transform:translateX(-70px);opacity:0}}
+.tt-double .mN{transform-box:fill-box;transform-origin:center;animation:duPop 3s ease-in-out infinite}
+@keyframes duPop{0%,50%{transform:scale(0);opacity:0}60%{transform:scale(1.2);opacity:1}70%,92%{transform:scale(1);opacity:1}100%{opacity:0}}
+:root{--ftg-display:"Lilita One";--ftg-head:"Baloo 2";--ftg-logo-ink:#5a2a00}
+.tt-double .ftg-logo{font-size:clamp(58px,12vw,138px);letter-spacing:.01em}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffb74d;-webkit-text-stroke-color:#5a2a00;text-shadow:0 4px 0 #5a2a00}
+.stat b,.card-box h2{color:#e65100}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -169,7 +183,27 @@ document.getElementById("undo").onclick = () => {
   board.querySelectorAll(".tile").forEach((el) => el.remove()); render();
 };
 document.getElementById("new").onclick = newGame; document.getElementById("again").onclick = newGame;
+/* THEME-JS */
+// title screen: number tiles floating, and two 8s sliding together to make 16
+const THEME = (() => {
+  const C = { 2: "#fff3e0", 4: "#ffe0b2", 8: "#ffb74d", 16: "#ff9800", 32: "#f57c00", 64: "#e64a19", 128: "#ffd23c", 256: "#ffca28" };
+  const tile = (x, y, n, cls = "tl", d = 0) => `<g transform="translate(${x} ${y})"><g class="${cls}" style="animation-delay:${d}s"><rect x="-70" y="-70" width="140" height="140" rx="22" fill="${C[n]}" stroke="#5a2a00" stroke-width="7"/><text x="0" y="${n > 64 ? 22 : 28}" text-anchor="middle" font-family="Lilita One" font-size="${n > 64 ? 62 : 80}" fill="${n > 4 ? "#fff" : "#7a3a00"}" stroke="#5a2a00" stroke-width="${n > 4 ? 6 : 0}" paint-order="stroke">${n}</text></g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    ${tile(170, 220, 2, "tl", 0)}${tile(320, 420, 4, "tl", -1)}${tile(140, 640, 32, "tl", -2)}${tile(1440, 200, 128, "tl", -.5)}${tile(1300, 420, 64, "tl", -1.5)}
+    ${tile(1350, 660, 8, "mL")}${tile(1490, 660, 8, "mR")}${tile(1420, 660, 16, "mN")}
+    <text x="60" y="880" font-family="Lilita One" font-size="56" fill="#c25e00" opacity=".55">2 → 4 → 8 → 16 → 32</text></svg>`;
+  const best = () => { try { return +localStorage.getItem("ftg.doubleup.best") || 0; } catch (e) { return 0; } };
+  return {
+    cls: "tt-double",
+    logo: [["#fff3e0", "#ffb74d", "#e65100"], ["#ffe8a0", "#ffca28", "#c79100"]],
+    art,
+    learn: { icon: "✖️2", title: "Double it!", text: "Join two matching tiles to double them: 2, 4, 8, 16… How high up the doubling ladder can you climb?" },
+    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Best score", String(best())], ["🎂", "Years", "2–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Swipe" : "Arrow keys"]]; }
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "double-up", title: "Double Up", kind: "race", rank: "high",
   blurb: "Slide the tiles and join matching numbers to double them. Climb the doubling ladder, or race your class for the highest score!",
   howTo: "<p>Swipe or use the arrow keys to slide every tile. When two tiles with the <b>same number</b> touch, they join into one tile worth <b>double</b>.</p><p>Each join adds to your score. Try to reach 2048!</p><p><b>Class race:</b> highest score when the timer runs out wins.</p>",

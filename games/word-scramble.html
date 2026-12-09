@@ -17,15 +17,29 @@
 <script src="lib/ftg-kit.js"></script>
 <style>
 .box{width:min(94vw,680px);background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center}
-.clue{background:#fff6d6;border-radius:20px;padding:14px;font:700 21px Fredoka,sans-serif;margin:0 0 16px;box-shadow:inset 0 -5px 0 #ffd66b}
+.clue{background:#fff6d6;border-radius:20px;padding:14px;font:700 21px var(--ftg-head,Fredoka),sans-serif;margin:0 0 16px;box-shadow:inset 0 -5px 0 #ffd66b}
 .slots,.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:76px;margin:12px 0}
-.t{width:60px;height:68px;border-radius:16px;border:0;font:700 34px Fredoka,sans-serif;cursor:pointer;color:#5a3500;background:var(--gold);box-shadow:0 6px 0 #d58e12;transition:transform .1s}
+.t{width:60px;height:68px;border-radius:16px;border:0;font:700 34px var(--ftg-head,Fredoka),sans-serif;cursor:pointer;color:#5a3500;background:var(--gold);box-shadow:0 6px 0 #d58e12;transition:transform .1s}
 .t:active{transform:translateY(5px);box-shadow:0 1px 0 #d58e12}
-.slot{width:60px;height:68px;border-radius:16px;background:#f4f6ff;border:3px dashed #c9cde6;display:grid;place-items:center;font:700 34px Fredoka,sans-serif}
+.slot{width:60px;height:68px;border-radius:16px;background:#f4f6ff;border:3px dashed #c9cde6;display:grid;place-items:center;font:700 34px var(--ftg-head,Fredoka),sans-serif}
 .slot.full{border-style:solid;border-color:#1d2147;background:#fff}
 .win .slot{background:#d4f7e3;border-color:#22c06b}
 .row2{display:flex;gap:10px;justify-content:center}
 .cups{font-size:22px;margin-top:14px;min-height:30px}
+/* THEME-CSS */
+.tt-scramble{--tt-bg:radial-gradient(ellipse at 50% 40%,#3c4a40 0,#26302a 70%,#1a201c 100%);--tt-panel:rgba(20,26,22,.92);--tt-learn-sh:#8d6e63;--tt-chip-sh:#8d6e63;--tt-accent:#ffb3c7;--tt-learn-head:#6d4c41;--tt-chip-ink:#3e2723}
+.tt-scramble .frame{position:absolute;inset:2vh 2vw;border:2.2vh solid #8d5a33;border-radius:14px;box-shadow:inset 0 0 0 4px #5d3a1f,0 0 0 4px #5d3a1f}
+.tt-scramble .tile{position:absolute;width:9vh;height:9vh;border-radius:12px;background:linear-gradient(#ffe0b2,#ffcc80);border:4px solid #5d3a1f;box-shadow:0 5px 0 #5d3a1f;display:grid;place-items:center;font:400 6vh/1 "Cabin Sketch",sans-serif;color:#3e2723;animation:wsJumble 4s ease-in-out infinite}
+@keyframes wsJumble{0%,20%{transform:translate(var(--x0),var(--y0)) rotate(var(--r))}45%,80%{transform:translate(var(--x1),0) rotate(0)}100%{transform:translate(var(--x0),var(--y0)) rotate(var(--r))}}
+.tt-scramble .chalk{position:absolute;font:400 3.4vh/1.2 "Cabin Sketch",sans-serif;color:rgba(255,255,255,.75)}
+.tt-scramble .cup{position:absolute;font-size:7vh;animation:ftgBob 2.6s ease-in-out infinite}
+:root{--ftg-display:"Cabin Sketch";--ftg-logo-ink:#1a201c}
+.tt-scramble .ftg-logo{font-size:clamp(40px,7.4vw,90px)}
+.tt-scramble .ftg-learn b{font-size:22px}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke-color:#1a201c;text-shadow:0 4px 0 #1a201c}
+.stat b,.card-box h2{color:#6d4c41}
+@media (max-width:700px){.tt-scramble .chalk,.tt-scramble .tile{display:none}}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -77,7 +91,25 @@ function check() {
 $("undo").onclick = () => { const t = picked.pop(); if (t) { t.used = false; draw(); } };
 $("clear").onclick = () => { picked.forEach((t) => (t.used = false)); picked = []; draw(); };
 $("skip").onclick = next;
+/* THEME-JS */
+// title screen: a café chalkboard with wooden letter tiles jumbling and un-jumbling, chalk clues and cupcakes
+const THEME = (() => {
+  const word = "CAKE", mix = [2, 0, 3, 1];
+  const tiles = word.split("").map((ch, i) => `<div class="tile" style="left:5vw;top:30vh;--x1:${i * 10.5}vh;--x0:${mix[i] * 10.5}vh;--y0:${(i % 2 ? -1 : 1) * 2.5}vh;--r:${(i - 1.5) * 9}deg">${ch}</div>`).join("");
+  const tiles2 = "TEA".split("").map((ch, i) => `<div class="tile" style="right:5vw;top:55vh;--x1:${-i * 10.5}vh;--x0:${-[1, 2, 0][i] * 10.5}vh;--y0:${(i % 2 ? 1 : -1) * 2.5}vh;--r:${(1 - i) * 10}deg;animation-delay:-2s">${"AET"[i]}</div>`).join("");
+  const art = `<div class="frame"></div>${tiles}${tiles2}<div class="chalk" style="left:5vw;top:15vh">Clue: a sweet birthday treat</div><div class="chalk" style="right:5vw;top:42vh">Clue: a hot drink</div>
+    <div class="cup" style="left:6vw;bottom:8vh">🧁</div><div class="cup" style="left:13vw;bottom:9vh;animation-delay:-1s">🧁</div><div class="cup" style="right:8vw;bottom:10vh;animation-delay:-.5s">☕</div>`;
+  return {
+    cls: "tt-scramble",
+    logo: [["#fff", "#f0ece0", "#b8b0a0"], ["#ffd6e0", "#ff8fab", "#c2185b"], ["#fff3c0", "#ffd56b", "#d39e00"]],
+    art,
+    learn: { icon: "🧁", title: "Unscramble the word", text: "Read the clue, then tap the letter tiles in the right order to spell the word and earn cupcakes for the café." },
+    chips: () => [["🧁", "Earn", "Cupcakes"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "2–4"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "word-scramble", title: "Word Scramble Café", kind: "race", rank: "high",
   blurb: "The café's letter tiles got jumbled! Use the clue to spell each word, then race your class to earn the most cupcakes.",
   howTo: "<p>Read the clue, then tap the letter tiles in the right order to spell the word.</p><p>Made a mistake? Tap <b>Undo</b>. Each word you get right earns a cupcake.</p><p><b>Class race:</b> everyone gets the same words. Most cupcakes when time runs out wins.</p>",

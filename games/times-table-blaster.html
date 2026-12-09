@@ -20,7 +20,7 @@
 .qcard{background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center;position:relative;overflow:hidden}
 .timebar{height:12px;border-radius:12px;background:#eef3ff;overflow:hidden;margin-bottom:12px}
 .timebar i{display:block;height:100%;background:linear-gradient(90deg,#22c06b,#ffc93c);border-radius:12px;transition:width 1s linear}
-.q{font:700 clamp(56px,14vw,110px)/1 Fredoka,sans-serif;color:var(--ink);margin:6px 0 2px}
+.q{font:700 clamp(56px,14vw,110px)/1 var(--ftg-head,Fredoka),sans-serif;color:var(--ink);margin:6px 0 2px}
 .q.good{animation:pop .3s}.q.bad{animation:shake .3s;color:#ff5a5f}
 @keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -29,6 +29,21 @@
 .boom{position:absolute;inset:0;pointer-events:none}
 .boom i{position:absolute;width:10px;height:10px;border-radius:50%;animation:fly .6s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+/* THEME-CSS */
+.tt-blaster{--tt-bg:radial-gradient(circle at 75% 25%,#4a2f99 0,#1a1450 45%,#070720 100%);--tt-panel:rgba(10,8,40,.9);--tt-learn-sh:#2a1d7a;--tt-chip-sh:#2a1d7a;--tt-accent:#ff4fd8;--tt-learn-head:#4a2f99;--tt-chip-ink:#1a1450}
+.tt-blaster .rocket{animation:tbRocket 2.4s ease-in-out infinite}
+@keyframes tbRocket{50%{transform:translate(18px,-26px) rotate(-3deg)}}
+.tt-blaster .flame{transform-box:fill-box;transform-origin:100% 50%;animation:tbFlame .18s ease-in-out infinite alternate}
+@keyframes tbFlame{to{transform:scaleX(1.35)}}
+.tt-blaster .rock{animation:tbRock 9s linear infinite}
+@keyframes tbRock{from{transform:translateX(0) rotate(0)}to{transform:translateX(-1900px) rotate(-360deg)}}
+.tt-blaster .laser{animation:tbLaser 2.2s ease-out infinite}
+@keyframes tbLaser{0%,60%{opacity:0;transform:translateX(0)}65%{opacity:1}100%{opacity:0;transform:translateX(900px)}}
+:root{--ftg-display:"Russo One";--ftg-head:"Lexend";--ftg-logo-ink:#070720}
+.tt-blaster .ftg-logo{font-size:clamp(46px,9vw,110px)}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#7cf2ff;-webkit-text-stroke-color:#070720;text-shadow:0 4px 0 #070720}
+.stat b,.card-box h2{color:#5b2fc8}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -96,7 +111,28 @@ addEventListener("keydown", (e) => { const n = +e.key; if (playing && n >= 1 && 
 $("go").onclick = start;
 $("again").onclick = () => { $("over").classList.remove("on"); start(); };
 $("table").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; table = b.dataset.t; document.querySelectorAll("#table .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+/* THEME-JS */
+// title screen: a rocket in deep space blasting times-table asteroids as they drift past
+const THEME = (() => {
+  const stars = Array.from({ length: 70 }, (_, i) => `<circle class="twinkle" cx="${(i * 211) % 1600}" cy="${(i * 97) % 900}" r="${1.3 + (i % 3)}" fill="#fff" style="animation-delay:${-(i % 9) * 0.3}s"/>`).join("");
+  const rock = (y, t, d, s) => `<g transform="translate(1700 ${y})"><g class="rock" style="animation-delay:${d}s;animation-duration:${s}s"><path d="M-70 -20 L-40 -62 L20 -70 L66 -30 L60 34 L10 66 L-50 52 L-76 16Z" fill="#6d5a8c" stroke="#1a1450" stroke-width="7"/><circle cx="-20" cy="-20" r="12" fill="#55456e"/><circle cx="26" cy="22" r="9" fill="#55456e"/><text y="14" text-anchor="middle" font-family="Russo One" font-size="38" fill="#fff" stroke="#1a1450" stroke-width="6" paint-order="stroke">${t}</text></g></g>`;
+  const rocket = `<g transform="translate(250 520)"><g class="rocket"><path class="flame" d="M-120 0 L-60 -26 L-60 26Z" fill="#ffb020"/><path d="M-60 -36 L80 -36 Q150 0 80 36 L-60 36Z" fill="#eceff1" stroke="#070720" stroke-width="7"/><circle cx="40" cy="0" r="18" fill="#7cf2ff" stroke="#070720" stroke-width="6"/>
+    <path d="M-40 -36 L-80 -80 L-10 -36Z M-40 36 L-80 80 L-10 36Z" fill="#ff4fd8" stroke="#070720" stroke-width="6"/></g>
+    <rect class="laser" x="160" y="-5" width="120" height="10" rx="5" fill="#7cf2ff"/></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${stars}<circle cx="1360" cy="190" r="90" fill="#ff8a65" opacity=".85"/><ellipse cx="1360" cy="190" rx="150" ry="26" fill="none" stroke="#ffd0b0" stroke-width="8" opacity=".8"/>
+    ${rock(300, "7 × 8", 0, 9)}${rock(560, "6 × 6", -3, 11)}${rock(780, "9 × 4", -6, 8)}${rocket}</svg>`;
+  const best = () => { try { return +localStorage.getItem("ftg.ttb.best") || 0; } catch (e) { return 0; } };
+  return {
+    cls: "tt-blaster",
+    logo: [["#c8fbff", "#4fe3f0", "#0b8fb0"], ["#ffd0f5", "#ff4fd8", "#b0189a"], ["#fff3b0", "#ffd23c", "#e0a000"]],
+    art,
+    learn: { icon: "⏱️", title: "60 seconds. Go!", text: "Blast through as many times-table questions as you can, from 2× to 12×. Fast and right beats fast and wrong!" },
+    chips: () => [["🏆", "Best score", String(best())], ["⏱️", "Timer", "60 seconds"], ["🎂", "Years", "3–6"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "times-table-blaster", title: "Times Table Blaster", kind: "race", rank: "high",
   blurb: "60 seconds on the clock. Pick the right answers to blast through as many times-table questions as you can!",
   howTo: "<p>A times-table question appears. Tap the right answer from the four buttons, or press keys 1 to 4.</p><p>Get answers in a row to build a <b>streak</b> for bonus points. Wrong answers cost 3 seconds.</p><p><b>Class race:</b> highest score after 60 seconds wins.</p>",

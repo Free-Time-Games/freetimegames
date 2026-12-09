@@ -16,7 +16,7 @@
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <style>
-.q{font:700 clamp(26px,5vw,40px)/1 Fredoka,sans-serif;text-align:center;margin:4px 0 8px;min-height:1em}
+.q{font:700 clamp(26px,5vw,40px)/1 var(--ftg-head,Fredoka),sans-serif;text-align:center;margin:4px 0 8px;min-height:1em}
 .q b{color:var(--gold)}
 .field{position:relative}
 canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3);touch-action:none;background:#ffe7b0}
@@ -24,13 +24,26 @@ canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
 .start>div{background:#fff;border-radius:26px;padding:22px 26px;box-shadow:var(--sh)}
 .q{background:#fff;border-radius:999px;padding:8px 26px;box-shadow:var(--sh-sm);width:max-content;margin:4px auto 10px!important}
 .start.hide{display:none}
-.start h2{font:700 34px Fredoka,sans-serif;margin:0 0 6px}
+.start h2{font:700 34px var(--ftg-head,Fredoka),sans-serif;margin:0 0 6px}
 .start p{color:var(--muted);font-weight:700;margin:0 0 16px}
 .pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:6px;justify-content:center;margin:12px auto 0}
 .pad .btn{font-size:22px}
 .pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
 @media (pointer:fine){.pad{display:none}}
 .lives{letter-spacing:2px}
+/* THEME-CSS */
+.tt-snake{--tt-bg:repeating-conic-gradient(#8fd47f 0 25%,#7cc66d 0 50%) 0 0/90px 90px;--tt-panel:rgba(20,70,30,.9);--tt-learn-sh:#1b5e20;--tt-chip-sh:#1b5e20;--tt-accent:#ff5252;--tt-learn-head:#2e7d32;--tt-chip-ink:#1b5e20}
+.tt-snake .sg{animation:nsWig 1.4s ease-in-out infinite}
+@keyframes nsWig{50%{transform:translateY(-22px)}}
+.tt-snake .tongue{transform-box:fill-box;transform-origin:0 50%;animation:nsTongue .6s ease-in-out infinite alternate}
+@keyframes nsTongue{from{transform:scaleX(.3)}to{transform:scaleX(1)}}
+.tt-snake .ap{animation:ftgBob 2.4s ease-in-out infinite}
+:root{--ftg-display:"Boogaloo";--ftg-logo-ink:#0f3d14}
+.tt-snake .ftg-logo{font-size:clamp(60px,12.5vw,146px);letter-spacing:.02em}
+.tt-snake .ftg-learn b{font-size:23px}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#d4ff8a;-webkit-text-stroke-color:#0f3d14;text-shadow:0 4px 0 #0f3d14}
+.stat b,.card-box h2{color:#2e7d32}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -179,7 +192,26 @@ document.querySelector(".pad").addEventListener("click", (e) => { const b = e.ta
 document.getElementById("topic").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; topic = b.dataset.t; document.querySelectorAll("#topic .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
 document.getElementById("go").onclick = start;
 let online = false, kit;
+/* THEME-JS */
+// title screen: a wiggly snake heading for the apple with the right answer
+const THEME = (() => {
+  const segs = Array.from({ length: 9 }, (_, i) => { const x = 120 + i * 58; return `<g transform="translate(${x} 700)"><g class="sg" style="animation-delay:${-i * 0.15}s"><circle r="${36 - i * 0.6}" fill="${i % 2 ? "#43a047" : "#66bb6a"}" stroke="#0f3d14" stroke-width="6"/>${i === 8 ? `<circle cx="10" cy="-12" r="9" fill="#fff"/><circle cx="13" cy="-12" r="5" fill="#0f3d14"/><g transform="translate(34 6)"><path class="tongue" d="M0 0 L26 0 L34 -8 M26 0 L34 8" stroke="#e53935" stroke-width="5" fill="none"/></g>` : ""}</g></g>`; }).reverse().join("");
+  const apple = (x, y, n, d) => `<g transform="translate(${x} ${y})"><g class="ap" style="animation-delay:${d}s"><circle r="52" fill="#ff5252" stroke="#7f1010" stroke-width="6"/><path d="M0 -50 q4 -22 18 -28" stroke="#5d4037" stroke-width="7" fill="none"/><ellipse cx="22" cy="-64" rx="16" ry="8" fill="#43a047"/><text y="18" text-anchor="middle" font-family="Boogaloo" font-size="54" fill="#fff" stroke="#7f1010" stroke-width="6" paint-order="stroke">${n}</text></g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${segs}
+    <g transform="translate(60 120)"><rect x="-10" y="-60" width="300" height="100" rx="22" fill="#fff" stroke="#0f3d14" stroke-width="6"/><text x="140" y="12" text-anchor="middle" font-family="Boogaloo" font-size="64" fill="#0f3d14">7 + 5 = ?</text></g>
+    ${apple(1490, 360, 12, 0)}${apple(1370, 560, 11, -0.8)}${apple(1500, 760, 75, -1.6)}</svg>`;
+  const best = () => { try { return +localStorage.getItem("ftg.snake.best") || 0; } catch (e) { return 0; } };
+  return {
+    cls: "tt-snake",
+    logo: [["#e6ffb0", "#9ccc65", "#33691e"], ["#ffd0d0", "#ff5252", "#b71c1c"]],
+    art,
+    learn: { icon: "🐍", title: "Gobble the answer", text: "A question pops up: steer to the apple with the right answer. Quick recall of +, − and × facts keeps your snake growing." },
+    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Best score", String(best())], ["🎂", "Years", "1–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Swipe" : "Arrow keys"]]; }
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "number-snake", title: "Number Snake", kind: "race", rank: "high",
   blurb: "Steer the snake to gobble the right answer. Play on your own, or race your class to answer the most!",
   howTo: "<p>A sum appears at the top. Steer the snake with the arrow keys or by swiping, and eat the bubble with the <b>right answer</b>.</p><p>Right answers make you longer and faster. Wrong answers and crashes cost a life. You have 3!</p><p><b>Class race:</b> most correct answers before time runs out wins.</p>",

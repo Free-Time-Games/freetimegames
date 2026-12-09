@@ -21,17 +21,31 @@ html,body{height:100%;overflow:hidden}
 body{background:#8a5530 repeating-linear-gradient(0deg,#8a5530 0 90px,#7d4b29 90px 93px)!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
-.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 .hearts{font-size:26px;letter-spacing:2px;filter:drop-shadow(0 3px 0 rgba(29,33,71,.3))}
 .rule{position:fixed;left:50%;top:74px;transform:translateX(-50%) rotate(-1.5deg);z-index:10;background:#2c4a3c;border:8px solid #a8693a;border-radius:10px;padding:10px 26px 12px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 8px 0 rgba(60,30,10,.35),0 16px 30px rgba(40,20,5,.3);text-align:center;pointer-events:none;transition:transform .25s}
-.rule small{display:block;font:700 13px Fredoka,sans-serif;color:rgba(255,255,255,.65);letter-spacing:.08em}
-.rule b{font:600 clamp(24px,4.2vw,36px)/1.1 Fredoka,sans-serif;color:#fffbe8;text-shadow:0 0 1px #fff,1px 1px 0 rgba(255,255,255,.25),-1px 0 0 rgba(255,255,255,.15)}
+.rule small{display:block;font:700 13px var(--ftg-head,Fredoka),sans-serif;color:rgba(255,255,255,.65);letter-spacing:.08em}
+.rule b{font:600 clamp(24px,4.2vw,36px)/1.1 var(--ftg-head,Fredoka),sans-serif;color:#fffbe8;text-shadow:0 0 1px #fff,1px 1px 0 rgba(255,255,255,.25),-1px 0 0 rgba(255,255,255,.15)}
 .rule.pop{transform:translateX(-50%) rotate(-1.5deg) scale(1.15)}
 .rule .bar2{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}
 .rule .bar2 i{display:block;height:100%;background:#fffbe8;width:100%;opacity:.8}
 .hud .name{-webkit-text-stroke-color:#5a2d12!important;text-shadow:0 4px 0 #5a2d12!important}
 .pick{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .pick .btn{justify-content:center}
+/* THEME-CSS */
+.tt-fruit{--tt-bg:radial-gradient(circle at 50% 35%,#7b4b33 0,#4e2c1c 70%,#2e1a10 100%);--tt-panel:rgba(30,60,20,.9);--tt-learn-sh:#2e7d32;--tt-chip-sh:#2e7d32;--tt-accent:#ff4f7a;--tt-learn-head:#2e7d32;--tt-chip-ink:#1b5e20}
+.tt-fruit .fz{position:absolute;left:0;bottom:-120px;font-size:84px;line-height:1;animation:fcToss 3.4s cubic-bezier(.35,0,.65,1) infinite}
+.tt-fruit .fz b{position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);font:400 34px/1 "Titan One",sans-serif;color:#fff;-webkit-text-stroke:6px #2e1a10;paint-order:stroke fill}
+@keyframes fcToss{0%{transform:translate(var(--x),0) rotate(0)}50%{transform:translate(calc(var(--x) + var(--dx)),-78vh) rotate(200deg)}100%{transform:translate(calc(var(--x) + var(--dx) * 2),0) rotate(400deg)}}
+.tt-fruit .slash{position:absolute;height:10px;width:46vw;border-radius:99px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0;animation:fcSlash 3.4s ease-out infinite}
+@keyframes fcSlash{0%,40%{opacity:0;transform:rotate(-24deg) scaleX(.2)}45%{opacity:.95;transform:rotate(-24deg) scaleX(1)}60%,100%{opacity:0;transform:rotate(-24deg) scaleX(1)}}
+.tt-fruit .grain{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 3px,transparent 3px 90px)}
+:root{--ftg-display:"Titan One";--ftg-logo-ink:#2e1a10}
+.tt-fruit .ftg-logo{font-size:clamp(56px,11vw,130px)}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ff4f7a;-webkit-text-stroke-color:#2e1a10;text-shadow:0 4px 0 #2e1a10}
+.stat b,.card-box h2{color:#2e7d32}
+@media (max-width:700px){.tt-fruit .fz{font-size:60px}}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -316,7 +330,23 @@ document.querySelectorAll("#pickBox [data-lv]").forEach((b) => (b.onclick = () =
 $("again").onclick = () => start();
 $("lvl").onclick = () => { $("over").classList.remove("on"); $("pickBox").classList.add("on"); };
 
+/* THEME-JS */
+// title screen: a chopping board with numbered fruit tossed up, a slash, and a cane toad to avoid
+const THEME = (() => {
+  const fr = [["🍉", 12, "8vw", "6vw", 0], ["🍊", 7, "20vw", "-4vw", -0.8], ["🍍", 9, "76vw", "4vw", -1.7], ["🍓", 4, "88vw", "-6vw", -2.5], ["🥝", 15, "4vw", "8vw", -1.2], ["🐸", "", "64vw", "-5vw", -2.1]];
+  const art = `<div class="grain"></div>${fr.map(([e, n, x, dx, d]) => `<div class="fz" style="--x:${x};--dx:${dx};animation-delay:${d}s">${e}${n !== "" ? `<b>${n}</b>` : ""}</div>`).join("")}<div class="slash" style="left:4vw;top:30vh"></div><div class="slash" style="right:2vw;top:22vh;animation-delay:-1.7s"></div>`;
+  const best = () => { try { const b = JSON.parse(localStorage.getItem("ftg.fruit.best") || "{}"); return Math.max(0, ...Object.values(b).map(Number).filter((n) => !isNaN(n))); } catch (e) { return 0; } };
+  return {
+    cls: "tt-fruit",
+    logo: [["#ffc0d0", "#ff4f7a", "#c2185b"], ["#d8f5a0", "#8bc34a", "#33691e"], ["#ffe0a0", "#ffa726", "#e65100"]],
+    art,
+    learn: { icon: "🍉", title: "Chop by the rule", text: "Odd or even, multiples, factors, primes, square numbers: read the rule, then chop only the fruit that matches. Never chop a cane toad!" },
+    chips: () => [["🏆", "Best score", String(best())], ["🎂", "Years", "1–6"], ["👆", "Controls", "Swipe to chop"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "fruit-chop", title: "Fruit Chop", kind: "race", rank: "high",
   blurb: "Swipe to chop the flying fruit, but only the fruit that matches the rule. And whatever you do, don't chop the cane toads!",
   howTo: "<p><b>Swipe</b> with your mouse or finger to chop fruit.</p><p>Check the rule at the top, like <b>even numbers</b> or <b>multiples of 7</b>. Only chop fruit whose number matches it. The rule changes every 22 seconds.</p><p>Chopping the wrong fruit or a <b>cane toad</b> costs a life. Chop 3 or more good fruit in one swipe for a combo bonus.</p><p><b>Class race:</b> everyone gets the same rules. Wrong chops cost 15 points instead of a life, and the top score when time runs out wins.</p>",

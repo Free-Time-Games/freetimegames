@@ -8,3 +8,29 @@
 @font-face{font-family:"Atkinson Hyperlegible";src:url("atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";src:url("atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Baloo 2";src:url("baloo-2-latin-wght-normal.woff2") format("woff2");font-weight:400 800;font-display:swap}
+/* Title fonts: one per game (all SIL Open Font License, from Fontsource). Each covers every weight so nothing gets fake-bolded. */
+@font-face{font-family:"Orbitron";src:url("orbitron-latin-900-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bungee";src:url("bungee-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Carter One";src:url("carter-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Mochiy Pop One";src:url("mochiy-pop-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Pacifico";src:url("pacifico-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Press Start 2P";src:url("press-start-2p-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bangers";src:url("bangers-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"VT323";src:url("vt323-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Creepster";src:url("creepster-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Righteous";src:url("righteous-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Cinzel Decorative";src:url("cinzel-decorative-latin-900-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Audiowide";src:url("audiowide-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Lilita One";src:url("lilita-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bowlby One";src:url("bowlby-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Titan One";src:url("titan-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Grandstander";src:url("grandstander-latin-800-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Kalam";src:url("kalam-latin-700-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Boogaloo";src:url("boogaloo-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Rye";src:url("rye-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Abril Fatface";src:url("abril-fatface-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Lobster";src:url("lobster-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Russo One";src:url("russo-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Racing Sans One";src:url("racing-sans-one-latin-400-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Sniglet";src:url("sniglet-latin-800-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Cabin Sketch";src:url("cabin-sketch-latin-700-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}

@@ -22,13 +22,25 @@
 html,body{height:100%;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
+.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 .pad{position:fixed;right:16px;bottom:16px;display:none;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px);gap:8px;z-index:10}
 .pad .btn{font-size:28px;padding:0;border-radius:20px}
 .pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
 @media (pointer:coarse){.pad{display:grid}}
 .tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .5s}
 @media (pointer:coarse){.tip{display:none}}
+/* THEME-CSS */
+.tt-wombat{--tt-bg:linear-gradient(#7cc66d 0 22%,#4a4f63 22% 46%,#3fa9f5 46% 70%,#7cc66d 70% 100%);--tt-panel:rgba(50,30,15,.9);--tt-learn-sh:#4e342e;--tt-chip-sh:#4e342e;--tt-accent:#ffd23c;--tt-learn-head:#5d4037;--tt-chip-ink:#3e2723}
+.tt-wombat .lr{animation:wcR var(--s) linear infinite}.tt-wombat .ll{animation:wcL var(--s) linear infinite}
+@keyframes wcR{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
+@keyframes wcL{from{transform:translateX(1900px)}to{transform:translateX(-300px)}}
+.tt-wombat .wb{animation:wcHop 1.2s ease-in-out infinite}
+@keyframes wcHop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-40px)}}
+:root{--ftg-display:"Sniglet";--ftg-head:"Baloo 2";--ftg-logo-ink:#3e2723}
+.tt-wombat .ftg-logo{font-size:clamp(40px,7.6vw,92px)}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#3e2723;text-shadow:0 4px 0 #3e2723}
+.stat b,.card-box h2{color:#5d4037}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -276,7 +288,29 @@ canvas.addEventListener("pointerup", (e) => {
 });
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 
+/* THEME-JS */
+// title screen: grass, a busy road, a river with logs and a wombat hopping across
+const THEME = (() => {
+  const vh = (y, c, s, d, dir, truck) => `<g transform="translate(0 ${y})"><g class="${dir}" style="--s:${s}s;animation-delay:${d}s"><rect x="${truck ? -110 : -70}" y="-34" width="${truck ? 220 : 140}" height="68" rx="16" fill="${c}" stroke="#1d2147" stroke-width="6"/><rect x="${dir === "lr" ? 20 : -60}" y="-24" width="40" height="48" rx="8" fill="#b3e5fc" stroke="#1d2147" stroke-width="4"/></g></g>`;
+  const log = (y, s, d, dir, w) => `<g transform="translate(0 ${y})"><g class="${dir}" style="--s:${s}s;animation-delay:${d}s"><rect x="${-w / 2}" y="-30" width="${w}" height="60" rx="30" fill="#8d5a33" stroke="#3e2723" stroke-width="6"/><line x1="${-w / 2 + 40}" y1="-10" x2="${w / 2 - 40}" y2="-10" stroke="#6d4026" stroke-width="5"/><ellipse cx="${w / 2 - 20}" cy="0" rx="12" ry="22" fill="#c08a5a" stroke="#3e2723" stroke-width="4"/></g></g>`;
+  const wombat = `<g transform="translate(1440 840)"><g class="wb"><ellipse cx="0" cy="0" rx="70" ry="48" fill="#8d6e63" stroke="#3e2723" stroke-width="7"/><circle cx="0" cy="-40" r="40" fill="#8d6e63" stroke="#3e2723" stroke-width="7"/><circle cx="-26" cy="-74" r="13" fill="#8d6e63" stroke="#3e2723" stroke-width="5"/><circle cx="26" cy="-74" r="13" fill="#8d6e63" stroke="#3e2723" stroke-width="5"/>
+    <ellipse cx="0" cy="-28" rx="22" ry="15" fill="#4e342e"/><circle cx="-16" cy="-50" r="6" fill="#1d2147"/><circle cx="16" cy="-50" r="6" fill="#1d2147"/></g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+    ${Array.from({ length: 12 }, (_, i) => `<rect x="${i * 140 + 20}" y="300" width="70" height="10" rx="5" fill="#fff" opacity=".7"/>`).join("")}
+    ${vh(250, "#e53935", 6, 0, "lr")}${vh(250, "#ffb300", 6, -3, "lr", 1)}${vh(360, "#1e88e5", 5, -1, "ll")}${vh(360, "#8e24aa", 5, -3.5, "ll")}
+    ${log(470, 9, 0, "lr", 260)}${log(470, 9, -4.5, "lr", 200)}${log(580, 7, -2, "ll", 300)}${log(580, 7, -5.5, "ll", 220)}${wombat}</svg>`;
+  const best = () => { try { return +localStorage.getItem("ftg.wombat.best") || 0; } catch (e) { return 0; } };
+  return {
+    cls: "tt-wombat",
+    logo: [["#e0c3a8", "#a1887f", "#5d4037"], ["#d8f5a0", "#8bc34a", "#33691e"]],
+    art,
+    learn: { icon: "🚸", title: "Look both ways", text: "Time your hops, judge how fast the cars and logs are moving, and keep moving forward. Just like crossing a real road: stop, look and listen." },
+    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Furthest", best() + " rows"], ["🎂", "Years", "PP–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Tap or swipe" : "Arrow keys"]]; }
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "wombat-crossing", title: "Wombat Crossing", kind: "race", multiplayer: false, rank: "high",
   blurb: "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and keep moving!",
   howTo: "<p>Use the <b>arrow keys</b> (or swipe, or tap to hop forward) to move one square at a time.</p><p>Watch out for <b>cars</b>. Wombats can't swim, so hop onto the <b>logs</b> to cross rivers. Don't let a log carry you off the edge!</p><p>Don't dawdle, or the screen will catch you.</p>",

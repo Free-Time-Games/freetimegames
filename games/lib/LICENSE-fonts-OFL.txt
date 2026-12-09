@@ -1,3 +1,5 @@
+Fonts in this folder (Fredoka, Nunito, Patrick Hand, Lexend, Bagel Fat One, Atkinson Hyperlegible, Baloo 2, Orbitron, Bungee, Carter One, Mochiy Pop One, Pacifico, Press Start 2P, Bangers, VT323, Creepster, Righteous, Cinzel Decorative, Audiowide, Lilita One, Bowlby One, Titan One, Grandstander, Kalam, Boogaloo, Rye, Abril Fatface, Lobster, Russo One, Racing Sans One, Sniglet, Cabin Sketch) are each Copyright their respective authors and licensed under the SIL Open Font License 1.1. Font files from Fontsource (https://fontsource.org), originally from Google Fonts.
+
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

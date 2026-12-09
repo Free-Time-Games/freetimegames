@@ -33,18 +33,18 @@ body{overflow-x:hidden}
 .start-line{position:absolute;left:10%;top:0;bottom:0;width:4px;background:rgba(255,255,255,.7);z-index:1}
 .car{position:absolute;top:50%;left:calc(3% + var(--p,0) * 0.80%);transform:translateY(-50%);width:clamp(62px,10vw,96px);z-index:2;transition:left .35s cubic-bezier(.2,.8,.3,1)}
 .car svg{display:block;width:100%;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
-.car .tag{position:absolute;left:0;top:-14px;font:800 11px Nunito,sans-serif;color:#fff;background:rgba(15,21,48,.7);padding:1px 7px;border-radius:999px;white-space:nowrap}
+.car .tag{position:absolute;left:0;top:-14px;font:800 11px var(--ftg-body,Nunito),sans-serif;color:#fff;background:rgba(15,21,48,.7);padding:1px 7px;border-radius:999px;white-space:nowrap}
 .car.me .tag{background:#ffc93c;color:#2a1d00}
 .car .flame{position:absolute;right:96%;top:42%;width:38%;height:30%;border-radius:50% 0 0 50%;background:linear-gradient(90deg,transparent,#ff8a3d,#ffe27a);opacity:0;transform-origin:right;transition:opacity .2s}
 .car.boost .flame{opacity:1;animation:flick .12s infinite alternate}
 @keyframes flick{to{transform:scaleX(1.35)}}
 .car.stall{animation:wobble .4s}
 @keyframes wobble{25%{transform:translateY(-50%) rotate(-6deg)}75%{transform:translateY(-50%) rotate(6deg)}}
-.place{position:absolute;right:2%;top:50%;transform:translateY(-50%);font:700 18px Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);z-index:3}
+.place{position:absolute;right:2%;top:50%;transform:translateY(-50%);font:700 18px var(--ftg-head,Fredoka),sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);z-index:3}
 .panel{width:min(96vw,1000px);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin:16px auto 0}
 .qbox{background:#fff;box-shadow:var(--sh);border-radius:24px;padding:16px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.qtext{font:700 clamp(36px,7vw,64px)/1 Fredoka,sans-serif;letter-spacing:-.01em;white-space:nowrap}
-.ans{font:700 clamp(36px,7vw,64px)/1 Fredoka,sans-serif;width:4.2ch;padding:6px 12px;border-radius:16px;border:4px solid #c9cde6;background:#f4f6ff;color:#3d5afe;outline:none;text-align:center}
+.qtext{font:700 clamp(36px,7vw,64px)/1 var(--ftg-head,Fredoka),sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.ans{font:700 clamp(36px,7vw,64px)/1 var(--ftg-head,Fredoka),sans-serif;width:4.2ch;padding:6px 12px;border-radius:16px;border:4px solid #c9cde6;background:#f4f6ff;color:#3d5afe;outline:none;text-align:center}
 .ans:focus{border-color:var(--gold)}
 .ans.bad{border-color:#ff5a5f;animation:shake .3s}
 .ans.good{border-color:#5fd068}
@@ -59,12 +59,26 @@ body{overflow-x:hidden}
 .menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(29,33,71,.6);z-index:10;padding:16px;color:#fff}
 .menu.hide{display:none}
 .menu .box{text-align:center;max-width:620px}
-.menu h2{font:700 clamp(36px,6vw,56px)/1 Fredoka,sans-serif;margin:0 0 6px}
+.menu h2{font:700 clamp(36px,6vw,56px)/1 var(--ftg-head,Fredoka),sans-serif;margin:0 0 6px}
 .menu p{color:#e6e9ff;font-weight:700;margin:0 0 16px}
 .menu .seg{margin:0 4px 10px;flex-wrap:wrap;justify-content:center}
-.count{font:700 clamp(80px,16vw,160px)/1 Fredoka,sans-serif;color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.3)}
+.count{font:700 clamp(80px,16vw,160px)/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.3)}
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 18px}
 .results .stat{min-width:0}
+/* THEME-CSS */
+.tt-turbo{--tt-bg:linear-gradient(#5ab0ff 0%,#bfe3ff 48%,#7cc66d 48.2%,#5aa84e 100%);--tt-panel:rgba(90,10,10,.9);--tt-learn-sh:#8e1b1b;--tt-chip-sh:#8e1b1b;--tt-accent:#ffd23c;--tt-learn-head:#c62828;--tt-chip-ink:#5a0f0f}
+.tt-turbo .car{animation:tsZoom var(--s) linear infinite}
+@keyframes tsZoom{from{transform:translateX(-400px)}to{transform:translateX(2000px)}}
+.tt-turbo .flag{transform-box:fill-box;transform-origin:0 50%;animation:tsFlag .6s ease-in-out infinite alternate}
+@keyframes tsFlag{to{transform:skewY(10deg) scaleX(.85)}}
+.tt-turbo .spd{animation:tsSpd .5s linear infinite}
+@keyframes tsSpd{from{transform:translateX(0);opacity:.9}to{transform:translateX(-120px);opacity:0}}
+:root{--ftg-display:"Racing Sans One";--ftg-logo-ink:#3a0606}
+.tt-turbo .ftg-logo{font-size:clamp(56px,11.5vw,134px);font-style:oblique 6deg}
+.tt-turbo .ftg-learn b{font-size:22px}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#3a0606;text-shadow:0 4px 0 #3a0606}
+.stat b,.card-box h2{color:#c62828}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -237,7 +251,30 @@ function endRace() {
     <button class="btn gold" id="again" style="font-size:20px;padding:12px 28px">Race again</button> <button class="btn" id="change">Change race</button>`), 700);
   setTimeout(() => { $("again").onclick = () => { racers.forEach((r) => (r.p = 0)); document.querySelectorAll(".place").forEach((p) => (p.textContent = "")); draw(); countdown(); }; $("change").onclick = mainMenu; }, 750);
 }
+/* THEME-JS */
+// title screen: a race track with cars zooming past, speed lines and a waving checkered flag
+const THEME = (() => {
+  const check = (w, h, n) => Array.from({ length: n * 2 }, (_, i) => `<rect x="${(i % n) * w}" y="${Math.floor(i / n) * h}" width="${w}" height="${h}" fill="${(i + Math.floor(i / n)) % 2 ? "#1d2147" : "#fff"}"/>`).join("");
+  const car = (y, c, s, d) => `<g transform="translate(0 ${y})"><g class="car" style="--s:${s}s;animation-delay:${d}s"><path d="M-90 0 L-80 -34 L-30 -40 L0 -70 L60 -70 L90 -36 L120 -30 L120 0Z" fill="${c}" stroke="#1d2147" stroke-width="7" stroke-linejoin="round"/><path d="M8 -62 L54 -62 L76 -38 L-4 -38Z" fill="#b3e5fc" stroke="#1d2147" stroke-width="5"/>
+    <text x="-56" y="-10" font-family="Racing Sans One" font-size="30" fill="#fff">${Math.round(s)}</text>${[-50, 80].map((x) => `<circle cx="${x}" cy="4" r="24" fill="#1d2147"/><circle cx="${x}" cy="4" r="9" fill="#cfd8dc"/>`).join("")}
+    ${[-20, 0, 20].map((dy, i) => `<rect class="spd" style="animation-delay:${-i * 0.15}s" x="-200" y="${-30 + dy}" width="80" height="6" rx="3" fill="#fff"/>`).join("")}</g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect y="600" width="1600" height="240" fill="#4a4f63"/><g>${check(40, 20, 40)}</g><rect y="596" width="1600" height="8" fill="#fff"/><rect y="836" width="1600" height="8" fill="#fff"/>
+    <g transform="translate(0 600)">${check(40, 20, 40)}</g><rect y="716" width="1600" height="8" fill="#ffd23c" opacity=".7"/>
+    ${car(690, "#e53935", 3, 0)}${car(810, "#1e88e5", 4, -1.2)}${car(810, "#ffb300", 5, -3.5)}
+    <g transform="translate(1440 160)"><rect x="-6" y="0" width="12" height="400" fill="#455a64" stroke="#1d2147" stroke-width="5"/><g class="flag" transform="translate(6 6)"><g stroke="#1d2147" stroke-width="3">${check(26, 26, 6).replace(/<rect/g, "<rect")}</g></g></g></svg>`;
+  const best = () => { try { return +localStorage.getItem("ftg.turbo.best") || 0; } catch (e) { return 0; } };
+  return {
+    cls: "tt-turbo",
+    logo: [["#fff3b0", "#ffd23c", "#e0a000"], ["#ffcdd2", "#e53935", "#8e1b1b"]],
+    art,
+    learn: { icon: "🏎️", title: "Answer fast, race faster", text: "Every right answer is a burst of speed. Beat the computer racers to the finish, or host a race against your whole class." },
+    chips: () => [["🏆", "Best speed", best() + " answers/min"], ["👥", "Play", "Computer or class race"], ["🎂", "Years", "1–6"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "turbo-sums", title: "Turbo Sums", kind: "race", rank: "time", maxPlayers: 30,
   blurb: "Answer fast to race your car to the finish! Beat the computer racers, or host a race against your whole class.",
   howTo: "<p>Type the answer to each question. As soon as it's right, your car zooms forward and the next question appears.</p><p>Get <b>5 in a row</b> for a nitro boost! First to answer 20 crosses the finish line.</p><p><b>Class race:</b> everyone races live. The first 8 drivers get a lane on the track, and everyone shows on the leaderboard.</p>",

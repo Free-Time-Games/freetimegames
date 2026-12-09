@@ -20,7 +20,7 @@
 .grid{--n:4;--s:min(92vw,calc(100vh - 300px),540px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
   background:#fff;border:4px solid #1d2147;border-radius:18px;overflow:hidden;box-shadow:0 12px 0 0 #1d2147,0 30px 50px rgba(10,30,70,.3)}
 .c{min-width:0;min-height:0;border:0;border-right:1px solid #c9cde6;border-bottom:1px solid #c9cde6;background:#fff;color:#3d5afe;cursor:pointer;
-  font:700 calc(var(--s) / var(--n) * .5)/1 Fredoka,sans-serif;display:grid;place-items:center;padding:0}
+  font:700 calc(var(--s) / var(--n) * .5)/1 var(--ftg-head,Fredoka),sans-serif;display:grid;place-items:center;padding:0}
 .c.given{color:#1d2147;cursor:default;background:#f4f6ff}
 .c.br{border-right:3px solid #1d2147}.c.bb{border-bottom:3px solid #1d2147}
 .c.peer{background:#e6f6ff}.c.same{background:#c7ecff}
@@ -32,6 +32,19 @@
 .pad .btn{min-width:52px;font-size:22px;padding:10px 14px}
 .pad .btn.used{opacity:.35}
 @media (max-height:560px){.grid{--s:min(92vw,calc(100vh - 170px),540px)}}
+/* THEME-CSS */
+.tt-sudoku{--tt-bg:linear-gradient(90deg,transparent 0 7vw,#ff8a80 7vw calc(7vw + 3px),transparent calc(7vw + 3px)),repeating-linear-gradient(transparent 0 38px,#c5d8ff 38px 40px),#fffdf4;--tt-panel:rgba(34,58,140,.92);--tt-learn-sh:#2b4fa8;--tt-chip-sh:#2b4fa8;--tt-accent:#ffe066;--tt-learn-head:#2b4fa8;--tt-chip-ink:#1a2f6e;--tt-chip:#fff;--tt-learn:#fff}
+.tt-sudoku .scene text{font-family:"Kalam",sans-serif}
+.tt-sudoku .pen{opacity:0;animation:sdWrite 6s ease-out infinite}
+@keyframes sdWrite{0%,20%{opacity:0;transform:translateY(-10px)}35%,88%{opacity:1;transform:none}100%{opacity:0}}
+.tt-sudoku .pencil{animation:sdPencil 6s ease-in-out infinite}
+@keyframes sdPencil{0%{transform:translate(0,0)}25%{transform:translate(110px,0)}50%{transform:translate(110px,110px)}75%{transform:translate(0,110px)}100%{transform:translate(0,0)}}
+:root{--ftg-display:"Kalam";--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-ink:#1a2f6e}
+.tt-sudoku .ftg-logo{font-size:clamp(58px,12vw,140px)}
+.tt-sudoku .ftg-learn b{font-size:22px}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke-color:#2b4fa8;text-shadow:0 4px 0 #2b4fa8}
+.stat b,.card-box h2{color:#2b4fa8}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -133,7 +146,29 @@ document.getElementById("hint").onclick = () => {
 document.getElementById("size").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; N = +b.dataset.n; document.querySelectorAll("#size .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); newPuzzle(); });
 document.getElementById("new").onclick = newPuzzle; document.getElementById("again").onclick = newPuzzle;
 const showCtl = (v) => ["size", "new", "hint"].forEach((id) => (document.getElementById(id).style.display = v ? "" : "none"));
+/* THEME-JS */
+// title screen: graph paper with two 4 × 4 puzzles being filled in by pencil, one number at a time
+const THEME = (() => {
+  const grid = (ox, oy, given, filled) => { let s = `<rect x="${ox}" y="${oy}" width="440" height="440" rx="10" fill="#fff" stroke="#2b4fa8" stroke-width="8"/>`;
+    for (let i = 1; i < 4; i++) { const w = i === 2 ? 7 : 3; s += `<line x1="${ox + i * 110}" y1="${oy}" x2="${ox + i * 110}" y2="${oy + 440}" stroke="#2b4fa8" stroke-width="${w}"/><line x1="${ox}" y1="${oy + i * 110}" x2="${ox + 440}" y2="${oy + i * 110}" stroke="#2b4fa8" stroke-width="${w}"/>`; }
+    given.forEach((n, i) => { if (n) s += `<text x="${ox + (i % 4) * 110 + 55}" y="${oy + Math.floor(i / 4) * 110 + 80}" text-anchor="middle" font-size="72" font-weight="700" fill="#1a2f6e">${n}</text>`; });
+    filled.forEach(([i, n], k) => { s += `<text class="pen" style="animation-delay:${k * 1.2}s;animation-duration:6s" x="${ox + (i % 4) * 110 + 55}" y="${oy + Math.floor(i / 4) * 110 + 80}" text-anchor="middle" font-size="72" fill="#e53935">${n}</text>`; });
+    return s; };
+  const pencil = `<g transform="translate(1180 420)"><g class="pencil"><g transform="rotate(35)"><rect x="-14" y="-150" width="28" height="130" fill="#ffd23c" stroke="#1a2f6e" stroke-width="5"/><rect x="-14" y="-172" width="28" height="24" fill="#ff8a80" stroke="#1a2f6e" stroke-width="5"/><path d="M-14 -20 L0 14 L14 -20Z" fill="#f5d6a8" stroke="#1a2f6e" stroke-width="5"/></g></g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    ${grid(40, 360, [1, 0, 0, 4, 0, 4, 1, 0, 2, 0, 0, 3, 0, 3, 2, 0], [[1, 2], [2, 3], [4, 3]])}
+    ${grid(1120, 360, [0, 2, 0, 0, 3, 0, 0, 2, 0, 0, 2, 0, 2, 0, 0, 4], [[0, 4], [3, 1], [5, 1]])}${pencil}</svg>`;
+  return {
+    cls: "tt-sudoku",
+    logo: [["#d6e2ff", "#5c85e8", "#2b4fa8"], ["#ffd0cc", "#ff6b5a", "#c62828"]],
+    art,
+    learn: { icon: "✏️", title: "Every number, once", text: "Each row, column and box gets each number once. Use the clues to rule numbers out, then pencil in the only one left." },
+    chips: () => [["📐", "Start with", "4 × 4 grids"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "1–6"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "mini-sudoku", title: "Mini Sudoku", kind: "race", rank: "time",
   blurb: "Fill the grid so every row, column and box has each number once. Start with 4 by 4, or race your class on the same puzzle!",
   howTo: "<p>Tap a square, then tap a number. Every <b>row</b>, every <b>column</b> and every <b>box</b> must have each number exactly once.</p><p>Numbers turn red if they clash. Stuck? Look for a row or box with only one gap left.</p><p><b>Class race:</b> everyone gets the same puzzle. First to solve it wins.</p>",

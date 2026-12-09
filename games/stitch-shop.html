@@ -24,8 +24,8 @@
 .row.c{justify-content:center}
 .muted{color:var(--ink2);font-weight:700}
 .small{font-size:13px}
-h2.h{font:700 26px/1.1 Fredoka,sans-serif;margin:0 0 10px}
-h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
+h2.h{font:700 26px/1.1 var(--ftg-head,Fredoka),sans-serif;margin:0 0 10px}
+h3.h{font:700 19px/1.1 var(--ftg-head,Fredoka),sans-serif;margin:0 0 8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:14px;align-items:start}
 .side{display:flex;flex-direction:column;gap:12px}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
@@ -51,7 +51,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .tabs .btn{font-size:15px;min-height:38px;padding:8px 12px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
-.tile{border:0;background:#f4f6ff;border-radius:16px;padding:8px 5px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 13px/1.15 Nunito,sans-serif;box-shadow:0 3px 0 #d5daf0;position:relative;min-height:100px;color:var(--ink);text-align:center}
+.tile{border:0;background:#f4f6ff;border-radius:16px;padding:8px 5px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:800 13px/1.15 var(--ftg-body,Nunito),sans-serif;box-shadow:0 3px 0 #d5daf0;position:relative;min-height:100px;color:var(--ink);text-align:center}
 .tile:hover{filter:brightness(1.03)}
 .tile.on{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 3px 0 #d58e12}
 .tile.locked{background:#e9ebf4;color:#6c7193}
@@ -72,15 +72,15 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .mann svg{width:100%;max-width:300px;height:auto;max-height:48vh;display:block}
 .harm{display:flex;gap:10px;align-items:center;margin-top:10px;background:#f4f6ff;border-radius:16px;padding:8px 10px}
 .harm svg{width:74px;height:74px;flex:0 0 74px}
-.harm b{font-family:Fredoka,sans-serif;font-size:17px}
+.harm b{font-family:var(--ftg-head,Fredoka),sans-serif;font-size:17px}
 .receipt{width:100%;border-collapse:collapse;font-size:14.5px}
 .receipt td{padding:3px 2px;border-bottom:1px dashed #dfe3f3}
-.receipt td:last-child{text-align:right;font-family:Fredoka,sans-serif;font-size:16px;white-space:nowrap}
+.receipt td:last-child{text-align:right;font-family:var(--ftg-head,Fredoka),sans-serif;font-size:16px;white-space:nowrap}
 .receipt tr.tot td{border:0;border-top:3px solid var(--ink);font-weight:900;font-size:17px;padding-top:6px}
 .receipt tr.neg td:last-child{color:#13894a}
 .sewbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px;padding-bottom:10px;border-bottom:2px dashed #e3e6f3}
 .sewbar span{flex:1;font-weight:800}
-.sewbar b{font-family:Fredoka,sans-serif;font-size:18px}
+.sewbar b{font-family:var(--ftg-head,Fredoka),sans-serif;font-size:18px}
 .mini-req{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .mini-req svg{width:58px;height:64px;flex:0 0 58px}
 /* side cards */
@@ -101,7 +101,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .ucard .pv svg{height:84px;width:110px}
 .ucard .pv .em{font-size:54px}
 .ucard .pv .dot{width:64px;height:64px;border-radius:50%;border:4px solid rgba(0,0,0,.12)}
-.ucard b{font-family:Fredoka,sans-serif;font-size:18px}
+.ucard b{font-family:var(--ftg-head,Fredoka),sans-serif;font-size:18px}
 .ucard p{margin:0;font-size:13px;color:var(--ink2);font-weight:700;flex:1}
 .ucard .btn{width:100%;min-height:40px}
 .ucard .goalb{position:absolute;top:8px;right:8px;border:0;background:#f4f6ff;border-radius:999px;padding:4px 8px;cursor:pointer;font-weight:900;font-size:12px}
@@ -114,7 +114,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .bars i.neg{background:var(--red)}
 .ledger{width:100%;border-collapse:collapse;font-size:14px}
 .ledger td{padding:4px 6px;border-bottom:1px solid #eef0f7}
-.ledger td.a{text-align:right;font-family:Fredoka,sans-serif;font-size:15px;white-space:nowrap}
+.ledger td.a{text-align:right;font-family:var(--ftg-head,Fredoka),sans-serif;font-size:15px;white-space:nowrap}
 .plus{color:#13894a}.minus{color:#d0303a}
 .trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .trophy{background:#f4f6ff;border-radius:14px;padding:8px 10px;font-size:13px;font-weight:800;opacity:.5}
@@ -140,11 +140,11 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 @media(max-width:640px){.showres{grid-template-columns:1fr}.showres .mann{max-width:150px;margin:0 auto}}
 .overlay .card-box p{margin-bottom:12px}
 .pricebox{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
-.tag{font:700 44px/1 Fredoka,sans-serif;background:#fff3c4;border-radius:16px 30px 30px 16px;padding:12px 26px 10px;box-shadow:inset 0 -5px 0 #ffd66b;min-width:150px;position:relative}
+.tag{font:700 44px/1 var(--ftg-head,Fredoka),sans-serif;background:#fff3c4;border-radius:16px 30px 30px 16px;padding:12px 26px 10px;box-shadow:inset 0 -5px 0 #ffd66b;min-width:150px;position:relative}
 .tag:before{content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translateY(-50%);box-shadow:inset 0 2px 2px rgba(0,0,0,.2)}
 .pricebox .btn{min-width:64px}
 .facts{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:left;background:#f4f6ff;border-radius:16px;padding:10px 14px;margin:8px auto;max-width:400px;font-weight:800}
-.facts b{font-family:Fredoka,sans-serif;font-size:18px;text-align:right}
+.facts b{font-family:var(--ftg-head,Fredoka),sans-serif;font-size:18px;text-align:right}
 .say{display:flex;gap:10px;align-items:center;text-align:left;margin:6px 0 10px}
 .say svg{width:80px;height:88px;flex:0 0 80px}
 .say .bubble{font-weight:800;font-size:17px}
@@ -156,7 +156,7 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 /* money pieces */
 .till{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
 .tray{min-height:74px;background:#f4f6ff;border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px 0}
-.coin,.note{display:inline-grid;place-items:center;font:700 15px/1 Fredoka,sans-serif;cursor:pointer;border:0;color:#3b2a00;user-select:none}
+.coin,.note{display:inline-grid;place-items:center;font:700 15px/1 var(--ftg-head,Fredoka),sans-serif;cursor:pointer;border:0;color:#3b2a00;user-select:none}
 .coin{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c9,#e8b923 60%,#b8860b);box-shadow:0 3px 0 #8a6500,inset 0 0 0 3px rgba(255,255,255,.35)}
 .coin.s{background:radial-gradient(circle at 35% 30%,#fff,#c9cfd8 60%,#8c95a3);box-shadow:0 3px 0 #6b7280,inset 0 0 0 3px rgba(255,255,255,.5);color:#2a2f3a}
 .coin.sm{width:42px;height:42px;font-size:13px}
@@ -183,13 +183,13 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
 .judges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .judge{background:#f4f6ff;border-radius:16px;padding:8px;width:150px;opacity:0;animation:pop .4s forwards}
 .judge svg{width:60px;height:66px}
-.judge .sc{font:700 34px/1 Fredoka,sans-serif}
+.judge .sc{font:700 34px/1 var(--ftg-head,Fredoka),sans-serif}
 .podium{list-style:none;padding:0;margin:8px auto;max-width:380px;text-align:left}
 .podium li{display:flex;justify-content:space-between;padding:7px 12px;border-radius:12px;margin:4px 0;font-weight:800;background:#f4f6ff}
 .podium li.me{background:#fff3c4;outline:3px solid var(--gold)}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-.mode{border:0;border-radius:18px;padding:12px;background:#f4f6ff;cursor:pointer;font:800 14px Nunito,sans-serif;color:var(--ink);box-shadow:0 4px 0 #d5daf0;text-align:center}
-.mode b{display:block;font:700 22px Fredoka,sans-serif;margin-bottom:4px}
+.mode{border:0;border-radius:18px;padding:12px;background:#f4f6ff;cursor:pointer;font:800 14px var(--ftg-body,Nunito),sans-serif;color:var(--ink);box-shadow:0 4px 0 #d5daf0;text-align:center}
+.mode b{display:block;font:700 22px var(--ftg-head,Fredoka),sans-serif;margin-bottom:4px}
 .mode.on{background:#fff3c4;box-shadow:0 0 0 3px var(--gold),0 4px 0 #d58e12}
 .toastx{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7000;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);animation:pop .25s;max-width:92vw;text-align:center}
 .toastx.gold{background:var(--gold);color:#5a3500}
@@ -207,6 +207,20 @@ h3.h{font:700 19px/1.1 Fredoka,sans-serif;margin:0 0 8px}
   .cust .face{flex-basis:64px}.cust .face svg{width:64px;height:72px}
 }
 @media(max-width:560px){.tile{min-height:92px}.tiles{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.tag{font-size:36px}}
+/* THEME-CSS */
+.tt-stitch{--tt-bg:radial-gradient(circle at 50% 30%,#fff 0,#ffe4ec 55%,#ffc6d9 100%);--tt-panel:rgba(120,20,70,.9);--tt-learn-sh:#ad1457;--tt-chip-sh:#ad1457;--tt-accent:#4dd0c4;--tt-learn-head:#ad1457;--tt-chip-ink:#6a0f3e}
+.tt-stitch .bunt{transform-box:fill-box;transform-origin:50% 0;animation:ssFlap 2s ease-in-out infinite alternate}
+@keyframes ssFlap{to{transform:rotate(6deg)}}
+.tt-stitch .sway{transform-box:fill-box;transform-origin:50% 0;animation:ssSway 3s ease-in-out infinite}
+@keyframes ssSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.tt-stitch .thread{stroke-dasharray:14 12;animation:ssThread 1.6s linear infinite}
+@keyframes ssThread{to{stroke-dashoffset:-52}}
+:root{--ftg-display:"Lobster";--ftg-logo-ink:#6a0f3e}
+.tt-stitch .ftg-logo{font-size:clamp(58px,12vw,140px);letter-spacing:.005em}
+.tt-stitch .ftg-learn b{font-size:23px}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ff8fb8;-webkit-text-stroke-color:#6a0f3e;text-shadow:0 4px 0 #6a0f3e}
+.stat b,.card-box h2{color:#ad1457}
+/* /THEME-CSS */
 </style>
 <script src="lib/ftg-kit.js"></script>
 </head>
@@ -1418,7 +1432,30 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ov").classList.contains("on") && $("ov").querySelector('[data-act="closeOv"]')) closeOv(); });
 
+/* THEME-JS */
+// title screen: boutique bunting, a rail of outfits on hangers, a needle and thread stitching, and a price tag
+const THEME = (() => {
+  const cols = ["#ff6f91", "#4dd0c4", "#ffd23c", "#9575cd", "#ff8a65"];
+  const bunt = Array.from({ length: 16 }, (_, i) => `<path class="bunt" style="animation-delay:${-i * 0.2}s" d="M${i * 100 + 10} ${40 + Math.sin(i / 2.5) * 16} l80 0 l-40 70Z" fill="${cols[i % 5]}" stroke="#6a0f3e" stroke-width="4"/>`).join("");
+  const outfit = (x, c, kind) => `<g transform="translate(${x} 300)"><g class="sway" style="animation-delay:${-x / 300}s"><path d="M0 0 q0 -24 16 -24 q14 0 14 14" stroke="#6a0f3e" stroke-width="6" fill="none"/><path d="M-60 34 L0 6 L60 34" stroke="#6a0f3e" stroke-width="7" fill="none"/>
+    ${kind === "dress" ? `<path d="M-30 30 L30 30 L40 90 L80 250 L-80 250 L-40 90Z" fill="${c}" stroke="#6a0f3e" stroke-width="7"/><path d="M-40 90 L40 90" stroke="#fff" stroke-width="8" stroke-dasharray="10 10"/>` : `<path d="M-54 30 L54 30 L80 80 L56 94 L56 220 L-56 220 L-56 94 L-80 80Z" fill="${c}" stroke="#6a0f3e" stroke-width="7"/>${Array.from({ length: 5 }, (_, i) => `<circle cx="0" cy="${70 + i * 30}" r="6" fill="#fff"/>`).join("")}`}</g></g>`;
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 40 Q800 110 1600 40" stroke="#6a0f3e" stroke-width="5" fill="none"/>${bunt}
+    <rect x="30" y="270" width="420" height="14" rx="7" fill="#b0bec5" stroke="#6a0f3e" stroke-width="5"/>${outfit(120, "#4dd0c4", "dress")}${outfit(320, "#ffd23c", "shirt")}
+    <rect x="1150" y="270" width="420" height="14" rx="7" fill="#b0bec5" stroke="#6a0f3e" stroke-width="5"/>${outfit(1260, "#9575cd", "shirt")}${outfit(1460, "#ff6f91", "dress")}
+    <g transform="translate(1180 760)"><path d="M0 0 L120 -20 L150 20 L120 60 L0 40Z" fill="#fff8e1" stroke="#6a0f3e" stroke-width="6"/><circle cx="118" cy="20" r="8" fill="#6a0f3e"/><text x="16" y="34" font-family="Lobster" font-size="42" fill="#ad1457">$12</text></g>
+    <path class="thread" d="M120 820 C 260 700, 380 900, 520 780" stroke="#ff6f91" stroke-width="6" fill="none"/><g transform="translate(520 780) rotate(-35)"><rect x="-4" y="-60" width="8" height="90" rx="4" fill="#90a4ae" stroke="#6a0f3e" stroke-width="3"/><ellipse cx="0" cy="-48" rx="2.5" ry="7" fill="#fff"/></g></svg>`;
+  return {
+    cls: "tt-stitch",
+    logo: [["#ffd6e5", "#ff6f91", "#c2185b"], ["#c9fff8", "#4dd0c4", "#00897b"], ["#efe3ff", "#9575cd", "#5e35b1"]],
+    art,
+    learn: { icon: "💰", title: "Money & colour", text: "Add up costs, set fair prices and give the right change. Use the colour wheel to design outfits your animal customers love." },
+    chips: () => [["💵", "Maths", "Costs & change"], ["🎨", "Art", "The colour wheel"], ["🎂", "Years", "1–6"]]
+  };
+})();
+/* /THEME-JS */
 const kit = FTGKit.create({
+  theme: THEME,
   slug: "stitch-shop", title: "Stitch Shop", kind: "race", multiplayer: false,
   blurb: "Run your own fashion boutique! Design outfits for Aussie animal customers, set fair prices, give the right change and grow your shop.",
   howTo: "<p><b>Customers</b> tell you what they want: the kind of clothes, colour, pattern and where they'll wear it. Make the outfit in your studio.</p><p>Everything costs money: <b>fabric</b> is charged per metre, and patterns, trims and extras cost extra. Then set a <b>price</b>. Price − cost = <b>profit</b>!</p><p>Give the right <b>change</b>, then spend your profit on new fabrics, colours, styles, shop decor and tools. Every 5th day there's a <b>Fashion Show</b> where judges score your theme, colour harmony and creativity.</p><p>Want to just create? Try <b>Free Design</b>: everything unlocked!</p>",

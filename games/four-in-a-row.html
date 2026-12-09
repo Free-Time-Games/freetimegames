@@ -34,6 +34,16 @@
 .who{display:inline-flex;align-items:center;gap:8px}
 .who i{width:18px;height:18px;border-radius:50%;display:inline-block}
 @media (max-height:560px){.game{--w:min(94vw,calc((100vh - 110px) * 7 / 6.6),640px)}}
+/* THEME-CSS */
+.tt-four{--tt-bg:radial-gradient(circle at 50% 20%,#42a5f5 0,#1565c0 55%,#0d3c80 100%);--tt-panel:rgba(8,30,80,.9);--tt-learn-sh:#0d3c80;--tt-chip-sh:#0d3c80;--tt-accent:#ffd23c;--tt-learn-head:#1565c0;--tt-chip-ink:#0d3c80}
+.tt-four .drop{animation:frDrop 3.6s cubic-bezier(.5,0,.75,0) infinite}
+@keyframes frDrop{0%{transform:translateY(-700px)}30%{transform:translateY(0)}36%{transform:translateY(-40px)}42%,92%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
+.tt-four .win{animation:ftgTw 1.2s ease-in-out infinite}
+:root{--ftg-display:"Bowlby One";--ftg-logo-ink:#08245a}
+.tt-four .ftg-logo{font-size:clamp(46px,9vw,108px)}
+.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#08245a;text-shadow:0 4px 0 #08245a}
+.stat b,.card-box h2{color:#1565c0}
+/* /THEME-CSS */
 </style>
 </head>
 <body>
@@ -155,7 +165,27 @@ document.getElementById("mode").addEventListener("click", (e) => { const bt = e.
 const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart(); else kit.toast("Waiting for the host to start a rematch"); };
 document.getElementById("new").onclick = again; document.getElementById("again").onclick = again;
 document.getElementById("look").onclick = () => document.getElementById("over").classList.remove("on");
+/* THEME-JS */
+// title screen: a blue board each side with red and yellow counters, one dropping in to finish a diagonal four
+const THEME = (() => {
+  const board = (ox, cells, dropAt) => { let s = `<rect x="${ox}" y="380" width="${4 * 96 + 24}" height="${5 * 96 + 24}" rx="26" fill="#1e63c9" stroke="#08245a" stroke-width="8"/>`;
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 5; r++) { const k = cells[r * 4 + c], x = ox + 60 + c * 96, y = 440 + r * 96;
+      s += k === "r" || k === "y" ? `<circle cx="${x}" cy="${y}" r="38" fill="${k === "r" ? "#ff5252" : "#ffd23c"}" stroke="#08245a" stroke-width="5"${dropAt === r * 4 + c ? ' class="drop"' : ""}/>` : `<circle cx="${x}" cy="${y}" r="38" fill="#0d3c80"/>`; }
+    return s; };
+  const left = board(40, "....r...ry..yry.yryr".split(""), -1), right = board(1150, "........yr.ryyr.ryyr".split(""), 9);
+  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${left}${right}
+    <circle cx="300" cy="200" r="44" fill="#ff5252" stroke="#08245a" stroke-width="6" class="bob"/><circle cx="1290" cy="230" r="44" fill="#ffd23c" stroke="#08245a" stroke-width="6" class="bob" style="animation-delay:-1.5s"/></svg>`;
+  return {
+    cls: "tt-four",
+    logo: [["#ffd0d0", "#ff5252", "#c62828"], ["#fff6b0", "#ffd23c", "#e0a000"]],
+    art,
+    learn: { icon: "🔴", title: "Line up four", text: "Across, up or diagonal: spot the lines, think a move ahead and block your opponent before they get four." },
+    chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "PP–6"], ["👆", "Controls", "Tap a column"]]
+  };
+})();
+/* /THEME-JS */
 kit = FTGKit.create({
+  theme: THEME,
   slug: "four-in-a-row", title: "Four in a Row", kind: "versus",
   blurb: "Drop your counters and line up four before your opponent does. Play the computer, a friend, or host an online game.",
   howTo: "<p>Take turns dropping a counter into a column. It falls to the lowest empty space.</p><p>First to get <b>four in a row</b> across, up and down, or diagonally wins!</p><p><b>Online:</b> the host is gold and goes first. Wins are counted across rematches.</p>",
