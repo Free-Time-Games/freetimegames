@@ -70,8 +70,19 @@ body{display:block}
 #hud .dist{font:700 40px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);min-width:150px;text-align:center}
 #hud .dist small{display:block;font:800 14px/1.4 var(--ftg-body,Nunito);-webkit-text-stroke:0;text-shadow:none;color:var(--ink);background:rgba(255,255,255,.85);border-radius:999px;padding:2px 10px;margin:6px auto 0;width:max-content}
 #hud .side{position:fixed;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-#hud .fuel{width:120px;height:14px;border-radius:7px;background:rgba(255,255,255,.85);overflow:hidden;box-shadow:var(--sh-sm)}
-#hud .fuel b{display:block;height:100%;background:linear-gradient(90deg,#ff8a1f,#ffc93c);width:100%}
+#hud .mid{display:flex;flex-direction:column;align-items:center;gap:8px}
+#hud .fuel{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:999px;padding:5px 14px 5px 8px;box-shadow:var(--sh-sm);font:800 15px/1 var(--ftg-body,Nunito);color:var(--ink);white-space:nowrap}
+#hud .fuel .fi{font-size:24px;line-height:1}
+#hud .fuel .fbar{width:200px;max-width:58vw;height:24px;border-radius:12px;background:#e8ebf7;overflow:hidden;box-shadow:inset 0 0 0 3px var(--ink);position:relative}
+#hud .fuel b{display:block;height:100%;background:linear-gradient(90deg,#ff4f2a,#ff8a1f 45%,#ffc93c);width:100%;border-radius:12px 0 0 12px}
+#hud .fuel.low b{background:#ff4f5a;animation:flow .5s infinite alternate}
+#hud .fuel.empty{opacity:.6}
+@keyframes flow{to{opacity:.45}}
+#hud .fuel em{font-style:normal;min-width:44px;text-align:right}
+#hud .chg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#hud .chg span{background:rgba(255,255,255,.92);border-radius:999px;padding:5px 12px;font:800 15px/1 var(--ftg-body,Nunito);color:var(--ink);box-shadow:var(--sh-sm);white-space:nowrap}
+#hud .chg span b{font:700 18px/1 var(--ftg-head,Fredoka)}
+#hud .chg span.out{background:#ffd9da;color:#c22a36}
 #hud .keys{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,255,255,.88);border-radius:999px;padding:6px 14px;font:800 14px var(--ftg-body,Nunito);white-space:nowrap;box-shadow:var(--sh-sm)}
 .tc{position:fixed;z-index:16;display:none;width:84px;height:84px;border-radius:24px;border:0;font:700 34px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tc small{font:800 11px var(--ftg-body,Nunito)}
@@ -112,8 +123,8 @@ body.touch.flying #hud .keys{display:none}
 .up{color:#138a49}.down{color:#c22a36}
 .mdone{background:#e6f9ee;border-radius:12px;padding:8px 12px;font-weight:800;color:#138a49;margin-top:6px}
 /* shop */
-.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none;flex:0 0 auto}.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:0 0 auto;border:0;border-radius:12px 12px 0 0;background:#eef1ff;font:700 16px var(--ftg-head,Fredoka);padding:9px 13px;cursor:pointer;color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 12px;flex:0 0 auto;border-bottom:2px solid #e1e5f7}
+.tabs button{flex:0 0 auto;border:0;border-radius:12px;background:#eef1ff;font:700 15px/1 var(--ftg-head,Fredoka);padding:8px 11px;cursor:pointer;color:var(--ink);box-shadow:0 3px 0 #c9cde6}
 .tabs button[aria-pressed="true"]{background:#3d5afe;color:#fff}
 .prev{display:flex;justify-content:center;background:linear-gradient(#bfeaff,#e6f7ff 70%,#9fd77a 70%,#7cc25a);border-bottom:2px solid #e1e5f7}
 .prev canvas{width:300px;height:150px}
@@ -143,6 +154,9 @@ body.touch.flying #hud .keys{display:none}
 .mis .rw{margin-left:auto;font:700 16px var(--ftg-head,Fredoka);white-space:nowrap}
 .toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;background:#fff;border-radius:16px;padding:10px 18px;font:700 18px var(--ftg-head,Fredoka);box-shadow:var(--sh);animation:tin 2.6s forwards;pointer-events:none;text-align:center}
 @keyframes tin{0%{opacity:0;transform:translate(-50%,-10px)}10%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
+.tabs button[aria-pressed="true"]{box-shadow:0 3px 0 #2236b6}
+@media (max-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}.item canvas{height:76px}.tabs{gap:4px;padding:8px}.tabs button{font-size:13px;padding:7px 8px}#hud .fuel{font-size:13px}#hud .chg span{font-size:13px}}
+@media (max-height:620px){.prev canvas{width:220px;height:110px}.tabs{padding:6px 10px}.tabs button{padding:6px 9px}}
 @media (max-width:560px){.qopts{grid-template-columns:1fr 1fr}.qopts.three{grid-template-columns:1fr}.qopts button{min-height:56px}#hud .dist{font-size:32px}.prev canvas{width:240px;height:120px}}
 @media (max-height:560px){.qtext{font-size:20px;margin:2px}.qpic{font-size:28px}.qopts button{min-height:46px}.say{top:44px}}
 /* THEME-CSS */
@@ -191,8 +205,12 @@ body.touch.flying #hud .keys{display:none}
 </div>
 
 <div id="hud">
-  <div class="dist" id="hDist">0 m<small id="hSub"></small></div>
-  <div class="side"><span class="pill"><span class="coin"></span><span id="hCoins">0</span></span><div class="fuel" id="hFuel" hidden><b></b></div></div>
+  <div class="mid">
+    <div class="dist" id="hDist">0 m<small id="hSub"></small></div>
+    <div class="fuel" id="hFuel" hidden><span class="fi">⛽</span><div class="fbar" id="hFuelBar"><b></b></div><em id="hFuelT">0 s</em></div>
+    <div class="chg" id="hChg"></div>
+  </div>
+  <div class="side"><span class="pill"><span class="coin"></span><span id="hCoins">0</span></span></div>
   <div class="keys" id="hKeys">← → flip &nbsp;·&nbsp; ↑ Superman &nbsp;·&nbsp; Space 🚀</div>
 </div>
 <button class="tc" id="tL" aria-label="Lean back">↺<small>BACK</small></button>
@@ -670,12 +688,18 @@ const store = {
 };
 
 /* ---------- shop catalogue ---------- */
+const TANK_NAME = { 1.5: "Small", 2.5: "Medium", 3.5: "Big", 4.6: "Large", 6: "Huge", 7.5: "Jumbo", 9: "Mega", 11: "Giant" };
 const UPG = [
   { id: "shoes", ic: "👟", name: "Push power", d: "Faster shoes for a harder push. Every run starts faster.", p: [0, 80, 200, 420, 800, 1500, 2600], v: [1, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9], f: (v) => `×${v.toFixed(2)} push` },
   { id: "brain", ic: "🧠", name: "Brain boost", d: "Answer MORE questions before each run. Every extra right answer adds more power!", p: [0, 350, 1500], v: [3, 4, 5], f: (v) => `${v} questions a run` },
   { id: "ramp", ic: "📐", name: "Bigger ramp", d: "A taller, steeper ramp sends you higher.", p: [0, 120, 300, 650, 1300, 2400], v: [[2.5, 26], [3.5, 29], [4.6, 32], [5.8, 35], [7.1, 38], [8.6, 42]], f: (v) => `${v[0]} m tall, ${v[1]}°` },
   { id: "wheels", ic: "⚙️", name: "Smooth bearings", d: "Oiled-up bearings make any wheels roll further before you stop.", p: [0, 100, 260, 560, 1100, 2000], v: [0.3, 0.24, 0.19, 0.15, 0.11, 0.08], f: (v) => `rolls ${(0.3 / v).toFixed(1)}× as far` },
-  { id: "rocket", ic: "⛽", name: "Fuel tank", d: "Fuel for your booster (a rocket to start with). Hold Space (or 🚀) for a boost. Swap boosters in the Boosters tab.", p: [0, 200, 450, 900, 1700, 3000], v: [[0, 0], [1.5, 12], [2.5, 15], [3.5, 18], [4.6, 21], [6, 24]], f: (v) => (v[0] ? `${v[0]} s of fuel` : "No booster yet") },
+  { id: "rocket", ic: "⛽", name: "Fuel tank", d: "Fuel for your booster (a rocket to start with). Hold Space (or 🚀) for a boost. Bigger tanks hold more fuel and push harder. Swap boosters in the Boosters tab.", p: [0, 200, 450, 900, 1700, 3000, 4500, 6500, 9000], v: [[0, 0], [1.5, 12], [2.5, 15], [3.5, 18], [4.6, 21], [6, 24], [7.5, 26], [9, 28], [11, 30]], f: (v) => (v[0] ? `${TANK_NAME[v[0]] || "Big"} tank: ${v[0]} s of fuel` : "No booster yet") },
+  { id: "cans", ic: "🛢️", name: "Jerry cans", d: "The fuel cans you grab in the air top up more fuel. Needs a Fuel tank.", p: [0, 180, 450, 1000], v: [1.2, 1.8, 2.5, 3.5], f: (v) => `+${v} s of fuel a can` },
+  { id: "aero", ic: "🌬️", name: "Wind cheater", d: "A sleeker shape that slices through the air, so you keep your speed for longer.", p: [0, 220, 550, 1200, 2400], v: [1, 0.88, 0.76, 0.64, 0.52], f: (v) => (v < 1 ? `${Math.round((1 - v) * 100)}% less air drag` : "Normal air drag") },
+  { id: "feathers", ic: "🪶", name: "Spare feathers", d: "Extra flaps every run for wings that flap (Feather, Bee, Bat, Eagle, Dragon and Angel wings).", p: [0, 250, 700, 1500, 2800], v: [0, 2, 4, 7, 10], f: (v) => (v ? `+${v} flaps a run` : "No spare flaps yet") },
+  { id: "belt", ic: "🧰", name: "Gadget belt", d: "Extra uses for gadgets that run out: balloons, pogo stick, spring boots, turbo horn and jetpack.", p: [0, 300, 800, 1600], v: [0, 1, 2, 4], f: (v) => (v ? `+${v} gadget use${v > 1 ? "s" : ""} a run` : "No extra uses yet") },
+  { id: "stars", ic: "🌟", name: "Star catcher", d: "Every star you grab in the air is worth more coins.", p: [0, 200, 600, 1400], v: [25, 35, 50, 75], f: (v) => `${v} coins a star` },
   { id: "spin", ic: "🌀", name: "Spin bearings", d: "Flip faster in the air, so you can fit in double and triple flips.", p: [0, 90, 220, 480, 900, 1600], v: [280, 340, 400, 470, 540, 610], f: (v) => `${v}° a second` },
   { id: "susp", ic: "🛬", name: "Landing gear", d: "Springier suspension. Less bouncing, and messy landings are less likely to crash.", p: [0, 110, 280, 600, 1150, 2100], v: [[24, 8], [30, 9], [36, 10], [42, 11], [48, 12], [55, 13]], f: (v) => `lands up to ${v[0]}° off` },
   { id: "hint", ic: "🍀", name: "Lucky hints", d: "Each run you can use hints that cross out a wrong answer.", p: [0, 150, 500, 1200], v: [0, 1, 2, 3], f: (v) => (v ? `${v} hint${v > 1 ? "s" : ""} a run` : "No hints yet") },
@@ -701,7 +725,11 @@ const PAINTS = [
   { id: "green", name: "Gum-leaf green", p: 40, c: "#33b864" }, { id: "yellow", name: "Wattle yellow", p: 60, c: "#ffd23c" },
   { id: "orange", name: "Sunset orange", p: 60, c: "#ff8a1f" }, { id: "purple", name: "Grape purple", p: 80, c: "#8b5cf6" },
   { id: "pink", name: "Galah pink", p: 80, c: "#ff6fae" }, { id: "black", name: "Midnight", p: 120, c: "#2a2f45" },
-  { id: "white", name: "Snowy", p: 120, c: "#f4f6ff" }, { id: "dots", name: "Polka dots", p: 150, c: "#ff6fae", pat: "dots" },
+  { id: "white", name: "Snowy", p: 120, c: "#f4f6ff" },
+  { id: "teal", name: "Reef teal", p: 60, c: "#1fb5ad" }, { id: "lime", name: "Lime fizz", p: 80, c: "#9be15d" },
+  { id: "choc", name: "Choc-chip brown", p: 100, c: "#7a4a2a" }, { id: "sky", name: "Sky blue", p: 100, c: "#7cc8ff" },
+  { id: "pinkstripe", name: "Fairy-floss stripes", p: 220, c: "#ff6fae", pat: "stripes" }, { id: "bluedots", name: "Blue dots", p: 180, c: "#3d7bff", pat: "dots" },
+  { id: "redflames", name: "Fire-truck flames", p: 320, c: "#c62828", pat: "flames" }, { id: "dots", name: "Polka dots", p: 150, c: "#ff6fae", pat: "dots" },
   { id: "stripes", name: "Racing stripes", p: 200, c: "#3d7bff", pat: "stripes" }, { id: "stars", name: "Starry night", p: 250, c: "#28306b", pat: "stars" },
   { id: "flames", name: "Hot flames", p: 300, c: "#2a2f45", pat: "flames" }, { id: "camo", name: "Bush camo", p: 350, c: "#6b8f3a", pat: "camo" },
   { id: "gold", name: "Solid gold", p: 400, c: "#ffc93c", pat: "gold" }, { id: "rainbow", name: "Rainbow", p: 500, c: "#ff4f4f", pat: "rainbow" }
@@ -714,64 +742,79 @@ const RIDERS = [
 ];
 const HATS = [
   { id: "none", name: "No hat", p: 0 }, { id: "helmet", name: "Safety helmet", p: 0, ch: "⛑️" }, { id: "cap", name: "Cap", p: 60, ch: "🧢" },
-  { id: "party", name: "Party hat", p: 100, draw: "party" }, { id: "bow", name: "Big bow", p: 150, ch: "🎀" }, { id: "flower", name: "Flower", p: 150, ch: "🌸" },
+  { id: "party", name: "Party hat", p: 100, draw: "party" }, { id: "bow", name: "Big bow", p: 150, ch: "🎀" }, { id: "sunhat", name: "Sun hat", p: 120, ch: "👒" }, { id: "flower", name: "Flower", p: 150, ch: "🌸" },
   { id: "top", name: "Top hat", p: 200, ch: "🎩" }, { id: "army", name: "Tin hat", p: 250, ch: "🪖" }, { id: "grad", name: "Smarty cap", p: 300, ch: "🎓" },
   { id: "wizard", name: "Wizard hat", p: 450, draw: "wizard" }, { id: "crown", name: "Crown", p: 600, ch: "👑" }, { id: "halo", name: "Halo", p: 800, draw: "halo" }
 ];
 const TRAILS = [
   { id: "none", name: "No trail", p: 0 }, { id: "dust", name: "Dust", p: 50 }, { id: "sparkle", name: "Sparkles", p: 150 },
   { id: "bubbles", name: "Bubbles", p: 200 }, { id: "hearts", name: "Hearts", p: 250 }, { id: "stars", name: "Stars", p: 300 },
-  { id: "notes", name: "Music notes", p: 350 }, { id: "fire", name: "Fire", p: 500 }, { id: "rainbow", name: "Rainbow", p: 800 }
+  { id: "leaves", name: "Gum leaves", p: 220 }, { id: "notes", name: "Music notes", p: 350 }, { id: "fire", name: "Fire", p: 500 },
+  { id: "zap", name: "Lightning", p: 650 }, { id: "rainbow", name: "Rainbow", p: 800 }
 ];
 const FLAGS = [
   { id: "none", name: "No flag", p: 0 }, { id: "pennant", name: "Pennant", p: 80 }, { id: "checker", name: "Chequered", p: 150 },
-  { id: "pirate", name: "Pirate", p: 250 }, { id: "rainbow", name: "Rainbow", p: 300 }, { id: "star", name: "Gold star", p: 350 }, { id: "roo", name: "Roo flag", p: 500 }
+  { id: "pirate", name: "Pirate", p: 250 }, { id: "rainbow", name: "Rainbow", p: 300 }, { id: "star", name: "Gold star", p: 350 }, { id: "cross", name: "Southern Cross", p: 400 }, { id: "roo", name: "Roo flag", p: 500 }
 ];
 /* ---------- parts that change how the cart works ----------
    wheels: r radius, k spring, dm damping, crr rolling, tol landing tolerance, mud (how much mud slows you) */
 const WHEELS = [
   { id: "pram", name: "Pram wheels", p: 0, d: "Trusty old pram wheels. They do the job." },
   { id: "square", name: "Square wheels", p: 60, d: "Why? Because it's hilarious. Bumpy, slow and very silly.", sq: 1, crr: 1.7 },
+  { id: "bike", name: "Bike wheels", p: 180, d: "Big skinny bike wheels. They roll a little further and soak up small bumps.", r: 0.42, crr: 0.85, tol: 4 },
   { id: "skate", name: "Skate wheels", p: 300, d: "Tiny slippery wheels that roll for ages, but bumps can tip you.", r: 0.18, crr: 0.55, tol: -6, lift: 0 },
   { id: "monster", name: "Monster tyres", p: 700, d: "Giant squishy tyres soak up hard landings and plough through mud.", r: 0.5, k: 270, dm: 1.6, crr: 1.05, tol: 15, mud: 0.15 },
   { id: "bouncy", name: "Bounce pads", p: 900, d: "Big springs instead of wheels! Every landing sends you boinging along. Bounces score points.", r: 0.34, k: 420, dm: 0.34, crr: 0.8, tol: 12, bounce: 1, lift: 0.3 },
   { id: "skis", name: "Skis", p: 1100, d: "Slide like a ski racer. Super slippery, and even faster on snow.", r: 0.1, crr: 0.42, snow: 0.35, ski: 1, lift: 0 },
   { id: "treads", name: "Tank treads", p: 1500, d: "A rumbling caterpillar track. Grippy, steady and very hard to tip.", r: 0.28, crr: 1.2, tol: 22, mid: 1, mud: 0.3 },
+  { id: "slicks", name: "Racing slicks", p: 2000, d: "Smooth racing tyres that roll for ages on dirt. Mud sticks to them like glue though!", crr: 0.32, mud: 1.5, tol: -3 },
   { id: "hover", name: "Hover pads", p: 2600, d: "Float on a cushion of air. Mud can't touch you and landings are soft.", r: 0.62, k: 150, dm: 0.9, crr: 0.25, tol: 25, mud: 0, hover: 1, lift: 0.4 },
   { id: "goldrim", name: "Golden rims", p: 4000, d: "Solid gold and super smooth. +15% coins every run.", crr: 0.7, coins: 15 }
 ];
-// wings: gl glide, dr how much falling turns into forward speed, flaps (press ↓ in the air), thrust (jet wings)
+/* wings: gl glide, dr how much falling turns into forward speed,
+   flaps (press ↓ in the air; this many for the WHOLE run, so you can't flap forever),
+   thrust + jet (jet wings: push for up to 3 s a jump, jet seconds for the whole run) */
 const WINGS = [
   { id: "none", name: "No wings", p: 0, gl: 0 },
   { id: "paper", name: "Paper plane", p: 150, gl: 0.15, dr: 0.4, d: "Folded from last week's homework. A little bit of glide." },
   { id: "cardboard", name: "Cardboard wings", p: 350, gl: 0.24, dr: 0.5, d: "Box wings held on with tape. Surprisingly floaty!" },
-  { id: "feather", name: "Feather wings", p: 700, gl: 0.33, dr: 0.55, flaps: 2, d: "Real flappers! Press ↓ in the air to flap up to 2 times a jump." },
+  { id: "kite", name: "Kite wings", p: 500, gl: 0.3, dr: 0.5, d: "A colourful kite on each side. Steady and floaty." },
+  { id: "feather", name: "Feather wings", p: 700, gl: 0.33, dr: 0.55, flaps: 6, d: "Real flappers! Press ↓ in the air to flap. 6 flaps a run, so save them for when you need them." },
+  { id: "bee", name: "Bee wings", p: 900, gl: 0.2, dr: 0.4, flaps: 14, d: "Tiny buzzy wings. Not much glide, but 14 flaps a run!" },
   { id: "butterfly", name: "Butterfly wings", p: 1000, gl: 0.5, dr: 0.3, d: "Huge and gentle. You float down slowly like a leaf." },
-  { id: "bat", name: "Bat wings", p: 1300, gl: 0.35, dr: 0.6, flaps: 4, d: "Flap up to 4 times a jump. Spooky AND useful." },
+  { id: "bat", name: "Bat wings", p: 1300, gl: 0.35, dr: 0.6, flaps: 10, d: "Spooky AND useful. 10 flaps a run." },
   { id: "glider", name: "Glider wings", p: 1800, gl: 0.55, dr: 0.85, d: "Long, sleek wings that turn falling into speed. Keep level to soar!" },
-  { id: "jetwing", name: "Jet wings", p: 2600, gl: 0.45, dr: 0.7, thrust: 4, d: "Wings with little jets that push you for 3 seconds every jump." },
-  { id: "dragon", name: "Dragon wings", p: 3500, gl: 0.6, dr: 0.75, flaps: 6, d: "Mighty wings. Flap up to 6 times a jump!" },
-  { id: "angel", name: "Angel wings", p: 5000, gl: 0.75, dr: 0.9, flaps: 3, d: "The floatiest wings of all, with 3 heavenly flaps a jump." }
+  { id: "eagle", name: "Eagle wings", p: 2200, gl: 0.5, dr: 0.8, flaps: 8, d: "Soar like a wedge-tailed eagle. Great glide and 8 flaps a run." },
+  { id: "jetwing", name: "Jet wings", p: 2600, gl: 0.45, dr: 0.7, thrust: 4, jet: 9, d: "Wings with little jets that fire for up to 3 seconds each jump, until their 9 seconds of jet fuel run out." },
+  { id: "dragon", name: "Dragon wings", p: 3500, gl: 0.6, dr: 0.75, flaps: 16, d: "Mighty wings. 16 flaps a run!" },
+  { id: "angel", name: "Angel wings", p: 5000, gl: 0.75, dr: 0.9, flaps: 8, d: "The floatiest wings of all, with 8 heavenly flaps a run." }
 ];
-// boosters burn the fuel from the Fuel tank upgrade
+/* boosters burn the fuel from the Fuel tank upgrade. Total push from a full tank is th ÷ burn
+   (rocket = 1). Cheap boosters push gently, dear ones push hard. */
 const BOOSTS = [
   { id: "rocket", name: "Rocket", p: 0, th: 1, burn: 1, d: "Hold Space for a steady push." },
-  { id: "fan", name: "Leaf blower fan", p: 250, th: 0.55, burn: 0.3, d: "A gentle push that sips fuel, so it lasts over 3 times as long." },
-  { id: "jet", name: "Jet engine", p: 900, th: 1.6, burn: 1.7, d: "WHOOSH! Much stronger, but it gulps fuel." },
+  { id: "fan", name: "Leaf blower fan", p: 250, th: 0.55, burn: 0.4, d: "A gentle push that sips fuel, so it lasts over twice as long." },
+  { id: "bottle", name: "Water rocket", p: 500, th: 0.8, burn: 0.6, d: "A pumped-up bottle rocket. A bit gentler than a rocket, but it squeezes more out of every drop." },
+  { id: "jet", name: "Jet engine", p: 900, th: 1.6, burn: 1.6, d: "WHOOSH! Much stronger, but it gulps fuel." },
   { id: "fireworks", name: "Firework pack", p: 1200, burst: 3, d: "Tap Space for a big BANG. Three bangs a tank." },
   { id: "soda", name: "Fizzy soda", p: 1600, big: 1, d: "Shake it up! One tap empties the bottle in a giant fizzy blast." },
-  { id: "twin", name: "Twin rockets", p: 3000, th: 2.1, burn: 2, d: "Double the rockets, double the fun. Burns fuel twice as fast." }
+  { id: "twin", name: "Twin rockets", p: 3000, th: 2.4, burn: 2, d: "Double the rockets, double the fun. Burns fuel twice as fast." },
+  { id: "nitro", name: "Nitro tanks", p: 4500, th: 3.2, burn: 2.4, d: "Purple-flame NITRO! The strongest push in the shop." }
 ];
-// gadgets: press ↓ (or the ⬇ button) to use, unless they work by themselves
+/* gadgets: press ↓ (or the ⬇ button) to use, unless they work by themselves.
+   uses: how many times a RUN (the Gadget belt adds more). The rest work once a jump. */
 const GADGETS = [
   { id: "none", name: "No gadget", p: 0 },
-  { id: "gyro", name: "Gyro wheel", p: 400, d: "Gently levels the cart in the air when you're not flipping. Works by itself." },
-  { id: "anvil", name: "Anvil", p: 500, d: "Press ↓ in the air to SLAM down fast. Slam landings never crash and score points." },
-  { id: "pogo", name: "Pogo stick", p: 600, d: "Press ↓ on the ground to jump! Great for getting over hills." },
-  { id: "chute", name: "Parachute", p: 800, d: "Press ↓ in the air to float down gently. Once a jump." },
-  { id: "balloons", name: "Balloon bunch", p: 1200, d: "Press ↓ in the air to float UP for 2 seconds. Once a jump." },
-  { id: "airbag", name: "Airbag", p: 1500, d: "Saves you from one crash every run. Works by itself." },
-  { id: "springs", name: "Spring boots", p: 2200, d: "Press ↓ to jump on the ground, then once more in the air: a double jump!" }
+  { id: "umbrella", name: "Umbrella", p: 300, ic: "☂️", d: "Press ↓ in the air to pop it open and drift down a bit slower. Once a jump." },
+  { id: "gyro", name: "Gyro wheel", p: 400, ic: "🌀", d: "Gently levels the cart in the air when you're not flipping. Works by itself." },
+  { id: "anvil", name: "Anvil", p: 500, ic: "🔨", d: "Press ↓ in the air to SLAM down fast. Slam landings never crash and score points. Once a jump." },
+  { id: "pogo", name: "Pogo stick", p: 600, ic: "🦘", uses: 12, unit: "pogo jumps", d: "Press ↓ on the ground to jump! Great for getting over hills. 12 jumps a run." },
+  { id: "horn", name: "Turbo horn", p: 700, ic: "📯", uses: 3, unit: "honks", d: "Press ↓ for a giant HONK that blasts you forward, on the ground or in the air. 3 honks a run." },
+  { id: "chute", name: "Parachute", p: 800, ic: "🪂", d: "Press ↓ in the air to float down gently. Once a jump." },
+  { id: "balloons", name: "Balloon bunch", p: 1200, ic: "🎈", uses: 3, unit: "balloons", d: "Press ↓ in the air to float UP for 2 seconds. 3 floats a run." },
+  { id: "airbag", name: "Airbag", p: 1500, ic: "🛟", d: "Saves you from one crash every run. Works by itself." },
+  { id: "springs", name: "Spring boots", p: 2200, ic: "🥾", uses: 14, unit: "boings", d: "Press ↓ to jump on the ground, then once more in the air for a double jump! 14 boings a run." },
+  { id: "jetpack", name: "Jetpack", p: 3000, ic: "🎒", uses: 4, unit: "blasts", d: "Press ↓ in the air for a big blast up and forward. 4 blasts a run." }
 ];
 const LOOKS = { cart: CARTS, paint: PAINTS, rider: RIDERS, hat: HATS, trail: TRAILS, flag: FLAGS, wheel: WHEELS, wing: WINGS, boost: BOOSTS, gadget: GADGETS };
 const partOf = (slot, look) => { const l = LOOKS[slot], id = (look || S.eq)[slot]; return l.find((x) => x.id === id) || l[0]; };
@@ -1197,7 +1240,7 @@ let phase = "garage"; // garage | quiz | push | roll | air | ground | crash | do
 const cart = { x: -6, y: HD, vx: 0, vy: 0, v: 0, ang: 0, av: 0, t: 0 };
 let air = null, rag = null, pending = null, run = newRun();
 function newRun() {
-  return { P: 0, right: 0, total: 0, fast: 0, qs: [], dist: 0, maxX: 0, trick: 0, tricks: [], pickCoins: 0, pick: 0, back: 0, front: 0, perfects: 0, perfFlips: 0, maxFlips: 0, balloons: 0, tramps: 0, superT: 0, hang: 0, maxAlt: 0, fuel: 0, fuelMax: 0, launchV: 0, crashes: 0, landings: 0, stars: 0, biome: 0, lands: [], jumpCD: 0, jumpT: 0, flapT: 0, bagUsed: 0, bagT: 0, balloonT: 0, blastT: 0, recBeat: false, bounces: 0, jumps: 0 };
+  return { P: 0, right: 0, total: 0, fast: 0, qs: [], dist: 0, maxX: 0, trick: 0, tricks: [], pickCoins: 0, pick: 0, back: 0, front: 0, perfects: 0, perfFlips: 0, maxFlips: 0, balloons: 0, tramps: 0, superT: 0, hang: 0, maxAlt: 0, fuel: 0, fuelMax: 0, launchV: 0, crashes: 0, landings: 0, stars: 0, biome: 0, lands: [], jumpCD: 0, jumpT: 0, flapT: 0, bagUsed: 0, bagT: 0, balloonT: 0, blastT: 0, recBeat: false, bounces: 0, jumps: 0, flapsLeft: 0, flapsMax: 0, jetLeft: 0, gLeft: 0, gMax: 0, jpT: 0, honkT: 0 };
 }
 function startAir() { air = { t: 0, rot: 0, shown: 0, maxAlt: 0, superT: 0, items: [] }; }
 function resetCart() {
@@ -1210,7 +1253,15 @@ function launchRun() {
   phase = "push"; cart.t = 0; cart.v = 0;
   actQ = false; boostQ = false; boostOn = false;
   $("hud").classList.add("on"); document.body.classList.add("flying");
+  // flaps, jet fuel and gadget uses last the WHOLE run (they used to refill every landing)
+  const Wg = partOf("wing"), Gd = partOf("gadget");
+  run.flapsMax = run.flapsLeft = Wg.flaps ? Wg.flaps + uv("feathers") : 0;
+  run.jetLeft = Wg.thrust ? Wg.jet || 9 : 0;
+  run.gMax = run.gLeft = Gd.uses ? Gd.uses + uv("belt") : 0;
   $("hFuel").hidden = !run.fuelMax;
+  // a bigger tank gets a longer fuel gauge
+  $("hFuelBar").style.width = `${Math.round(170 + run.fuelMax * 22)}px`;
+  hudCache = ""; chgCache = "";
   $("hKeys").innerHTML = keysHint(); document.body.classList.toggle("hasact", usesAct());
 }
 const wrapPi = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -1267,7 +1318,8 @@ function stepPhys(dt) {
   const Wg = partOf("wing"), Gd = partOf("gadget");
   const F = { x: 0, y: -gAt(PH.cx), t: 0 };
   const v = Math.hypot(PH.vx, PH.vy);
-  F.x -= 0.0015 * PH.vx * v; F.y -= 0.0015 * PH.vy * v;
+  const drag = 0.0015 * uv("aero");
+  F.x -= drag * PH.vx * v; F.y -= drag * PH.vy * v;
   const flying = PH.airT > 0.12;
   // the ↓ button: gadgets and wing flaps
   if (actQ) { actQ = false; action(flying, Wg, Gd); }
@@ -1275,14 +1327,21 @@ function stepPhys(dt) {
   if (Wg.gl && flying) {
     const lvl = Math.max(0, Math.cos(PH.ang));
     if (PH.vy < 0) { F.y += Wg.gl * lvl * -PH.vy * 3; F.x += Wg.gl * lvl * -PH.vy * Wg.dr; }
-    if (Wg.thrust && air && air.t < 3) {
+    if (Wg.thrust && air && air.t < 3 && run.jetLeft > 0) {
+      run.jetLeft = Math.max(0, run.jetLeft - dt);
+      if (!run.jetLeft) popWorld("Jets empty!", "#ff8a1f");
       F.x += Wg.thrust * Math.cos(PH.ang); F.y += Wg.thrust * Math.sin(PH.ang);
       if (Math.random() < 0.3) { const [bx, by] = toWorld(-1.3, 1.25 + L); parts.push({ x: bx, y: by, vx: -Math.cos(PH.ang) * 6 + PH.vx * 0.5, vy: -Math.sin(PH.ang) * 6, life: 0.25, max: 0.25, kind: "jet", size: 0.3 }); }
     }
   }
   // gadgets that float
   if (air && air.chute) { if (PH.vy < -2.5) F.y += (-2.5 - PH.vy) * 6; F.x -= PH.vx * 0.12; }
+  if (air && air.umb) { if (PH.vy < -5) F.y += (-5 - PH.vy) * 3.5; F.x -= PH.vx * 0.04; }
   if (run.balloonT > 0) { F.y += gAt(PH.cx) * 1.45; F.x -= PH.vx * 0.05; }
+  if (run.jpT > 0 && flying) {
+    F.y += gAt(PH.cx) * 1.5; F.x += 7;
+    if (Math.random() < 0.5) { const [bx, by] = toWorld(-0.7, 1.0 + L - D.seat); parts.push({ x: bx, y: by, vx: -2 + PH.vx * 0.5, vy: -7 + (Math.random() - 0.5) * 2, life: 0.35, max: 0.35, kind: "fire", size: 0.35 }); }
+  }
   // boosters push the way the cart points
   const th = booster(dt); if (th) { F.x += th * Math.cos(PH.ang); F.y += th * Math.sin(PH.ang); }
   // leaning: spin in the air, rock the cart on the ground
@@ -1345,26 +1404,49 @@ function stepPhys(dt) {
   phase = PH.airT > 0.12 ? "air" : "ground";
 }
 // what ↓ does depends on your gadget and wings
+// gadgets with uses take one from the run's supply; says so when it's empty
+function useCharge(Gd) {
+  if (!Gd.uses) return true;
+  if (run.gLeft <= 0) { popWorld(`No ${Gd.unit} left!`, "#ff8a1f"); return false; }
+  run.gLeft--; if (!run.gLeft) setTimeout(() => popScreen(`${Gd.ic} That was your last one!`, "#fff", 1), 250);
+  return true;
+}
+function honk() {
+  run.honkT = 0.5; const s = 6;
+  PH.vx += s * Math.cos(PH.ang); PH.vy += s * Math.max(0, Math.sin(PH.ang)) + (PH.airT > 0.12 ? 0 : 1.5);
+  SFX.boost(); tone(196, 0.35, "sawtooth", 0.22); tone(247, 0.35, "sawtooth", 0.16);
+  popWorld("HONK!", "#ffd23c", true); shake(5);
+  if (air) air.items.push(["Turbo honk", 40]);
+}
 function action(flying, Wg, Gd) {
   if (!flying) {
-    if ((Gd.id === "pogo" || Gd.id === "springs") && run.jumpCD <= 0) {
+    if ((Gd.id === "pogo" || Gd.id === "springs") && run.jumpCD <= 0 && useCharge(Gd)) {
       const s = slope(PH.cx), inv = 1 / Math.sqrt(1 + s * s), J = Gd.id === "springs" ? 9.5 : 8.5;
       PH.vx += -s * inv * J * 0.5; PH.vy += J; run.jumpCD = 0.5; run.jumpT = 0.35; run.jumps++;
       if (!air) startAir(); air.items.push([Gd.id === "pogo" ? "Pogo jump" : "Spring jump", 40]);
       SFX.jump(); for (let i = 0; i < 8; i++) dust(cart.x, ground(cart.x), 1.2);
-    }
+    } else if (Gd.id === "horn" && run.honkT <= 0 && useCharge(Gd)) honk();
     return;
   }
   if (!air) return;
-  if (Gd.id === "springs" && !air.dbl) { air.dbl = 1; PH.vy = Math.max(PH.vy, 0) + 8; run.jumpT = 0.35; air.items.push(["Double jump", 80]); SFX.jump(); sparks(cart.x, cart.y, "#9be15d", 10); return; }
+  // a gadget gets the press first; once it is used up (or used this jump), ↓ flaps the wings
+  const left = !Gd.uses || run.gLeft > 0;
+  if (Gd.id === "springs" && !air.dbl && left) { useCharge(Gd); air.dbl = 1; PH.vy = Math.max(PH.vy, 0) + 8; run.jumpT = 0.35; air.items.push(["Double jump", 80]); SFX.jump(); sparks(cart.x, cart.y, "#9be15d", 10); return; }
   if (Gd.id === "anvil" && !air.slam) { air.slam = 1; PH.vy = Math.min(PH.vy, -16); PH.vx += 2; SFX.slam(); popWorld("SLAM!", "#c9cde6", true); return; }
   if (Gd.id === "chute" && !air.chuteUsed) { air.chuteUsed = air.chute = 1; SFX.whoosh(); popWorld("Parachute!", "#3d7bff"); return; }
-  if (Gd.id === "balloons" && !air.balloonUsed) { air.balloonUsed = 1; run.balloonT = 2; SFX.boing(); popWorld("Up, up and away!", "#ff6fae"); air.items.push(["Balloon float", 60]); return; }
-  if (Wg.flaps && (air.flaps || 0) < Wg.flaps) {
-    air.flaps = (air.flaps || 0) + 1; PH.vy = Math.max(PH.vy, 0) + 6; PH.vx += 1; run.flapT = 0.45; SFX.flap();
+  if (Gd.id === "umbrella" && !air.umb) { air.umb = 1; SFX.whoosh(); popWorld("Brolly!", "#ff6fae"); return; }
+  if (Gd.id === "balloons" && !air.balloonUsed && left) { useCharge(Gd); air.balloonUsed = 1; run.balloonT = 2; SFX.boing(); popWorld("Up, up and away!", "#ff6fae"); air.items.push(["Balloon float", 60]); return; }
+  if (Gd.id === "horn" && run.honkT <= 0 && left) { useCharge(Gd); honk(); return; }
+  if (Gd.id === "jetpack" && run.jpT <= 0 && left) { useCharge(Gd); run.jpT = 1.2; SFX.whoosh(); popWorld("JETPACK!", "#ff8a1f", true); air.items.push(["Jetpack blast", 70]); return; }
+  if (Wg.flaps) {
+    if (run.flapsLeft <= 0) { popWorld("No flaps left!", "#ff8a1f"); return; }
+    run.flapsLeft--; PH.vy = Math.max(PH.vy, 0) + 6; PH.vx += 1; run.flapT = 0.45; SFX.flap();
     const [bx, by] = toWorld(-0.8, 1.6 + PH.rig.lift); for (let i = 0; i < 5; i++) parts.push({ x: bx, y: by, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2, life: 0.8, max: 0.8, kind: "feather", size: 0.3, ang: Math.random() * 3, av: 4 });
-    if (air.flaps === Wg.flaps) popWorld("Last flap!", "#fff");
+    if (!run.flapsLeft) popWorld("Last flap!", "#fff");
+    else if (run.flapsLeft <= 3) popWorld(`${run.flapsLeft} flap${run.flapsLeft > 1 ? "s" : ""} left`, "#fff");
+    return;
   }
+  if (Gd.uses && !left) useCharge(Gd); // tells you it's empty
 }
 function booster(dt) {
   boostOn = false;
@@ -1375,7 +1457,9 @@ function booster(dt) {
     boostQ = false; if (run.fuel < 0.05) return 0;
     const use = B.big ? run.fuel : Math.min(run.fuel, run.fuelMax / B.burst + 0.001);
     run.fuel = Math.max(0, run.fuel - use);
-    const dv = Math.min(B.big ? 48 : 30, th * use * (B.big ? 0.55 : 0.8));
+    // the cap grows with the tank, so bangs and fizz keep up with bigger tanks
+    const cap = (B.big ? 48 : 30) * (1 + 0.1 * (S.ups.rocket || 0));
+    const dv = Math.min(cap, th * use * (B.big ? 0.55 : 0.8));
     PH.vx += dv * Math.cos(PH.ang); PH.vy += dv * Math.sin(PH.ang);
     run.blastT = B.big ? 0.9 : 0.35; shake(B.big ? 12 : 7);
     const [bx, by] = toWorld(-1.95, 0.78 + L);
@@ -1389,10 +1473,10 @@ function booster(dt) {
   boostOn = true;
   run.fuel = Math.max(0, run.fuel - dt * B.burn);
   if (Math.random() < 0.35) {
-    const ys = B.id === "twin" ? [0.95, 0.6] : [0.78];
+    const ys = B.id === "twin" || B.id === "nitro" ? [0.95, 0.6] : [0.78], soft = B.id === "fan" || B.id === "bottle";
     for (const yy of ys) {
-      const [bx, by] = toWorld(B.id === "fan" ? -2.2 : -1.95, yy + L), sp = B.id === "fan" ? 5 : 9;
-      parts.push({ x: bx, y: by, vx: -Math.cos(cart.ang) * sp + cart.vx * 0.5, vy: -Math.sin(cart.ang) * sp + (Math.random() - 0.5) * 2, life: B.id === "fan" ? 0.5 : 0.35, max: B.id === "fan" ? 0.5 : 0.35, kind: B.id === "fan" ? "puff" : B.id === "jet" ? "jet" : "fire", size: B.id === "jet" ? 0.4 : 0.45 });
+      const [bx, by] = toWorld(soft ? -2.2 : -1.95, yy + L), sp = soft ? 5 : 9;
+      parts.push({ x: bx, y: by, vx: -Math.cos(cart.ang) * sp + cart.vx * 0.5, vy: -Math.sin(cart.ang) * sp + (Math.random() - 0.5) * 2, life: soft ? 0.5 : 0.35, max: soft ? 0.5 : 0.35, kind: B.id === "fan" ? "puff" : B.id === "bottle" ? "water" : B.id === "jet" ? "jet" : B.id === "nitro" ? "nitro" : "fire", size: B.id === "jet" ? 0.4 : 0.45 });
     }
   }
   return th * B.th;
@@ -1451,14 +1535,14 @@ function step(dt) {
   for (let i = 0; i < 3; i++) { stepPhys(dt / 3); if (phase !== "air" && phase !== "ground") break; }
   if (phase === "crash" || phase === "done") return;
   run.maxX = Math.max(run.maxX, cart.x);
-  for (const k of ["jumpCD", "jumpT", "flapT", "bagT", "balloonT", "blastT"]) if (run[k] > 0) run[k] -= dt;
+  for (const k of ["jumpCD", "jumpT", "flapT", "bagT", "balloonT", "blastT", "jpT", "honkT"]) if (run[k] > 0) run[k] -= dt;
   if (PH.rig.Wp.hover && phase === "ground" && Math.random() < 0.3) parts.push({ x: cart.x + (Math.random() - 0.5) * 2, y: ground(cart.x) + 0.1, vx: (Math.random() - 0.5) * 4, vy: 0.5, life: 0.5, max: 0.5, kind: "puff", size: 0.3 });
   grabItems(); if (phase === "air") trail(dt);
   if (phase === "ground" && cart.v > 5 && Math.random() < 0.25) dust(cart.x - 0.9, ground(cart.x - 0.9), 0.4);
   if (pending) { pending.t += dt; if (pending.t > 0.45) { bankTricks(pending.q, pending.flips, pending.a); pending = null; } }
   enterLand();
   // when has the cart stopped?
-  const rocketing = boostOn || run.balloonT > 0 || run.blastT > 0, v = cart.v;
+  const rocketing = boostOn || run.balloonT > 0 || run.blastT > 0 || run.jpT > 0, v = cart.v;
   if (phase === "ground" && v < 0.4 && !rocketing) { PH.stopT += dt; if (PH.stopT > 1) finishRun(); } else PH.stopT = 0;
   if (v < 1.5 && !rocketing) { PH.slowT += dt; if (PH.slowT > 7) finishRun(); } else PH.slowT = 0;
   if (cart.x < world.xL + 0.5 && PH.vx < 0) finishRun();
@@ -1555,8 +1639,8 @@ function grabItems() {
 function take(it) {
   it.got = 1;
   if (it.k === "coin") { run.pickCoins++; run.pick++; SFX.coin(); sparks(it.x, it.y, "#ffd23c", 4); }
-  else if (it.k === "star") { run.pickCoins += 25; run.stars++; SFX.star(); sparks(it.x, it.y, "#fff3b0", 14); popWorld("⭐ +25", "#ffd23c"); if (air) air.items.push(["Star grab", 100]); }
-  else if (it.k === "fuel") { run.fuel = Math.min(run.fuelMax, run.fuel + 1.2); SFX.coin(); popWorld("+ Fuel", "#ff8a1f"); }
+  else if (it.k === "star") { const sv = uv("stars"); run.pickCoins += sv; run.stars++; SFX.star(); sparks(it.x, it.y, "#fff3b0", 14); popWorld(`⭐ +${sv}`, "#ffd23c"); if (air) air.items.push(["Star grab", 100]); }
+  else if (it.k === "fuel") { run.fuel = Math.min(run.fuelMax, run.fuel + uv("cans")); SFX.coin(); popWorld("+ Fuel", "#ff8a1f"); }
   else if (it.k === "balloon") {
     run.balloons++; SFX.pop(); sparks(it.x, it.y, it.col, 12);
     if (air) { PH.vy = Math.max(PH.vy, 0) + 7.5; air.items.push(["Balloon pop", 50]); syncCart(); }
@@ -1731,19 +1815,39 @@ function drawGear(g, RG, spin, t, o) {
       g.fillStyle = "#2a2f45"; for (let i = 0; i < 14; i++) { const a = spin / r + (i * TAU) / 14; g.save(); g.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); g.rotate(a); g.fillRect(-0.06, -0.07, 0.12, 0.14); g.restore(); }
       g.fillStyle = "#ffd23c"; for (let i = 0; i < 5; i++) { const a = spin / r + (i * TAU) / 5 + 0.6; g.beginPath(); g.arc(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, 0.035, 0, TAU); g.fill(); }
     } else if (Wp.id === "goldrim") tyre(g, x, y, r, spin / r, "#ffc93c", 10);
-    else tyre(g, x, y, r, spin / r, hub, 10);
+    else if (Wp.id === "bike") {
+      // thin tyre, lots of wire spokes
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = INK; g.lineWidth = 0.13; g.stroke(); g.strokeStyle = "#3a3f58"; g.lineWidth = 0.08; g.stroke();
+      g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.strokeStyle = "#c9cde6"; g.lineWidth = 0.035; g.stroke();
+      g.strokeStyle = "#9aa0b5"; g.lineWidth = 0.015; for (let i = 0; i < 16; i++) { const a = spin / r + (i * TAU) / 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); g.stroke(); }
+      solid(g, "#3d7bff", () => g.arc(x, y, 0.06, 0, TAU), 0.025, 0);
+    } else if (Wp.id === "slicks") {
+      tyre(g, x, y, r, spin / r, "#ff4f5a", 1);
+      g.beginPath(); g.arc(x, y, r * 0.9, spin / r, spin / r + 2.2); g.strokeStyle = "#ffd23c"; g.lineWidth = r * 0.07; g.stroke();
+    } else tyre(g, x, y, r, spin / r, hub, 10);
   }
 }
 
 /* ---------- wings: one shape-maker per kind ---------- */
 function drawWings(g, Wg, seat, t, o) {
   if (!Wg || !Wg.gl) return;
-  const flapping = (o.flapT || 0) > 0, fl = flapping ? Math.sin(t * 30) * 0.35 : Math.sin(t * (o.air ? 7 : 2)) * 0.07;
-  const id = Wg.id, ax = -0.25, ay = seat + 0.1;
+  const id = Wg.id, flapping = (o.flapT || 0) > 0, buzz = id === "bee" && o.air;
+  const fl = flapping ? Math.sin(t * 30) * 0.35 : buzz ? Math.sin(t * 60) * 0.12 : Math.sin(t * (o.air ? 7 : 2)) * 0.07;
+  const ax = -0.25, ay = seat + 0.1;
   g.save(); g.translate(ax, ay); g.rotate(-0.15 + fl * 0.6);
-  const big = { paper: 0.85, cardboard: 0.95, feather: 1, butterfly: 1.1, bat: 1, glider: 1.15, jetwing: 1, dragon: 1.25, angel: 1.3 }[id] || 1;
+  const big = { paper: 0.85, cardboard: 0.95, kite: 0.95, feather: 1, bee: 0.8, butterfly: 1.1, bat: 1, glider: 1.15, eagle: 1.15, jetwing: 1, dragon: 1.25, angel: 1.3 }[id] || 1;
   g.scale(big, big);
-  if (id === "paper") {
+  if (id === "kite") {
+    solid(g, "#ff4f5a", () => { g.moveTo(0, 0.1); g.lineTo(-0.8, -0.95); g.lineTo(-1.85, -0.25); g.closePath(); }, 0.05, 0.05);
+    solid(g, "#ffd23c", () => { g.moveTo(0, 0.1); g.lineTo(-1.85, -0.25); g.lineTo(-0.85, 0.4); g.closePath(); }, 0.05, 0.05);
+    g.strokeStyle = INK; g.lineWidth = 0.035; g.beginPath(); g.moveTo(0, 0.1); g.lineTo(-1.85, -0.25); g.moveTo(-0.8, -0.95); g.lineTo(-0.85, 0.4); g.stroke();
+    g.strokeStyle = "#3d7bff"; g.lineWidth = 0.03; g.beginPath(); g.moveTo(-1.85, -0.25); for (let i = 1; i <= 4; i++) g.lineTo(-1.85 - i * 0.18, -0.25 + (i % 2 ? 0.12 : -0.04) + Math.sin(t * 8 + i) * 0.05); g.stroke();
+  } else if (id === "bee") {
+    for (const [len, dy, a] of [[1.5, -0.35, 0.65], [1.1, 0.05, 0.5]]) {
+      solid(g, `rgba(210,240,255,${a})`, () => g.ellipse(-len / 2, dy, len / 2, 0.28, -0.25, 0, TAU), 0.04, 0);
+      g.strokeStyle = "rgba(31,37,64,.35)"; g.lineWidth = 0.02; g.beginPath(); g.moveTo(-0.05, dy + 0.05); g.lineTo(-len * 0.9, dy - 0.15); g.moveTo(-len * 0.4, dy - 0.05); g.lineTo(-len * 0.6, dy + 0.15); g.stroke();
+    }
+  } else if (id === "paper") {
     solid(g, "#fbfdff", () => { g.moveTo(0, 0.1); g.lineTo(-1.7, -0.75); g.lineTo(-1.1, 0.2); g.closePath(); }, 0.05, 0.05);
     g.strokeStyle = "#9cc3ff"; g.lineWidth = 0.025; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(-0.3 * i, 0.1 - 0.12 * i); g.lineTo(-0.3 * i - 0.25, 0.15); g.stroke(); }
     g.strokeStyle = "rgba(31,37,64,.4)"; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0, 0.1); g.lineTo(-1.35, -0.2); g.stroke();
@@ -1751,14 +1855,15 @@ function drawWings(g, Wg, seat, t, o) {
     solid(g, "#c99a62", () => { g.moveTo(0, 0.15); g.lineTo(-0.3, -0.55); g.lineTo(-1.7, -0.7); g.lineTo(-1.5, 0.05); g.closePath(); }, 0.06, 0.06);
     g.strokeStyle = "rgba(120,80,40,.5)"; g.lineWidth = 0.025; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-0.3 - i * 0.22, -0.55); g.lineTo(-0.2 - i * 0.22, 0.1); g.stroke(); }
     g.fillStyle = "rgba(230,230,200,.85)"; g.save(); g.rotate(0.3); g.fillRect(-0.45, -0.38, 0.5, 0.16); g.restore();
-  } else if (id === "feather" || id === "angel") {
-    const rows = id === "angel" ? 4 : 3, col = id === "angel" ? "#ffffff" : "#f4f1ea";
+  } else if (id === "feather" || id === "angel" || id === "eagle") {
+    const eg = id === "eagle", rows = id === "angel" ? 4 : 3, col = id === "angel" ? "#ffffff" : eg ? "#6b4423" : "#f4f1ea", alt = eg ? "#a8703c" : "#ffffff";
     if (id === "angel") { const gr = g.createRadialGradient(-0.9, -0.4, 0.1, -0.9, -0.4, 1.6); gr.addColorStop(0, "rgba(255,230,140,.55)"); gr.addColorStop(1, "rgba(255,230,140,0)"); g.fillStyle = gr; g.beginPath(); g.arc(-0.9, -0.4, 1.6, 0, TAU); g.fill(); }
     for (let r = rows - 1; r >= 0; r--) {
       const len = 1.9 - r * 0.32, yy = -0.75 + r * 0.25;
-      solid(g, r % 2 ? "#ffffff" : col, () => { g.moveTo(0, 0.1 + r * 0.03); g.quadraticCurveTo(-0.6, yy - 0.25, -len, yy - 0.2); for (let i = 0; i < 5; i++) { const x = -len + i * (len - 0.3) / 5; g.quadraticCurveTo(x + 0.05, yy + 0.32, x + (len - 0.3) / 5, yy + 0.12); } g.lineTo(0, 0.25); g.closePath(); }, 0.045, 0.05);
+      solid(g, r % 2 ? alt : col, () => { g.moveTo(0, 0.1 + r * 0.03); g.quadraticCurveTo(-0.6, yy - 0.25, -len, yy - 0.2); for (let i = 0; i < 5; i++) { const x = -len + i * (len - 0.3) / 5; g.quadraticCurveTo(x + 0.05, yy + 0.32, x + (len - 0.3) / 5, yy + 0.12); } g.lineTo(0, 0.25); g.closePath(); }, 0.045, 0.05);
     }
     if (id === "angel") { g.strokeStyle = "#ffd23c"; g.lineWidth = 0.05; g.beginPath(); g.moveTo(0, 0.1); g.quadraticCurveTo(-0.6, -1.0, -1.9, -0.95); g.stroke(); }
+    if (eg) { g.fillStyle = "#f4f1ea"; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(-1.75 + i * 0.13, -0.88 + i * 0.05, 0.12, 0.05, -0.4, 0, TAU); g.fill(); } }
   } else if (id === "butterfly") {
     solid(g, "#ff8a1f", () => { g.moveTo(0, 0); g.bezierCurveTo(-0.4, -1.4, -1.7, -1.3, -1.5, -0.4); g.quadraticCurveTo(-1.2, 0, 0, 0.1); g.closePath(); }, 0.06, 0.07);
     solid(g, "#3d7bff", () => { g.moveTo(0, 0.12); g.bezierCurveTo(-0.6, 0.1, -1.3, 0.3, -1.0, 0.75); g.quadraticCurveTo(-0.5, 0.8, 0, 0.2); g.closePath(); }, 0.06, 0.06);
@@ -1808,6 +1913,27 @@ function drawBooster(g, B, o, L, t) {
     if ((o.blastT || 0) > 0) { g.fillStyle = "#f4fff0"; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(-0.9 - Math.random() * 1.2, (Math.random() - 0.5) * 0.6, 0.1 + Math.random() * 0.12, 0, TAU); g.fill(); } }
     g.restore(); return;
   }
+  if (B.id === "bottle") {
+    g.save(); g.translate(-1.3, y);
+    solid(g, "rgba(120,200,255,.75)", () => { g.moveTo(0.5, -0.2); g.lineTo(-0.3, -0.2); g.quadraticCurveTo(-0.5, -0.2, -0.55, -0.07); g.lineTo(-0.72, -0.07); g.lineTo(-0.72, 0.07); g.lineTo(-0.55, 0.07); g.quadraticCurveTo(-0.5, 0.2, -0.3, 0.2); g.lineTo(0.5, 0.2); g.closePath(); }, 0.05, 0.04);
+    g.fillStyle = "rgba(40,120,220,.55)"; g.fillRect(-0.3, 0.02, 0.78, 0.16);
+    for (const s of [-1, 1]) solid(g, "#ff4f5a", () => { g.moveTo(0.3, 0.18 * s); g.lineTo(0.55, 0.38 * s); g.lineTo(0.55, 0.2 * s); g.closePath(); }, 0.035, 0);
+    if (fire) { g.fillStyle = "rgba(170,225,255,.85)"; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(-0.85 - Math.random() * 0.9, (Math.random() - 0.5) * 0.35, 0.06 + Math.random() * 0.08, 0, TAU); g.fill(); } }
+    g.restore(); return;
+  }
+  if (B.id === "nitro") {
+    for (const yy of [y - 0.17, y + 0.17]) {
+      solid(g, "#8b5cf6", () => rr(g, -1.75, yy - 0.16, 1.0, 0.32, 0.15), 0.05, 0.05);
+      g.fillStyle = "#ffd23c"; g.fillRect(-1.45, yy - 0.15, 0.08, 0.3); g.fillRect(-1.15, yy - 0.15, 0.08, 0.3);
+      solid(g, "#2a2f45", () => { g.moveTo(-1.75, yy - 0.12); g.lineTo(-1.95, yy - 0.18); g.lineTo(-1.95, yy + 0.18); g.lineTo(-1.75, yy + 0.12); g.closePath(); }, 0.04, 0);
+      if (fire) {
+        g.fillStyle = "#b388ff"; g.beginPath(); g.moveTo(-1.95, yy - 0.16); g.lineTo(-3.1 - Math.random() * 0.6, yy); g.lineTo(-1.95, yy + 0.16); g.fill();
+        g.fillStyle = "#e9f4ff"; g.beginPath(); g.moveTo(-1.95, yy - 0.08); g.lineTo(-2.5 - Math.random() * 0.3, yy); g.lineTo(-1.95, yy + 0.08); g.fill();
+      }
+    }
+    mtext(g, "N₂O", -1.25, y + 0.01, 0.12, "#fff");
+    return;
+  }
   const ys = B.id === "twin" ? [y - 0.17, y + 0.17] : [y];
   for (const yy of ys) {
     const jet = B.id === "jet", body = jet ? "#8e96b5" : "#f4f6ff";
@@ -1840,6 +1966,28 @@ function drawGadgetBack(g, Gd, seat, t, o) {
       solid(g, c, () => g.ellipse(bx, by, 0.36 * s, 0.45 * s, 0, 0, TAU), 0.04, 0.06 * s);
     });
   }
+  if (id === "umbrella") {
+    if (o.umb) {
+      g.strokeStyle = INK; g.lineWidth = 0.06; g.beginPath(); g.moveTo(-0.55, seat - 0.3); g.lineTo(-0.55, seat - 2.1); g.stroke();
+      const cols = ["#ff6fae", "#fff", "#ff6fae", "#fff"];
+      for (let i = 0; i < 4; i++) solid(g, cols[i], () => { const a0 = Math.PI + (i * Math.PI) / 4, a1 = a0 + Math.PI / 4; g.moveTo(-0.55, seat - 2.1); g.arc(-0.55, seat - 2.1, 1.25, a0, a1); g.closePath(); }, 0.04, 0);
+      g.strokeStyle = INK; g.lineWidth = 0.04; g.beginPath(); for (let i = 0; i < 4; i++) { const xa = -1.8 + i * 0.625; g.moveTo(xa, seat - 2.1); g.quadraticCurveTo(xa + 0.31, seat - 1.92, xa + 0.625, seat - 2.1); } g.stroke();
+    } else {
+      g.strokeStyle = INK; g.lineWidth = 0.05; g.lineCap = "round"; g.beginPath(); g.moveTo(-0.75, seat + 0.05); g.lineTo(-0.6, seat - 1.05); g.stroke();
+      solid(g, "#ff6fae", () => { g.moveTo(-0.62, seat - 1.05); g.lineTo(-0.8, seat - 0.35); g.lineTo(-0.48, seat - 0.38); g.closePath(); }, 0.035, 0.03);
+      g.beginPath(); g.arc(-0.82, seat + 0.05, 0.08, 0, Math.PI); g.stroke();
+    }
+  }
+  if (id === "jetpack") {
+    g.save(); g.translate(-0.62, seat - 0.55);
+    for (const dx of [-0.13, 0.13]) solid(g, dx < 0 ? "#c9cde6" : "#e9ecf8", () => rr(g, dx - 0.12, -0.3, 0.24, 0.6, 0.11), 0.04, 0.04);
+    g.fillStyle = "#ff4f5a"; g.fillRect(-0.25, -0.05, 0.5, 0.08);
+    for (const dx of [-0.13, 0.13]) {
+      solid(g, "#5a6385", () => { g.moveTo(dx - 0.09, 0.3); g.lineTo(dx + 0.09, 0.3); g.lineTo(dx + 0.12, 0.42); g.lineTo(dx - 0.12, 0.42); g.closePath(); }, 0.03, 0);
+      if (o.jp) { g.fillStyle = "#ffb02a"; g.beginPath(); g.moveTo(dx - 0.1, 0.42); g.lineTo(dx, 1.1 + Math.random() * 0.4); g.lineTo(dx + 0.1, 0.42); g.fill(); g.fillStyle = "#fff3b0"; g.beginPath(); g.moveTo(dx - 0.05, 0.42); g.lineTo(dx, 0.75 + Math.random() * 0.2); g.lineTo(dx + 0.05, 0.42); g.fill(); }
+    }
+    g.restore();
+  }
   if (id === "gyro") {
     g.save(); g.translate(-1.05, seat - 0.15);
     g.strokeStyle = "#ffc93c"; g.lineWidth = 0.06; g.beginPath(); g.ellipse(0, 0, 0.28, 0.28 * Math.abs(Math.cos(t * 5)), 0, 0, TAU); g.stroke();
@@ -1859,6 +2007,15 @@ function drawGadgetFront(g, Gd, seat, t, o) {
   if (id === "anvil") {
     g.save(); g.translate(0.05, -0.47);
     solid(g, "#5a6385", () => { g.moveTo(-0.35, 0); g.lineTo(0.3, 0); g.lineTo(0.2, 0.08); g.lineTo(0.12, 0.08); g.lineTo(0.18, 0.22); g.lineTo(-0.3, 0.22); g.lineTo(-0.2, 0.08); g.lineTo(-0.35, 0.05); g.closePath(); }, 0.04, 0.03);
+    g.restore();
+  }
+  if (id === "horn") {
+    // a brass trumpet bolted to the front, with sound rings when it honks
+    g.save(); g.translate(0.95, seat - 0.05);
+    g.strokeStyle = INK; g.lineWidth = 0.06; g.beginPath(); g.moveTo(-0.05, 0.05); g.lineTo(-0.05, 0.3); g.stroke();
+    solid(g, "#ffc93c", () => { g.moveTo(-0.25, -0.06); g.lineTo(0.2, -0.04); g.lineTo(0.45, -0.22); g.lineTo(0.45, 0.14); g.lineTo(0.2, 0.04); g.lineTo(-0.25, 0.06); g.closePath(); }, 0.04, 0.04);
+    solid(g, "#ff4f5a", () => g.arc(-0.3, 0, 0.11, 0, TAU), 0.035, 0.03);
+    if ((o.honkT || 0) > 0) { g.strokeStyle = "#ffd23c"; g.lineWidth = 0.05; for (let i = 1; i <= 3; i++) { const r = i * 0.22 + (0.5 - o.honkT) * 0.8; g.globalAlpha = Math.max(0, o.honkT * 2 - i * 0.15); g.beginPath(); g.arc(0.45, -0.04, r, -0.8, 0.8); g.stroke(); } g.globalAlpha = 1; }
     g.restore();
   }
   if (id === "airbag") {
@@ -2041,6 +2198,7 @@ function flag(g, look, x, y, t) {
   else if (f === "pirate") { g.fillStyle = "#111"; g.fillRect(px - 1, py - 0.2, 1.2, 1); emo(g, "☠️", px - w / 2, py + h / 2, 0.32); }
   else if (f === "rainbow") RAINBOW.forEach((c, i) => { g.fillStyle = c; g.fillRect(px - 1, py - 0.1 + i * 0.1, 1.2, 0.11); });
   else if (f === "star") { g.fillStyle = "#3d7bff"; g.fillRect(px - 1, py - 0.2, 1.2, 1); g.fillStyle = "#ffd23c"; starPath(g, px - w / 2, py + h / 2, 0.15); g.fill(); }
+  else if (f === "cross") { g.fillStyle = "#1f3fa8"; g.fillRect(px - 1, py - 0.2, 1.2, 1); g.fillStyle = "#fff"; for (const [sx, sy, sr] of [[0.25, 0.25, 0.06], [0.45, 0.12, 0.05], [0.62, 0.3, 0.06], [0.45, 0.38, 0.045], [0.42, 0.62, 0.07]]) { starPath(g, px - w + sx * w / 0.75, py + sy * h / 0.62, sr, 7); g.fill(); } }
   else if (f === "roo") { g.fillStyle = "#ffd23c"; g.fillRect(px - 1, py - 0.2, 1.2, 1); emo(g, "🦘", px - w / 2, py + h / 2, 0.32); }
   g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(px - 1, py + h * 0.55, 1.2, 1);
   g.restore(); g.lineWidth = 0.04; g.strokeStyle = INK; g.stroke(); g.restore();
@@ -2431,6 +2589,10 @@ function drawParts(g) {
     else if (p.kind === "hearts") emo(g, "❤️", x, y, s * 1.6);
     else if (p.kind === "stars") emo(g, "⭐", x, y, s * 1.6);
     else if (p.kind === "notes") emo(g, p.ch || (p.ch = pick(["🎵", "🎶"])), x, y, s * 1.6);
+    else if (p.kind === "leaves") emo(g, "🍃", x, y, s * 1.6);
+    else if (p.kind === "zap") emo(g, "⚡", x, y, s * 1.7);
+    else if (p.kind === "water") { g.fillStyle = a > 0.5 ? "rgba(200,235,255,.9)" : "rgba(110,190,255,.8)"; g.beginPath(); g.arc(x, y, s * (0.5 + a * 0.6), 0, TAU); g.fill(); }
+    else if (p.kind === "nitro") { g.fillStyle = a > 0.6 ? "#ffffff" : a > 0.3 ? "#d0b8ff" : "#8b5cf6"; g.beginPath(); g.arc(x, y, s * (0.4 + a), 0, TAU); g.fill(); }
     else if (p.kind === "rainbow") { RAINBOW.forEach((c, i) => { g.fillStyle = c; g.fillRect(x - s * 0.5, y - s * 1.1 + i * s * 0.36, s, s * 0.37); }); }
   }
   g.globalAlpha = 1;
@@ -2463,7 +2625,7 @@ function drawPlayer(g, T) {
   const shk = phase === "quiz" ? Math.sin(T * 40) * 0.015 * Math.min(1, Q.i / 2) : 0, live = phase === "air" || phase === "ground";
   if (phase !== "garage") shadow(g, cart.x, cart.y);
   g.save(); g.translate(SX(cart.x), SY(cart.y)); g.rotate(-cart.ang + shk); g.scale(z, z);
-  drawCart(g, lookNow(), { pose, t: T, spin: cart.x, air: phase === "air", fire: boostOn && live, flapT: run.flapT, jetOn: phase === "air" && air && air.t < 3, blastT: run.blastT, chute: !!(air && air.chute), balloon: run.balloonT > 0, bag: run.bagT > 0, jumpT: run.jumpT });
+  drawCart(g, lookNow(), { pose, t: T, spin: cart.x, air: phase === "air", fire: boostOn && live, flapT: run.flapT, jetOn: phase === "air" && air && air.t < 3 && run.jetLeft > 0, blastT: run.blastT, chute: !!(air && air.chute), umb: !!(air && air.umb), balloon: run.balloonT > 0, bag: run.bagT > 0, jumpT: run.jumpT, jp: run.jpT > 0 && phase === "air", honkT: run.honkT });
   g.restore();
 }
 let vigKey = "", vig = null;
@@ -2564,7 +2726,7 @@ function openShop(tab) {
 function renderShop() {
   $("sCoins").textContent = fmt(S.coins);
   const grid = $("sGrid");
-  $("sNote").innerHTML = shopTab === "boost" && !S.ups.rocket ? "⛽ Boosters need fuel! Buy a <b>Fuel tank</b> in Upgrades first." : shopTab === "gadget" ? "Press <b>↓</b> (or the ⬇ button) to use most gadgets." : shopTab === "wing" ? "Keep the cart level to glide. Flappy wings flap when you press <b>↓</b>." : "";
+  $("sNote").innerHTML = shopTab === "boost" && !S.ups.rocket ? "⛽ Boosters need fuel! Buy a <b>Fuel tank</b> in Upgrades first." : shopTab === "gadget" ? "Press <b>↓</b> (or the ⬇ button) to use most gadgets. Some run out, so watch the counter at the top. A <b>Gadget belt</b> upgrade gives extra uses." : shopTab === "wing" ? "Keep the cart level to glide. Flappy wings flap when you press <b>↓</b>, but only so many times a run: the counter at the top shows how many are left." : "";
   $("sNote").hidden = !$("sNote").innerHTML;
   if (shopTab === "up") {
     grid.innerHTML = UPG.map((u) => {
@@ -2581,7 +2743,7 @@ function renderShop() {
       return `<div class="item ${eq ? "eq" : ""}"><canvas width="400" height="192" data-prev="${it.id}"></canvas><h3>${esc(it.name)}</h3>${extra}${it.d ? `<div class="d">${esc(it.d)}</div>` : ""}
         ${eq ? `<div class="own">✔ Using this</div>` : own ? `<button class="btn green" data-eq="${it.id}">Use it</button>` : `<button class="btn gold" data-look="${it.id}" ${S.coins < it.p ? "disabled" : ""}><span class="coin"></span> ${fmt(it.p)}</button>`}</div>`;
     }).join("");
-    grid.querySelectorAll("canvas[data-prev]").forEach((c) => drawPreview(c, Object.assign({}, S.eq, { [shopTab]: c.dataset.prev }), 0.85, 0.6, null, shopTab));
+    grid.querySelectorAll("canvas[data-prev]").forEach((c) => drawPreview(c, Object.assign({}, S.eq, shopTab === "gadget" ? { wing: "none" } : shopTab === "wing" ? { gadget: "none" } : {}, { [shopTab]: c.dataset.prev }), 0.85, 0.6, null, shopTab));
   }
   grid.querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => buyUp(b.dataset.buy)));
   grid.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => buyLook(b.dataset.look)));
@@ -2595,10 +2757,10 @@ function buyLook(id) {
   const it = find(LOOKS[shopTab], id); if (S.coins < it.p || S.own[shopTab].includes(id)) return;
   S.coins -= it.p; S.own[shopTab].push(id); S.eq[shopTab] = id; save(); SFX.buy(); toast(`✨ ${esc(it.name)} is yours!`); renderShop();
 }
-const FOCUS = { wing: [-0.9, -1.45, 4.7], boost: [-1.1, -0.95, 2.8], gadget: [-0.5, -2.2, 5.6], wheel: [0.05, -0.9, 3.2], paint: [-0.1, -0.85, 2.3], rider: [-0.1, -1.95, 1.9], hat: [-0.14, -2.3, 1.6], flag: [-1.0, -1.7, 2.6], trail: [-0.6, -1.0, 3.6] };
+const FOCUS = { wing: [-1.0, -1.4, 3.9], boost: [-1.3, -0.95, 2.8], gadget: [-0.3, -1.9, 5.0], wheel: [0.05, -0.9, 3.2], paint: [-0.1, -0.85, 2.3], rider: [-0.1, -1.95, 1.9], hat: [-0.14, -2.3, 1.6], flag: [-1.0, -1.7, 2.6], trail: [-0.6, -1.0, 3.6] };
 function drawPreview(c, look, sc, t = 0, ups, tab) {
   const g = c.getContext("2d"), w = c.width, h = c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-  const f = FOCUS[tab];
+  const f = tab === "gadget" && !["chute", "umbrella", "balloons"].includes(look.gadget) ? [0, -1.25, 3.4] : FOCUS[tab];
   if (!f) { const z = (h / 3.3) * (sc || 1); g.save(); g.translate(w * 0.56, h * 0.9); g.scale(z, z); drawCart(g, look, { t, spin: t * 2, ups: ups || S.ups }); g.restore(); return; }
   const z = h / f[2], fy = f[1] - (["rider", "hat", "flag", "paint", "wing", "boost"].includes(tab) ? rig(look).lift : 0); g.save(); g.translate(w / 2 - f[0] * z, h / 2 - fy * z); g.scale(z, z);
   if (tab === "trail" && look.trail !== "none") {
@@ -2609,11 +2771,11 @@ function drawPreview(c, look, sc, t = 0, ups, tab) {
       else if (k === "sparkle") { g.fillStyle = "#ffe066"; starPath(g, x, y, 0.2, 4); g.fill(); }
       else if (k === "bubbles") { g.strokeStyle = "#5bb8ef"; g.lineWidth = 0.05; g.beginPath(); g.arc(x, y, 0.16, 0, TAU); g.stroke(); }
       else if (k === "fire") { g.fillStyle = i < 3 ? "#ffb02a" : "#ff4f2a"; g.beginPath(); g.arc(x, y, 0.25 - i * 0.02, 0, TAU); g.fill(); }
-      else emo(g, { hearts: "❤️", stars: "⭐", notes: i % 2 ? "🎵" : "🎶" }[k], x, y, 0.36);
+      else emo(g, { hearts: "❤️", stars: "⭐", notes: i % 2 ? "🎵" : "🎶", leaves: "🍃", zap: "⚡" }[k], x, y, 0.36);
     }
     g.globalAlpha = 1;
   }
-  const U = ups || S.ups, ex = tab === "boost" ? { ups: Object.assign({}, U, { rocket: Math.max(1, U.rocket || 0) }), fire: true } : tab === "gadget" ? { chute: true, balloon: true } : tab === "wing" ? { air: true } : {};
+  const U = ups || S.ups, ex = tab === "boost" ? { ups: Object.assign({}, U, { rocket: Math.max(1, U.rocket || 0) }), fire: true } : tab === "gadget" ? { chute: true, umb: true, balloon: true, jp: true, honkT: 0.3 } : tab === "wing" ? { air: true } : {};
   drawCart(g, look, Object.assign({ t, spin: t * 2, ups: U }, ex)); g.restore();
 }
 function partStats(tab, it) {
@@ -2625,8 +2787,9 @@ function partStats(tab, it) {
     if (it.bounce) bits.push("BOING!"); if (it.snow) bits.push("zooms on snow"); if (it.coins) bits.push(`+${it.coins}% coins`);
     return bits.length ? `<div class="cur">${bits.join(" · ")}</div>` : "";
   }
-  if (tab === "wing" && it.gl) return `<div class="cur">${Math.round(it.gl * 100)}% glide${it.flaps ? ` · ${it.flaps} flaps` : ""}${it.thrust ? " · jets" : ""}</div>`;
-  if (tab === "boost") return `<div class="cur">${it.burst ? `${it.burst} bangs a tank` : it.big ? "one mega blast" : `${Math.round(it.th * 100)}% push · ${it.burn < 1 ? "lasts longer" : it.burn > 1 ? "thirsty" : "normal fuel"}`}</div>`;
+  if (tab === "wing" && it.gl) { const fb = uv("feathers"); return `<div class="cur">${Math.round(it.gl * 100)}% glide${it.flaps ? ` · ${it.flaps}${fb ? ` + ${fb}` : ""} flaps a run` : ""}${it.thrust ? ` · ${it.jet || 9} s of jets a run` : ""}</div>`; }
+  if (tab === "boost") return `<div class="cur">${it.burst ? `${it.burst} bangs a tank` : it.big ? "one mega blast" : `${Math.round(it.th * 100)}% push · ${Math.round((it.th / it.burn) * 100)}% fuel power`}</div>`;
+  if (tab === "gadget" && it.id !== "none") { const bl = uv("belt"); return `<div class="cur">${it.uses ? `${it.uses}${bl ? ` + ${bl}` : ""} ${it.unit} a run` : ["gyro", "airbag"].includes(it.id) ? "works by itself" : "once a jump"}</div>`; }
   return "";
 }
 
@@ -2663,12 +2826,25 @@ function openMissions() {
    Input, the main loop and the kit
    ===================================================================== */
 const KEYMAP = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", Space: "rocket", ShiftLeft: "rocket", ArrowDown: "act", KeyS: "act" };
-const usesAct = () => partOf("gadget").id !== "none" && !["gyro", "airbag"].includes(partOf("gadget").id) || !!partOf("wing").flaps;
+const actGadget = () => !["none", "gyro", "airbag"].includes(partOf("gadget").id);
+const usesAct = () => actGadget() || !!partOf("wing").flaps;
 function keysHint() {
   const B = partOf("boost"), bits = ["← → flip", "↑ Superman"];
   if (S.ups.rocket) bits.push(B.burst || B.big ? "tap Space 💥" : "Space 🚀");
-  if (usesAct()) bits.push("↓ " + (partOf("gadget").id !== "none" && !["gyro", "airbag"].includes(partOf("gadget").id) ? partOf("gadget").name : "flap"));
+  const g = actGadget() ? partOf("gadget").name : "", f = partOf("wing").flaps ? "flap" : "";
+  if (usesAct()) bits.push("↓ " + (g && f ? `${g}, then flap` : g || f));
   return bits.join(" &nbsp;·&nbsp; ");
+}
+// the counters under the distance: flaps, jet fuel, gadget uses, airbag
+let chgCache = "";
+function chargesHTML() {
+  const Wg = partOf("wing"), Gd = partOf("gadget"), out = [];
+  const pill = (txt, n, empty) => `<span class="${empty ? "out" : ""}">${txt} <b>${n}</b></span>`;
+  if (Wg.flaps) out.push(pill("🪽 Flaps", `${run.flapsLeft}/${run.flapsMax}`, !run.flapsLeft));
+  if (Wg.thrust) out.push(pill("🔥 Jets", `${run.jetLeft.toFixed(1)} s`, !run.jetLeft));
+  if (Gd.uses) out.push(pill(`${Gd.ic} ${Gd.unit[0].toUpperCase() + Gd.unit.slice(1)}`, `${run.gLeft}/${run.gMax}`, !run.gLeft));
+  if (Gd.id === "airbag") out.push(pill("🛟 Airbag", run.bagUsed ? "used" : "ready", run.bagUsed));
+  return out.join("");
 }
 addEventListener("keydown", (e) => {
   if ($("quiz").classList.contains("on")) {
@@ -2715,7 +2891,13 @@ function hud() {
   let sub = phase === "push" || phase === "roll" ? `${Math.round(cart.v * 3.6)} km/h` : phase === "air" ? `⬆ ${Math.max(0, cart.y - ground(cart.x)).toFixed(0)} m · ${Math.round(v * 3.6)} km/h` : phase === "crash" ? "Ouch!" : `${Math.round(Math.abs(cart.v) * 3.6)} km/h`;
   const s = `${Math.round(d)} m|${sub}|${run.pickCoins}`;
   if (s !== hudCache) { hudCache = s; $("hDist").firstChild.nodeValue = `${Math.round(d)} m`; $("hSub").textContent = sub; $("hCoins").textContent = run.pickCoins; }
-  if (run.fuelMax) $("hFuel").firstElementChild.style.width = `${(run.fuel / run.fuelMax) * 100}%`;
+  if (run.fuelMax) {
+    const fr = run.fuel / run.fuelMax, el = $("hFuel");
+    $("hFuelBar").firstElementChild.style.width = `${fr * 100}%`;
+    $("hFuelT").textContent = `${run.fuel.toFixed(1)} s`;
+    el.classList.toggle("low", fr > 0 && fr < 0.2); el.classList.toggle("empty", fr <= 0);
+  }
+  const ch = chargesHTML(); if (ch !== chgCache) { chgCache = ch; $("hChg").innerHTML = ch; }
 }
 let prevT = 0;
 function frame(ts) {
