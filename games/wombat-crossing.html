@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wombat Crossing</title>
 <meta name="arcade:title"       content="Wombat Crossing">
-<meta name="arcade:description" content="Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and see how far you can get!">
+<meta name="arcade:description" content="Help a brave wombat hop across busy roads and rivers. Dodge the cars and ride the logs, then answer a maths or English question at each safe zone to open the fence and keep going!">
 <meta name="arcade:genre"       content="Arcade, Action">
-<meta name="arcade:subject"     content="Brain Breaks, Health & PE">
+<meta name="arcade:subject"     content="Maths, English, Brain Breaks, Health & PE">
 <meta name="arcade:years"       content="PP-6">
-<meta name="arcade:learn"       content="Timing and judging speed, plus a reminder to always look both ways">
+<meta name="arcade:learn"       content="Adaptive maths and English, each over 12 levels that settle where each player gets about 4 in 5 right: number facts, times tables, fractions; spelling, grammar and word meanings, plus timing, judging speed and a reminder to always look both ways">
 <meta name="arcade:author"      content="Camp Kanga">
-<meta name="arcade:tags"        content="3D, arcade, hopping, road safety, reflexes">
+<meta name="arcade:tags"        content="3D, arcade, hopping, road safety, reflexes, mental maths, spelling, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-maths.js"></script>
+<script src="lib/ftg-english.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="lib/ftg-perf.js"></script>
 <style>
@@ -29,13 +32,33 @@ html,body{height:100%;overflow:hidden}
 @media (pointer:coarse){.pad{display:grid}}
 .tip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10;background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-weight:800;box-shadow:var(--sh-sm);transition:opacity .5s}
 @media (pointer:coarse){.tip{display:none}}
+.hud .snd{width:46px;height:46px;padding:0;border-radius:999px;font-size:20px;min-height:0}
+.hud .stat.lv b{white-space:nowrap}
+/* the menu shows the live world behind it, so hide the in-game bits while it is up */
+body:has(.ftg-title:not(.hide)) :is(.hud,.tip,.pad,.qbar){visibility:hidden}
+/* safe-zone question */
+.qbar{position:fixed;left:50%;top:76px;transform:translate(-50%,-16px);opacity:0;transition:opacity .25s,transform .25s;z-index:9;background:#fff;border-radius:24px;padding:10px 16px 12px;box-shadow:0 6px 0 rgba(29,33,71,.18),0 16px 34px rgba(10,30,70,.25);text-align:center;pointer-events:none;width:max-content;max-width:94vw}
+.qbar.on{opacity:1;transform:translate(-50%,0)}
+.qbar .qk{font:900 11px var(--ftg-body,Nunito),sans-serif;color:#6b7096;letter-spacing:.06em}
+.qbar .qq{font:700 clamp(24px,4.6vw,34px)/1.15 var(--ftg-head,Fredoka),sans-serif;color:#1d2147;margin:2px 0}
+.qbar .qq.ok{color:#18a058}.qbar .qq.no{color:#e0393e}
+.qopts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+.qopts button{pointer-events:auto;cursor:pointer;min-width:86px;padding:4px 12px 6px;border:0;border-radius:16px;font:700 26px/1.1 var(--ftg-head,Fredoka),sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .15s,opacity .2s}
+.qopts button kbd{display:inline-block;min-width:18px;margin-right:6px;padding:0 5px;border-radius:7px;background:rgba(255,255,255,.3);font:900 14px/20px var(--ftg-body,Nunito),sans-serif;vertical-align:4px}
+.qopts button.ok{background:#22c06b!important;transform:scale(1.1)}.qopts button.no{background:#e0393e!important}.qopts button.dim{opacity:.3}
+.qbar.done .qopts button{pointer-events:none}
+.qwhy{font:800 14px var(--ftg-body,Nunito),sans-serif;color:#4b5078;margin-top:4px;display:none}.qbar.done .qwhy{display:block}
+.qhint{font:800 13px var(--ftg-body,Nunito),sans-serif;color:#8a5a34;margin-top:6px}.qbar.done .qhint{display:none}
+@media (max-width:640px){.hud .name{display:none}.hud{justify-content:center;gap:6px}.qbar{padding:8px 10px 10px;top:84px}.qbar .qq{font-size:22px}.qopts{gap:6px}.qopts button{min-width:0;font-size:19px;padding:4px 10px 6px}.qopts button kbd{display:none}}
+.pop{position:fixed;left:50%;top:40%;z-index:11;font:700 40px var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:8px #1d2147;paint-order:stroke fill;pointer-events:none;animation:popUp 1.1s ease-out forwards;white-space:nowrap}
+@keyframes popUp{0%{transform:translate(-50%,10px) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:-6px 0 18px}
+.stats div{background:#eef0fb;border-radius:14px;padding:6px 12px;font:800 14px var(--ftg-body,Nunito),sans-serif;color:#4b5078}
+.stats b{display:block;font:700 22px var(--ftg-head,Fredoka),sans-serif;color:#1d2147}
+
 /* THEME-CSS */
-.tt-wombat{--tt-bg:linear-gradient(#7cc66d 0 22%,#4a4f63 22% 46%,#3fa9f5 46% 70%,#7cc66d 70% 100%);--tt-panel:rgba(50,30,15,.9);--tt-learn-sh:#4e342e;--tt-chip-sh:#4e342e;--tt-accent:#ffd23c;--tt-learn-head:#5d4037;--tt-chip-ink:#3e2723}
-.tt-wombat .lr{animation:wcR var(--s) linear infinite}.tt-wombat .ll{animation:wcL var(--s) linear infinite}
-@keyframes wcR{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
-@keyframes wcL{from{transform:translateX(1900px)}to{transform:translateX(-300px)}}
-.tt-wombat .wb{animation:wcHop 1.2s ease-in-out infinite}
-@keyframes wcHop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-40px)}}
+.tt-wombat{--tt-bg:transparent;--tt-panel:rgba(50,30,15,.9);--tt-learn-sh:#4e342e;--tt-chip-sh:#4e342e;--tt-accent:#ffd23c;--tt-learn-head:#5d4037;--tt-chip-ink:#3e2723}
+.tt-wombat .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,45,25,0) 40%,rgba(30,45,25,.32) 100%)}
 :root{--ftg-display:"Sniglet";--ftg-head:"Baloo 2";--ftg-logo-ink:#3e2723}
 .tt-wombat .ftg-logo{font-size:clamp(40px,7.6vw,92px)}
 .bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#3e2723;text-shadow:0 4px 0 #3e2723}
@@ -49,11 +72,14 @@ html,body{height:100%;overflow:hidden}
   <div class="name">Wombat Crossing</div>
   <div class="stat"><b id="score">0</b><span>HOPS</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
+  <div class="stat lv"><b id="lv">🧠 3</b><span>LEVEL</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
+  <button class="btn ghost snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
+<div class="qbar" id="qbar"><div class="qk" id="qk">SAFE ZONE</div><div class="qq" id="qq"></div><div class="qopts" id="qopts"></div><div class="qwhy" id="qwhy"></div><div class="qhint">Answer to open the fence · press 1 2 3 or tap</div></div>
 <div class="tip" id="tip">Arrow keys to hop. Look both ways!</div>
 <div class="pad" id="pad"><button class="btn gold u" data-k="up">▲</button><button class="btn ghost l" data-k="left">◀</button><button class="btn ghost d" data-k="down">▼</button><button class="btn ghost r" data-k="right">▶</button></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Squish!</h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Try again</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Squish!</h2><p id="overP"></p><div class="stats" id="overS"></div><div class="row"><button class="btn gold big" id="again">Try again</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
@@ -73,23 +99,38 @@ addEventListener("resize", resize); resize();
 const M = (c) => new THREE.MeshLambertMaterial({ color: c });
 const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
 const MAT = { grass: M(0x7be07f), grass2: M(0x6fd273), road: M(0x575d7a), dash: M(0xffffff), water: M(0x4cc9f0), water2: M(0x3fb6dd), trunk: M(0x8a5a34), leaf: M(0x3fb050), leaf2: M(0x5fd068), log: M(0xa86b3c), logEnd: M(0xe0b07a), wheel: M(0x1d2147), glass: M(0xd6f3ff), edge: M(0x4aa954) };
+MAT.fence = M(0xc98a52); MAT.post = M(0x8a5a34); MAT.zone = M(0xb6ec6a); MAT.zone2 = M(0xa6e25a);
+const SIGN_TEX = (() => { // the "?" sign on each safe-zone fence
+  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+  g.fillStyle = "#3e2723"; g.beginPath(); g.arc(64, 66, 58, 0, 7); g.fill();
+  g.fillStyle = "#ffd23c"; g.beginPath(); g.arc(64, 62, 56, 0, 7); g.fill();
+  g.fillStyle = "#3e2723"; g.font = "700 84px Fredoka, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", 64, 66);
+  return new THREE.CanvasTexture(c);
+})();
 const CAR_COLS = [0xff5a5f, 0x3d5afe, 0xffc93c, 0xff4fa3, 0x14b8c8, 0x8b5cf6, 0xff8a3d].map(M);
 
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ---------- lanes (seeded so everyone in a race gets the same world) ---------- */
-let rng, lanes, genL, chunk, world;
+let rng, lanes, genL, chunk, world, hazardRows = 0;
+const ZONE_EVERY = 8; // rows of road and river between safe zones
 function laneDef(L) {
   if (L < 4) return { type: "grass", trees: L === 0 ? [] : treesFor(L, 0.18) };
   if (chunk.left <= 0) {
     const d = Math.min(1, L / 150), r = rng(), prev = chunk.type;
-    if (prev !== "grass") chunk = { type: "grass", left: 1 + Math.floor(rng() * 2) };
+    if (prev !== "grass") {
+      // after enough roads and rivers the grass is a fenced safe zone (answer to open it); otherwise just a grassy verge
+      const zone = hazardRows >= ZONE_EVERY;
+      chunk = { type: "grass", left: zone ? 2 : 1 + Math.floor(rng() * 2), zone: zone ? L : null };
+      if (zone) hazardRows = 0;
+    }
     else if (r < 0.55 - d * 0.1) chunk = { type: "road", left: 1 + Math.floor(rng() * (2 + d * 3)) };
     else chunk = { type: "river", left: 1 + Math.floor(rng() * (2 + d * 2)) };
+    if (chunk.type !== "grass") hazardRows += chunk.left;
   }
   chunk.left--;
   const d = Math.min(1, L / 150), dir = rng() < 0.5 ? -1 : 1;
-  if (chunk.type === "grass") return { type: "grass", trees: treesFor(L, 0.22 + d * 0.15) };
+  if (chunk.type === "grass") return { type: "grass", trees: treesFor(L, 0.22 + d * 0.15), zone: chunk.zone, gate: chunk.zone != null && chunk.left === 0 };
   if (chunk.type === "road") {
     const len = rng() < 0.25 ? 3 : rng() < 0.5 ? 2 : 1.4;
     return { type: "road", dir, speed: 1.6 + rng() * 1.8 + d * 3, len, period: len + 3 + rng() * 5 - d * 1.5, phase: rng() * 20 };
@@ -103,7 +144,7 @@ function treesFor(L, p) {
   return t.filter((x) => Math.abs(x) > HALF || (x !== free && x !== free + 1 && x !== (L % 3) - 1 && !(L < 5 && x === 0)));
 }
 function resetWorld(seed) {
-  rng = mulberry(seed); lanes = []; genL = 0; chunk = { type: "grass", left: 0 };
+  rng = mulberry(seed); lanes = []; genL = 0; chunk = { type: "grass", left: 0 }; hazardRows = 0;
   if (world) scene.remove(world);
   world = new THREE.Group(); scene.add(world);
 }
@@ -112,7 +153,7 @@ function ensureLanes(upTo) {
     const def = laneDef(genL), g = new THREE.Group(); g.position.z = -genL;
     def.items = [];
     if (def.type === "grass") {
-      const g1 = box(30, 0.3, 1, genL % 2 ? MAT.grass : MAT.grass2); g1.position.y = -0.15; g.add(g1);
+      const g1 = box(30, 0.3, 1, def.zone != null ? (genL % 2 ? MAT.zone : MAT.zone2) : genL % 2 ? MAT.grass : MAT.grass2); g1.position.y = -0.15; g.add(g1);
       for (const x of def.trees) {
         const tr = new THREE.Group(); tr.position.x = x;
         const trunk = box(0.3, 0.5, 0.3, MAT.trunk); trunk.position.y = 0.25; tr.add(trunk);
@@ -121,6 +162,14 @@ function ensureLanes(upTo) {
         g.add(tr);
       }
       def.block = new Set(def.trees);
+      if (def.gate) { // a wooden fence along the far edge of the safe zone, with a question sign
+        const f = new THREE.Group(); f.position.z = -0.5;
+        for (const y of [0.28, 0.52]) { const rail = box(HALF * 2 + 1, 0.1, 0.08, MAT.fence); rail.position.y = y; f.add(rail); }
+        for (let x = -HALF - 0.5; x <= HALF + 0.5; x += 1) { const post = box(0.12, 0.72, 0.12, MAT.post); post.position.set(x, 0.36, 0); f.add(post); }
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: SIGN_TEX, transparent: true }));
+        sign.position.set(0, 1.15, 0.05); sign.rotation.x = -0.35; f.add(sign);
+        g.add(f); def.fence = f;
+      }
     } else if (def.type === "road") {
       const r = box(30, 0.2, 1, MAT.road); r.position.y = -0.1; g.add(r);
       for (let x = -15; x < 15; x += 1.2) { const d2 = box(0.5, 0.21, 0.06, MAT.dash); d2.position.set(x, -0.09, 0.47); g.add(d2); }
@@ -168,14 +217,71 @@ shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 scene.add(wom);
 
 /* ---------- game state ---------- */
-let p, t, camL, alive, running = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, queue = [], started = false, deathAnim = null;
+let bump = 0, p, t, camL, alive, running = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, queue = [], started = false, deathAnim = null;
 try { best = +localStorage.getItem("ftg.wombat.best") || 0; } catch (e) {}
 $("best").textContent = best;
+
+/* ---------- safe-zone questions: maths and English take turns, each with its own adaptive level ---------- */
+const SND = FTGSfx("ftg.wombat.mute");
+$("snd").textContent = SND.muted ? "🔇" : "🔊";
+$("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
+const SUBJ_IDS = ["maths", "english"], SUBJ = Object.fromEntries(SUBJ_IDS.map((id) => [id, FTGMaths.create(id)]));
+const OPT_COLS = ["#ff4fa3", "#f5a300", "#2f9bff"];
+const subjOn = SUBJ_IDS; // always Maths and English, taking turns
+let subjTurn = 0, unlocked = new Set(), quiz = null, asked = 0, right = 0, lvStart = {};
+const subjList = () => subjOn;
+const nextSubj = () => subjList()[subjTurn % subjList().length];
+// the safe zone you're standing in, if its fence is still shut
+const lockedZone = () => { const ln = p && lanes[p.L]; return ln && ln.zone != null && !unlocked.has(ln.zone) ? ln.zone : null; };
+function pop(text, color = "#fff") {
+  const el = document.createElement("div"); el.className = "pop"; el.textContent = text; el.style.color = color;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+function askQuiz(zone) {
+  const id = nextSubj(), S = SUBJ[id], q = S.ask(3);
+  subjTurn++;
+  quiz = { zone, q, id, phase: "ask", t0: performance.now() };
+  $("qk").textContent = `${S.icon} ${S.subject.toUpperCase()} · SAFE ZONE`;
+  $("qq").className = "qq"; $("qq").textContent = q.q.includes("?") || id !== "maths" ? q.q : q.q + " = ?";
+  $("qopts").innerHTML = q.opts.map((o, i) => `<button data-i="${i}" style="background:${OPT_COLS[i]}"><kbd>${i + 1}</kbd>${o}</button>`).join("");
+  $("qopts").querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); answerQuiz(+b.dataset.i); }));
+  $("qwhy").textContent = "";
+  $("qbar").classList.remove("done"); $("qbar").classList.add("on");
+  SND.ask(); hud();
+}
+function answerQuiz(k) {
+  if (!quiz || quiz.phase !== "ask" || !alive) return;
+  const q = quiz.q, ok = q.opts[k] === q.a, ci = q.opts.indexOf(q.a), S = SUBJ[quiz.id];
+  const res = S.answer(q, ok, performance.now() - quiz.t0);
+  asked++;
+  $("qopts").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("ok", j === ci); b.classList.toggle("no", j === k && !ok); b.classList.toggle("dim", j !== ci && j !== k); });
+  $("qbar").classList.add("done");
+  $("qq").textContent = (ok ? "✔ " : "") + q.full;
+  if (res.up) setTimeout(() => pop(`${S.icon} ${S.subject} level ${res.after}!`, "#9fd0ff"), 600);
+  const zone = quiz.zone;
+  if (ok) {
+    right++; quiz.phase = "done"; unlocked.add(zone); SND.ok();
+    $("qq").className = "qq ok"; $("qk").textContent = "CORRECT! THE FENCE IS OPEN"; $("qwhy").textContent = "";
+    pop("Fence open!", "#ffd23c");
+    const gl = lanes.find((l) => l && l.gate && l.zone === zone); if (gl) gl.drop = 0;
+    setTimeout(() => { if (quiz && quiz.zone === zone) { quiz = null; $("qbar").classList.remove("on"); } }, 1300);
+  } else {
+    quiz.phase = "wrong"; SND.no();
+    $("qq").className = "qq no"; $("qk").textContent = res.down ? `${S.subject.toUpperCase()} LEVEL ${res.after}: A BIT EASIER FOR A WHILE` : "NOT QUITE. THE ANSWER IS";
+    $("qwhy").textContent = (q.why ? q.why + " " : "") + "Try another one!";
+    setTimeout(() => { if (quiz && quiz.zone === zone && alive && lockedZone() === zone) askQuiz(zone); }, 2600);
+  }
+  hud();
+}
+function closeQuiz() { quiz = null; $("qbar").classList.remove("on", "done"); }
+const paused = () => !!document.querySelector(".ftg-menu") || ($("ftgMathsPanel") && $("ftgMathsPanel").classList.contains("on"));
 
 function startRun() {
   resetWorld(seed); ensureLanes(30);
   p = { x: 0, L: 0, fromX: 0, fromL: 0, hop: 1, face: 0, maxL: 0 };
   t = 0; camL = 0; alive = true; running = true; started = false; queue = []; deathAnim = null;
+  unlocked = new Set(); closeQuiz(); asked = 0; right = 0; subjTurn = 0;
+  lvStart = Object.fromEntries(SUBJ_IDS.map((id) => [id, SUBJ[id].level()]));
   wom.scale.set(1, 1, 1); wom.rotation.set(0, 0, 0);
   $("over").classList.remove("on"); hud();
   setTimeout(() => ($("tip").style.opacity = 0), 5000);
@@ -189,6 +295,9 @@ function tryMove(dir) {
   ensureLanes(nL + 25);
   const lane = lanes[nL];
   if (lane.type !== "river") nx = Math.round(nx);
+  // a shut fence: answer the safe-zone question first
+  const here = lanes[p.L];
+  if (dL > 0 && here.gate && !unlocked.has(here.zone)) { p.face = 0; bump = 0.25; SND.tone(160, 0.08, "square", 0.05); if (!quiz) askQuiz(here.zone); return; }
   if (lane.type === "grass" && lane.block.has(Math.round(nx))) { p.face = { left: Math.PI / 2, right: -Math.PI / 2, up: 0, down: Math.PI }[dir]; return; }
   p.fromX = p.x; p.fromL = p.L; p.x = nx; p.L = nL; p.hop = 0; started = true;
   p.face = { left: Math.PI / 2, right: -Math.PI / 2, up: 0, down: Math.PI }[dir];
@@ -196,13 +305,13 @@ function tryMove(dir) {
 }
 function die(how) {
   if (!alive) return;
-  alive = false; deathAnim = { how, t: 0 };
+  alive = false; deathAnim = { how, t: 0 }; closeQuiz();
   setTimeout(() => {
     running = false;
     if (online) {
       raceBest = Math.max(raceBest, p.maxL); runsLeft--;
       kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 150), text: String(raceBest) });
-      if (runsLeft > 0) { $("overT").textContent = `${p.maxL} hops!`; $("overP").textContent = `${runsLeft} go${runsLeft > 1 ? "es" : ""} left. Your best counts.`; $("again").textContent = "Next go"; $("over").classList.add("on"); }
+      if (runsLeft > 0) { $("overT").textContent = `${p.maxL} hops!`; $("overP").textContent = `${runsLeft} go${runsLeft > 1 ? "es" : ""} left. Your best counts.`; $("again").textContent = "Next go"; showOver(); }
       else kit.finish({ score: raceBest, text: String(raceBest) });
       hud(); return;
     }
@@ -210,20 +319,49 @@ function die(how) {
     const nb = p.maxL > best; if (nb) { best = p.maxL; try { localStorage.setItem("ftg.wombat.best", best); } catch (e) {} $("best").textContent = best; }
     $("overT").textContent = nb ? "New best!" : { car: "Squish!", water: "Splash!", eagle: "Too slow!", edge: "Swept away!" }[how];
     $("overP").textContent = `You made ${p.maxL} hops. ${how === "car" ? "Always look both ways!" : how === "water" ? "Wombats can't swim. Use the logs!" : how === "eagle" ? "Keep moving forward!" : ""}`;
-    $("again").textContent = "Try again"; $("over").classList.add("on");
+    $("again").textContent = "Try again"; showOver();
   }, 900);
 }
+function showOver() {
+  const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s0 = lvStart[id] || lv; return `${SUBJ[id].icon} ${lv}${lv > s0 ? "⬆" : lv < s0 ? "⬇" : ""}`; }).join(" ");
+  $("overS").innerHTML = `<div><b>${p.maxL}</b>hops</div><div><b>${right}/${asked}</b>answers right</div><div><b>${lvs}</b>levels</div>`;
+  $("over").classList.add("on");
+}
 function hud() {
+  const id = quiz ? quiz.id : nextSubj();
+  $("lv").textContent = SUBJ[id].icon + " " + SUBJ[id].level(); $("lv").parentNode.title = SUBJ[id].subject + " level";
   $("score").textContent = p ? p.maxL : 0;
   $("runsBox").style.display = online ? "" : "none";
   $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
+}
+
+/* ---------- the living menu: the same block world, with traffic, logs and a hopping wombat ---------- */
+let idleT = 0, idleX = -4, idleHop = 0, idleFace = 0;
+function enterIdle() {
+  p = null; running = false; alive = false; deathAnim = null; closeQuiz();
+  seed = 11; resetWorld(seed); ensureLanes(30);
+  idleX = [-6, -5, -4].find((x) => !lanes[1].block.has(x)) ?? -6; // in the open grass at the left, clear of the menu card
+  wom.scale.set(1, 1, 1); wom.rotation.set(0, 0, 0); hud();
+}
+function idle(dt) {
+  idleT += dt;
+  for (let L = 0; L < genL; L++) { const ln = lanes[L]; if (ln.items.length) ln.items.forEach((it, i) => (it.position.x = itemX(ln, i, idleT))); }
+  // hop back and forth between two grass rows, turning to look about now and then
+  const cyc = idleT % 3.2, hopping = cyc < 0.35 || (cyc > 1.6 && cyc < 1.95);
+  const fwd = cyc >= 0.35 && cyc <= 1.95, kk = cyc < 0.35 ? cyc / 0.35 : cyc > 1.6 && cyc < 1.95 ? 1 - (cyc - 1.6) / 0.35 : fwd ? 1 : 0;
+  idleFace = cyc < 0.35 ? 0 : cyc < 1.6 ? Math.sin(idleT * 1.7) * 0.6 : cyc < 1.95 ? Math.PI : Math.PI + Math.sin(idleT * 1.7) * 0.6;
+  const y = hopping ? Math.sin((cyc < 1 ? cyc / 0.35 : (cyc - 1.6) / 0.35) * Math.PI) * 0.45 : 0;
+  wom.position.set(idleX, y, -kk);
+  wom.rotation.y += (idleFace - wom.rotation.y) * 0.15;
+  shadow.position.set(idleX, 0.02, -kk);
 }
 
 /* ---------- loop ---------- */
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (running) update(dt);
+  if (running && !paused()) update(dt);
+  else if (!p) idle(dt);
   draw();
   requestAnimationFrame(frame);
 }
@@ -235,6 +373,10 @@ function update(dt) {
     ln.items.forEach((it, i) => (it.position.x = itemX(ln, i, t)));
   }
   if (!alive) { deathAnim.t += dt; return; }
+  // step into a safe zone with a shut fence and its question pops up; step back out and it waits
+  const lz = lockedZone();
+  if (lz != null && !quiz && p.hop >= 1) askQuiz(lz);
+  else if (lz == null && quiz && quiz.phase !== "done") closeQuiz();
   if (p.hop < 1) { p.hop = Math.min(1, p.hop + dt / 0.13); if (p.hop >= 1 && queue.length) tryMove(queue.shift()); }
   const lane = lanes[p.L];
   // ride logs
@@ -248,17 +390,24 @@ function update(dt) {
   const curL = p.hop < 0.5 ? p.fromL : p.L, curX = p.fromX + (p.x - p.fromX) * p.hop, cl = lanes[curL];
   if (cl.type === "road" && cl.items.some((_, i) => Math.abs(itemX(cl, i, t) - curX) < cl.len / 2 + 0.25)) return die("car");
   // the camera keeps creeping forward, so don't dawdle
-  if (started) camL += dt * Math.min(0.9, 0.35 + p.maxL / 400);
+  if (started && lz == null) camL += dt * Math.min(0.9, 0.35 + p.maxL / 400); // the screen waits while you answer
   camL = Math.max(camL, p.L - 3);
   if (p.L < camL - 3.2) die("eagle");
 }
 function draw() {
-  if (!p) { camera.position.set(3, 8.5, 5); camera.lookAt(0, 0, -3); renderer.render(scene, camera); return; }
+  if (!p) { // the menu: the camera drifts slowly over the road while the wombat hops beside the menu
+    const k = idleT * 0.12, dz = 0.8 - 0.8 * Math.cos(k), sx = Math.sin(k * 1.3) * 0.8;
+    camera.position.set(sx + 2.4, 8.2, 5.2 - dz); camera.lookAt(sx * 0.4, 0, -3.4 - dz);
+    renderer.render(scene, camera); return;
+  }
   const k = p.hop, x = p.fromX + (p.x - p.fromX) * k, L = p.fromL + (p.L - p.fromL) * k;
   const y = Math.sin(Math.min(1, k) * Math.PI) * 0.45;
   wom.position.set(x, y + (lanes[p.L] && lanes[p.L].type === "river" ? -0.02 : 0), -L);
   wom.rotation.y += (p.face - wom.rotation.y) * 0.5;
   shadow.position.set(x, 0.02, -L);
+  // an opened fence sinks into the grass; a bumped wombat wobbles
+  for (let l = Math.max(0, p.L - 6); l < Math.min(genL, p.L + 20); l++) { const ln = lanes[l]; if (ln.fence && ln.drop != null && ln.drop < 1) { ln.drop = Math.min(1, ln.drop + 0.03); ln.fence.position.y = -0.9 * ln.drop; ln.fence.scale.y = 1 - ln.drop * 0.8; if (ln.drop >= 1) ln.fence.visible = false; } }
+  if (bump > 0) { bump = Math.max(0, bump - 0.016); wom.position.z -= Math.sin(bump * 40) * 0.06; }
   if (deathAnim) {
     if (deathAnim.how === "car") wom.scale.set(1.3, 0.15, 1.3);
     else if (deathAnim.how === "water" || deathAnim.how === "edge") wom.position.y = -deathAnim.t * 1.5;
@@ -275,7 +424,9 @@ requestAnimationFrame(frame);
 const KM = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
 addEventListener("keydown", (e) => {
   if (!document.querySelector(".ftg-title.hide")) return;
+  if (paused()) return;
   if (KM[e.key]) { e.preventDefault(); if (!e.repeat) tryMove(KM[e.key]); }
+  if (quiz && (e.key === "1" || e.key === "2" || e.key === "3")) { e.preventDefault(); answerQuiz(+e.key - 1); }
   if ((e.key === " " || e.key === "Enter") && $("over").classList.contains("on")) { e.preventDefault(); $("again").click(); }
 });
 document.querySelectorAll("#pad .btn").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); tryMove(b.dataset.k); }));
@@ -289,39 +440,35 @@ canvas.addEventListener("pointerup", (e) => {
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 
 /* THEME-JS */
-// title screen: grass, a busy road, a river with logs and a wombat hopping across
+// title screen: the real 3D block world shows through behind the menu (cars driving, logs floating, a
+// wombat hopping); the art layer only adds a soft vignette so the menu stays easy to read
 const THEME = (() => {
-  const vh = (y, c, s, d, dir, truck) => `<g transform="translate(0 ${y})"><g class="${dir}" style="--s:${s}s;animation-delay:${d}s"><rect x="${truck ? -110 : -70}" y="-34" width="${truck ? 220 : 140}" height="68" rx="16" fill="${c}" stroke="#1d2147" stroke-width="6"/><rect x="${dir === "lr" ? 20 : -60}" y="-24" width="40" height="48" rx="8" fill="#b3e5fc" stroke="#1d2147" stroke-width="4"/></g></g>`;
-  const log = (y, s, d, dir, w) => `<g transform="translate(0 ${y})"><g class="${dir}" style="--s:${s}s;animation-delay:${d}s"><rect x="${-w / 2}" y="-30" width="${w}" height="60" rx="30" fill="#8d5a33" stroke="#3e2723" stroke-width="6"/><line x1="${-w / 2 + 40}" y1="-10" x2="${w / 2 - 40}" y2="-10" stroke="#6d4026" stroke-width="5"/><ellipse cx="${w / 2 - 20}" cy="0" rx="12" ry="22" fill="#c08a5a" stroke="#3e2723" stroke-width="4"/></g></g>`;
-  const wombat = `<g transform="translate(1440 840)"><g class="wb"><ellipse cx="0" cy="0" rx="70" ry="48" fill="#8d6e63" stroke="#3e2723" stroke-width="7"/><circle cx="0" cy="-40" r="40" fill="#8d6e63" stroke="#3e2723" stroke-width="7"/><circle cx="-26" cy="-74" r="13" fill="#8d6e63" stroke="#3e2723" stroke-width="5"/><circle cx="26" cy="-74" r="13" fill="#8d6e63" stroke="#3e2723" stroke-width="5"/>
-    <ellipse cx="0" cy="-28" rx="22" ry="15" fill="#4e342e"/><circle cx="-16" cy="-50" r="6" fill="#1d2147"/><circle cx="16" cy="-50" r="6" fill="#1d2147"/></g></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-    ${Array.from({ length: 12 }, (_, i) => `<rect x="${i * 140 + 20}" y="300" width="70" height="10" rx="5" fill="#fff" opacity=".7"/>`).join("")}
-    ${vh(250, "#e53935", 6, 0, "lr")}${vh(250, "#ffb300", 6, -3, "lr", 1)}${vh(360, "#1e88e5", 5, -1, "ll")}${vh(360, "#8e24aa", 5, -3.5, "ll")}
-    ${log(470, 9, 0, "lr", 260)}${log(470, 9, -4.5, "lr", 200)}${log(580, 7, -2, "ll", 300)}${log(580, 7, -5.5, "ll", 220)}${wombat}</svg>`;
+  const art = `<div class="vig"></div>`;
   const best = () => { try { return +localStorage.getItem("ftg.wombat.best") || 0; } catch (e) { return 0; } };
   return {
     cls: "tt-wombat",
     logo: [["#e0c3a8", "#a1887f", "#5d4037"], ["#d8f5a0", "#8bc34a", "#33691e"]],
     art,
-    learn: { icon: "🚸", title: "Look both ways", text: "Time your hops, judge how fast the cars and logs are moving, and keep moving forward. Just like crossing a real road: stop, look and listen." },
-    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Furthest", best() + " rows"], ["🎂", "Years", "PP–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Tap or swipe" : "Arrow keys"]]; }
+    learn: { icon: "🚧", title: "Answer to open the fence", text: "Every safe zone has a fence. Answer a maths or English question to open it and keep hopping. The questions get easier or harder to suit you." },
+    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Furthest", best() + " rows"], ["📚", "Questions", "Maths & English"], [tc ? "👆" : "⌨️", "Controls", tc ? "Tap or swipe" : "Arrow keys"]]; }
   };
 })();
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,
   slug: "wombat-crossing", title: "Wombat Crossing", kind: "race", multiplayer: false, rank: "high",
-  blurb: "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and keep moving!",
-  howTo: "<p>Use the <b>arrow keys</b> (or swipe, or tap to hop forward) to move one square at a time.</p><p>Watch out for <b>cars</b>. Wombats can't swim, so hop onto the <b>logs</b> to cross rivers. Don't let a log carry you off the edge!</p><p>Don't dawdle, or the screen will catch you.</p>",
+  blurb: "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and answer a maths or English question at each safe zone to open the fence!",
+  howTo: "<p>Use the <b>arrow keys</b> (or swipe, or tap to hop forward) to move one square at a time.</p><p>Watch out for <b>cars</b>. Wombats can't swim, so hop onto the <b>logs</b> to cross rivers. Don't let a log carry you off the edge!</p><p><b>Safe zones:</b> after each road or river there's a strip of grass with a <b>fence</b> on the far side. Answer the question (press <b>1 2 3</b> or tap) to open it. Get it wrong and you'll see the right answer, then get another question. The screen waits while you answer.</p><p>Questions take turns between <b>Maths and English</b>. Each has its own level (1 to 12) that changes as you answer, so the questions stay just right for you.</p><p>Don't dawdle on the roads and rivers, or the screen will catch you.</p>",
   hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
+  onLeaveGame() { enterIdle(); },
   onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
 });
-window.__ftgDbg = { lanes: () => lanes, itemX, p: () => p, t: () => t };
+window.__ftgDbg = { lanes: () => lanes, itemX, p: () => p, t: () => t, wom: () => [wom.position.toArray(), wom.visible, idleT, idleX], cam: () => camera.position.toArray() };
+window.__ftgQuiz = { state: () => ({ quiz: quiz && { zone: quiz.zone, id: quiz.id, phase: quiz.phase, opts: quiz.q.opts, a: quiz.q.a }, unlocked: [...unlocked], asked, right, here: p && lanes[p.L] && { zone: lanes[p.L].zone, gate: lanes[p.L].gate } }), right: () => quiz && answerQuiz(quiz.q.opts.indexOf(quiz.q.a)), wrong: () => quiz && answerQuiz(quiz.q.opts.findIndex((o) => o !== quiz.q.a)) };
 window.__ftgState = () => ({ p, t, lanes: lanes && lanes.slice(p ? p.L : 0, (p ? p.L : 0) + 3).map((l) => ({ type: l.type, dir: l.dir, speed: l.speed, len: l.len, period: l.period, phase: l.phase, n: l.items.length, block: l.block ? [...l.block] : null })) });
 // idle world behind the title screen
-seed = 11; resetWorld(seed); ensureLanes(30); wom.position.set(0, 0, 0);
+enterIdle();
 })();
 </script>
 </body>

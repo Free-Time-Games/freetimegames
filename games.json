@@ -562,12 +562,14 @@
     {
       "slug": "wombat-crossing",
       "title": "Wombat Crossing",
-      "description": "Help a brave wombat hop across busy roads and rivers. Dodge the cars, ride the logs, and see how far you can get!",
+      "description": "Help a brave wombat hop across busy roads and rivers. Dodge the cars and ride the logs, then answer a maths or English question at each safe zone to open the fence and keep going!",
       "genres": [
         "Arcade",
         "Action"
       ],
       "subjects": [
+        "Maths",
+        "English",
         "Brain Breaks",
         "Health & PE"
       ],
@@ -581,7 +583,7 @@
         5,
         6
       ],
-      "learn": "Timing and judging speed, plus a reminder to always look both ways",
+      "learn": "Adaptive maths and English, each over 12 levels that settle where each player gets about 4 in 5 right: number facts, times tables, fractions; spelling, grammar and word meanings, plus timing, judging speed and a reminder to always look both ways",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [
@@ -589,7 +591,10 @@
         "arcade",
         "hopping",
         "road safety",
-        "reflexes"
+        "reflexes",
+      "mental maths",
+      "spelling",
+      "adaptive"
       ],
       "thumb": "games/thumbs/wombat-crossing.jpg",
       "shots": [
