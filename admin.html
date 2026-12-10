@@ -188,6 +188,19 @@ input[type=email],input[type=password]{width:100%;background:var(--card2);border
 .savebar .btn.quiet{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
 .savebar.ok{background:var(--good);color:#fff}
 .mnote{color:var(--muted);font-weight:700;font-size:13px;margin:-4px 0 10px}
+/* pausing */
+.btn.pause{background:var(--crit);color:#fff;border-color:transparent}
+.btn.pause[aria-pressed="true"]{background:var(--good)}
+.pausebar{background:var(--crit);color:#fff;font-weight:800}
+.pausebar .in{max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pausebar .btn{background:#fff;color:#191c33;border-color:transparent}
+.pausebar .btn.quiet{background:none;color:#fff;border-color:rgba(255,255,255,.5)}
+.pausebar .in>span{flex:1;min-width:200px}
+.pauserow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pauserow input{flex:1;min-width:220px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pbtn[aria-pressed="true"]{background:var(--crit);color:#fff;border-color:transparent}
+.grow.paused .nm small::before{content:"⏸ Paused · ";color:var(--crit);font-weight:800}
 @media (max-width:600px){.grow,.feat li{flex-wrap:wrap}.grow .nm{flex:1 1 calc(100% - 96px)}.feat .nm{flex:1 1 calc(100% - 140px)}.grow .star{margin-left:84px}.feat .ibtns{width:100%;justify-content:flex-end}.savebar{left:12px;right:12px;transform:none;border-radius:16px;justify-content:center}.savebar #saveMsg{flex-basis:100%;text-align:center}}
 
 </style>
@@ -204,10 +217,12 @@ input[type=email],input[type=password]{width:100%;background:var(--card2);border
     <select id="gamepick" aria-label="Game"><option value="">All games</option></select>
     <button class="btn" id="refresh" title="Load the latest numbers">Refresh</button>
     </span>
+    <button class="btn pause" id="pauseAll" aria-pressed="false" title="Freeze every game on every device, wherever it's up to">⏸ Pause all games</button>
     <button class="btn quiet" id="theme" title="Switch light or dark">Light</button>
     <button class="btn quiet" id="signout">Sign out</button>
   </div>
 </div></header>
+<div class="pausebar" id="pauseBar" role="status" hidden><div class="in"><span id="pauseText"></span><button class="btn" id="pauseBarResume">▶ Resume</button></div></div>
 <main id="app"><div class="loading">Loading…</div></main>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 
@@ -444,7 +459,7 @@ const OUTCOME = {
 function renderGame() {
   const g = S.gdata, t = g.totals, slug = g.slug, cat = S.catalogue.find((c) => c.slug === slug) || {};
   const ov = S.data && S.data.games.find((x) => x.slug === slug);
-  app.innerHTML = `<div class="pagehead"><div><button class="back" id="back">← All games</button><h1>${esc(title(slug))}</h1><p>${esc(rangeName())}${cat.genres ? " · " + esc(cat.genres.join(", ")) : ""}${cat.years ? " · Years " + esc(cat.years) : ""}</p></div><div class="right"><a class="btn" href="play.html?g=${encodeURIComponent(slug)}" target="_blank" rel="noopener">Open the game</a></div></div>
+  app.innerHTML = `<div class="pagehead"><div><button class="back" id="back">← All games</button><h1>${esc(title(slug))}</h1><p>${esc(rangeName())}${cat.genres ? " · " + esc(cat.genres.join(", ")) : ""}${cat.years ? " · Years " + esc(cat.years) : ""}</p></div><div class="right"><button class="btn pbtn" id="gamePause" data-s="${esc(slug)}" aria-pressed="false">⏸ Pause this game</button> <a class="btn" href="play.html?g=${encodeURIComponent(slug)}" target="_blank" rel="noopener">Open the game</a></div></div>
   <div class="kpis">
     ${kpi("Games played", fmtN(t.plays), ov ? delta(ov.plays, ov.prevPlays) : fmtN(t.players) + " players")}
     ${kpi("Players", fmtN(t.players), (t.avgPlaysPerPlayer || 0) + " plays each on average")}
@@ -456,6 +471,7 @@ function renderGame() {
     ${kpi("Errors", fmtN(t.errors), t.errors ? "See the list below" : "None caught")}
   </div>`;
   $("#back").onclick = () => openGame("");
+  $("#gamePause").onclick = () => pauseGame(slug, !P.games.includes(slug)); paintPause();
   const labels = g.daily.map((r) => dayLabel(r.day));
   const daily = card({ title: "Plays each day", span: 8, empty: t.plays ? "" : "Nobody has played this game in this period.",
     draw: (b) => lineChart(b, { labels, aria: "Plays each day", series: [{ name: "Games played", color: "--s1", values: g.daily.map((r) => r.plays) }, { name: "Players", color: "--s2", values: g.daily.map((r) => r.players) }], extra: (i) => [[null, "Time played", fmtMins(g.daily[i].minutes)]] }),
@@ -575,6 +591,7 @@ function start(user) {
   loadCatalogue().then(async () => {
     $("#gamepick").value = S.game;
     try { const r = await sb.from("ftg_settings").select("value").eq("key", "site").maybeSingle(); if (r.data && r.data.value && Array.isArray(r.data.value.hidden)) S.hiddenSet = new Set(r.data.value.hidden); } catch (e) {}
+    await loadPause();
     setView(q.get("view"));
   });
 }
@@ -606,8 +623,13 @@ const thumbHTML = (g) => `<span class="th">${g.thumb ? `<img src="${esc(g.thumb)
 function renderManage() {
   app.innerHTML = `<div class="pagehead"><div><h1>Manage games</h1><p>Choose the games at the top of the home page, and hide any game you're fixing.</p></div><div class="right"><a class="btn" href="index.html" target="_blank" rel="noopener">Open the home page</a></div></div>
   <div class="grid">
-    <section class="card s12"><header><div><h3>Refresh everyone</h3><p>Reloads the site for everyone who has it open, within about 20 seconds, so they get the newest version of every game. Anyone playing a game you hide is moved off it automatically after you save.</p></div><div class="tools"><button class="btn primary" id="refreshAll">Refresh everyone</button></div></header>
+    <section class="card s12"><header><div><h3>Refresh everyone</h3><p>Reloads the site for everyone who has it open, within about 5 seconds, so they get the newest version of every game. Anyone playing a game you hide is moved off it automatically after you save.</p></div><div class="tools"><button class="btn primary" id="refreshAll">Refresh everyone</button></div></header>
       <p id="refreshMsg" role="status" style="margin:0;color:var(--muted);font-weight:700"></p>
+    </section>
+    <section class="card s12"><header><div><h3>Pause games</h3><p>Freezes games wherever they're up to and covers the screen with your message, within about 5 seconds. Resume and everyone carries on from the same spot. Pause one game with its ⏸ button in the list below.</p></div></header>
+      <div class="pauserow"><input type="text" id="pauseMsg" maxlength="120" placeholder="${esc(PRESETS[0])}" aria-label="Message on the paused screen"><button class="btn pause" id="pauseCardBtn" aria-pressed="false">⏸ Pause all games</button><button class="btn quiet" id="pauseClear">Resume everything</button></div>
+      <div class="chips">${PRESETS.map((t) => `<button class="tbtn" data-preset="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <p id="pauseState" role="status" style="margin:10px 0 0;color:var(--muted);font-weight:700"></p>
     </section>
     <section class="card s12"><header><div><h3>Featured at the top of the home page</h3><p>These games show in the big carousel, in this order. Pick up to ${MAX_FEAT}.</p></div></header>
       <ol class="feat" id="featList"></ol>
@@ -623,8 +645,15 @@ function renderManage() {
   $("#undoBtn").onclick = () => { const o = JSON.parse(M.saved); M.featured = o.featured; M.hidden = new Set(o.hidden); paintManage(); };
   $("#saveBtn").onclick = saveManage;
   $("#refreshAll").onclick = refreshEveryone;
+  $("#pauseCardBtn").onclick = () => pauseAll(!P.all);
+  $("#pauseClear").onclick = resumeEverything;
+  // the message is saved with the next pause, or straight away if something is already paused
+  const setMsg = (t) => { t = t.trim().slice(0, 120); if (t === P.msg) return; if (P.all || P.games.length) savePause(() => { P.msg = t; }); else { P.msg = t; paintPause(); } };
+  $("#pauseMsg").onchange = (e) => setMsg(e.target.value);
+  document.querySelectorAll("[data-preset]").forEach((c) => c.onclick = () => { $("#pauseMsg").value = c.dataset.preset; setMsg(c.dataset.preset); });
   app.onclick = (e) => {
     const b = e.target.closest("[data-a]"); if (!b || !app.contains(b) || b.disabled) return;
+    if (b.dataset.a === "pause") { pauseGame(b.dataset.s, !P.games.includes(b.dataset.s)); return; }
     const s = b.dataset.s, i = M.featured.indexOf(s);
     if (b.dataset.a === "up" && i > 0) [M.featured[i - 1], M.featured[i]] = [M.featured[i], M.featured[i - 1]];
     else if (b.dataset.a === "down" && i >= 0 && i < M.featured.length - 1) [M.featured[i + 1], M.featured[i]] = [M.featured[i], M.featured[i + 1]];
@@ -646,9 +675,10 @@ function paintManage() {
   $("#featAdd").disabled = full; $("#featAddBtn").disabled = full;
   const q = M.q.trim().toLowerCase();
   const list = S.catalogue.filter((g) => !q || g.title.toLowerCase().includes(q)).sort((a, b) => a.title.localeCompare(b.title));
-  $("#gList").innerHTML = list.length ? list.map((g) => { const hid = M.hidden.has(g.slug), ft = M.featured.includes(g.slug); return `<div class="grow ${hid ? "off" : ""}">${thumbHTML(g)}<span class="nm"><b>${esc(g.title)}</b><small>${esc([(g.genres || []).slice(0, 2).join(" and "), g.years ? "Years " + g.years : ""].filter(Boolean).join(" · "))}</small></span><button class="ibtn star" data-a="feat" data-s="${esc(g.slug)}" aria-pressed="${ft}" ${hid || (!ft && full) ? "disabled" : ""} title="${ft ? "Remove from featured" : full ? "The featured list is full" : "Feature on the home page"}">${ft ? "★ Featured" : "☆ Feature"}</button><button class="switch" role="switch" data-a="hide" data-s="${esc(g.slug)}" aria-checked="${!hid}" aria-label="Show ${esc(g.title)} on the site"><i></i><span>${hid ? "Hidden" : "Shown"}</span></button></div>`; }).join("")
+  $("#gList").innerHTML = list.length ? list.map((g) => { const hid = M.hidden.has(g.slug), ft = M.featured.includes(g.slug); return `<div class="grow ${hid ? "off" : ""}">${thumbHTML(g)}<span class="nm"><b>${esc(g.title)}</b><small>${esc([(g.genres || []).slice(0, 2).join(" and "), g.years ? "Years " + g.years : ""].filter(Boolean).join(" · "))}</small></span><button class="ibtn star" data-a="feat" data-s="${esc(g.slug)}" aria-pressed="${ft}" ${hid || (!ft && full) ? "disabled" : ""} title="${ft ? "Remove from featured" : full ? "The featured list is full" : "Feature on the home page"}">${ft ? "★ Featured" : "☆ Feature"}</button><button class="ibtn pbtn" data-a="pause" data-s="${esc(g.slug)}" aria-pressed="false" ${hid ? "disabled" : ""}>⏸</button><button class="switch" role="switch" data-a="hide" data-s="${esc(g.slug)}" aria-checked="${!hid}" aria-label="Show ${esc(g.title)} on the site"><i></i><span>${hid ? "Hidden" : "Shown"}</span></button></div>`; }).join("")
     : `<div class="empty">No games match "${esc(M.q)}".</div>`;
   const bar = $("#saveBar"); if (!bar.classList.contains("ok")) bar.hidden = !mDirty();
+  paintPause();
 }
 async function saveManage() {
   const btn = $("#saveBtn"), bar = $("#saveBar"); btn.disabled = true; btn.textContent = "Saving…";
@@ -668,8 +698,45 @@ async function refreshEveryone() {
   const { error } = await sb.rpc("ftg_save_settings", { p_key: "refresh", p_value: { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString() } });
   btn.disabled = false; btn.textContent = "Refresh everyone";
   msg.innerHTML = error ? "Couldn't send the refresh: " + explain(error).replace(/<pre>[\s\S]*<\/pre>/, "")
-    : `Sent at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Open pages will reload within about 20 seconds.`;
+    : `Sent at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Open pages will reload within about 5 seconds.`;
 }
+// ---------- pausing: every game, or just some ----------
+// Saved straight away (no save bar), because it's for "eyes on me" moments. Pages check every 5 seconds.
+const P = { all: false, games: [], msg: "" };
+const PRESETS = ["Eyes on your teacher", "Time to pack up", "Stop, look and listen", "Back to your seats"];
+async function loadPause() {
+  try { const r = await sb.from("ftg_settings").select("value").eq("key", "pause").maybeSingle(); const v = r.data && r.data.value; if (v) { P.all = !!v.all; P.games = Array.isArray(v.games) ? v.games : []; P.msg = typeof v.msg === "string" ? v.msg : ""; } } catch (e) {}
+  paintPause();
+}
+async function savePause(change) {
+  const before = { all: P.all, games: P.games.slice(), msg: P.msg };
+  change(); paintPause();
+  const { error } = await sb.rpc("ftg_save_settings", { p_key: "pause", p_value: { all: P.all, games: P.games, msg: P.msg, at: new Date().toISOString() } });
+  if (error) { Object.assign(P, before); paintPause(); alert("Couldn't change the pause: " + explain(error).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()); return false; }
+  return true;
+}
+const pauseAll = (on) => savePause(() => { P.all = on; });
+const pauseGame = (slug, on) => savePause(() => { P.games = P.games.filter((s) => s !== slug); if (on) P.games.push(slug); });
+const resumeEverything = () => savePause(() => { P.all = false; P.games = []; });
+function paintPause() {
+  const b = $("#pauseAll");
+  b.setAttribute("aria-pressed", P.all); b.textContent = P.all ? "▶ Resume all games" : "⏸ Pause all games";
+  b.title = P.all ? "Let everyone carry on from where they were" : "Freeze every game on every device, wherever it's up to";
+  const n = P.games.length, bar = $("#pauseBar");
+  bar.hidden = !(P.all || n);
+  $("#pauseText").textContent = P.all ? "All games are paused. Everyone sees “" + (P.msg || PRESETS[0]) + "” within about 5 seconds."
+    : n ? "Paused: " + P.games.map(title).join(", ") + "." : "";
+  $("#pauseBarResume").textContent = P.all ? "▶ Resume all games" : n > 1 ? "▶ Resume these games" : "▶ Resume this game";
+  // the Manage games card and list, and the one-game page, if they're on screen
+  const pa = $("#pauseCardBtn"); if (pa) { pa.setAttribute("aria-pressed", P.all); pa.textContent = P.all ? "▶ Resume all games" : "⏸ Pause all games"; }
+  const st = $("#pauseState"); if (st) st.textContent = P.all ? "All games are paused right now." : n ? `${n} game${n === 1 ? " is" : "s are"} paused right now.` : "Nothing is paused.";
+  const mi = $("#pauseMsg"); if (mi && document.activeElement !== mi) mi.value = P.msg;
+  document.querySelectorAll("[data-a='pause'][data-s]").forEach((x) => { const on = P.games.includes(x.dataset.s); x.setAttribute("aria-pressed", on); x.textContent = on ? "▶" : "⏸"; x.title = on ? "Resume: let players carry on with this game" : "Pause: freeze this game for everyone playing it"; x.setAttribute("aria-label", (on ? "Resume " : "Pause ") + title(x.dataset.s)); const row = x.closest(".grow"); if (row) row.classList.toggle("paused", on); });
+  const gp = $("#gamePause"); if (gp) { const on = P.games.includes(gp.dataset.s); gp.setAttribute("aria-pressed", on); gp.textContent = on ? "▶ Resume this game" : "⏸ Pause this game"; }
+}
+$("#pauseAll").onclick = () => pauseAll(!P.all);
+$("#pauseBarResume").onclick = () => (P.all ? pauseAll(false) : resumeEverything());
+
 function setView(v, noLoad) {
   S.view = v === "manage" ? "manage" : "stats";
   document.querySelectorAll("#viewSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === S.view));
@@ -689,7 +756,7 @@ const themeBtn = $("#theme");
 const syncTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === "light" ? "Dark" : "Light"; };
 themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = t; try { localStorage.setItem("ftg.admin.theme", t); } catch (e) {} syncTheme(); if (S.view === "stats" && S.data) (S.game && S.gdata ? renderGame : renderOverview)(); };
 syncTheme();
-$("#signout").onclick = async () => { if (mDirty() && !confirm("You have unsaved game changes. Sign out anyway?")) return; await sb.auth.signOut(); clearTimeout(S.timer); M.loaded = false; app.onclick = null; renderLogin("You're signed out."); };
+$("#signout").onclick = async () => { if (mDirty() && !confirm("You have unsaved game changes. Sign out anyway?")) return; await sb.auth.signOut(); clearTimeout(S.timer); M.loaded = false; app.onclick = null; $("#pauseBar").hidden = true; renderLogin("You're signed out."); };
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.view === "stats" && S.data && !$(".panel")) { const y = scrollY; (S.game && S.gdata ? renderGame : renderOverview)(); scrollTo(0, y); } }, 250); });
 
 let sb = null;
