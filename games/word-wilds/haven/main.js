@@ -33,9 +33,12 @@ async function boot() {
   B = await connect();
   profile = B.profile();
   if (!profile) {
-    $("#bootMsg").innerHTML = `Wildhaven is an island for Word Wilds explorers.<br><b>Open Word Wilds, choose your player and pick your first buddy</b>, then come back here.<br><br><a class="btn" href="index.html">Go to Word Wilds</a>`;
+    // Camp Kanga: first visit. Word Wilds brings the player straight back here once they have a buddy.
+    $("#bootMsg").innerHTML = `Wildhaven is an island for Word Wilds explorers.<br><b>First, make your explorer: type your name and pick your first buddy.</b><br>You’ll come straight back to the island.<br><br><a class="btn" href="index.html">Make my explorer</a>`;
+    $("#bootMsg a").onclick = () => { try { sessionStorage.setItem("wordwilds:backToHaven", "1"); } catch (e) {} };
     return;
   }
+  try { sessionStorage.removeItem("wordwilds:backToHaven"); } catch (e) {}
   me = I.load(profile.id) || I.newIsland();
   const buddy = profile.buddy && B.byId[profile.buddy];
   if (buddy) { const p = POWER_FOR_TYPE[buddy.type]; if (p && !me.known.includes(p)) me.known.push(p); }

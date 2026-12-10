@@ -9604,5 +9604,18 @@ showTitle();
   window.FTGPager = { run: run, reset: function (k) { if (k) delete pageOf[k]; else pageOf = {}; run(); } };
 })();
 </script>
+<script>
+/* Camp Kanga: back to Wildhaven. A new player sent here by Wildhaven's "Make my explorer" button
+   goes straight back to the island once they have picked their first buddy. */
+(function () {
+  var go = false; try { go = sessionStorage.getItem("wordwilds:backToHaven") === "1"; } catch (e) {}
+  if (!go || typeof ACT === "undefined" || !ACT.closeToMap || !ACT.haven) return;
+  var toMap = ACT.closeToMap;
+  ACT.closeToMap = function () {
+    try { sessionStorage.removeItem("wordwilds:backToHaven"); } catch (e) {}
+    if (typeof save !== "undefined" && save && save.starter) ACT.haven(); else toMap.apply(this, arguments);
+  };
+})();
+</script>
 </body>
 </html>
