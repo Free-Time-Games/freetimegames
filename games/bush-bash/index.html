@@ -162,6 +162,71 @@ button,input,select{font:inherit;color:inherit}
 .slot select{width:100%;border:3px solid #e3e6f5;border-radius:12px;padding:8px;font:700 16px Nunito;min-height:44px;background:#fff}
 .slot .seg{width:100%;justify-content:center}
 .slot .seg button{padding:8px 10px;font-size:15px;flex:1}
+/* who is playing */
+.stepk{margin:0 0 2px;font:800 14px Nunito;letter-spacing:.08em;text-transform:uppercase;color:#3d5afe}
+.lede{margin:0 0 6px;font-size:18px;color:var(--ink2);max-width:760px}
+.slots{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.slot{position:relative;padding:14px 12px 12px}
+.slot .tag{font:700 15px Fredoka;letter-spacing:.04em;color:#fff;background:var(--pc);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px}
+.slot .tag svg{width:16px;height:16px}
+.slot.cpu{border-style:dashed;background:linear-gradient(180deg,#eef0fb,#fff 60%)}
+.slot.cpu .tag{background:#6b7096}
+.slot .rm{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 0 #d4d8f0;cursor:pointer;font:700 20px/1 Fredoka;color:var(--ink2)}
+.slot .rm:hover{background:#ffe3e8;color:#c0143c}
+.slot .ylab{font:700 15px Fredoka;align-self:stretch;text-align:center;margin-bottom:-2px}
+.slot .ylab em{font-style:normal;color:#c0143c}
+.yrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;padding:5px;border-radius:14px;background:#eef0fb;border:3px solid transparent}
+.yrs button{border:0;border-radius:10px;min-height:40px;background:#fff;font:700 16px Fredoka;cursor:pointer;box-shadow:0 2px 0 #d4d8f0;color:var(--ink)}
+.yrs button.on{background:var(--pc);color:#fff;box-shadow:0 2px 0 var(--pcd,#1d2147)}
+.yrs.need{border-color:#ff4d6d;background:#fff0f3}
+.yrs.shake{animation:shake .4s 2}
+.rd{border:3px solid #e3e6f5;border-radius:12px;background:#fff;min-height:42px;width:100%;font:700 15px Fredoka;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink2)}
+.rd svg{width:20px;height:20px}
+.rd.on{border-color:#22c06b;background:#eafff2;color:#14532d}
+.slot .key{font:800 13px Nunito;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.slot .key kbd{font:700 18px Fredoka;padding:2px 10px}
+.slot .cpuabout{font-size:14px;color:var(--ink2);text-align:center;line-height:1.35}
+.addrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.addbtn{display:flex;align-items:center;gap:14px;text-align:left;border:4px dashed #b8c0f0;border-radius:20px;background:#f5f7ff;padding:12px 16px;cursor:pointer;min-height:76px;transition:transform .12s,border-color .12s,background .12s}
+.addbtn:hover:not(:disabled){transform:translateY(-3px);border-style:solid}
+.addbtn.human{border-color:#22c06b;background:#effff5}.addbtn.human .ai{background:#22c06b}
+.addbtn.cpu .ai{background:#6b7096}
+.addbtn .ai{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.addbtn .ai svg{width:30px;height:30px}
+.addbtn b{display:block;font:700 21px Fredoka}
+.addbtn small{display:block;font:800 13px Nunito;color:var(--ink2)}
+.addbtn:disabled{opacity:.4;cursor:not-allowed}
+.note.center{text-align:center}
+.btn.big{font-size:23px;min-height:62px;padding:16px 30px}
+.btn.big.off{background:#d6d9ea;color:#6b7096;box-shadow:0 6px 0 #b4b8d0}
+.nextrow{margin-top:14px}
+.needmsg{text-align:center;margin:10px 0 0;font:700 17px Fredoka;color:#c0143c;min-height:24px}
+@media(max-width:700px){.addrow{grid-template-columns:1fr}}
+/* minigame: who presses what */
+.verbpill{display:block;width:max-content;max-width:100%;margin:0 auto 16px;background:var(--gold);color:#5a3500;border-radius:999px;padding:8px 22px;font:700 clamp(20px,3vw,28px) Fredoka;box-shadow:0 5px 0 #d58e12;text-align:center}
+.wkh{text-align:center;font:700 20px Fredoka;margin:0 0 10px;color:#fff}
+.whogrid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
+.wp{border:0;border-radius:22px;background:var(--pc);color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px 14px;box-shadow:0 7px 0 var(--pcd),0 14px 22px rgba(0,0,0,.35);cursor:pointer;position:relative;font:700 18px Fredoka;transition:transform .08s}
+.wp img{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.35)}
+.wp .bigkey{display:grid;place-items:center;width:78px;height:78px;border-radius:18px;background:#fff;color:var(--ink);font:700 50px/1 Fredoka;border:3px solid rgba(0,0,0,.2);border-bottom-width:9px;animation:pulse 1s ease-in-out infinite}
+.wp .wl{font:800 14px Nunito;line-height:1.25;text-align:center}
+.wp.cpu{cursor:default;filter:saturate(.35) brightness(.85)}
+.wp.cpu .bigkey{font-size:20px;animation:none;background:rgba(255,255,255,.6)}
+.wp.ok{box-shadow:0 0 0 6px #22c06b,0 7px 0 var(--pcd)}
+.wp.ok .bigkey{animation:none;background:#22c06b;color:#fff;border-color:#138a49}
+.wp .rdy{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#22c06b;color:#fff;border-radius:999px;padding:3px 12px;font:700 15px Fredoka;border:3px solid #1d2147;display:none;white-space:nowrap}
+.wp.ok .rdy{display:block}
+#rdyMsg{font:700 19px Fredoka;color:#fff;margin:16px 0 0}
+.mpad .bk{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:54px;height:54px;border-radius:14px;background:#fff;color:var(--ink);display:grid;place-items:center;font:700 34px/1 Fredoka;border:3px solid rgba(0,0,0,.2);border-bottom-width:7px;pointer-events:none}
+.mpad{position:relative;padding-right:74px}
+.mpad .tip{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);background:#fff;color:var(--ink);border:4px solid var(--pc);border-radius:16px;padding:6px 14px;font:700 19px Fredoka;white-space:nowrap;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.mpad .tip::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:10px solid transparent;border-top-color:var(--pc)}
+.mpad.used .tip{display:none}
+.mpad.nudge{animation:nudge .7s ease-in-out infinite}
+.mpad.nudge .tip{background:var(--gold);font-size:22px}
+@keyframes nudge{0%,100%{box-shadow:0 7px 0 var(--pcd),0 0 0 0 rgba(255,255,255,.9)}50%{box-shadow:0 7px 0 var(--pcd),0 0 0 10px rgba(255,255,255,.6)}}
+.bz kbd{font:700 22px Fredoka;padding:2px 12px}
+@media(max-width:760px){.whogrid{gap:6px}.wp .bigkey{width:58px;height:58px;font-size:36px}.wp img{width:40px;height:40px}.mpad{padding-right:4px}.mpad .bk{position:static;transform:none;width:40px;height:40px;font-size:24px}.mpad .tip{font-size:15px}}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0 18px}
 .lg{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
 .lg i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ac);display:grid;place-items:center;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
@@ -356,20 +421,30 @@ h3.sec{font:700 24px Fredoka;margin:22px 0 12px;display:flex;align-items:center;
 
 <div id="setup" class="screen dim hidden"><div class="card pad" style="width:min(980px,100%)">
  <button class="icobtn close" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.6L12 10.6l6-6L19.4 6l-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg></button>
- <h2>Who's playing?</h2>
- <div class="field"><span class="lb">Board</span><div class="maps" id="mapPick"></div></div>
- <div class="field"><span class="lb">Players</span><div class="seg" id="segN"></div></div>
+ <p class="stepk">Step 1 of 2</p>
+ <h2>Who is playing?</h2>
+ <p class="lede">Every <b>real person</b> at this computer needs their own card and must pick their <b>year level</b>. Add <b>computer players</b> to fill the other seats.</p>
  <div class="slots" id="slots"></div>
- <h3 class="sec">Game options <button class="btn ghost sm" id="bRec">Reset to recommended</button></h3>
- <div class="opts">
-  <div class="field wide"><span class="lb">Subjects on the board <small id="subjN"></small></span><div class="chips" id="areaChips"></div></div>
-  <div class="field" id="fRounds"><span class="lb">Rounds <small id="roundEst"></small></span><div class="seg" id="segRounds"></div></div>
-  <div class="field" id="fTimer"><span class="lb">Time to answer</span><div class="seg" id="segTimer"></div><p class="note" id="timerNote"></p></div>
-  <div class="field"><span class="lb">Computer players</span><div class="seg" id="segCpu"></div></div>
-  <div class="field" id="fRead"><span class="lb">Read questions aloud</span><div class="seg" id="segRead"></div></div>
-  <div class="field"><span class="lb">Sound</span><div class="seg" id="segSound"></div></div>
+ <div class="addrow">
+  <button class="addbtn human" id="bAddHuman"><span class="ai"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg></span><span><b>+ Add a real player</b><small>Another student sharing this computer</small></span></button>
+  <button class="addbtn cpu" id="bAddCpu"><span class="ai"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 2h2v3h4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h4zM8.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8 15v2h8v-2zM1 10h2v5H1zm20 0h2v5h-2z"/></svg></span><span><b>+ Add a computer player</b><small>The computer plays this one by itself</small></span></button>
  </div>
- <div class="row"><button class="btn gold" id="bStart"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg>Start party</button></div>
+ <p class="note center" id="addNote"></p>
+ <div class="row nextrow"><button class="btn gold big" id="bNext">Next: choose a board<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg></button></div>
+ <p class="needmsg" id="needMsg" aria-live="polite"></p>
+</div></div>
+
+<div id="board" class="screen dim hidden"><div class="card pad" style="width:min(980px,100%)">
+ <button class="icobtn close" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.6L12 10.6l6-6L19.4 6l-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg></button>
+ <p class="stepk">Step 2 of 2</p>
+ <h2>Choose a board</h2>
+ <div class="maps" id="mapPick"></div>
+ <div class="opts">
+  <div class="field"><span class="lb">Rounds <small id="roundEst"></small></span><div class="seg" id="segRounds"></div></div>
+  <div class="field"><span class="lb">Time to answer</span><div class="seg" id="segTimer"></div><p class="note" id="timerNote"></p></div>
+ </div>
+ <p class="note">Questions come from all eight learning areas. Computer players get easier or harder to match how you are going.</p>
+ <div class="row"><button class="btn ghost" id="bBack">Back</button><button class="btn gold big" id="bStart"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg>Start party!</button></div>
 </div></div>
 
 <div id="picker" class="screen dim hidden"><div class="card pad" style="width:min(860px,100%)">
@@ -869,13 +944,18 @@ const PCOL=['#ff4d6d','#3a86ff','#22c06b','#ffaa00'];
 const KEYS=['a','f','j','l'];
 
 /* ================= settings ================= */
-const DEF={rounds:10,timer:'auto',cpu:'normal',read:'k2'};
-const S={map:'isle',rounds:10,timer:'auto',v:2,areas:AREAS.map(a=>a.id),cpu:'normal',sound:true,music:true};
+const DEF={rounds:10,timer:'auto'};
+const S={map:'isle',rounds:10,timer:'auto',v:2,sound:true,music:true};
 try{const j=JSON.parse(localStorage.getItem('brainyIsles.settings')||'null');if(j&&typeof j==='object')Object.assign(S,j)}catch(e){}
-S.areas=(Array.isArray(S.areas)?S.areas:[]).filter(a=>AB[a]);if(!S.areas.length)S.areas=AREAS.map(a=>a.id);
-if(![5,8,10,15].includes(S.rounds))S.rounds=10;if(S.v!==2){S.timer='auto';S.v=2}if(!['auto',0,20,30,45,60].includes(S.timer))S.timer='auto';if(!['easy','normal','hard'].includes(S.cpu))S.cpu='normal';
+S.areas=AREAS.map(a=>a.id); // every game always uses all eight learning areas
+if(![5,8,10,15].includes(S.rounds))S.rounds=10;if(S.v!==2){S.timer='auto';S.v=2}if(!['auto',0,20,30,45,60].includes(S.timer))S.timer='auto';
 const saveS=()=>{try{localStorage.setItem('brainyIsles.settings',JSON.stringify(S))}catch(e){}};
-const SKILL={easy:.5,normal:.7,hard:.86};
+/* Adaptive computer players. AD.v runs from 0 (gentle) to 2 (sharp). It starts from the real
+   players' year levels, then moves after every question and minigame so games stay close. */
+const AD={v:1};
+function adaptStart(cfg){const hs=cfg.filter(c=>!c.cpu);const avg=hs.reduce((a,c)=>a+c.year,0)/Math.max(1,hs.length);AD.v=Math.max(.3,Math.min(1.3,.3+avg*.17))}
+function adapt(d){AD.v=Math.max(0,Math.min(2,AD.v+d))}
+const cpuOk=()=>.42+AD.v*.23; // chance a computer player answers correctly: 42% to 88%
 
 const YEAR_TIME={0:60,1:55,2:50,3:45,4:40,5:30,6:25};
 const yl=y=>y===0?'Pre-primary':'Year '+y,ys=y=>y===0?'PP':'Yr '+y,bandOf=y=>y<=2?'k2':y<=4?'34':'56';
@@ -1455,11 +1535,11 @@ function askQuestion(p,area,opt={}){
  c.querySelector('.qt').textContent=Q.q;c.querySelectorAll('.ans span').forEach((s,i)=>s.textContent=opts[i].t);
  c.querySelector('#bSpeak').onclick=()=>speak(Q.q+'. '+opts.map((o,i)=>'ABCD'[i]+': '+o.t).join('. '));
  show('#qwrap');
- if(!p.cpu&&(S.read==='all'||S.read==='k2'&&p.band==='k2'))setTimeout(()=>speak(Q.q+'. '+opts.map((o,i)=>'ABCD'[i]+': '+o.t).join('. ')),350);
+ if(!p.cpu&&p.read)setTimeout(()=>speak(Q.q+'. '+opts.map((o,i)=>'ABCD'[i]+': '+o.t).join('. ')),350);
  return wait(res=>{let done=false;const btns=[...c.querySelectorAll('.ans')];
   const finish=i=>{if(done)return;done=true;G.keyHandler=null;timers.delete(tick);const ok=i>=0&&opts[i].ok;
    btns.forEach((b,k)=>{b.disabled=true;if(opts[k].ok)b.classList.add('ok');else if(k===i)b.classList.add('no');else b.classList.add('fade')});
-   const st=p.stats[area]||(p.stats[area]={c:0,t:0});st.t++;if(ok){st.c++;p.correct++;sfx.good()}else sfx.bad();
+   const st=p.stats[area]||(p.stats[area]={c:0,t:0});st.t++;if(ok){st.c++;p.correct++;sfx.good()}else sfx.bad();if(!p.cpu)adapt(ok?.05:-.08);
    const th=c.querySelector('.thinking');if(th)th.remove();
    const right=opts.find(o=>o.ok).t;const x=c.querySelector('#qx');
    x.innerHTML=`<div class="explain ${ok?'good':'bad'}"><h3>${ok?pick(['Correct!','Brilliant!','Spot on!','Nailed it!']):(i<0?'Out of time!':'Not quite!')}</h3><div class="ex"></div></div><div class="row" style="margin-top:16px"><button class="btn ${ok?'green':'gold'}" id="bCont">Continue</button></div>`;
@@ -1471,7 +1551,7 @@ function askQuestion(p,area,opt={}){
   let tick=()=>{};
   if(timeFor(p)&&!p.cpu){const lim=timeFor(p),st=gclock,bar=c.querySelector('.tbar i');tick=()=>{const k=(gclock-st)/(lim*1000);bar.style.transform=`scaleX(${Math.max(0,1-k)})`;if(k>=1)finish(-1)};timers.add(tick)}
   if(!p.cpu)G.keyHandler=e=>{const n=+e.key;if(n>=1&&n<=opts.length)finish(n-1)};
-  else sleep(rand(1600,2800)).then(()=>{const okp=SKILL[S.cpu]+(p.band==='34'?.04:0);const ci=opts.findIndex(o=>o.ok);let ch=ci;if(Math.random()>okp){const wr=opts.map((o,k)=>k).filter(k=>k!==ci);ch=pick(wr)}btns[ch].classList.add('pick');finish(ch)}).catch(()=>{});
+  else sleep(rand(1600,2800)).then(()=>{const okp=cpuOk();const ci=opts.findIndex(o=>o.ok);let ch=ci;if(Math.random()>okp){const wr=opts.map((o,k)=>k).filter(k=>k!==ci);ch=pick(wr)}btns[ch].classList.add('pick');finish(ch)}).catch(()=>{});
   setTimeout(()=>{try{btns[0].focus({preventScroll:true})}catch(e){}},60)})}
 
 /* ================= players & board helpers ================= */
@@ -1629,9 +1709,10 @@ const MODES={buzz:{name:'Buzzer Brawl',rule:'First to buzz gets to answer. Wrong
 async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];const M=MODES[modeK];const c=$('#mgc');const ps=G.players;const wins=ps.map(()=>0);const prize=G.final?10:5;
  const bandFor=i=>{const bs=[...new Set(ps.map(p=>p.band))];return bs[i%bs.length]};
  const buzzHTML=()=>`<div class="buzzers" style="--n:${ps.length}">${ps.map((p,i)=>`<button class="bz" id="bz${i}" style="--pc:${p.color};--pcd:${mix(p.color,'#1d2147',.4)}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}${p.cpu?'<small>CPU</small>':`<kbd>${KEYS[i].toUpperCase()}</kbd>`}${wins[i]?`<span class="cnt">${wins[i]}</span>`:''}</button>`).join('')}</div>`;
- c.innerHTML=`<p class="mgs">Brain Blitz · round ${G.round}</p><h2 class="mgt">${M.name}</h2><p class="mgs">${M.rule} Each win is worth ${prize} coins.</p>${buzzHTML()}<div class="row" style="margin-top:22px"><button class="btn gold" id="bGo">Let's go!</button></div>`;
+ c.innerHTML=`<p class="mgs">Brain Blitz · round ${G.round}</p><h2 class="mgt">${M.name}</h2><p class="mgs">${M.rule} Each win is worth ${prize} coins.</p><span class="verbpill">${modeK==='tf'?'Buzz with your key, then pick Fact or Fib':'Buzz with your key, then pick the answer'}</span><h3 class="wkh">Who presses what?</h3>${whoHTML(ps)}<p class="mgs" id="rdyMsg">${ps.some(p=>!p.cpu)?'Everyone: press your buzzer key now to show you are ready!':'Computer players only. Watch them go!'}</p><div class="row" style="margin-top:10px"><button class="btn ghost sm" id="bGo">Start now</button></div>`;
  show('#mg');sfx.fanfare();
- if(ps.some(p=>!p.cpu))await wait(res=>{$('#bGo').onclick=res;G.keyHandler=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();res()}}});else await sleep(1800);G.keyHandler=null;sfx.click();
+ if(ps.some(p=>!p.cpu&&p.read))speak(M.name+'. '+M.rule+' '+ps.map((p,i)=>p.cpu?'':p.name+', your buzzer is '+KEYS[i].toUpperCase()+'.').join(' '));
+ if(ps.some(p=>!p.cpu))await readyCheck(ps);else await sleep(1800);G.keyHandler=null;sfx.click();
  for(let qi=0;qi<3;qi++){const band=bandFor(qi);let Q;
   if(modeK==='tf')Q=getTF(ps.some(p=>p.band==='k2'));else if(modeK==='sprint')Q={...genMath(band),area:'mat'};else Q=getQuestion(pick(S.areas),band);
   const opts=Q.tf?[{t:'Fact',ok:Q.a[0]==='Fact'},{t:'Fib',ok:Q.a[0]==='Fib'}]:shuffle(Q.a.map((t,i)=>({t,ok:i===0})));
@@ -1639,9 +1720,10 @@ async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];co
   const A=AB[Q.area]||AB.mat;
   c.innerHTML=`<p class="mgs">${M.name} · question ${qi+1} of 3 · ${A.name}${Q.tf?'':' · '+(band==='k2'?'PP–Year 2':band==='34'?'Years 3–4':'Years 5–6')}</p><p class="qt"></p><div class="answers">${opts.map((o,i)=>`<button class="ans" data-i="${i}" disabled><b>${i+1}</b><span></span></button>`).join('')}</div><div class="mgmsg" id="mgmsg">Buzz in!</div>${buzzHTML()}<div class="row" id="mgnext" style="margin-top:16px"></div>`;
   c.querySelector('.qt').textContent=Q.q;c.querySelectorAll('.ans span').forEach((s,i)=>s.textContent=opts[i].t);
+  if(ps.some(p=>!p.cpu&&p.read))setTimeout(()=>speak(Q.q+'. '+opts.map((o,i)=>(i+1)+': '+o.t).join('. ')),300);
   const ab=[...c.querySelectorAll('.ans')],bz=ps.map((p,i)=>$('#bz'+i)),msg=$('#mgmsg');
   const winner=await wait(res=>{let buzzed=-1,done=false,ansDeadline=0;const out=new Set();const start=gclock,deadline=start+20000;
-   const cpuAt=ps.map(p=>p.cpu?start+rand(2200,6500)*(S.cpu==='hard'?.7:S.cpu==='easy'?1.35:1):Infinity);let cpuAns=0;
+   const cpuAt=ps.map(p=>p.cpu?start+rand(2200,6500)*(1.4-AD.v*.35):Infinity);let cpuAns=0;
    const end=w=>{if(done)return;done=true;timers.delete(tk);G.keyHandler=null;ab.forEach(b=>b.disabled=true);ab.forEach((b,k)=>{if(opts[k].ok)b.classList.add('ok')});
     msg.textContent=w>=0?`${ps[w].name} wins ${prize} coins!`:'Nobody got it this time!';
     const ex=document.createElement('p');ex.className='mgs';ex.style.margin='10px 0 0';ex.textContent=Q.e;msg.after(ex);
@@ -1651,19 +1733,20 @@ async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];co
    const doAns=k=>{if(done||buzzed<0)return;const i=buzzed;bz[i].classList.remove('live');
     if(opts[k].ok){ab[k].classList.add('ok');end(i)}else{ab[k].classList.add('no');setTimeout(()=>ab[k].classList.remove('no'),500);sfx.bad();out.add(i);bz[i].classList.add('out');buzzed=-1;ab.forEach(b=>b.disabled=true);msg.textContent=`${ps[i].name} is locked out!`;if(out.size>=ps.length)end(-1)}};
    const tk=()=>{if(done)return;const t=gclock;if(buzzed<0){if(t>deadline){end(-1);return}ps.forEach((p,i)=>{if(p.cpu&&t>cpuAt[i]&&!out.has(i)&&buzzed<0){if(Math.random()<.85)doBuzz(i);else cpuAt[i]=t+rand(1500,3000)}})}
-    else{if(ps[buzzed].cpu&&t>cpuAns){const okp=SKILL[S.cpu];const ci=opts.findIndex(o=>o.ok);let ch=ci;if(Math.random()>okp)ch=pick(opts.map((o,k)=>k).filter(k=>k!==ci&&!ab[k].classList.contains('no')));doAns(ch)}else if(t>ansDeadline){const i=buzzed;bz[i].classList.remove('live');out.add(i);bz[i].classList.add('out');buzzed=-1;ab.forEach(b=>b.disabled=true);msg.textContent=`${ps[i].name} ran out of time!`;if(out.size>=ps.length)end(-1)}}};
+    else{if(ps[buzzed].cpu&&t>cpuAns){const okp=cpuOk();const ci=opts.findIndex(o=>o.ok);let ch=ci;if(Math.random()>okp)ch=pick(opts.map((o,k)=>k).filter(k=>k!==ci&&!ab[k].classList.contains('no')));doAns(ch)}else if(t>ansDeadline){const i=buzzed;bz[i].classList.remove('live');out.add(i);bz[i].classList.add('out');buzzed=-1;ab.forEach(b=>b.disabled=true);msg.textContent=`${ps[i].name} ran out of time!`;if(out.size>=ps.length)end(-1)}}};
    timers.add(tk);
    bz.forEach((b,i)=>b.onclick=()=>{if(!ps[i].cpu)doBuzz(i)});
    ab.forEach((b,k)=>b.onclick=()=>{if(buzzed>=0&&!ps[buzzed].cpu)doAns(k)});
    G.keyHandler=e=>{const k=e.key.toLowerCase();const bi=KEYS.indexOf(k);if(bi>=0&&bi<ps.length&&!ps[bi].cpu){doBuzz(bi);return}const n=+e.key;if(n>=1&&n<=opts.length&&buzzed>=0&&!ps[buzzed].cpu)doAns(n-1)}});
-  G.keyHandler=null;if(winner>=0){wins[winner]++;addCoins(ps[winner],prize,true)}}
+  G.keyHandler=null;if(winner>=0){wins[winner]++;addCoins(ps[winner],prize,true)}
+  if(ps.some(p=>!p.cpu)&&ps.some(p=>p.cpu))adapt(winner>=0&&!ps[winner].cpu?.12:winner>=0?-.15:0)}
  const best=Math.max(...wins);if(best)ps.forEach((p,i)=>{if(wins[i]===best)p.mgWins++});c.innerHTML=`<h2 class="mgt">Blitz results</h2><p class="mgs">${best?ps.filter((p,i)=>wins[i]===best).map(p=>esc(p.name)).join(' & ')+' topped this round!':'A tricky one! Nobody scored.'}</p>${buzzHTML()}<div class="row" style="margin-top:22px"><button class="btn gold" id="bDone">Back to the island</button></div>`;
  ps.forEach((p,i)=>{if(wins[i])$('#bz'+i).classList.add('win')});sfx.fanfare();
  if(ps.some(p=>!p.cpu))await wait(res=>{$('#bDone').onclick=res;G.keyHandler=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();res()}}});else await sleep(2200);G.keyHandler=null;
  show('#mg',false);ps.forEach((p,i)=>{if(wins[i])floatText(p.obj.position,'+'+wins[i]*prize,'#ffc93c')});updateHUD()}
 
 /* ================= action minigames ================= */
-const MG={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(45,1,.1,900),root:new THREE.Group(),active:false,running:false,g:null,t:0,look:new V3(),lookS:new V3(),off:new V3(0,9,13),held:[],padText:[],winners:null,shown:-1};
+const MG={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(45,1,.1,900),root:new THREE.Group(),active:false,running:false,g:null,t:0,look:new V3(),lookS:new V3(),off:new V3(0,9,13),held:[],used:[],nudge:true,padText:[],winners:null,shown:-1};
 {const s=MG.scene;s.add(new THREE.Mesh(skyMesh.geometry,skyMesh.material.clone()));s.fog=new THREE.Fog(Cl('#bfeeff'),70,260);
  s.add(new THREE.HemisphereLight(Cl('#e8f8ff'),Cl('#7a9a4a'),.75));s.add(new THREE.AmbientLight(Cl('#ffffff'),.12));
  const d=new THREE.DirectionalLight(Cl('#fff3dc'),1.05);d.position.set(12,26,14);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:90});d.shadow.bias=-.0006;d.shadow.normalBias=.03;s.add(d);
@@ -1674,7 +1757,7 @@ const MG={scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(45,1,.1,900),r
  for(let i=0;i<7;i++){const a=Math.PI*(1.1+i*.12);const r=mesh(new THREE.DodecahedronGeometry(sr(.5,1),0),new THREE.MeshStandardMaterial({color:Cl('#bfb6a8'),flatShading:true}),Math.cos(a)*19.5,-.3,Math.sin(a)*19.5);r.scale.y=.6;s.add(r)}
  s.add(MG.root)}
 const nar=()=>MG.cam.aspect<.8?1.75:MG.cam.aspect<1.25?1.3:1;
-const skillI=()=>({easy:0,normal:1,hard:2})[S.cpu];
+const skillI=()=>{const f=Math.floor(AD.v),r=AD.v-f;return Math.min(2,f+(Math.random()<r?1:0))};
 const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15;
 const R3=(geo,col,x,y,z,par=MG.root)=>mesh(geo,col,x,y,z,par);
 const box=(w,h,d,col,x,y,z,par)=>R3(new THREE.BoxGeometry(w,h,d),col,x,y,z,par);
@@ -1981,9 +2064,9 @@ function nextMini(){if(!G.bag||!G.bag.length){let b=shuffle(MINI_IDS);if(b[0]===
 async function flash(fn){const f=$('#flash');f.classList.add('on');await sleep(300);fn();await sleep(80);f.classList.remove('on');await sleep(260)}
 async function bigText(t,ms=650){const b=$('#mgbig');b.innerHTML=`<div>${esc(t)}</div>`;await sleep(ms);b.innerHTML=''}
 function mgInput(i,down){if(!MG.active||!MG.running||G.paused||!MG.g)return;const p=G.players[i];if(!p||p.cpu)return;
- if(down){if(MG.held[i])return;MG.held[i]=true;padState(i,'held',true);MG.g.press(i)}else{if(!MG.held[i])return;MG.held[i]=false;padState(i,'held',false);MG.g.release&&MG.g.release(i)}}
-function buildPads(){const ps=G.players,el=$('#pads');el.style.setProperty('--n',ps.length);MG.held=ps.map(()=>false);MG.padText=ps.map(()=>'');
- el.innerHTML=ps.map((p,i)=>`<button class="mpad ${p.cpu?'cpu':''}" id="pad${i}" style="--pc:${p.color};--pcd:${mix(p.color,'#1d2147',.4)}" aria-label="${esc(p.name)} button"><img alt="" src="${PORTRAIT[p.char.id]}"><span class="pn">${esc(p.name)}${p.cpu?' <small>CPU</small>':` <kbd>${KEYS[i].toUpperCase()}</kbd>`}</span><span class="ps"></span></button>`).join('');
+ if(down){if(MG.held[i])return;MG.held[i]=true;padState(i,'held',true);if(!MG.used[i]){MG.used[i]=true;padState(i,'used',true);padState(i,'nudge',false)}MG.g.press(i)}else{if(!MG.held[i])return;MG.held[i]=false;padState(i,'held',false);MG.g.release&&MG.g.release(i)}}
+function buildPads(){const ps=G.players,el=$('#pads');el.style.setProperty('--n',ps.length);MG.held=ps.map(()=>false);MG.used=ps.map(()=>false);MG.padText=ps.map(()=>'');
+ el.innerHTML=ps.map((p,i)=>{const K=KEYS[i].toUpperCase();return`<button class="mpad ${p.cpu?'cpu':''}" id="pad${i}" style="--pc:${p.color};--pcd:${mix(p.color,'#1d2147',.4)}" aria-label="${esc(p.name)} button${p.cpu?'':', key '+K}">${p.cpu?'':`<span class="tip">${esc(p.name)}: ${MG.nudge?'press':'your key is'} ${K}</span>`}<img alt="" src="${PORTRAIT[p.char.id]}"><span class="pn">${esc(p.name)}${p.cpu?' <small>CPU</small>':''}</span><span class="ps"></span>${p.cpu?'':`<span class="bk">${K}</span>`}</button>`}).join('');
  ps.forEach((p,i)=>{const b=$('#pad'+i);const dn=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}mgInput(i,true)},up=()=>mgInput(i,false);b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('contextmenu',e=>e.preventDefault())})}
 function enterArena(def){MG.active=true;MG.running=false;MG.t=0;MG.shown=-1;MG.winners=null;MG.info=def.how;show('#hud',false);
  G.players.forEach(p=>{MG.scene.add(p.obj);p.obj.visible=true;p.obj.scale.setScalar(.92);p.obj.rotation.set(0,0,0);const u=p.obj.userData;u.body.scale.set(1,1,1);u.body.position.set(0,0,0);u.body.rotation.set(0,0,0);u.jump=0});
@@ -1992,13 +2075,29 @@ function enterArena(def){MG.active=true;MG.running=false;MG.t=0;MG.shown=-1;MG.w
 function exitArena(){MG.active=false;MG.running=false;MG.g=null;MG.winners=null;while(MG.root.children.length)MG.root.remove(MG.root.children[0]);
  G.players.forEach(p=>{scene.add(p.obj);p.obj.rotation.set(0,0,0);p.obj.scale.setScalar(.92);p.obj.position.copy(p.slot);const u=p.obj.userData;u.body.scale.set(1,1,1);u.body.position.set(0,0,0);u.body.rotation.set(0,0,0);u.head.rotation.set(0,0,0)});
  show('#mghud',false);$('#mgbig').innerHTML='';if(G.mode==='game')show('#hud')}
+/* "Who presses what?" cards. Each real player must press their own key (or tap their card)
+   before the game starts, so everyone finds their button before it counts. */
+function whoHTML(ps){return`<div class="whogrid" style="--n:${ps.length}">${ps.map((p,i)=>{const st=`--pc:${p.color};--pcd:${mix(p.color,'#1d2147',.4)}`,K=KEYS[i].toUpperCase();
+ return p.cpu?`<div class="wp cpu" style="${st}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}<span class="bigkey">CPU</span><span class="wl">Computer plays by itself</span></div>`
+ :`<button class="wp" id="wp${i}" style="${st}"><span class="rdy">READY!</span><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}<span class="bigkey">${K}</span><span class="wl">Press <b>${K}</b> on the keyboard<br>or tap your coloured pad</span></button>`}).join('')}</div>`}
+function readyCheck(ps){const need=ps.map((p,i)=>p.cpu?-1:i).filter(i=>i>=0),ok=new Set();
+ return wait(res=>{let done=false;const fin=()=>{if(done)return;done=true;G.keyHandler=null;try{speechSynthesis.cancel()}catch(e){}res()};
+  const mark=i=>{if(ok.has(i)||done)return;ok.add(i);const b=$('#wp'+i);if(b)b.classList.add('ok');tone(520+ok.size*140,.12,'square',.07);
+   const left=need.filter(k=>!ok.has(k)),m=$('#rdyMsg');if(m)m.textContent=left.length?`Waiting for ${left.map(k=>ps[k].name+' (press '+KEYS[k].toUpperCase()+')').join(' and ')}…`:'Everyone is ready!';
+   if(!left.length)setTimeout(fin,700)};
+  need.forEach(i=>{const b=$('#wp'+i);if(b)b.onclick=()=>mark(i)});
+  $('#bGo').onclick=fin;
+  G.keyHandler=e=>{const bi=KEYS.indexOf(e.key.toLowerCase());if(bi>=0&&need.includes(bi)){e.preventDefault();mark(bi)}else if(e.key==='Enter'){e.preventDefault();fin()}}})}
 async function playMinigame(id){if(id==='blitz')return brainBlitz();
  const def=MINIS[id],ps=G.players,c=$('#mgc'),human=ps.some(p=>!p.cpu);
- c.innerHTML=`<p class="mgs">${G.mode==='arcade'?'Minigame arcade':'Minigame · round '+G.round}</p><div class="mgpic">${svg(def.icon,'#fff')}</div><h2 class="mgt">${def.name}</h2><p class="mghow">${esc(def.how)}</p>
- <div class="keys">${ps.map((p,i)=>`<span class="kc" style="--pc:${p.color}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)} ${p.cpu?'<small>CPU</small>':`<kbd>${KEYS[i].toUpperCase()}</kbd>`}</span>`).join('')}</div>
- <p class="mgs"><b style="color:#fff">${esc(def.verb)}</b> Use your key or tap your pad.${G.mode==='arcade'?'':' Prizes: 1st 10 coins · 2nd 5 · 3rd 3.'}</p><div class="row" style="margin-top:14px"><button class="btn gold" id="bGo">Ready!</button></div>`;
+ c.innerHTML=`<p class="mgs">${G.mode==='arcade'?'Minigame arcade':'Minigame · round '+G.round}${G.mode==='arcade'?'':' · 1st place wins 10 coins'}</p><div class="mgpic">${svg(def.icon,'#fff')}</div><h2 class="mgt">${def.name}</h2><p class="mghow">${esc(def.how)}</p>
+ <span class="verbpill">${esc(def.verb)}</span>
+ <h3 class="wkh">Who presses what?</h3>${whoHTML(ps)}
+ <p class="mgs" id="rdyMsg">${human?'Everyone: press your button now to show you are ready!':'Computer players only. Watch them go!'}</p><div class="row" style="margin-top:10px"><button class="btn ghost sm" id="bGo">Start now</button></div>`;
  show('#mg');sfx.fanfare();
- if(human)await wait(res=>{$('#bGo').onclick=res;G.keyHandler=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();res()}};setTimeout(()=>{try{$('#bGo').focus()}catch(e){}},50)});else await sleep(2200);G.keyHandler=null;sfx.click();
+ if(human&&ps.some(p=>!p.cpu&&p.read))speak(def.name+'. '+def.how+' '+ps.map((p,i)=>p.cpu?'':p.name+', your button is '+KEYS[i].toUpperCase()+'.').join(' '));
+ if(human)await readyCheck(ps);else await sleep(2200);G.keyHandler=null;sfx.click();
+ MG.nudge=id!=='grab'; // Gem Grab punishes early taps, so never hurry players there
  show('#mg',false);await flash(()=>enterArena(def));
  for(const n of['3','2','1']){tone(660,.12,'square',.08);await bigText(n,600)}tone(1320,.3,'square',.1);$('#mgbig').innerHTML='<div>GO!</div>';setTimeout(()=>{if($('#mgbig').textContent==='GO!')$('#mgbig').innerHTML=''},700);
  const scores=await wait(res=>{let done=false;MG.finish=sc=>{if(done)return;done=true;MG.running=false;res(sc)};MG.running=true});
@@ -2007,6 +2106,7 @@ async function playMinigame(id){if(id==='blitz')return brainBlitz();
  const n=ps.length,prizes={1:[10],2:[10,3],3:[10,5,2],4:[10,5,3,0]}[n];const place=scores.map(s=>1+scores.filter(o=>o>s).length);
  const order=ps.map((p,i)=>i).sort((a,b)=>place[a]-place[b]);
  MG.winners=ps.filter((p,i)=>place[i]===1);
+ if(human&&ps.some(p=>p.cpu))adapt(MG.winners.some(p=>!p.cpu)?.2:-.3);
  order.forEach(i=>{const pr=prizes[place[i]-1]||0;ps[i].lastPrize=pr;if(pr)addCoins(ps[i],pr,true);if(place[i]===1)ps[i].mgWins++});
  show('#mghud',false);
  c.innerHTML=`<p class="mgs">${def.name}</p><h2 class="mgt">${MG.winners.map(p=>esc(p.name)).join(' & ')} ${MG.winners.length>1?'win':'wins'}!</h2>
@@ -2021,11 +2121,11 @@ async function playMinigame(id){if(id==='blitz')return brainBlitz();
 const cam={t:new V3(),off:new V3(0,30,34),wantT:new V3(),wantOff:new V3(0,30,34),follow:null};
 let SETUP=null;
 function makePlayers(cfg){charObjs.forEach(o=>o.visible=false);return cfg.map((c,i)=>{const o=charObjs[CHARS.findIndex(ch=>ch.id===c.char)];o.visible=true;o.scale.setScalar(.92);o.position.copy(NODES[0].p);
-  return{name:c.name,char:CHARS.find(ch=>ch.id===c.char),obj:o,year:c.year,band:bandOf(c.year),cpu:c.cpu,color:PCOL[i],coins:10,gems:0,node:0,slot:new V3(),stats:{},correct:0,streak:0,mgWins:0,discount:false,face:0,moving:false,items:[],snack:false,steps:0}})}
+  return{name:c.name,char:CHARS.find(ch=>ch.id===c.char),obj:o,year:c.year,band:bandOf(c.year),cpu:c.cpu,read:!c.cpu&&!!c.read,color:PCOL[i],coins:10,gems:0,node:0,slot:new V3(),stats:{},correct:0,streak:0,mgWins:0,discount:false,face:0,moving:false,items:[],snack:false,steps:0}})}
 function newGame(cfg){
  G.abort=false;G.mode='game';G.round=1;G.bag=null;G.lastMini=null;G.rounds=S.rounds;G.final=false;G.cur=null;G.shrine=-1;
  if(MAPID!==S.map)buildMap(S.map);NODES.forEach(n=>{if(n.trapMesh)world.remove(n.trapMesh);n.trap=null;n.trapMesh=null});charObjs.forEach(o=>o.visible=false);paintTiles();tfPool=[];
- G.players=makePlayers(cfg);
+ G.players=makePlayers(cfg);adaptStart(cfg);
  slots();G.players.forEach(p=>p.obj.position.copy(p.slot));
  buildHUD();show('#hud');show('#title',false);
  run().catch(e=>{if(e!==ABORT)console.error(e)})}
@@ -2035,6 +2135,7 @@ async function run(){
  shrine.position.set(0,-30,0);await moveShrine(true);
  for(G.round=1;G.round<=G.rounds;G.round++){
   G.final=G.rounds>=5&&G.round>G.rounds-3;updateHUD();
+  {const sc=p=>p.gems*20+p.coins,hs=G.players.filter(p=>!p.cpu),cs=G.players.filter(p=>p.cpu);if(hs.length&&cs.length){const gap=Math.max(...cs.map(sc))-Math.max(...hs.map(sc));if(gap>15)adapt(-.12);else if(gap<-25)adapt(.08)}}
   if(G.final&&G.round===G.rounds-2){cam.follow=null;cam.wantT.set(0,0,0);cam.wantOff.set(0,50,44);await banner('Final Frenzy!','Question spaces now pay double coins',2000)}
   else{await banner(`Round ${G.round}`,G.round===G.rounds?'Last round!':null,1100)}
   for(const p of G.players){G.cur=p;updateHUD();focus(p.obj);arrow.visible=true;await sleep(450);
@@ -2067,7 +2168,7 @@ async function finale(){G.cur=null;arrow.visible=false;cam.follow=null;cam.wantT
  <div class="report">${ps.map(p=>{const tot=Object.values(p.stats).reduce((a,s)=>[a[0]+s.c,a[1]+s.t],[0,0]);return`<div class="rp"><h4 style="--pcl:${mix(p.color,'#ffffff',.6)}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)} · ${tot[1]?Math.round(tot[0]/tot[1]*100):0}% overall (${tot[0]}/${tot[1]})</h4><div class="bars">${used.map(a=>{const s=p.stats[a.id];const pc=s?Math.round(s.c/s.t*100):0;return`<div class="bar" style="--ac:${a.col}"><span>${a.name}</span><span class="tr"><i style="width:${s?Math.max(4,pc):0}%"></i></span><span>${s?`${s.c}/${s.t}`:'–'}</span></div>`}).join('')||'<span class="reward">No board questions answered.</span>'}</div></div>`}).join('')}</div>
  <div class="row"><button class="btn gold" id="bAgain">Play again</button><button class="btn ghost" id="bMenu">Main menu</button></div>`;
  show('#results');$('#bAgain').onclick=()=>{show('#results',false);G.mode='game';newGame(SETUP)};$('#bMenu').onclick=()=>{show('#results',false);toTitle()}}
-function toTitle(){abortGame();if(MG.active)exitArena();show('#mghud',false);$('#mgbig').innerHTML='';$('#flash').classList.remove('on');G.mode='title';G.players=[];show('#hud',false);['#qwrap','#dlg','#mg','#results','#pause','#choice','#action','#arcade','#picker'].forEach(s=>show(s,false));$('#banner').innerHTML='';
+function toTitle(){abortGame();if(MG.active)exitArena();show('#mghud',false);$('#mgbig').innerHTML='';$('#flash').classList.remove('on');G.mode='title';G.players=[];show('#hud',false);['#qwrap','#dlg','#mg','#results','#pause','#choice','#action','#arcade','#picker','#setup','#board'].forEach(s=>show(s,false));$('#banner').innerHTML='';
  dice.visible=false;arrow.visible=false;setCounter(null);choiceArrows.forEach(a=>scene.remove(a));choiceArrows.length=0;while(fx.children.length)fx.remove(fx.children[0]);confetti.length=0;
  shrine.position.copy(shrinePos(defaultShrine()));titleChars();show('#title')}
 function abortGame(){G.abort=true;G.paused=false;for(const w of[...G.waiters])w.rej(ABORT);G.waiters.clear();timers.clear();G.keyHandler=null}
@@ -2086,56 +2187,67 @@ const LC=['#ef476f','#2f80ed','#22b573','#f8961e','#6c5ce7','#00b4d8','#ff5fc8',
 $('#legend').innerHTML=AREAS.map(a=>`<div class="lg" style="--ac:${a.col}"><i>${svg(a.icon,'#fff')}</i><div><b>${a.name}</b>Answer a question to earn coins.</div></div>`).join('')+['lucky','oops','event','item','warp','start'].map(k=>{const t=TT[k];return`<div class="lg" style="--ac:${k==='start'?'#2b2f63':t.col}"><i>${t.icon?svg(t.icon,'#fff'):`<span class="f" style="font-size:16px">${t.text}</span>`}</i><div><b>${t.name}</b>${t.desc}</div></div>`}).join('')+`<div class="lg" style="--ac:#ff4fd8"><i>${svg('gem','#fff')}</i><div><b>Wonder Gem shrine</b>Pass it with 20 coins to buy a gem.</div></div><div class="lg" style="--ac:#7b2cbf"><i>${svg('gift','#fff')}</i><div><b>Tilly's Trading Post</b>Pass a shop to buy items like Twin Dice, Swap Shell or Seagull Express.</div></div>`;
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{sfx.click();b.closest('.screen').classList.add('hidden');saveS()}));
 function seg(el,vals,get,set){const r=()=>{el.innerHTML=vals.map(([v,l])=>`<button aria-pressed="${get()===v}" class="${get()===v?'on':''}">${l}</button>`).join('');el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{set(vals[i][0]);sfx.click();r()})};r();return r}
-function renderSettings(){const arc=!!G.arcadeSetup;$('#fRounds').classList.toggle('hidden',arc);$('#fTimer').classList.toggle('hidden',arc);$('#fRead').classList.toggle('hidden',arc);
- const ac=$('#areaChips');const r=()=>{ac.innerHTML=AREAS.map(a=>`<button class="chip" style="--ac:${a.col}" aria-pressed="${S.areas.includes(a.id)}" data-a="${a.id}"><i>${svg(a.icon,'#fff')}</i>${a.name}</button>`).join('')+`<button class="chip all" data-all="1">${S.areas.length===AREAS.length?'Clear all':'Select all'}</button>`;
-  $('#subjN').textContent=S.areas.length===AREAS.length?'All 8 (recommended)':`${S.areas.length} of 8`;
-  ac.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=b.dataset.a;if(S.areas.includes(id)){if(S.areas.length>1)S.areas=S.areas.filter(x=>x!==id);else toast('Keep at least one subject')}else S.areas.push(id);sfx.click();saveS();r()});
-  ac.querySelector('[data-all]').onclick=()=>{S.areas=S.areas.length===AREAS.length?[S.areas[0]]:AREAS.map(a=>a.id);sfx.click();saveS();r()}};r();
+function renderSettings(){
  const rec=(v,l,d)=>[v,d===v?`${l}<i class="rec">Best</i>`:l];
- const est=()=>{const n=nPlayers||4;$('#roundEst').textContent=`about ${Math.round(S.rounds*(n*.9+1.6)/5)*5} minutes with ${n} players`};
+ const est=()=>{const n=slotCfg.length;$('#roundEst').textContent=`about ${Math.round(S.rounds*(n*.9+1.6)/5)*5} minutes with ${n} players`};
  seg($('#segRounds'),[5,8,10,15].map(v=>rec(v,String(v),DEF.rounds)),()=>S.rounds,v=>{S.rounds=v;saveS();est()});est();
- const note=()=>{$('#timerNote').textContent=S.timer==='auto'?'PP: 60 s · Y1: 55 s · Y2: 50 s · Y3: 45 s · Y4: 40 s · Y5: 30 s · Y6: 25 s. Each player card shows their time.':S.timer?`Everyone gets ${S.timer} seconds.`:'No time limit. Good for reading aloud together.';document.querySelectorAll('.slot .tm').forEach((e,i)=>e.textContent=slotTime(i))};
- seg($('#segTimer'),[rec('auto','By year level','auto'),[0,'No timer'],[20,'20 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']],()=>S.timer,v=>{S.timer=v;saveS();note()});note();
- seg($('#segCpu'),[rec('easy','Easy',DEF.cpu),rec('normal','Normal',DEF.cpu),rec('hard','Hard',DEF.cpu)],()=>S.cpu,v=>{S.cpu=v;saveS()});
- if(!['k2','all','off'].includes(S.read))S.read='k2';
- seg($('#segRead'),[rec('k2','PP–Year 2',DEF.read),['all','Everyone'],['off','Off']],()=>S.read,v=>{S.read=v;saveS()});
- seg($('#segSound'),[['all','Sound + music'],['sfx','Sound only'],['off','Off']],()=>S.sound?(S.music?'all':'sfx'):'off',v=>{S.sound=v!=='off';S.music=v==='all';saveS()});
- $('#bRec').onclick=()=>{Object.assign(S,DEF);S.areas=AREAS.map(a=>a.id);saveS();sfx.click();renderSettings();toast('Recommended options restored')}}
-function slotTime(i){const s=slotCfg[i];if(!s)return'';if(s.cpu)return'Computer player';const t=S.timer==='auto'?YEAR_TIME[s.year]:S.timer;return t?`${t} s to answer`:'No time limit'}
-let slotCfg=null;
-try{const j=JSON.parse(localStorage.getItem('brainyIsles.players')||'null');if(Array.isArray(j)&&j.length>=2&&j.length<=4&&j.every(c=>c&&CHARS.some(ch=>ch.id===c.char)&&[0,1,2,3,4,5,6].includes(c.year)))slotCfg=j.map(c=>({char:c.char,name:String(c.name||'').slice(0,14),year:c.year,cpu:!!c.cpu}))}catch(e){}
-if(!slotCfg)slotCfg=[{char:'quokka',name:'Kip',year:4,cpu:false},{char:'numbat',name:'Nim',year:4,cpu:false},{char:'galah',name:'Gigi',year:5,cpu:true},{char:'echidna',name:'Spike',year:6,cpu:true}];
-let nPlayers=slotCfg.length;while(slotCfg.length<4){const used=slotCfg.map(s=>s.char);const ch=CHARS.find(c=>!used.includes(c.id));slotCfg.push({char:ch.id,name:ch.name,year:4,cpu:true})}
+ const note=()=>{$('#timerNote').textContent=S.timer==='auto'?'Younger players get longer: Pre-primary 60 s, Year 3 45 s, Year 6 25 s.':S.timer?`Everyone gets ${S.timer} seconds.`:'No time limit. Good for reading aloud together.'};
+ seg($('#segTimer'),[rec('auto','By year level','auto'),[0,'No timer'],[20,'20 s'],[30,'30 s'],[45,'45 s'],[60,'60 s']],()=>S.timer,v=>{S.timer=v;saveS();note()});note()}
+/* ---- step 1: who is playing? ---- */
+const SPEAKSVG='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2z"/></svg>';
+let slotCfg=[],showNeed=false;
+const nHum=()=>slotCfg.filter(s=>!s.cpu).length;
+const slotName=i=>(slotCfg[i].name||'').trim()||'Player '+(i+1);
+function newSlot(cpu){const used=slotCfg.map(s=>s.char);const ch=shuffle(CHARS.filter(c=>!used.includes(c.id)))[0];return{char:ch.id,name:cpu?ch.name:'',year:null,cpu,read:false,readSet:false}}
+function defaultSlots(){slotCfg=[];slotCfg.push(newSlot(false));slotCfg.push(newSlot(true))}
+function renderSlots(){const el=$('#slots');
+ el.innerHTML=slotCfg.map((s,i)=>{const ch=CHARS.find(c=>c.id===s.char),pc=PCOL[i];const canRm=slotCfg.length>2&&(s.cpu||nHum()>1);
+  const head=`${canRm?`<button class="rm" data-rm="${i}" aria-label="Remove ${s.cpu?'this computer player':'this player'}">×</button>`:''}<span class="tag">${s.cpu?'Computer':'Real player '+(i+1)}</span>
+  <div class="pk"><button data-d="-1" data-i="${i}" aria-label="Previous character">‹</button><button class="pimg" data-p="${i}" aria-label="Choose character"><img alt="${ch.sp}" src="${PORTRAIT[s.char]}"></button><button data-d="1" data-i="${i}" aria-label="Next character">›</button></div><span class="sp">${ch.sp}</span>`;
+  if(s.cpu)return`<div class="slot cpu" style="--pc:${pc}">${head}<b class="f" style="font-size:20px">${esc(s.name)}</b><span class="cpuabout">Plays by itself. It gets easier or harder to keep the game close.</span></div>`;
+  return`<div class="slot human" style="--pc:${pc};--pcd:${mix(pc,'#1d2147',.35)};--pcl:${mix(pc,'#ffffff',.75)}">${head}
+  <input maxlength="14" data-n="${i}" placeholder="Type your name" aria-label="Player ${i+1} name">
+  <span class="ylab">Year level ${s.year==null?'<em>(pick one)</em>':''}</span>
+  <div class="yrs ${s.year==null&&showNeed?'need':''}" data-yr="${i}" role="group" aria-label="Year level for player ${i+1}">${[0,1,2,3,4,5,6].map(y=>`<button data-y="${y}" class="${s.year===y?'on':''}" aria-pressed="${s.year===y}" aria-label="${yl(y)}">${y===0?'PP':y}</button>`).join('')}</div>
+  <button class="rd ${s.read?'on':''}" data-rd="${i}" aria-pressed="${s.read}">${SPEAKSVG}Read aloud: ${s.read?'On':'Off'}</button>
+  <span class="key">Minigame button: <kbd>${KEYS[i].toUpperCase()}</kbd></span></div>`}).join('');
+ el.querySelectorAll('input[data-n]').forEach(inp=>{const i=+inp.dataset.n;inp.value=slotCfg[i].name;inp.oninput=()=>slotCfg[i].name=inp.value});
+ el.querySelectorAll('[data-yr]').forEach(g=>{const s=slotCfg[+g.dataset.yr];g.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{s.year=+b.dataset.y;if(!s.readSet)s.read=s.year<=2;sfx.click();renderSlots()})});
+ el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,s=slotCfg[i];s.read=!s.read;s.readSet=true;sfx.click();if(s.read)speak('Questions will be read aloud for '+slotName(i)+'.');renderSlots()});
+ el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{slotCfg.splice(+b.dataset.rm,1);sfx.click();renderSlots()});
+ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx.click();openPicker(+b.dataset.p)});
+ el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=+b.dataset.d;const taken=slotCfg.filter((s,k)=>k!==i).map(s=>s.char);let k=CHARS.findIndex(c=>c.id===slotCfg[i].char);
+  do{k=(k+d+CHARS.length)%CHARS.length}while(taken.includes(CHARS[k].id));const old=CHARS.find(c=>c.id===slotCfg[i].char);if(slotCfg[i].cpu&&(!slotCfg[i].name.trim()||slotCfg[i].name===old.name))slotCfg[i].name=CHARS[k].name;slotCfg[i].char=CHARS[k].id;sfx.click();renderSlots()});
+ const full=slotCfg.length>=4;$('#bAddHuman').disabled=full;$('#bAddCpu').disabled=full;
+ $('#addNote').textContent=full?'4 players is the most. Press × on a card to take someone out.':`${slotCfg.length} of 4 seats filled. You can add ${4-slotCfg.length} more.`;
+ const miss=slotCfg.filter(s=>!s.cpu&&s.year==null).length;$('#bNext').classList.toggle('off',!!miss);if(!miss)$('#needMsg').textContent=''}
+function openPicker(i){const taken=slotCfg.filter((s,k)=>k!==i).map(s=>s.char);const el=$('#pgrid');
+ el.innerHTML=CHARS.map(c=>`<button class="pk2 ${slotCfg[i].char===c.id?'on':''}" data-id="${c.id}" ${taken.includes(c.id)?'disabled':''}><img alt="" src="${PORTRAIT[c.id]}"><b>${c.name}</b><span>${c.sp}</span></button>`).join('');
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const old=CHARS.find(c=>c.id===slotCfg[i].char),nw=CHARS.find(c=>c.id===b.dataset.id);if(slotCfg[i].cpu&&(!slotCfg[i].name.trim()||slotCfg[i].name===old.name))slotCfg[i].name=nw.name;slotCfg[i].char=nw.id;sfx.click();show('#picker',false);renderSlots()});show('#picker')}
+$('#bAddHuman').onclick=()=>{if(slotCfg.length>=4)return;slotCfg.splice(nHum(),0,newSlot(false));sfx.click();renderSlots();setTimeout(()=>{const f=document.querySelector(`#slots input[data-n="${nHum()-1}"]`);if(f)f.focus()},30)};
+$('#bAddCpu').onclick=()=>{if(slotCfg.length>=4)return;slotCfg.push(newSlot(true));sfx.click();renderSlots()};
+$('#bNext').onclick=()=>{ac();const miss=slotCfg.map((s,i)=>i).filter(i=>!slotCfg[i].cpu&&slotCfg[i].year==null);
+ if(miss.length){showNeed=true;sfx.bad();renderSlots();$('#needMsg').textContent=`Pick a year level for ${miss.map(slotName).join(' and ')} first.`;miss.forEach(i=>{const g=document.querySelector(`[data-yr="${i}"]`);if(g){g.classList.add('shake');g.scrollIntoView({block:'nearest'})}});return}
+ showNeed=false;sfx.click();show('#setup',false);if(G.arcadeSetup)startGame();else{renderMaps();renderSettings();show('#board')}};
+/* ---- step 2: choose a board ---- */
 function renderMaps(){const el=$('#mapPick');el.innerHTML=Object.entries(MAPS).map(([id,M])=>`<button class="mp ${S.map===id?'on':''}" data-m="${id}"><span class="th" style="background:${M.thumb}"><b>${M.short}</b></span><b>${M.name}</b><span>${M.blurb}</span></button>`).join('');
  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m;if(id===S.map&&id===MAPID)return;S.map=id;saveS();sfx.click();renderMaps();toast('Building '+MAPS[id].name+'…');setTimeout(()=>{buildMap(id);if(G.mode==='title')titleChars();sfx.whoosh()},60)})}
-function renderSetup(){renderMaps();setTimeout(renderSettings,0);$('#bStart').lastChild.textContent=G.arcadeSetup?'Choose a minigame':'Start party';seg($('#segN'),[[2,'2'],[3,'3'],[4,'4']],()=>nPlayers,v=>{nPlayers=v;renderSlots();renderSettings()});renderSlots()}
-function renderSlots(){const el=$('#slots');
- el.innerHTML=slotCfg.slice(0,nPlayers).map((s,i)=>{const ch=CHARS.find(c=>c.id===s.char);return`<div class="slot" style="--pc:${PCOL[i]};--pcl:${mix(PCOL[i],'#ffffff',.75)}"><div class="pk"><button data-d="-1" data-i="${i}" aria-label="Previous character">‹</button><button class="pimg" data-p="${i}" aria-label="Choose character"><img alt="${ch.sp}" src="${PORTRAIT[s.char]}"></button><button data-d="1" data-i="${i}" aria-label="Next character">›</button></div><span class="sp">${ch.sp}</span>
- <input maxlength="14" data-n="${i}" aria-label="Player ${i+1} name"><select data-y="${i}" aria-label="Year level">${[0,1,2,3,4,5,6].map(y=>`<option value="${y}" ${s.year===y?'selected':''}>${yl(y)}</option>`).join('')}</select>
- <div class="seg"><button class="${!s.cpu?'on':''}" data-h="${i}">Player</button><button class="${s.cpu?'on':''}" data-c="${i}">CPU</button></div><span class="tm">${slotTime(i)}</span></div>`}).join('');
- el.querySelectorAll('input[data-n]').forEach(inp=>{const i=+inp.dataset.n;inp.value=slotCfg[i].name;inp.oninput=()=>slotCfg[i].name=inp.value});
- el.querySelectorAll('select').forEach(s=>s.onchange=()=>{const i=+s.dataset.y;slotCfg[i].year=+s.value;const t=el.querySelectorAll('.slot .tm')[i];if(t)t.textContent=slotTime(i)});
- el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{sfx.click();openPicker(+b.dataset.p)});
- el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{slotCfg[+b.dataset.h].cpu=false;sfx.click();renderSlots()});
- el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{slotCfg[+b.dataset.c].cpu=true;sfx.click();renderSlots()});
- el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=+b.dataset.d;const taken=slotCfg.slice(0,nPlayers).filter((s,k)=>k!==i).map(s=>s.char);let k=CHARS.findIndex(c=>c.id===slotCfg[i].char);
-  do{k=(k+d+CHARS.length)%CHARS.length}while(taken.includes(CHARS[k].id));const old=CHARS.find(c=>c.id===slotCfg[i].char);if(!slotCfg[i].name.trim()||slotCfg[i].name===old.name)slotCfg[i].name=CHARS[k].name;slotCfg[i].char=CHARS[k].id;sfx.click();renderSlots()})}
-function openPicker(i){const taken=slotCfg.slice(0,nPlayers).filter((s,k)=>k!==i).map(s=>s.char);const el=$('#pgrid');
- el.innerHTML=CHARS.map(c=>`<button class="pk2 ${slotCfg[i].char===c.id?'on':''}" data-id="${c.id}" ${taken.includes(c.id)?'disabled':''}><img alt="" src="${PORTRAIT[c.id]}"><b>${c.name}</b><span>${c.sp}</span></button>`).join('');
- el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const old=CHARS.find(c=>c.id===slotCfg[i].char),nw=CHARS.find(c=>c.id===b.dataset.id);if(!slotCfg[i].name.trim()||slotCfg[i].name===old.name)slotCfg[i].name=nw.name;slotCfg[i].char=nw.id;sfx.click();show('#picker',false);renderSlots()});show('#picker')}
-$('#bPlay').onclick=()=>{ac();G.titleMusic=true;G.arcadeSetup=false;sfx.click();renderSetup();show('#setup')};
-$('#bArcade').onclick=()=>{ac();G.titleMusic=true;G.arcadeSetup=true;sfx.click();renderSetup();show('#setup')};
-function startArcade(cfg){abortGame();G.abort=false;G.mode='arcade';G.round=1;G.rounds=1;G.final=false;G.cur=null;G.bag=null;G.players=makePlayers(cfg);titleChars(G.players.map(p=>p.obj));G.players.forEach(p=>p.slot.copy(p.obj.position));show('#hud',false);show('#title',false);arcadeLoop().catch(e=>{if(e!==ABORT)console.error(e)})}
+$('#bBack').onclick=()=>{sfx.click();show('#board',false);renderSlots();show('#setup')};
+function renderSetup(){$('#bNext').firstChild.textContent=G.arcadeSetup?'Next: choose a minigame':'Next: choose a board';showNeed=false;$('#needMsg').textContent='';renderSlots()}
+$('#bPlay').onclick=()=>{ac();G.titleMusic=true;G.arcadeSetup=false;sfx.click();defaultSlots();renderSetup();show('#setup')};
+$('#bArcade').onclick=()=>{ac();G.titleMusic=true;G.arcadeSetup=true;sfx.click();defaultSlots();renderSetup();show('#setup')};
+function startGame(){sfx.fanfare();const hs=slotCfg.filter(s=>!s.cpu);const avg=Math.round(hs.reduce((a,s)=>a+s.year,0)/hs.length);
+ // computer players answer questions at the real players' average year level
+ const cfg=slotCfg.map(s=>({char:s.char,cpu:s.cpu,read:!s.cpu&&s.read,year:s.cpu?avg:s.year,name:(s.name||'').trim()||CHARS.find(c=>c.id===s.char).name}));
+ const used=new Set();cfg.forEach(c=>{if(used.has(c.char)){c.char=CHARS.find(ch=>!used.has(ch.id)).id}used.add(c.char)});
+ SETUP=cfg;show('#setup',false);show('#board',false);saveS();if(G.arcadeSetup)startArcade(cfg);else newGame(cfg)}
+$('#bStart').onclick=()=>{ac();startGame()};
+function startArcade(cfg){abortGame();G.abort=false;G.mode='arcade';G.round=1;G.rounds=1;G.final=false;G.cur=null;G.bag=null;G.players=makePlayers(cfg);adaptStart(cfg);titleChars(G.players.map(p=>p.obj));G.players.forEach(p=>p.slot.copy(p.obj.position));show('#hud',false);show('#title',false);arcadeLoop().catch(e=>{if(e!==ABORT)console.error(e)})}
 function renderArcade(){const ps=G.players;$('#arcPlayers').innerHTML=ps.map(p=>`<span class="kc" style="--pc:${p.color}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)} · ${p.mgWins} win${p.mgWins===1?'':'s'}</span>`).join('');
  $('#agrid').innerHTML=MINI_IDS.map(id=>{const m=MINIS[id]||ARC_META[id];return`<button class="ag" data-g="${id}"><span class="agi">${svg(m.icon,'#fff')}</span><b>${m.name}</b><span class="agt">${m.tag}</span><span class="agd">${esc(m.how.split('. ')[0].replace(/\.$/,''))}.</span></button>`}).join('')+`<button class="ag rnd" data-g="random"><span class="agi">${svg('swirl','#fff')}</span><b>Surprise me</b><span class="agt">Random</span><span class="agd">Play a random minigame.</span></button>`}
 function pickArcade(){renderArcade();show('#arcade');return wait(res=>{document.querySelectorAll('#agrid [data-g]').forEach(b=>b.onclick=()=>{sfx.click();show('#arcade',false);res(b.dataset.g==='random'?pick(MINI_IDS):b.dataset.g)});$('#bArcPlayers').onclick=()=>{sfx.click();show('#arcade',false);res('players')};$('#bArcTitle').onclick=()=>{sfx.click();show('#arcade',false);res('title')}})}
 async function arcadeLoop(){while(true){const id=await pickArcade();if(id==='title'){toTitle();return}if(id==='players'){G.mode='title';G.players=[];titleChars();G.arcadeSetup=true;renderSetup();show('#setup');return}await playMinigame(id);G.round++}}
 $('#bHow').onclick=()=>{ac();sfx.click();show('#howto')};
-$('#bStart').onclick=()=>{ac();sfx.fanfare();const cfg=slotCfg.slice(0,nPlayers).map((s,i)=>({...s,name:(s.name||'').trim()||CHARS.find(c=>c.id===s.char).name}));
- // fix duplicate characters
- const used=new Set();cfg.forEach(c=>{if(used.has(c.char)){c.char=CHARS.find(ch=>!used.has(ch.id)).id}used.add(c.char)});
- try{localStorage.setItem('brainyIsles.players',JSON.stringify(slotCfg.slice(0,nPlayers)))}catch(e){}
- SETUP=cfg;show('#setup',false);saveS();if(G.arcadeSetup)startArcade(cfg);else newGame(cfg)};
 $('#bRoll').addEventListener('pointerdown',()=>ac());
 $('#bPause').onclick=$('#bPause2').onclick=()=>{G.paused=true;sfx.click();G.players.forEach((p,i)=>mgInput(i,false));show('#pause')};
 $('#bResume').onclick=()=>{G.paused=false;sfx.click();show('#pause',false)};
@@ -2154,7 +2266,8 @@ addEventListener('resize',resize);resize();
 let last=performance.now(),T=0;const tmpV=new V3();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(!G.paused){gclock+=dt*1000;for(const f of[...timers])f()}
- if(MG.active){const d=G.paused?0:dt;if(MG.running&&MG.g){MG.t+=d;MG.g.update(d,MG.t);if(MG.g.limit<60){const left=Math.max(0,Math.ceil(MG.g.limit-MG.t));if(left!==MG.shown){MG.shown=left;$('#mgtime').textContent=left;if(left<=3&&left>0)tone(900,.06,'square',.05)}}}
+ if(MG.active){const d=G.paused?0:dt;
+  if(MG.running&&MG.nudge&&MG.t>3.5&&!G.paused)G.players.forEach((p,i)=>{const e=!p.cpu&&!MG.used[i]&&$('#pad'+i);if(e&&!e.classList.contains('out'))e.classList.add('nudge')});if(MG.running&&MG.g){MG.t+=d;MG.g.update(d,MG.t);if(MG.g.limit<60){const left=Math.max(0,Math.ceil(MG.g.limit-MG.t));if(left!==MG.shown){MG.shown=left;$('#mgtime').textContent=left;if(left<=3&&left>0)tone(900,.06,'square',.05)}}}
   if(MG.winners)MG.winners.forEach((p,i)=>{const b=p.obj.userData.body;b.position.y=Math.abs(Math.sin(T*7+i))*.55;faceCam(p.obj)});
   const kk=1-Math.exp(-dt*3);MG.lookS.lerp(MG.look,kk);MG.cam.position.copy(MG.lookS).addScaledVector(MG.off,nar());MG.cam.lookAt(MG.lookS);
   renderer.render(MG.scene,MG.cam);return}
@@ -2195,7 +2308,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
 /* Camp Kanga: keep every screen on one page. If a screen's content is taller or wider than the
    window, shrink its contents to fit instead of scrolling. */
 (function () {
-  var SEL = ".screen:not(#howto):not(#setup):not(#levels):not(#guide):not(#picker):not(#arcade)";
+  var SEL = ".screen:not(#howto):not(#setup):not(#board):not(#levels):not(#guide):not(#picker):not(#arcade)";
   function fitOne(el) {
     var kids = [].filter.call(el.children, function (k) { var cs = getComputedStyle(k); return cs.display !== "none" && cs.position !== "fixed" && cs.position !== "absolute"; });
     if (!kids.length) return;
@@ -2217,7 +2330,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   addEventListener("resize", queue); addEventListener("load", queue);
   new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
   setInterval(queue, 800);
-  var css = document.createElement("style"); css.textContent = SEL + "{overflow:hidden!important}" + ".screen .card{max-height:none!important;overflow:visible!important}#howto,#setup,#levels,#guide,#picker,#arcade{overflow:hidden!important;align-items:flex-start!important;padding-top:3vh!important}"; document.head.appendChild(css);
+  var css = document.createElement("style"); css.textContent = SEL + "{overflow:hidden!important}" + ".screen .card{max-height:none!important;overflow:visible!important}#howto,#setup,#board,#levels,#guide,#picker,#arcade{overflow:hidden!important;align-items:flex-start!important;padding-top:3vh!important}"; document.head.appendChild(css);
 })();
 </script>
 <script>
@@ -2225,7 +2338,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
    Content that is a little too tall is shrunk to fit. Content that is much too tall is split into
    pages with Back / Next buttons. Blocks matching the "sticky" selectors stay on every page. */
 (function () {
-  var CFG = { containers: "#howto > .card, #setup > .card, #levels > .card, #guide > .card, #picker > .card, #arcade > .card", stickyTop: "h2", stickyBottom: ".row", blockZoom: 0.8 };
+  var CFG = { containers: "#howto > .card, #setup > .card, #board > .card,#levels > .card, #guide > .card, #picker > .card, #arcade > .card", stickyTop: "h2", stickyBottom: ".row", blockZoom: 0.8 };
   var MINZ = CFG.minZoom || 0.72, pageOf = {}, lastKey = {}, busy = false;
   var css = document.createElement("style");
   css.textContent = (CFG.css || "") +
