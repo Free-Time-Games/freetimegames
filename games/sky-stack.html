@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sky Stack</title>
 <meta name="arcade:title"       content="Sky Stack">
-<meta name="arcade:description" content="Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?">
+<meta name="arcade:description" content="Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block two sizes bigger than your last one. Can you build higher than the Bell Tower? The Eiffel Tower?">
 <meta name="arcade:genre"       content="Arcade, Physics">
 <meta name="arcade:subject"     content="Maths, Brain Breaks">
 <meta name="arcade:years"       content="1-6">
@@ -332,7 +332,7 @@ function drop() {
   if (perfect) {
     delta = 0; perfectRun++;
     moving[axis] = top[axis];
-    if (perfectRun >= 3) { moving[size] = Math.min(START, top[size] + 0.2); } // reward streaks with a slightly wider block
+    if (perfectRun >= 3) { moving[size] = Math.min(START, top[size] + GROW); } // reward streaks with a slightly wider block
     flash(perfectRun >= 3 ? `Perfect × ${perfectRun}!` : "Perfect!");
     ring(top); SND.perfect(perfectRun);
   } else {
@@ -406,7 +406,7 @@ function askQ() {
   $("qbtns").style.setProperty("--n", qObj.opts.length);
   $("qbtns").innerHTML = qObj.opts.map((o, i) => `<button data-i="${i}" style="background:${BTN_COLS[i]}"><i>${i + 1}</i>${o}</button>`).join("");
   $("qbtns").querySelectorAll("button").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); answerQ(+b.dataset.i); }));
-  $("qfoot").className = "qfoot"; $("qfoot").textContent = "Get it right for a golden block at full size!";
+  $("qfoot").className = "qfoot"; $("qfoot").textContent = "Get it right for a golden block two sizes bigger!";
   $("qcard").classList.remove("done"); $("qcard").classList.add("on");
   hudUpdate(); SND.ask();
 }
@@ -438,11 +438,14 @@ function closeQ(silent) {
   if (!silent && running && alive) spawnT = 0.25;
 }
 $("qgo").onclick = (e) => { e.stopPropagation(); closeQ(); };
-// a golden block drops in from the sky, perfectly lined up at full size
+// a golden block drops in from the sky, perfectly lined up and two sizes bigger than the top block
+// (each size is one perfect-streak step), so it's a small lifeline rather than a full reset
+const GROW = 0.2;
 function goldBlock() {
   const top = stack[stack.length - 1], i = stack.length, y = SLAB / 2 + i * SLAB;
-  const m = mkBlock(START, START, y + 4, top.x, top.z, i, GOLD);
-  drops.push({ mesh: m, y, vy: 0, b: { w: START, d: START, x: top.x, z: top.z, mesh: m } });
+  const w = Math.min(START, top.w + 2 * GROW), d = Math.min(START, top.d + 2 * GROW);
+  const m = mkBlock(w, d, y + 4, top.x, top.z, i, GOLD);
+  drops.push({ mesh: m, y, vy: 0, b: { w, d, x: top.x, z: top.z, mesh: m } });
   golds++; SND.gold(); spawnT = -1; // wait for it to land
 }
 
@@ -602,7 +605,7 @@ const THEME = (() => {
     logo: [["#fff07a", "#ffc93c", "#f08c00"], ["#ffc0a8", "#ff6b5a", "#c8382c"], ["#a8f0ff", "#3fd6f0", "#0f8fb8"], ["#d8c8ff", "#8b5cf6", "#5b2fc8"]],
     art: `<div class="stars">${stars}</div><div class="sun"></div><div class="cloud" style="top:14vh"></div><div class="cloud" style="top:30vh;animation-delay:-15s"></div>
       <svg class="city" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice">${sky}</svg><div class="tape">${tape}</div><div class="tower">${blocks}</div>${crane}`,
-    learn: { icon: "🏗️", title: "Crane questions", text: "Every 6 blocks the crane asks a maths question. Get it right for a golden full-size block. How many landmarks can you beat?" },
+    learn: { icon: "🏗️", title: "Crane questions", text: "Every 6 blocks the crane asks a maths question. Get it right for a golden block two sizes bigger. How many landmarks can you beat?" },
     chips: () => [["🧠", "Maths level", M.level()], ["🏆", "Tallest tower", (best || 0) + " m"], [TOUCH ? "👆" : "⌨️", "Controls", TOUCH ? "Tap to drop" : "Space or click"]]
   };
 })();
@@ -611,7 +614,7 @@ kit = FTGKit.create({
   theme: THEME,
   slug: "sky-stack", title: "Sky Stack", kind: "race", multiplayer: false, rank: "high",
   blurb: "Drop each sliding block on top of the last one and build the tallest tower you can. Every block adds 5 metres, and the crane asks maths questions along the way!",
-  howTo: "<p><b>Tap, click or press space</b> to drop the sliding block.</p><p>Any part that hangs over the edge gets chopped off, so your blocks get smaller. Land it <b>perfectly</b> to keep the full size. Three perfect drops in a row makes the block grow.</p><p><b>Crane questions:</b> every 6 blocks the crane asks a maths question. Tap the answer or press <b>1 2 3 4</b>. Get it right and a <b>golden block</b> drops in at full size, fixing up your tower.</p><p>Each block is <b>5 metres</b> tall. Watch the measuring tape and see which famous landmarks you can beat!</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
+  howTo: "<p><b>Tap, click or press space</b> to drop the sliding block.</p><p>Any part that hangs over the edge gets chopped off, so your blocks get smaller. Land it <b>perfectly</b> to keep the full size. Three perfect drops in a row makes the block grow.</p><p><b>Crane questions:</b> every 6 blocks the crane asks a maths question. Tap the answer or press <b>1 2 3 4</b>. Get it right and a <b>golden block</b> drops in two sizes bigger than your last block, giving you a bit more room.</p><p>Each block is <b>5 metres</b> tall. Watch the measuring tape and see which famous landmarks you can beat!</p><p>Your <b>maths level</b> (1 to 12) starts at 3 and changes as you answer, so the questions stay just right for you.</p>",
   hostOptions: [{ key: "runs", label: "Goes each", value: 3, choices: [[1, "1 go"], [3, "3 goes"], [5, "5 goes"]] }],
   extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => { hudUpdate(); kit.refreshTitle(); }) }],
   onSolo() { online = false; startRun(); },

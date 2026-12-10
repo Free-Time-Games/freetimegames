@@ -512,7 +512,7 @@
     {
       "slug": "sky-stack",
       "title": "Sky Stack",
-      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block at full size. Can you build higher than the Bell Tower? The Eiffel Tower?",
+      "description": "Drop each sliding block right on top of the last one and build the tallest tower you can. Every 6 blocks the crane asks a maths question: get it right for a golden block two sizes bigger than your last one. Can you build higher than the Bell Tower? The Eiffel Tower?",
       "genres": [
         "Arcade",
         "Physics"
@@ -1144,7 +1144,7 @@
     {
       "slug": "roo-bounce",
       "title": "Roo Bounce",
-      "description": "Bounce a kangaroo up and up through the clouds. Every so often you reach an Answer Ledge: land on the platform with the right answer about Australia and the world for a super bounce. Hop on springs, dodge the swooping magpies, and don't miss a platform!",
+      "description": "Bounce a kangaroo up and up through the clouds. Hop on springs and dodge the swooping magpies. Miss a platform and a question about Australia and the world pops up: get it right and a cloud bounces you back into the sky!",
       "genres": [
         "Arcade",
         "Action"
