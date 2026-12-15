@@ -31,8 +31,10 @@ create table if not exists public.students (
   name text not null check (char_length(name) between 1 and 40),
   year int check (year between 1 and 6),          -- only set when a student works at a different year from the class
   levels jsonb not null default '{}',              -- where the adaptive questions are up to, per subject
+  plan jsonb not null default '{}',                -- what's different about this student in one subject: {"maths": {"year": 2, "focus": ["Addition"]}}
   created_at timestamptz not null default now()
 );
+alter table public.students add column if not exists plan jsonb not null default '{}';
 create index if not exists students_class on public.students (class_id);
 create table if not exists public.sessions (
   id uuid primary key default gen_random_uuid(),
@@ -147,7 +149,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.need_class(p_id);
   return (select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'shared', c.shared, 'mine', c.owner = auth.uid(), 'last_settings', c.last_settings,
-    'students', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'year', s.year) order by lower(s.name)) from public.students s where s.class_id = c.id), '[]'::jsonb))
+    'students', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'year', s.year, 'plan', s.plan) order by lower(s.name)) from public.students s where s.class_id = c.id), '[]'::jsonb))
     from public.classes c where c.id = p_id);
 end $$;
 
@@ -184,17 +186,22 @@ begin
     where trim(n) <> '' and not exists (select 1 from public.students s where s.class_id = p_class and lower(s.name) = lower(left(trim(n), 40)));
 end $$;
 
-create or replace function public.t_student_save(p_id uuid, p_name text, p_year int) returns void
+-- A new year level starts the student's adaptive level again: in every subject, or just the one whose year changed in their plan
+drop function if exists public.t_student_save(uuid, text, int);
+create or replace function public.t_student_save(p_id uuid, p_name text, p_year int, p_plan jsonb default null) returns void
 language plpgsql security definer set search_path = '' as $$
-declare st public.students;
+declare st public.students; np jsonb;
 begin
   select * into st from public.students where id = p_id;
   perform private.need_class(st.class_id);
+  np := coalesce(p_plan, st.plan);
+  if jsonb_typeof(np) <> 'object' or pg_column_size(np) > 8000 then raise exception 'That plan is too big'; end if;
   if exists (select 1 from public.students where class_id = st.class_id and id <> p_id and lower(name) = lower(trim(p_name))) then
     raise exception 'Another student in this class already has that name'; end if;
-  update public.students set name = trim(p_name), year = p_year,
-    levels = case when year is distinct from p_year then '{}'::jsonb else levels end where id = p_id;
-  if st.year is distinct from p_year then
+  update public.students set name = trim(p_name), year = p_year, plan = np,
+    levels = case when year is distinct from p_year then '{}'::jsonb
+      else levels - array(select k from jsonb_object_keys(levels) k where plan -> k ->> 'year' is distinct from np -> k ->> 'year') end where id = p_id;
+  if st.year is distinct from p_year or st.plan is distinct from np then
     update public.sessions set v = v + 1 where class_id = st.class_id and ended_at is null; end if;
 end $$;
 
@@ -212,7 +219,7 @@ language plpgsql security definer set search_path = '' as $$
 declare r uuid; c text;
 begin
   perform private.need_class(p_class);
-  if pg_column_size(p_settings) > 4000 then raise exception 'Those settings are too big'; end if;
+  if pg_column_size(p_settings) > 8000 then raise exception 'Those settings are too big'; end if;
   perform pg_advisory_xact_lock(hashtext(p_class::text));
   -- free the codes of sessions that ran out of time
   update public.sessions s set ended_at = coalesce(least(s.ends_at, now()), s.started_at + interval '10 hours') where s.ended_at is null and not private.live(s);
@@ -241,7 +248,7 @@ begin
   if p ? 'end' then update public.sessions set ended_at = least(now(), coalesce(ends_at, now())) where id = p_id; return; end if;
   if p ? 'paused' then update public.sessions set paused = (p ->> 'paused')::boolean where id = p_id; end if;
   if p ? 'settings' then
-    if pg_column_size(p -> 'settings') > 4000 then raise exception 'Those settings are too big'; end if;
+    if pg_column_size(p -> 'settings') > 8000 then raise exception 'Those settings are too big'; end if;
     update public.sessions set settings = p -> 'settings', v = v + 1 where id = p_id; end if;
   if p ? 'add_mins' then update public.sessions set ends_at = case when (p ->> 'add_mins')::int = 0 then null
     else greatest(coalesce(ends_at, now()), now()) + make_interval(mins => (p ->> 'add_mins')::int) end where id = p_id; end if;
@@ -269,7 +276,7 @@ begin
     'started', s.started_at, 'left', case when s.ends_at is null then null else greatest(0, extract(epoch from s.ends_at - now())::int) end,
     'class', (select name from public.classes where id = s.class_id), 'year', (select year from public.classes where id = s.class_id),
     'students', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', st.id, 'name', st.name, 'year', st.year, 'joined', p.joined_at is not null,
+        'id', st.id, 'name', st.name, 'year', st.year, 'plan', st.plan, 'joined', p.joined_at is not null,
         'ago', extract(epoch from now() - p.seen_at)::int, 'game', p.game, 'paused', coalesce(p.paused, false), 'kicked', coalesce(p.kicked, false), 'away', coalesce(p.away, false), 'secs', coalesce(p.secs, 0),
         'n', coalesce(a.n, 0), 'ok', coalesce(a.ok, 0), 'lv', coalesce(a.lv, '{}'::jsonb),
         'recent', coalesce(r.recent, '[]'::jsonb)) order by lower(st.name))
@@ -370,7 +377,7 @@ begin
   tag := s.v::text;
   return jsonb_build_object('state', case when s.paused or p.paused then 'paused' else 'play' end, 'all', s.paused, 'v', tag,
       'left', case when s.ends_at is null then null else extract(epoch from s.ends_at - now())::int end)
-    || case when tag is distinct from p_v then jsonb_build_object('name', st.name, 'levels', st.levels,
+    || case when tag is distinct from p_v then jsonb_build_object('name', st.name, 'levels', st.levels, 'plan', st.plan,
       'settings', s.settings || jsonb_build_object('year', coalesce(st.year, (s.settings ->> 'year')::int))) else '{}'::jsonb end;
 end $$;
 
@@ -384,10 +391,10 @@ begin
   select * into s from public.sessions where id = pl.session_id;
   -- an answer given just before the bell still counts
   if s.ended_at < now() - interval '1 minute' or s.ends_at < now() - interval '1 minute' then return false; end if;
-  if p ->> 'subject' not in ('maths', 'english', 'hass') or pg_column_size(p) > 4000
+  if p ->> 'subject' not in ('maths', 'english', 'hass', 'science', 'tech', 'health', 'arts', 'languages') or pg_column_size(p) > 4000
     or (select count(*) from public.answers where session_id = s.id and student_id = pl.student_id) >= 2000 then return false; end if;
   insert into public.answers (session_id, student_id, class_id, cid, game, subject, skill, level, q, opts, a, picked, ok, ms)
-    values (s.id, pl.student_id, s.class_id, left(p ->> 'cid', 40), left(p ->> 'game', 40), p ->> 'subject', left(p ->> 'skill', 60), (p ->> 'level')::int,
+    values (s.id, pl.student_id, s.class_id, left(p ->> 'cid', 40), left(p ->> 'game', 40), p ->> 'subject', left(p ->> 'skill', 80), (p ->> 'level')::int,
       left(p ->> 'q', 400), coalesce(p -> 'opts', '[]'::jsonb), left(p ->> 'a', 200), left(p ->> 'picked', 200), (p ->> 'ok')::boolean, greatest(0, least((p ->> 'ms')::numeric, 3600000))::int)
     on conflict do nothing;
   if found and p ->> 'rate' is not null then

@@ -13,12 +13,18 @@ It sits beside the public site and isn't linked from it.
 
 1. Open `classroom/teacher.html?demo` and press **Start session** on Room 12, then **Start session** again.
 2. Pretend students join by themselves. Press **open the student page in a new tab** and pick a name.
-3. Play Roo Bounce or Sky Stack. Put the two windows side by side and press **Pause everyone**.
-4. Use **Change games and level** to lock everyone to Year 2 maths and watch the student's game change.
-5. Tap a student to see each question, the answer they chose and how long it took.
+3. Play Word Wilds or Digit Derby. Put the two windows side by side and press **Pause everyone**.
+4. Press **Change games and questions**, then **Choose areas** next to Maths. Type "7 times", pick the 7 times table and save. The student's next question changes.
+5. Tap a student to see each question, the answer they chose and how long it took. **Change level or areas** gives that student their own plan.
 6. Press **End session**, then set Session to **All sessions** to show a whole term.
 
 The demo only works within one browser. To join from a real iPad, use a staff login.
+
+## Choosing questions
+
+- **For the class:** pick subjects when starting a session. Each one stays on everything, or use **Choose areas** for whole topics (Fractions) or exact skills (7 times table, silent letters). Maths and English go down to exact skills. The other six subjects mostly go down to topics.
+- **For some students:** on the class's **Edit** page, tick one or more students and press **Change chosen students**. Set a year level overall, a different one for one subject, or their own areas. Their plan is used in every session until it's changed. A subject that is off for the session stays off for them.
+- Games that don't suit the chosen areas are greyed out with the reason.
 
 ## Letting a teacher in
 
@@ -46,4 +52,7 @@ To take access away: `delete from public.staff where email = 'their.email@exampl
 - `engine.js` sits around each game. The shared question engine in `games/lib/ftg-maths.js` looks for it, uses the teacher's subjects and level, and reports every answer. On the public site it isn't there, so nothing changes.
 - **Adjust to each student** aims for about 4 in 5 right. **Stay on Year X** never leaves that year.
 - Summaries in `insights.js` are simple counting rules, not AI.
-- Eight games have questions built in. Ten others stop for 3 questions every few minutes. Games that use their own separate questions are left out because their answers can't be tracked yet. The list is `GAMES` in `shared.js`.
+- Every Camp Kanga game is included except PSRoyale. 19 ask the teacher's questions themselves. The other 13 stop for 3 questions every few minutes. The list is `GAMES` in `shared.js`.
+- `bank.js` holds every topic and skill a teacher can choose. `bank-maths.js`, `bank-english.js` and `bank-more.js` hold the questions. A new skill added there shows up on the teacher's page by itself.
+- Games reach the class through `window.CKG`, set in `games/lib/ftg-pause.js`. It is empty on the public site, so every class change in a game checks for it first.
+- A student's plan is kept in `students.plan`, such as `{"maths": {"year": 2, "focus": ["Addition"]}}`.

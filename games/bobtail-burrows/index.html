@@ -272,6 +272,12 @@ document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=documen
 /* ================= questions ================= */
 const SUBJ={maths:'Maths',eng:'English',sci:'Science',hass:'HASS'};
 const SUBCOL={maths:'#3866d6',eng:'#b8562d',sci:'#2e8f4e',hass:'#8a4fb8'};
+// Camp Kanga Classroom: the teacher's questions, one player to a device
+const CK_SUB={english:'eng',science:'sci',health:'hpe',languages:'lang'};
+if(window.CKG){
+  Object.assign(SUBJ,{tech:'Technologies',hpe:'Health and PE',arts:'The Arts',lang:'Languages'});Object.assign(SUBCOL,{tech:'#1f7a8c',hpe:'#a63d57',arts:'#9a4f9f',lang:'#5b6b1f'});
+  SETTINGS.online=false;const st=document.createElement('style');st.textContent='#tdet,.modes{display:none!important}'+['tech','hpe','arts','lang'].map(s=>`.s-${s}{background:${SUBCOL[s]}}`).join('');document.head.appendChild(st);
+}
 const BANK={
 eng:{
 1:[
@@ -541,6 +547,7 @@ function say(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();co
 function fixQ(q){const seen=new Set([q.a]),w=[];for(const x of q.w){if(!seen.has(x)){seen.add(x);w.push(x)}}q.w=w.slice(0,3);return q}
 function tierFor(f){return f<=1?1:f===2?(Math.random()<.5?1:2):f===3?2:f===4?(Math.random()<.5?2:3):3}
 function getQuestion(){
+  if(window.CKG){const c=CKG.ask();return{s:CK_SUB[c.sid]||c.sid,q:c.q,a:c.a,w:c.opts.filter(o=>o!==c.a),e:c.why||'',tier:2,c}}
   let subs=Object.keys(SUBJ).filter(s=>SETTINGS.subjects[s]);if(!subs.length)subs=Object.keys(SUBJ);
   let s=pick(subs);if(subs.length>1&&s===G.lastSub)s=pick(subs.filter(x=>x!==s));G.lastSub=s;
   const t=clamp(tierFor(G.floor)+(SETTINGS.adaptive?G.adapt:0),1,3),tag=q=>(q.tier=t,q);
@@ -1906,7 +1913,7 @@ function answerQ(i,remote){
   resolveQ(choice,right);
 }
 function resolveQ(choice,right){
-  const q=G.curQ;
+  const q=G.curQ;if(q.c)CKG.answer(q.c,right,performance.now()-qShownAt,choice);
   G.log.push({s:q.s,q:q.q+(q.sent?' '+q.sent:''),a:q.a,given:choice,right,floor:G.floor,tier:q.tier});
   if(right){G.rS++;G.wS=0;if(G.rS>=3){G.rS=0;if(G.adapt<1)G.adapt++}}else{G.wS++;G.rS=0;if(G.wS>=2){G.wS=0;if(G.adapt>-1)G.adapt--}}
   let msg;

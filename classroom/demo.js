@@ -5,7 +5,8 @@
   const KEY = "ckc.demo", DAY = 864e5, now = () => Date.now(), iso = (t) => new Date(t).toISOString();
   const rngOf = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const fail = (m) => { throw new Error(m); };
-  const ALLGAMES = CK.GAMES.map((g) => g.id), QG = CK.GAMES.filter((g) => g.questions);
+  const ALLGAMES = CK.GAMES.map((g) => g.id), QG = CK.GAMES.filter((g) => g.questions), asks = (g, s) => !g.subjects.length || g.subjects.includes(s);
+  const PLANS = { "Ben C": { maths: { year: 3, focus: ["Multiplication: 2 times table", "Multiplication: 5 times table"] } }, "Maya A": { maths: { year: 5 } }, "Finn O": { english: { focus: ["Spelling"] } } }; // a few students with their own plan, to show how it looks
 
   /* ---------- made-up classes ---------- */
   // name, starting level and growth over the term for each subject, skills they find hard, [works at year], [rushes]
@@ -26,7 +27,7 @@
     const D = { classes: [], students: [], sessions: [], players: [], answers: [], bots: {}, next: 1 };
     for (const [cid, c] of Object.entries(SAMPLE)) {
       D.classes.push({ id: cid, name: c.name, year: c.year, shared: cid === "c1", last_settings: null });
-      c.kids.forEach((k, i) => { const p = profile[cid + "-" + i]; D.students.push({ id: cid + "-" + i, class_id: cid, name: k[0], year: p.year, levels: Object.fromEntries(Object.entries(p.lv).map(([s, v]) => [s, { rate: v[0] + v[1], n: 90 }])) }); });
+      c.kids.forEach((k, i) => { const p = profile[cid + "-" + i]; D.students.push({ id: cid + "-" + i, class_id: cid, name: k[0], year: p.year, plan: (cid === "c1" && PLANS[k[0]]) || {}, levels: Object.fromEntries(Object.entries(p.lv).map(([s, v]) => [s, { rate: v[0] + v[1], n: 90 }])) }); });
     }
     return D;
   }
@@ -40,13 +41,13 @@
     if (window.FTGMaths) return;
     await CK.script("../games/lib/ftg-maths.js"); await CK.script("../games/lib/ftg-english.js"); await CK.script("../games/lib/ftg-hass.js");
   }
-  function pretend(pf, subject, rate, settings, r) {
+  function pretend(pf, subject, rate, settings, r, focus) { // focus is only given for the live session; past sessions covered everything
     const lvTop = (pf.year || settings.year) * 2, locked = settings.mode === "locked", lv = locked ? lvTop - (r() < 0.5 ? 1 : 0) : Math.max(1, Math.min(12, Math.floor(rate + r() * 0.9 - 0.45)));
     const real = Math.random; Math.random = r;
-    let q; try { makers[subject] = makers[subject] || FTGMaths.create(subject); q = makers[subject].ask(3, lv); } finally { Math.random = real; }
-    const skill = CK.skillOf(subject, lv, q.gen, q.q), hard = pf.hard.includes(skill), rushing = pf.rush && r() < 0.45;
+    let q; try { if (focus) q = CKBank.ask(subject, focus, lv, 3); else { makers[subject] = makers[subject] || FTGMaths.create(subject); q = makers[subject].ask(3, lv); } } finally { Math.random = real; }
+    const skill = focus ? q.skill : CK.skillOf(subject, lv, q.gen, q.q), hard = pf.hard.includes(skill), rushing = pf.rush && r() < 0.45;
     const p = rushing ? 0.34 : Math.max(0.25, Math.min(0.97, (hard ? 0.46 : 0.84) - (lv - rate) * 0.09)), ok = r() < p, wrong = q.opts.filter((o) => o !== q.a);
-    const games = QG.filter((g) => g.subjects.includes(subject) && settings.games.includes(g.id));
+    const games = QG.filter((g) => asks(g, subject) && settings.games.includes(g.id));
     return { game: games.length ? games[Math.floor(r() * games.length)].id : "chess", subject, skill, level: lv, q: q.q, opts: q.opts, a: q.a, picked: ok ? q.a : wrong[Math.floor(r() * wrong.length)], ok, ms: Math.round(rushing ? 500 + r() * 900 : 2200 + r() * 5200 + lv * 260 + (hard ? 2200 : 0)) };
   }
 
@@ -78,8 +79,9 @@
   /* ---------- pretend classmates who join the live session (sample classes only, run by the teacher's tab) ---------- */
   function runBots(D, s) {
     const c = SAMPLE[s.class_id]; if (!c || !live(s)) return;
-    const t = now(), kids = D.students.filter((x) => x.class_id === s.class_id && profile[x.id]), games = ALLGAMES.filter((g) => CK.playable(CK.gameById[g], s.settings));
+    const t = now(), kids = D.students.filter((x) => x.class_id === s.class_id && profile[x.id]);
     kids.forEach((st, i) => {
+      const mine = CK.personal(s.settings, st), games = ALLGAMES.filter((g) => CK.playable(CK.gameById[g], mine));
       if (i % 4 === 3) return; // leave some names free to try on a real device
       const pl = D.players.find((p) => p.session_id === s.id && p.student_id === st.id), b = (D.bots[s.id + st.id] = D.bots[s.id + st.id] || { join: t + 1500 + Math.random() * 14000, next: 0 });
       if (pl && !pl.bot) return; // a real tab has taken this name
@@ -91,9 +93,10 @@
       pl.secs += Math.min(10, (t - (b.last || t)) / 1000); b.last = t;
       if (t < b.next || !pl.game) return;
       b.next = t + 7000 + Math.random() * 16000;
-      const g = CK.gameById[pl.game], can = s.settings.subjects.filter((x) => !g.questions || g.subjects.includes(x)); if (!can.length) return;
-      const sub = can[Math.floor(Math.random() * can.length)], lv = st.levels[sub] || { rate: s.settings.year * 2 - 1, n: 0 };
-      const a = pretend(profile[st.id], sub, lv.rate, s.settings, Math.random);
+      const g = CK.gameById[pl.game], can = g.questions ? CK.gameSubjects(g, mine) : mine.subjects; if (!can.length) return;
+      const sub = can[Math.floor(Math.random() * can.length)], lv = st.levels[sub] || { rate: mine.years[sub] * 2 - 1, n: 0 };
+      const a = pretend(Object.assign({}, profile[st.id], { year: mine.years[sub] }), sub, lv.rate, s.settings, Math.random, mine.focus[sub] || []);
+      if (!lv.n) st.levels[sub] = { rate: lv.rate, n: 1 };
       D.answers.push(Object.assign({ id: D.next++, session_id: s.id, student_id: st.id, class_id: s.class_id, t }, a, { game: pl.game }));
     });
   }
@@ -106,11 +109,11 @@
     t_me: () => ({ staff: true, name: "Demo teacher" }),
     t_classes: (D) => D.classes.map((c) => ({ id: c.id, name: c.name, year: c.year, shared: c.shared, mine: true, students: D.students.filter((s) => s.class_id === c.id).length,
       last: [...history().sessions, ...D.sessions].filter((s) => s.class_id === c.id).map((s) => s.started).sort((a, b) => b - a).map(iso)[0] || null, live: (D.sessions.find((s) => s.class_id === c.id && live(s)) || {}).id || null })).sort(byName),
-    t_class: (D, { p_id }) => { const c = D.classes.find((x) => x.id === p_id) || fail("That class was not found"); return Object.assign({ mine: true }, c, { students: D.students.filter((s) => s.class_id === p_id).map(({ id, name, year }) => ({ id, name, year })).sort(byName) }); },
+    t_class: (D, { p_id }) => { const c = D.classes.find((x) => x.id === p_id) || fail("That class was not found"); return Object.assign({ mine: true }, c, { students: D.students.filter((s) => s.class_id === p_id).map(({ id, name, year, plan }) => ({ id, name, year, plan: plan || {} })).sort(byName) }); },
     t_class_save: (D, a) => { let c = D.classes.find((x) => x.id === a.p_id); if (!c) D.classes.push((c = { id: uid(D, "c"), last_settings: null })); Object.assign(c, { name: a.p_name.trim(), year: a.p_year, shared: a.p_shared }); return c.id; },
     t_class_delete: (D, { p_id }) => { for (const k of ["students", "sessions", "answers"]) D[k] = D[k].filter((x) => x.class_id !== p_id); D.classes = D.classes.filter((c) => c.id !== p_id); },
-    t_students_add: (D, { p_class, p_names }) => { for (let n of p_names) { n = n.trim().slice(0, 40); if (n && !D.students.some((s) => s.class_id === p_class && s.name.toLowerCase() === n.toLowerCase())) D.students.push({ id: uid(D, "s"), class_id: p_class, name: n, year: null, levels: {} }); } },
-    t_student_save: (D, a) => { const s = D.students.find((x) => x.id === a.p_id); if (D.students.some((x) => x.class_id === s.class_id && x.id !== s.id && x.name.toLowerCase() === a.p_name.trim().toLowerCase())) fail("Another student in this class already has that name"); if (s.year !== a.p_year) { s.levels = {}; D.sessions.forEach((x) => x.class_id === s.class_id && x.v++); } s.name = a.p_name.trim(); s.year = a.p_year; },
+    t_students_add: (D, { p_class, p_names }) => { for (let n of p_names) { n = n.trim().slice(0, 40); if (n && !D.students.some((s) => s.class_id === p_class && s.name.toLowerCase() === n.toLowerCase())) D.students.push({ id: uid(D, "s"), class_id: p_class, name: n, year: null, plan: {}, levels: {} }); } },
+    t_student_save: (D, a) => { const s = D.students.find((x) => x.id === a.p_id); if (D.students.some((x) => x.class_id === s.class_id && x.id !== s.id && x.name.toLowerCase() === a.p_name.trim().toLowerCase())) fail("Another student in this class already has that name"); const old = s.plan || {}, np = a.p_plan || old, yr = (p, k) => (p[k] || {}).year; if (s.year !== a.p_year) s.levels = {}; else for (const k of Object.keys(s.levels)) if (yr(old, k) !== yr(np, k)) delete s.levels[k]; if (s.year !== a.p_year || JSON.stringify(old) !== JSON.stringify(np)) D.sessions.forEach((x) => x.class_id === s.class_id && x.v++); s.name = a.p_name.trim(); s.year = a.p_year; s.plan = np; },
     t_student_delete: (D, { p_id }) => { D.students = D.students.filter((s) => s.id !== p_id); D.answers = D.answers.filter((a) => a.student_id !== p_id); D.players = D.players.filter((p) => p.student_id !== p_id); },
     t_start: (D, a) => { const on = D.sessions.find((s) => s.class_id === a.p_class && live(s)); if (on) return on.id; D.classes.find((c) => c.id === a.p_class).last_settings = Object.assign({ mins: a.p_mins }, a.p_settings); const s = { id: uid(D, "x"), class_id: a.p_class, teacher: "You", code: String(100000 + Math.floor(Math.random() * 900000)), settings: a.p_settings, v: 1, paused: false, started: now(), ends: a.p_mins > 0 ? now() + a.p_mins * 6e4 : null, ended: null }; D.sessions.push(s); return s.id; },
     t_session_set: (D, { p_id, p }) => { const s = D.sessions.find((x) => x.id === p_id); if (s.ended) fail("That session has ended"); if ("end" in p) { s.ended = Math.min(now(), s.ends || now()); return; } if ("paused" in p) s.paused = p.paused; if (p.settings) { s.settings = p.settings; s.v++; } if ("add_mins" in p) s.ends = p.add_mins === 0 ? null : Math.max(s.ends || now(), now()) + p.add_mins * 6e4; },
@@ -121,7 +124,7 @@
       const an = D.answers.filter((a) => a.session_id === s.id);
       return { id: s.id, class_id: s.class_id, code: s.code, settings: s.settings, paused: s.paused, live: live(s), started: iso(s.started), left: s.ends ? Math.max(0, Math.floor((s.ends - now()) / 1000)) : null, class: c.name, year: c.year,
         students: D.students.filter((x) => x.class_id === s.class_id).sort(byName).map((st) => { const p = D.players.find((x) => x.session_id === s.id && x.student_id === st.id), mine = an.filter((a) => a.student_id === st.id), lv = {}; mine.forEach((a) => (lv[a.subject] = a.level));
-          return { id: st.id, name: st.name, year: st.year, joined: !!p, ago: p ? Math.floor((now() - p.seen) / 1000) : null, game: p ? p.game : null, paused: !!(p && p.paused), kicked: !!(p && p.kicked), away: !!(p && p.away), secs: p ? Math.round(p.secs) : 0, n: mine.length, ok: mine.filter((a) => a.ok).length, lv, recent: mine.slice(-8).reverse().map(pub) }; }) };
+          return { id: st.id, name: st.name, year: st.year, plan: st.plan || {}, joined: !!p, ago: p ? Math.floor((now() - p.seen) / 1000) : null, game: p ? p.game : null, paused: !!(p && p.paused), kicked: !!(p && p.kicked), away: !!(p && p.away), secs: p ? Math.round(p.secs) : 0, n: mine.length, ok: mine.filter((a) => a.ok).length, lv, recent: mine.slice(-8).reverse().map(pub) }; }) };
     },
     t_report: (D, a) => {
       const from = +new Date(a.p_from), to = +new Date(a.p_to), kids = new Set(D.students.map((s) => s.id));
@@ -135,7 +138,7 @@
 
     s_find: (D, { p_code }) => { const s = D.sessions.find((x) => x.code === p_code && live(x)); if (!s) return { error: "That code isn't open. Check the board and try again." }; return { class: D.classes.find((c) => c.id === s.class_id).name, students: D.students.filter((x) => x.class_id === s.class_id).sort(byName).map((st) => { const p = D.players.find((x) => x.session_id === s.id && x.student_id === st.id); return { id: st.id, name: st.name, taken: !!p && (p.kicked || p.seen > now() - 20000) }; }) }; },
     s_join: (D, a) => { const s = D.sessions.find((x) => x.code === a.p_code && live(x)), st = s && D.students.find((x) => x.id === a.p_student); if (!st) return { error: "That session isn't open any more." }; let p = D.players.find((x) => x.session_id === s.id && x.student_id === st.id); if (p && p.kicked) return { error: "Your teacher has closed this name for now. Please talk to your teacher." }; if (p && p.seen > now() - 20000) return { error: `Someone is already playing as ${st.name}. If that's your name, tell your teacher.` }; if (!p) D.players.push((p = { session_id: s.id, student_id: st.id, paused: false, kicked: false, secs: 0, joined: now() })); Object.assign(p, { token: uid(D, "k"), seen: now(), game: null, away: false, bot: false }); return { token: p.token, name: st.name }; },
-    s_beat: (D, a) => { const p = D.players.find((x) => x.token === a.p_token && !x.kicked && !x.bot); if (!p) return { state: "out" }; Object.assign(p, { seen: now(), game: a.p_game, away: !!a.p_away, secs: p.secs + Math.max(0, Math.min(a.p_secs || 0, 30)) }); const s = D.sessions.find((x) => x.id === p.session_id); if (!s || !live(s)) return { state: "ended" }; const st = D.students.find((x) => x.id === p.student_id), v = String(s.v); return Object.assign({ state: s.paused || p.paused ? "paused" : "play", all: s.paused, v, left: s.ends ? Math.floor((s.ends - now()) / 1000) : null }, v !== a.p_v ? { name: st.name, levels: st.levels, settings: Object.assign({}, s.settings, { year: st.year || s.settings.year }) } : {}); },
+    s_beat: (D, a) => { const p = D.players.find((x) => x.token === a.p_token && !x.kicked && !x.bot); if (!p) return { state: "out" }; Object.assign(p, { seen: now(), game: a.p_game, away: !!a.p_away, secs: p.secs + Math.max(0, Math.min(a.p_secs || 0, 30)) }); const s = D.sessions.find((x) => x.id === p.session_id); if (!s || !live(s)) return { state: "ended" }; const st = D.students.find((x) => x.id === p.student_id), v = String(s.v); return Object.assign({ state: s.paused || p.paused ? "paused" : "play", all: s.paused, v, left: s.ends ? Math.floor((s.ends - now()) / 1000) : null }, v !== a.p_v ? { name: st.name, levels: st.levels, plan: st.plan || {}, settings: Object.assign({}, s.settings, { year: st.year || s.settings.year }) } : {}); },
     s_answer: (D, { p_token, p }) => { const pl = D.players.find((x) => x.token === p_token && !x.kicked); if (!pl) return false; const s = D.sessions.find((x) => x.id === pl.session_id); if (D.answers.some((x) => x.cid === p.cid)) return true; D.answers.push(Object.assign({ id: D.next++, session_id: s.id, student_id: pl.student_id, class_id: s.class_id, t: now() }, p)); if (p.rate != null) { const st = D.students.find((x) => x.id === pl.student_id); st.levels[p.subject] = { rate: p.rate, n: ((st.levels[p.subject] || {}).n || 0) + 1 }; } return true; },
     s_leave: (D, { p_token }) => { const p = D.players.find((x) => x.token === p_token); if (p) Object.assign(p, { seen: 0, game: null, token: uid(D, "k") }); },
   };

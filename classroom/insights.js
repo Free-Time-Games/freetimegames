@@ -18,7 +18,7 @@ window.CKInsights = function (report, students, classYear) {
   }
   const kids = students.map((st) => {
     const by = report.by.filter((r) => r.student === st.id), tr = report.trend.filter((r) => r.student === st.id), first = st.name.trim().split(/\s+/)[0];
-    const k = { id: st.id, name: st.name, year: st.year, target: st.year || classYear, n: sum(by, (r) => +r.n), ok: sum(by, (r) => +r.ok), secs: sum(report.time.filter((t) => t.student === st.id), (t) => t.secs), sessions: report.time.filter((t) => t.student === st.id).length, subjects: {}, skills: [], lines: [], flags: [] };
+    const k = { id: st.id, name: st.name, year: st.year, target: st.year || classYear, goal: (s) => (st.plan && st.plan[s] && st.plan[s].year) || st.year || classYear, n: sum(by, (r) => +r.n), ok: sum(by, (r) => +r.ok), secs: sum(report.time.filter((t) => t.student === st.id), (t) => t.secs), sessions: report.time.filter((t) => t.student === st.id).length, subjects: {}, skills: [], lines: [], flags: [] };
     k.pct = pct(k); k.ms = k.n ? sum(by, (r) => (r.ms || 0) * r.n) / k.n : 0;
     const rush = sum(by, (r) => +r.rush);
     for (const s of Object.keys(CK.SUBJECTS)) { const rows = by.filter((r) => r.subject === s); if (rows.length) { const o = { n: sum(rows, (r) => +r.n), ok: sum(rows, (r) => +r.ok) }; k.subjects[s] = Object.assign(o, { pct: pct(o) }, levels(tr.filter((r) => r.subject === s))); } }
@@ -26,7 +26,7 @@ window.CKInsights = function (report, students, classYear) {
     const known = k.skills.filter((s) => s.n >= MIN);
     k.strong = known.filter((s) => s.pct >= 85).slice(0, 4); k.weak = known.filter((s) => s.pct <= 60).reverse().slice(0, 4);
     if (k.n < 20) { k.lines.push(k.n ? `${first} has answered ${k.n} question${k.n === 1 ? "" : "s"} so far. About 20 are needed before a summary means much.` : `${first} hasn't answered any questions in this time.`); return k; }
-    for (const [s, o] of Object.entries(k.subjects)) if (o.now != null) { const gap = CK.yearOf(o.now) - k.target; k.lines.push(`${CK.SUBJECTS[s]}: working at about ${low(CK.yearText(o.now)).replace("year", "Year")}${gap > 0 ? ", above" : gap < 0 ? ", below" : ", in line with"} ${k.year ? "their Year " + k.year + " setting" : "the class year level"}${o.change != null && Math.abs(o.change) >= 0.5 ? (o.change > 0 ? ", and moving up" : ", and slipping back") : ""}.`); }
+    for (const [s, o] of Object.entries(k.subjects)) if (o.now != null) { const aim = k.goal(s), own = aim !== classYear, gap = CK.yearOf(o.now) - aim; k.lines.push(`${CK.SUBJECTS[s]}: working at about ${low(CK.yearText(o.now)).replace("year", "Year")}${gap > 0 ? ", above" : gap < 0 ? ", below" : ", in line with"} ${own ? "their Year " + aim + " setting" : "the class year level"}${o.change != null && Math.abs(o.change) >= 0.5 ? (o.change > 0 ? ", and moving up" : ", and slipping back") : ""}.`); }
     if (k.strong.length) k.lines.push(`Strengths: ${list(k.strong.map((s) => `${low(s.skill)} (${s.pct}%)`))}.`);
     k.lines.push(k.weak.length ? `Needs work: ${list(k.weak.map((s) => `${low(s.skill)} (${s.pct}%)`))}.` : "No clear weak spots in this time.");
     if (rush / k.n >= 0.12) { k.flags.push("Rushing"); k.lines.push(`${first} gave ${rush} wrong answers in under 1.5 seconds, which looks more like guessing than not knowing. A quiet word may help more than extra practice.`); }

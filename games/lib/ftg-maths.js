@@ -182,7 +182,7 @@
     draw(); el.classList.add("on");
   }
 
-  window.FTGMaths = { create, panel, register, levels: 12, start: START, util: { ri, pick, shuffle, mq } };
+  window.FTGMaths = { create, panel, register, gens: (id) => SUBJ[id] && SUBJ[id].gen, levels: 12, start: START, util: { ri, pick, shuffle, mq } };
   // Camp Kanga Classroom (classroom/): while a teacher's session is running, the page around the game picks the subjects
   // and levels and records each answer. On the public site there is no CKClass, so this does nothing.
   try { if (window.parent !== window && window.parent.CKClass) window.parent.CKClass.attach(window.FTGMaths, window); } catch (e) {}

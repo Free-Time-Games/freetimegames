@@ -328,6 +328,7 @@ const QTYPES = {
   ]
 };
 function makeQuestion(year) {
+  if (window.CKG) { const c = CKG.ask(); return { q: c.q, a: c.a, choices: c.opts, explain: c.why || "", kind: "class", c, t: performance.now() }; } // Camp Kanga Classroom: the teacher's questions
   const set = QTYPES[year] || QTYPES[3];
   for (let tries = 0; tries < 8; tries++) { const i = Math.floor(Math.random() * set.length), q = set[i](); q.kind = `Y${year}.${i}`; if (q && q.choices.length === 4 && q.choices.includes(q.a)) return q; }
   return QTYPES[1][0]();
@@ -559,6 +560,7 @@ function nextQuestion() {
 function answer(c, btn) {
   if (qState.done) return; qState.done = true;
   const q = qState.q, ok = c === q.a, k = qState.kind, fb = $("qFb");
+  if (q.c) CKG.answer(q.c, ok, performance.now() - q.t, c);
   $("qAns").querySelectorAll("button").forEach((b) => { b.disabled = true; if (b.textContent.slice(1) === q.a) b.classList.add("right"); });
   if (!ok) btn.classList.add("wrong");
   kit.track("question", { label: `${q.kind} ${ok ? "right" : "wrong"}`, value: ok ? 1 : 0 });
@@ -961,6 +963,7 @@ function renderShop() {
   }
 }
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => { tab = t.dataset.t; renderShop(); }));
+if (window.CKG) { save.year = save.year || 3; $("years").style.display = $("yearLbl").style.display = "none"; }
 function renderGarage() {
   $("years").innerHTML = [1, 2, 3, 4, 5, 6].map((y) => `<button class="chip" type="button" aria-pressed="${save.year === y}" data-y="${y}">Year ${y}</button>`).join("");
   $("years").classList.toggle("need", !save.year); $("yearLbl").classList.toggle("need", !save.year);

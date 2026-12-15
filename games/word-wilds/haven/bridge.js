@@ -88,6 +88,7 @@ export async function connect() {
       return run(`(() => {
         const q = ${JSON.stringify({ id: q.id, cat: q.cat, q: q.q, a: q.a, w: q.w })};
         const full = (typeof BYID !== "undefined" && BYID[q.id]) || q;
+        if (window.CKG && CKQ[q.id]) CKQ[q.id].pick = ${JSON.stringify(q.pick || null)};
         const up = recordAnswer(full, ${ok ? "true" : "false"});
         return up ? { cat: up.cat, stars: up.stars } : null;
       })()`);

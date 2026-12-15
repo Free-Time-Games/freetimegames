@@ -77,7 +77,12 @@ function start() {
   hud(); next(); clearInterval(timer);
   timer = setInterval(() => { time--; hud(); if (time <= 0) end(); }, 1000);
 }
+const CKG = window.CKG; let ckq, ckt; // Camp Kanga Classroom: the teacher's questions (null everywhere else)
 function next() {
+  if (CKG) {
+    ckq = CKG.ask(); ckt = performance.now(); answer = +ckq.a; $("q").textContent = ckq.q.replace(/ = \?$/, "");
+    $("answers").innerHTML = ckq.opts.map((n, i) => `<button class="btn ${COLORS[i]}" data-n="${n}">${n}</button>`).join(""); return;
+  }
   const a = table === "mix" ? 2 + Math.floor(Math.random() * 11) : +table, b = 1 + Math.floor(Math.random() * 12);
   answer = a * b;
   $("q").textContent = Math.random() < 0.5 ? `${a} × ${b}` : `${b} × ${a}`;
@@ -88,6 +93,7 @@ function next() {
 function pick(el) {
   if (!playing) return;
   const q = $("q");
+  if (CKG) CKG.answer(ckq, +el.dataset.n === answer, performance.now() - ckt, el.dataset.n);
   if (+el.dataset.n === answer) { streak++; score += 10 + Math.min(streak, 10) * 2; q.className = "q good"; burst(); }
   else { streak = 0; time = Math.max(0, time - 3); q.className = "q bad"; }
   setTimeout(() => (q.className = "q"), 300);
@@ -110,6 +116,7 @@ $("answers").addEventListener("click", (e) => { const b = e.target.closest("[dat
 addEventListener("keydown", (e) => { const n = +e.key; if (playing && n >= 1 && n <= 4 && document.querySelector(".ftg-title.hide")) { const b = $("answers").children[n - 1]; b && pick(b); } });
 $("go").onclick = start;
 $("again").onclick = () => { $("over").classList.remove("on"); start(); };
+if (CKG) $("table").hidden = true, $("table").style.visibility = "hidden";
 $("table").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; table = b.dataset.t; document.querySelectorAll("#table .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
 /* THEME-JS */
 // title screen: a rocket in deep space blasting times-table asteroids as they drift past

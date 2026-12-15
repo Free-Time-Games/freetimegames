@@ -144,7 +144,10 @@ function buildLanes() {
   });
 }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const CKG = window.CKG; // Camp Kanga Classroom: the teacher's questions (null everywhere else)
+const showQ = () => { $("qtext").textContent = q.show || q.text + " ="; q.t = performance.now(); };
 function makeQ() {
+  if (CKG) { const c = CKG.ask(), t = c.q.replace(/ = \?$/, ""); return { text: t, show: t === c.q ? c.q : "", ans: +c.a, c }; }
   const t = topic === "mix" ? ["add", "sub", "mul", "div"][rnd(0, 3)] : topic;
   let a, b;
   if (t === "add") { a = rnd(2, 20); b = rnd(2, 20); return { text: `${a} + ${b}`, ans: a + b }; }
@@ -162,6 +165,7 @@ function mainMenu() {
     <div class="seg" id="lv"><button class="btn" data-v="learner">Learner</button><button class="btn" data-v="racer">Racer</button><button class="btn" data-v="champ">Champion</button></div><br>
     <button class="btn gold" id="go" style="font-size:22px;padding:14px 34px;margin-top:6px">Start race</button>`);
   const pick = (id, cur, set) => { const el = $(id); el.querySelectorAll(".btn").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.v === cur); b.onclick = () => { set(b.dataset.v); el.querySelectorAll(".btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); }; }); };
+  if (CKG) $("tp").hidden = true, $("tp").style.display = "none";
   pick("tp", topic, (v) => (topic = v)); pick("lv", level, (v) => (level = v));
   $("go").onclick = countdown;
 }
@@ -173,7 +177,7 @@ function start() {
   $("menu").classList.add("hide");
   racers.forEach((r) => { r.p = 0; r.done = 0; if (!r.me) { const [lo, hi] = LEVELS[level]; r.rate = 1 / (lo + Math.random() * (hi - lo)); r.next = 0; } });
   answered = 0; correct = 0; streak = 0; finishOrder = []; running = true; startT = performance.now(); lastT = startT;
-  q = makeQ(); $("qtext").textContent = q.text + " ="; const a = $("ans"); a.disabled = false; a.value = ""; a.focus();
+  q = makeQ(); showQ(); const a = $("ans"); a.disabled = false; a.value = ""; a.focus();
   hud(); raf = requestAnimationFrame(tick);
 }
 function tick(t) {
@@ -207,6 +211,7 @@ function submit() {
   if (!running) return;
   const a = $("ans"), v = a.value.trim(); if (!v) return;
   const right = +v === q.ans;
+  if (CKG && !q.missed) CKG.answer(q.c, right, performance.now() - q.t, v);
   if (right || !q.missed) answered++; // a question only counts as one miss
   if (!right) q.missed = true;
   const me = racers[0], car = $("car0");
@@ -217,7 +222,7 @@ function submit() {
     a.classList.add("good"); setTimeout(() => a.classList.remove("good"), 150);
     if (online) kit.progress({ score: correct, pct: me.p / 100, text: Math.round(me.p) + "%" });
     if (me.p >= 100) { draw(); finish(0); return; }
-    q = makeQ(); $("qtext").textContent = q.text + " =";
+    q = makeQ(); showQ();
   } else {
     streak = 0; a.classList.remove("bad"); void a.offsetWidth; a.classList.add("bad");
     car.classList.remove("stall"); void car.offsetWidth; car.classList.add("stall");

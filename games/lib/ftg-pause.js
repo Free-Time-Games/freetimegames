@@ -3,6 +3,12 @@
    (on play.html, or on a game opened on its own) calls FTG_PAUSE.pause() and FTG_PAUSE.resume().
    While paused: animation frames and timers wait, the game's clock stands still (so nothing jumps
    forward on resume), sounds and videos stop, and keys, taps and clicks don't reach the game. */
+/* Camp Kanga Classroom: when a game is opened from the classroom's student page, CKG is how it gets the teacher's
+   questions and reports the answers (see classroom/engine.js). Everywhere else it is null and nothing changes. */
+(function (w) {
+  const up = (p) => { try { return p && p !== w && p.CKClass; } catch (e) { return null; } };
+  try { const C = up(w.parent) || up(w.parent.parent); w.CKG = C ? C.game(w) : null; } catch (e) { w.CKG = null; }
+})(window);
 (function (w) {
   "use strict";
   if (w.FTG_PAUSE) return;

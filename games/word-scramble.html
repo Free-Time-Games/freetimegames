@@ -67,8 +67,11 @@ const $ = (id) => document.getElementById(id);
 let word, picked, tiles, score = 0, order, idx = 0, online = false, kit;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function reset() { score = 0; idx = 0; order = shuffle(WORDS.slice()); next(); }
+const CKG = window.CKG; let ckw = null; // Camp Kanga Classroom: words at the student's level, and a record of each one (null everywhere else)
+function ckLog(ok, picked) { if (!CKG || !ckw || ckw.done) return; ckw.done = true; CKG.log({ sid: "english", skill: ckw.skill, L: ckw.L, q: `Unscramble the word: ${ckw.clue}`, a: word, ok, ms: performance.now() - ckw.t, picked, expect: 20000 }); }
 function next() {
-  const [w, clue] = order[idx++ % order.length]; word = w; picked = [];
+  if (CKG) ckw = CKG.word();
+  const [w, clue] = ckw ? [ckw.w, ckw.clue] : order[idx++ % order.length]; word = w; picked = [];
   do { tiles = shuffle(w.split("")); } while (tiles.join("") === w);
   tiles = tiles.map((ch) => ({ ch, used: false }));
   $("clue").textContent = "Clue: " + clue; $("slots").classList.remove("win"); draw();
@@ -82,6 +85,7 @@ function draw() {
 }
 function check() {
   if (picked.length !== word.length) return;
+  ckLog(picked.map((t) => t.ch).join("") === word, picked.map((t) => t.ch).join(""));
   if (picked.map((t) => t.ch).join("") === word) {
     score++; $("slots").classList.add("win"); draw();
     if (online) kit.progress({ score, pct: Math.min(1, score / 15), text: String(score) });
@@ -90,7 +94,7 @@ function check() {
 }
 $("undo").onclick = () => { const t = picked.pop(); if (t) { t.used = false; draw(); } };
 $("clear").onclick = () => { picked.forEach((t) => (t.used = false)); picked = []; draw(); };
-$("skip").onclick = next;
+$("skip").onclick = () => { ckLog(false, "Skipped"); next(); };
 /* THEME-JS */
 // title screen: a café chalkboard with wooden letter tiles jumbling and un-jumbling, chalk clues and cupcakes
 const THEME = (() => {
