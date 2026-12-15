@@ -93,6 +93,8 @@
   /* ---------- the kit ---------- */
   function create(cfg) {
     cfg = Object.assign({ kind: "race", maxPlayers: cfg.kind === "versus" ? 2 : 30, rank: "high", hostOptions: [] }, cfg);
+    // Camp Kanga Classroom: the teacher is in charge, so no online rooms and no choosing your own level or subjects
+    try { if (window.parent !== window && window.parent.CKClass) { cfg.multiplayer = false; cfg.extraButtons = (cfg.extraButtons || []).filter((b) => !/level|subjects/i.test(b.label)); } } catch (e) {}
     const me = rid();
     const kit = { online: false, isHost: false, me, players: [], opts: {}, seed: 0, started: false, cfg };
     let bus = null, code = "", progress = {}, startAt = 0, myDone = false, hostId = null, timer = null, endAt = 0;

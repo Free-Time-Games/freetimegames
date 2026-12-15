@@ -168,7 +168,7 @@ function askWord() {
 function answerWord(i) {
   if (!wpQ || $("wp").classList.contains("done") || !(i < wpQ.opts.length)) return;
   const q = wpQ, ok = q.opts[i] === q.a, btns = $("wpO").querySelectorAll("button");
-  M.answer(q, ok, performance.now() - wpT0); wpLv.n++; if (ok) wpLv.ok++;
+  M.answer(q, ok, performance.now() - wpT0, q.opts[i]); wpLv.n++; if (ok) wpLv.ok++;
   btns[i].classList.add(ok ? "ok" : "no"); if (!ok) btns[q.opts.indexOf(q.a)].classList.add("ok");
   $("wp").classList.add("done");
   if (ok) {

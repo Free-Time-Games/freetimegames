@@ -312,7 +312,7 @@ function askSnack() {
 function answerSnack(i) {
   if (!snQ || !(i < snQ.opts.length)) return;
   const q = snQ, ok = q.opts[i] === q.a, btns = $("snO").querySelectorAll("button"); snQ = null;
-  M.answer(q, ok, performance.now() - snT0);
+  M.answer(q, ok, performance.now() - snT0, q.opts[i]);
   btns[i].classList.add(ok ? "ok" : "no"); if (!ok) btns[q.opts.indexOf(q.a)].classList.add("ok");
   $("snack").classList.add("done");
   if (ok) {

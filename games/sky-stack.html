@@ -414,7 +414,7 @@ function answerQ(i) {
   if (!qOpen || !qObj || qObj.answered) return;
   qObj.answered = true;
   const ok = qObj.opts[i] === qObj.a, ms = performance.now() - qT0, ci = qObj.opts.indexOf(qObj.a);
-  const res = M.answer(qObj, ok, ms);
+  const res = M.answer(qObj, ok, ms, qObj.opts[i]);
   asked++;
   $("qbtns").querySelectorAll("button").forEach((b, k) => { b.classList.toggle("ok", k === ci); b.classList.toggle("no", k === i && !ok); b.classList.toggle("dim", k !== ci && k !== i); });
   if (ok) {

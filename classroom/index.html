@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join your class: Camp Kanga</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f1530">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="classroom.css">
+</head>
+<body class="student">
+<main id="app"></main>
+<div id="stage" hidden>
+  <div class="playbar"><button class="btn ghost sm" id="back" type="button">Change game</button><b id="pname"></b><span class="timeleft" id="timeleft"></span></div>
+  <iframe id="frame" title="Game" allow="autoplay; gamepad"></iframe>
+</div>
+<div id="cover" role="alertdialog" aria-live="assertive" tabindex="-1" hidden></div>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script src="engine.js"></script>
+<script src="../games/lib/ftg-maths.js"></script>
+<script src="../games/lib/ftg-english.js"></script>
+<script src="../games/lib/ftg-hass.js"></script>
+<script src="student.js"></script>
+</body>
+</html>
