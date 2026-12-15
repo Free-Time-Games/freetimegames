@@ -1617,7 +1617,27 @@ const LEVEL_NAME = { 1: "Starter", 2: "Explorer", 3: "Expert" };
 const starText = n => "★".repeat(n) + "☆".repeat(3 - n);
 function enabledCats() { const c = Object.keys(CATS).filter(k => settings.cats[k]); return c.length ? c : Object.keys(CATS); }
 
+/* ---------- Camp Kanga Classroom: the teacher's questions and a record of every answer (CKG is null everywhere else) ---------- */
+const CK_CAT = { "Spelling": "spelling", "Words that sound the same": "homophones", "Capitals and punctuation": "punctuation", "Apostrophes": "punctuation", "Word types": "wordclass", "Sentences and grammar": "grammar", "Verb tenses": "grammar", "Plurals and word endings": "grammar", "Compound words": "affixes", "Prefixes, suffixes and roots": "affixes" };
+const CK_SKILL = { spelling: "Spelling", homophones: "Words that sound the same", punctuation: "Capitals and punctuation", wordclass: "Word types", grammar: "Sentences and grammar", affixes: "Prefixes, suffixes and roots", vocab: "Vocabulary" };
+const CKQ = {}; let ckN = 0;
+function ckQuestion(opts = {}) {
+  const L = CKG.level("english"), own = !CKG.focus("english").length && L >= 4 && L <= 9 && Math.random() < 0.5;
+  let q;
+  if (own) { // this game's own questions suit about Years 2 to 5, so they share the job when the teacher has English as a whole on
+    const cat = CK_SKILL[opts.cat] ? opts.cat : pick(Object.keys(CATS)), b = pickQuestion(BANK.filter(x => x.cat === cat), L <= 5 ? 1 : L <= 7 ? 2 : 3);
+    if (b) q = Object.assign({}, b, { ck: { sid: "english", skill: CK_SKILL[cat], L } });
+  }
+  if (!q) { const c = CKG.ask({ only: ["english"] }); q = { cat: CK_CAT[c.skill.split(": ")[0]] || "vocab", q: c.q, a: c.a, w: c.opts.filter(o => o !== c.a), why: c.why || "", d: 2, id: "ck|" + (++ckN) + "|" + c.a, ck: c, label: c.skill.split(": ")[0] }; }
+  q.t = performance.now(); CKQ[q.id] = q; return q;
+}
+function ckRecord(q, ok) {
+  const src = q.ck ? q : CKQ[q.id]; if (!src || src.sent) return; src.sent = true;
+  const ms = performance.now() - src.t, picked = qState && qState.q === q && qState.pick !== undefined ? qState.pick : src.pick || null;
+  if (src.ck.opts) CKG.answer(src.ck, ok, ms, picked); else CKG.log(Object.assign({ q: q.q, opts: q.w ? [q.a, ...q.w] : [], a: q.a, ok, ms, picked }, src.ck));
+}
 function recordAnswer(q, ok) {
+  if (window.CKG) ckRecord(q, ok);
   S.stats.total++;
   if (ok) S.stats.right++; else S.stats.missed.push({ q: q.q, a: q.a });
   S.stats.byCat[q.cat] = S.stats.byCat[q.cat] || { r: 0, n: 0 };
@@ -1666,6 +1686,7 @@ function pickQuestion(pool, target) {
 }
 /* opts.cat asks for a topic (spell cards, weak spots); it falls back to adaptive choice if the teacher switched that topic off */
 function nextQ(opts = {}) {
+  if (window.CKG) return ckQuestion(opts);
   if (typeof MATH_CATS !== "undefined" && (MATH_CATS[opts.cat] || (!opts.cat && !opts.custom && CUR_MAP === "uni"))) {
     const mc = MATH_CATS[opts.cat] && mathOn(opts.cat) ? opts.cat : pick(mathCats()), lvl = settings.adaptive ? topicState(mc).lvl : 2;
     return mathQ(mc, Math.round(lvl + (Math.random() - 0.5) * 0.8 + (opts.harder ? 1 : 0)));
@@ -1895,6 +1916,7 @@ function fmtQ(t) { return esc(t).replace(/\n/g, "<br>").replace(/_{3}/g, '<span 
 
 function askQuestion(heading, sub, cb, o = {}) {
   const q0 = nextQ(o), sq = makeSpecial(q0), q = sq || q0;
+  if (sq && q0.ck) Object.assign(sq, { ck: q0.ck, t: q0.t });
   const opts = sq ? [] : shuffle([q.a, ...q.w]);
   qState = { q, opts, cb, done: false, ok: false, fill: sq && sq.kind === "tiles" ? sq.a.split("").map(() => null) : null, seq: sq && sq.kind === "order" ? [] : null };
   const lv = q.cat !== "custom" ? starsFor(topicState(q.cat).lvl) : 0;
@@ -1905,7 +1927,7 @@ function askQuestion(heading, sub, cb, o = {}) {
   ov.innerHTML = `<div class="scroll" role="dialog" aria-modal="true" aria-labelledby="qh">
     <div class="rod rtop" aria-hidden="true"></div>
     <div class="paper">
-      <div class="qtop"><span class="ribbon">${esc(TOPIC_SHORT[q.cat] || "Teacher’s question")}${lv ? `<span class="lvl" aria-label="${LEVEL_NAME[lv]} level"> ${starText(lv)}</span>` : ""}</span>
+      <div class="qtop"><span class="ribbon">${esc(q.label || TOPIC_SHORT[q.cat] || "Teacher’s question")}${lv ? `<span class="lvl" aria-label="${LEVEL_NAME[lv]} level"> ${starText(lv)}</span>` : ""}</span>
       <button class="icon" data-act="read" aria-label="Read the question aloud">🔊</button></div>
       <h2 id="qh" class="qhead">${esc(heading)}</h2>${sub ? `<p class="qsub">${esc(sub)}</p>` : ""}${extra}
       ${sq ? `<p class="sp-kind">${SP_LABEL[sq.sub || sq.kind]}</p>` : ""}<p class="qtext">${fmtQ(q.q)}</p>
@@ -1926,7 +1948,7 @@ function answer(i) {
   qState.done = true;
   const { q, opts } = qState;
   const chose = opts[i], ok = chose === q.a;
-  qState.ok = ok;
+  qState.ok = ok; qState.pick = chose;
   const lu = recordAnswer(q, ok);
   const btns = ov.querySelectorAll(".ans");
   btns.forEach((b, j) => {
@@ -2065,7 +2087,7 @@ function scrambled(word, extra) {
   return letters;
 }
 function makeSpecial(q) {
-  if (!q || q.cat === "custom" || q.review || settings.mixTypes === false) return null;
+  if (!q || q.cat === "custom" || q.review || settings.mixTypes === false || (q.ck && q.ck.opts)) return null;
   if (navigator.webdriver && !window.__special) return null;
   const kinds = SP_MAKERS[q.cat]; if (!kinds || Math.random() > 0.4) return null;
   const kind = window.__specialKind || pick(kinds), d = q.d || 2;
@@ -6710,6 +6732,7 @@ function navbar(active) {
 
 /* ---------- title ---------- */
 let titleSeen = false; // the entrance plays once a visit
+if (window.CKG) { const st = document.createElement("style"); st.textContent = ".tteach,[data-act=settings]{display:none!important}"; document.head.appendChild(st); }
 function showTitle() {
   setTimeout(() => { titleSeen = true; }, 1200);
   app.dataset.screen = "title"; setMusic("town");
@@ -8772,6 +8795,7 @@ function cupEnd(won) {
    Add the project URL and anon key in ONLINE_CONFIG at the top of this script, or in Teacher settings. */
 const NET = { sb: null, ch: null, code: null, pid: null, status: "off", peers: [], trade: null, pvp: null, incoming: null, ask: null };
 function netCfg() {
+  if (window.CKG) return null; // no online play in a class session
   const u = ((settings && settings.sbUrl) || ONLINE_CONFIG.url || "").trim(), k = ((settings && settings.sbKey) || ONLINE_CONFIG.anonKey || "").trim();
   return u && k ? { u, k } : null;
 }

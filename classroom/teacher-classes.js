@@ -1,6 +1,6 @@
 /* The teacher side, part 2: the list of classes, and adding or changing a class and its students. */
 (function () {
-  const { esc, call } = CK, { $, app, go, plural, day, YEARS, pages, toast, attempt, done, dialog, sure, route } = CKT;
+  const { esc, call } = CK, { $, app, go, plural, day, YEARS, pages, toast, attempt, done, sure, route } = CKT;
 
   pages.home = async (still) => {
     const list = await call("t_classes"); if (!still()) return;
@@ -29,7 +29,7 @@
       <div class="field"><label class="check"><input type="checkbox" id="sh" ${c.shared ? "checked" : ""}><span>Let other staff use this class<small>For specialists and relief teachers. They can run sessions and see reports, and each student's results stay together in one place.</small></span></label></div>
       ${isNew ? namesField() : ""}<button class="btn" type="submit">${isNew ? "Save class" : "Save changes"}</button></form>`;
     const roster = `<section class="step"><h2>${plural(c.students.length, "student")}</h2>
-      ${c.students.length ? `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Works at</th><th></th></tr></thead><tbody>${c.students.map((s) => `<tr><td>${esc(s.name)}</td><td>${s.year ? `Year ${s.year}` : "Class level"}</td><td class="num"><button class="btn ghost sm" type="button" data-s="${s.id}" aria-label="Change ${esc(s.name)}">Change</button></td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${c.students.length ? `<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="sall" aria-label="Choose every student"></th><th>Name</th><th>Works at</th><th></th></tr></thead><tbody>${c.students.map((s) => `<tr><td class="tickcell"><input type="checkbox" data-c="${s.id}" id="c-${s.id}" aria-label="Choose ${esc(s.name)}"></td><td><label for="c-${s.id}">${esc(s.name)}</label></td><td>${CKT.planText(s).map(esc).join("<br>") || `<span style="color:var(--muted)">Same as the class</span>`}</td><td class="num"><button class="btn ghost sm" type="button" data-s="${s.id}" aria-label="Change ${esc(s.name)}">Change</button></td></tr>`).join("")}</tbody></table></div><div class="btns" style="margin-top:14px"><button class="btn" type="button" id="cs" disabled>Change chosen students</button><span class="hint" style="margin:0" id="cn2">Tick students to give them all the same year level or areas.</span></div>` : ""}
       <form id="af" style="margin-top:22px">${namesField()}<button class="btn" type="submit">Add students</button></form></section>`;
     const remove = `<section class="step"><h2>Delete this class</h2><p>This removes the class, its students and all their results for good.</p><button class="btn danger sm" type="button" id="dc">Delete class</button></section>`;
     app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><h1 style="margin-bottom:20px">${isNew ? "Add a class" : esc(c.name)}</h1>` +
@@ -45,18 +45,11 @@
     }
     if (isNew) return;
     $("af").onsubmit = async (e) => { e.preventDefault(); const l = readNames(c.students); if (!l || !l.length) return; if (await done(() => call("t_students_add", { p_class: id, p_names: l }))) { toast(plural(l.length, "student") + " added"); route(); } };
-    app.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => CKT.editStudent(c.students.find((s) => s.id === b.dataset.s))));
+    app.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => CKT.editStudents([c.students.find((s) => s.id === b.dataset.s)], { year: c.year })));
+    const boxes = [...app.querySelectorAll("[data-c]")], picked = () => boxes.filter((b) => b.checked).map((b) => c.students.find((s) => s.id === b.dataset.c));
+    const count = () => { const n = picked().length; $("cs").disabled = !n; $("cs").textContent = n ? `Change ${plural(n, "chosen student")}` : "Change chosen students"; $("sall").checked = n === boxes.length; };
+    if (boxes.length) { boxes.forEach((b) => (b.onchange = count)); $("sall").onchange = () => { boxes.forEach((b) => (b.checked = $("sall").checked)); count(); }; $("cs").onclick = () => CKT.editStudents(picked(), { year: c.year }); }
     if ($("dc")) $("dc").onclick = async () => { if ((await sure(`Delete ${c.name}?`, `${plural(c.students.length, "student")} and all their results will be deleted. This can't be undone.`, "Delete class", true)) && (await done(() => call("t_class_delete", { p_id: id })))) go("#/"); };
   };
 
-  CKT.editStudent = (s) => {
-    let y = s.year;
-    const d = dialog(`<h2>${esc(s.name)}</h2><form><div class="field"><label for="sn">Name</label><input type="text" id="sn" maxlength="40" required value="${esc(s.name)}"></div>
-      <div class="field"><span class="lab">Works at</span><div class="opts" id="sy"></div><small>Choose a year to give this student easier or harder questions than the class. Changing it starts their adaptive level again.</small></div><p class="err" role="alert"></p>
-      <div class="btns" style="justify-content:space-between"><button class="btn danger sm" type="button" id="sd">Delete student</button><span class="btns" style="margin:0"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save</button></span></div></form>`);
-    const draw = () => (d.querySelector("#sy").innerHTML = `<button type="button" class="opt" data-y="" aria-pressed="${!y}">Class level</button>` + yearBtns(y)); draw();
-    d.querySelector("#sy").onclick = (e) => { const b = e.target.closest("[data-y]"); if (b) { y = +b.dataset.y || null; draw(); } };
-    d.querySelector("form").onsubmit = async (e) => { e.preventDefault(); try { await call("t_student_save", { p_id: s.id, p_name: d.querySelector("#sn").value, p_year: y }); d.close(); route(); } catch (x) { d.querySelector(".err").textContent = x.message; } };
-    d.querySelector("#sd").onclick = async () => { if ((await sure(`Delete ${s.name}?`, "Their name and every answer they've given will be deleted. This can't be undone.", "Delete student", true)) && (await done(() => call("t_student_delete", { p_id: s.id })))) { d.close(); route(); } };
-  };
 })();

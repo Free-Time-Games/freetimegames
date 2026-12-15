@@ -1,23 +1,47 @@
 /* Shared by the teacher and student pages: the game list, skill names, teaching tips and the connection. */
 (function () {
-  const SUBJECTS = { maths: "Maths", english: "English", hass: "HASS" };
+  const SUBJECTS = { maths: "Maths", english: "English", hass: "HASS", science: "Science", tech: "Technologies", health: "Health and PE", arts: "The Arts", languages: "Languages" };
+  const CORE = ["maths", "english", "hass"]; // what a new class starts with
 
-  // Games with questions built in. Every answer is recorded, and the teacher's subjects and level are used.
-  const QUESTION_GAMES = [
-    ["tunnel-dash", "Tunnel Dash", ["maths", "english", "hass"]], ["jetpack-adventure", "Jetpack Adventure", ["maths", "english", "hass"]],
-    ["wombat-crossing", "Wombat Crossing", ["maths", "english"]], ["sky-stack", "Sky Stack", ["maths"]], ["galah-glide", "Galah Glide", ["maths"]],
-    ["cockatoo-catapult", "Cockatoo Catapult", ["english"]], ["possum-snack", "Possum Snack", ["english"]], ["roo-bounce", "Roo Bounce", ["hass"]],
+  // Every game. subjects: what it can ask about (empty means anything). need: what its questions must be like, which
+  // CKBank uses to pick ones that suit it: num = whole number answers, len = longest answer, qlen = longest question, topics = only these.
+  const game = (kind) => ([id, name, subjects, need, path]) => ({ id, name, subjects: subjects || [], need: need || {}, kind, questions: kind !== "break", path: path || id + ".html" });
+  const LEARN_GAMES = [ // made for learning: answering well is how you do well
+    ["word-wilds", "Word Wilds", ["english"], { len: 40, qlen: 170 }, "word-wilds/index.html"], ["word-wilds-3d", "Word Wilds 3D: Wildhaven", ["english"], { len: 40, qlen: 170 }, "word-wilds/haven.html"],
+    ["digit-derby", "Digit Derby", ["maths"], { len: 18, qlen: 120 }, "digit-derby/index.html"], ["times-table-blaster", "Times Table Blaster", ["maths"], { num: true, qlen: 24, topics: ["Multiplication", "Division"] }],
+    ["turbo-sums", "Turbo Sums", ["maths"], { num: true, qlen: 30 }], ["number-snake", "Number Snake", ["maths"], { num: true, qlen: 40 }],
+    ["word-scramble", "Word Scramble Café", ["english"], { topics: ["Spelling"] }], ["bobtail-burrows", "Bobtail Burrows", [], { len: 46, qlen: 190 }, "bobtail-burrows/index.html"],
+    ["outback-ute", "Outback Ute", [], { len: 40, qlen: 170 }], ["bush-bash", "Bush Bash", [], { len: 50, qlen: 190 }, "bush-bash/index.html"], ["gumnut-guard", "Gumnut Guard", [], { len: 50, qlen: 190 }, "gumnut-guard/index.html"],
   ];
-  // Games without questions of their own. The student page pauses these every few minutes for a question break.
+  const ACTION_GAMES = [ // the game stops at set points to ask
+    ["tunnel-dash", "Tunnel Dash", [], { len: 26, qlen: 130 }], ["jetpack-adventure", "Jetpack Adventure", [], { len: 30, qlen: 130 }], ["wombat-crossing", "Wombat Crossing", [], { len: 26, qlen: 130 }],
+    ["sky-stack", "Sky Stack", ["maths"], { len: 18, qlen: 120 }], ["galah-glide", "Galah Glide", ["maths"], { len: 12, qlen: 60 }],
+    ["cockatoo-catapult", "Cockatoo Catapult", ["english"], { len: 20, qlen: 90 }], ["possum-snack", "Possum Snack", ["english"], { len: 20, qlen: 90 }], ["roo-bounce", "Roo Bounce", ["hass"], { len: 30, qlen: 130 }],
+  ];
+  // No questions of their own, or only ones that can't be set. The student page pauses these every few minutes for a question break.
   const BREAK_GAMES = [
-    ["chess", "Chess"], ["checkers", "Checkers"], ["four-in-a-row", "Four in a Row"], ["double-up", "Double Up"], ["mini-sudoku", "Mini Sudoku"],
+    ["match-up", "Match Up"], ["fruit-chop", "Fruit Chop"], ["camp-prankster", "Camp Prankster"], ["chess", "Chess"], ["checkers", "Checkers"], ["four-in-a-row", "Four in a Row"], ["double-up", "Double Up"], ["mini-sudoku", "Mini Sudoku"],
     ["solitaire", "Solitaire"], ["code-hop", "Code Hop"], ["binary-bulbs", "Binary Bulbs"], ["billy-cart-blast", "Billy Cart Blast"], ["stitch-shop", "Stitch Shop"],
   ];
-  const GAMES = QUESTION_GAMES.map(([id, name, subjects]) => ({ id, name, subjects, questions: true }))
-    .concat(BREAK_GAMES.map(([id, name]) => ({ id, name, subjects: [], questions: false })));
+  const GAMES = LEARN_GAMES.map(game("learn")).concat(ACTION_GAMES.map(game("action")), BREAK_GAMES.map(game("break")));
   const gameById = Object.fromEntries(GAMES.map((g) => [g.id, g]));
   const gameName = (id) => (gameById[id] ? gameById[id].name : id || "");
-  const playable = (g, st) => st.games.includes(g.id) && (!g.questions || g.subjects.some((s) => st.subjects.includes(s)));
+  // the subjects a game would use under these settings, and why it can't be used ("" when it can)
+  const gameSubjects = (g, st) => (g.subjects.length ? g.subjects : Object.keys(SUBJECTS)).filter((s) => st.subjects.includes(s));
+  function fits(g, st) {
+    if (!g.questions) return "";
+    const subs = gameSubjects(g, st); if (!subs.length) return "Needs " + g.subjects.map((s) => SUBJECTS[s]).join(" or ");
+    const ok = !window.CKBank || subs.some((s) => { const f = (st.focus && st.focus[s]) || []; return !f.length || f.some((k) => CKBank.can(s, k, g.need)); });
+    return ok ? "" : "Doesn't suit the areas you picked";
+  }
+  const playable = (g, st) => st.games.includes(g.id) && !fits(g, st);
+
+  // A student's own plan ({ maths: { year: 2, focus: ["Addition"] } }) laid over the session's settings. Subjects the teacher has off stay off.
+  function personal(st, who) {
+    const plan = (who && who.plan) || {}, year = (who && who.year) || st.year, out = Object.assign({}, st, { year, years: {}, focus: Object.assign({}, st.focus) });
+    for (const s of Object.keys(SUBJECTS)) { const p = plan[s] || {}; out.years[s] = p.year || year; if (p.focus && p.focus.length) out.focus[s] = p.focus; }
+    return out;
+  }
 
   /* ---------- skills: one name for each question maker in ftg-maths.js, ftg-english.js and ftg-hass.js, in the same order ---------- */
   const A = "Addition", S = "Subtraction", M = "Multiplication", D = "Division", P = "Number patterns", DH = "Doubles and halves", F = "Fractions", DE = "Decimals", PV = "Place value and rounding", PC = "Percentages", NE = "Negative numbers", O = "Powers and order of operations", AV = "Averages";
@@ -76,9 +100,29 @@
     [GO]: "Compare who decides at home, at school, at council and in Parliament.",
     [MO]: "Plan a simple budget for a class event and talk about the choices it forces.",
     [FN]: "Use local Noongar resources and stories, and invite local knowledge holders where you can.",
+    "Money": "Set up a pretend shop with real coins. Count on from the price to give change.",
+    "Time": "Use a clock with moving hands through the day, and ask how long until the next bell.",
     "Measurement": "Estimate first, then measure real objects and find the difference between two of them.",
+    "Shapes and angles": "Sort real objects by faces, edges and corners, and hunt for right angles around the room.",
+    "Chance and data": "Roll dice or draw counters, record the results in a table and talk about what is likely.",
+    "Word problems": "Act the story out or draw a bar model before choosing the operation.",
+    "Reading and text types": "Ask 'what in the text tells you that?' and have students underline the clue.",
+    "Living things": "Observe a plant or a minibeast over a few weeks and sort living things by their features.",
+    "Materials and change": "Test everyday materials (does it bend, float, melt?) and sort changes into ones that can and can't be undone.",
+    "Earth and space": "Track shadows or the Moon for a week, and look at how water and wind move sand.",
+    "Forces and energy": "Roll toy cars on different surfaces and try magnets, then name the push or pull each time.",
+    "Digital technologies": "Give step-by-step instructions for an everyday task, then fix the steps that don't work.",
+    "Design and technologies": "Have students sketch, build, test and improve one small product.",
+    "Being healthy and safe": "Practise what to say and do in everyday situations with short role plays.",
+    "Movement and sport": "Break the skill into parts, practise it in pairs, then use it in a small game.",
+    "Visual arts": "Look closely at one artwork together and name its colours, lines and shapes.",
+    "Music": "Clap and chant rhythms before naming them, and compare loud, soft, fast and slow.",
+    "Drama, dance and media": "Use quick freeze frames and movement games to bring the words to life.",
+    "Languages": "Use the words daily in greetings, the roll and classroom instructions.",
     "Mixed questions": "Look at the individual questions to see what tripped them up.",
   };
+  // a specific skill ("Multiplication: 7 times table") uses its topic's tip
+  const tip = (skill) => { const t = String(skill).split(": ")[0]; return TIPS[t] || (window.CKBank && CKBank.find("languages", t) ? TIPS["Languages"] : TIPS["Mixed questions"]); };
 
   /* ---------- year levels: the question engine has two levels for each school year ---------- */
   const yearOf = (lv) => Math.max(1, Math.min(6, Math.ceil(Math.floor(lv) / 2)));
@@ -108,5 +152,5 @@
     } finally { clearTimeout(t); }
   }
 
-  window.CK = { SUBJECTS, GAMES, gameById, gameName, playable, skillOf, TIPS, yearOf, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
+  window.CK = { SUBJECTS, CORE, GAMES, gameById, gameName, gameSubjects, fits, playable, personal, skillOf, tip, yearOf, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
 })();

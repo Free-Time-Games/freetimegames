@@ -443,7 +443,7 @@ function askInto(box, q) {
     box.querySelector(".speak").onclick = () => speak(q.q + ". " + opts.join(", "));
     if (readAloud()) setTimeout(() => speak(q.q + ". " + opts.join(", ")), 250);
     box.querySelectorAll(".ans").forEach(b => b.onclick = () => {
-      const pick = opts[+b.dataset.k], ok = pick === q.a;
+      const pick = opts[+b.dataset.k], ok = pick === q.a; q.pick = pick;
       box.querySelectorAll(".ans").forEach(x => { x.disabled = true; const v = opts[+x.dataset.k]; if (v === q.a) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
       resolve(marked(box, q, ok));
     });

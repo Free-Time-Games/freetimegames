@@ -4,7 +4,7 @@
   const KEY = CK.demo ? "ckc.demo.me" : "ckc.me"; // so a demo student never carries over to the real thing
   const mem = { get() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem(KEY, JSON.stringify(v)) : sessionStorage.removeItem(KEY); } catch (e) {} } };
   const logo = `<img class="joinlogo" src="../assets/logo-mark-512.webp" alt="Camp Kanga" width="120" height="120">`;
-  let me = null, v = "", settings = null, left = null, leftAt = 0, game = null, state = "play", timer = 0, secs = 0, breakSecs = 0, onBreak = false, lastOk = 0, beating = false, score = { n: 0, ok: 0 };
+  let me = null, v = "", settings = null, klass = null, left = null, leftAt = 0, game = null, state = "play", timer = 0, secs = 0, breakSecs = 0, onBreak = false, lastOk = 0, beating = false, score = { n: 0, ok: 0 };
 
   /* ---------- joining ---------- */
   function joinScreen(msg) {
@@ -75,9 +75,9 @@
       if (r.state === "ended") return stop("That's all for now", score.n ? `Nice work, ${me.name}. You answered ${score.n} question${score.n === 1 ? "" : "s"} and got ${score.ok} right.` : "Your teacher has finished the session.");
       if (r.state === "out") return stop("You've left the session", "Your teacher has closed your game. Please check with them before joining again.");
       if (r.settings) {
-        const firstTime = !settings; v = r.v; settings = r.settings; me.name = r.name; E.S.settings = settings;
+        const firstTime = !settings; v = r.v; klass = r.settings; settings = CK.personal(r.settings, r); me.name = r.name; E.S.settings = settings;
         for (const k of Object.keys(CK.SUBJECTS)) if (firstTime || !r.levels[k]) E.S.levels[k] = r.levels[k] || undefined; // the teacher changing a student's year starts their levels again
-        if (game && !CK.playable(CK.gameById[game], settings)) { closeGame(); lobby("Your teacher changed the games. Pick another one."); } else if (!game) lobby();
+        if (game && !open().some((g) => g.id === game)) { closeGame(); lobby("Your teacher changed the games. Pick another one."); } else if (!game) lobby();
       }
       left = r.left; leftAt = Date.now(); state = r.state; state === "paused" && (state = r.all ? "pausedAll" : "paused");
       update();
@@ -98,10 +98,12 @@
   const hideCover = () => { cover.hidden = true; cover.innerHTML = ""; cover.dataset.k = ""; };
 
   /* ---------- choosing and playing games ---------- */
+  // a student whose own areas suit none of the games still gets the class's games, with the closest questions there are
+  function open() { const l = CK.GAMES.filter((g) => CK.playable(g, settings)); return l.length ? l : CK.GAMES.filter((g) => CK.playable(g, klass)); }
   function lobby(msg) {
-    const list = CK.GAMES.filter((g) => CK.playable(g, settings));
+    const list = open();
     app.innerHTML = `<div class="lobby"><header><div><h1>Hi ${esc(me.name)}, pick a game</h1><p class="${msg ? "err" : ""}">${esc(msg || "Right answers help you go further.")}</p></div><span class="timeleft"></span></header>
-      <div class="gamegrid">${list.map((g) => `<button type="button" class="gametile" data-g="${g.id}"><img src="../games/thumbs/${g.id}.jpg" alt="" loading="lazy"><b>${esc(g.name)}</b><small>${g.questions ? g.subjects.filter((s) => settings.subjects.includes(s)).map((s) => CK.SUBJECTS[s]).join(", ") : settings.breaks ? "Question breaks" : "Just for fun"}</small></button>`).join("") || "<p>No games are open right now. Your teacher can turn some on.</p>"}</div>
+      <div class="gamegrid">${list.map((g) => `<button type="button" class="gametile" data-g="${g.id}"><img src="../games/thumbs/${g.id}.jpg" alt="" loading="lazy"><b>${esc(g.name)}</b><small>${g.questions ? CK.gameSubjects(g, settings).slice(0, 3).map((s) => CK.SUBJECTS[s]).join(", ") : settings.breaks ? "Question breaks" : "Just for fun"}</small></button>`).join("") || "<p>No games are open right now. Your teacher can turn some on.</p>"}</div>
       <button class="btn ghost sm" type="button" id="leave">Leave the session</button></div>`;
     app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => openGame(b.dataset.g)));
     $("leave").onclick = async () => { const t = me.token; try { await call("s_leave", { p_token: t }); } catch (e) {} stop("You've left the session", "You can join again with the code while the session is open."); };
@@ -110,7 +112,7 @@
   function openGame(id) {
     game = E.S.game = id; E.forget();
     $("pname").textContent = CK.gameName(id); app.hidden = true; $("stage").hidden = false; document.documentElement.classList.add("playing");
-    frame.src = "../games/" + id + ".html"; beat();
+    frame.src = "../games/" + CK.gameById[id].path; beat();
   }
   frame.addEventListener("load", () => {
     if (!game) return;
@@ -122,27 +124,26 @@
   });
   function closeGame() {
     if (!game) return;
+    if (onBreak) { onBreak = false; if (cover.dataset.k === "break") { hideCover(); E.freeze(false); } }
     game = E.S.game = null; frame.src = "about:blank"; E.forget(); $("stage").hidden = true; app.hidden = false; document.documentElement.classList.remove("playing");
   }
   $("back").onclick = () => { closeGame(); lobby(); beat(); };
   document.addEventListener("visibilitychange", () => me && beat());
 
   /* ---------- question breaks for games without questions ---------- */
-  E.attach(FTGMaths, null);
-  const bankEngine = {}; let Q = null;
+  let Q = null;
   function questionBreak() { onBreak = true; Q = { i: 0, total: 3 }; E.freeze(true); nextQ(); }
   function nextQ() {
-    const subs = settings.subjects, s = subs[Math.floor(Math.random() * subs.length)];
-    const eng = (bankEngine[s] = bankEngine[s] || FTGMaths.create(s)), q = eng.ask(4);
-    Object.assign(Q, { eng, q, t: performance.now(), picked: null, i: Q.i + 1 }); drawBreak();
+    const q = E.ask(E.turn(), 4);
+    Object.assign(Q, { q, t: performance.now(), picked: null, i: Q.i + 1 }); drawBreak();
   }
   function drawBreak() {
     const { q, picked } = Q, done = picked != null, right = picked === q.a;
     cover.dataset.k = "break"; cover.hidden = false;
-    cover.innerHTML = `<div class="qbreak"><p class="kicker">Question break, ${Q.i} of ${Q.total}</p><h1>${esc(/\?|___|…/.test(q.q) || q.sid !== "maths" ? q.q : q.q + " = ?")}</h1>
+    cover.innerHTML = `<div class="qbreak"><p class="kicker">Question break, ${Q.i} of ${Q.total}</p><h1>${esc(q.q)}</h1>
       <div class="qopts">${q.opts.map((o) => `<button type="button" ${done ? "disabled" : ""} class="${done && o === q.a ? "right" : done && o === picked ? "wrong" : ""}">${esc(o)}</button>`).join("")}</div>
       <p class="why" role="status">${done ? (right ? "Correct. " : "Not quite. ") + esc(q.why || "") : ""}</p>${done ? `<button class="btn" type="button" id="qnext">${Q.i < Q.total ? "Next question" : "Back to the game"}</button>` : ""}</div>`;
-    cover.querySelectorAll(".qopts button").forEach((b, i) => (b.onclick = () => { Q.picked = q.opts[i]; Q.eng.answer(q, q.opts[i] === q.a, performance.now() - Q.t, q.opts[i]); drawBreak(); }));
+    cover.querySelectorAll(".qopts button").forEach((b, i) => (b.onclick = () => { Q.picked = q.opts[i]; E.answer(q, q.opts[i] === q.a, performance.now() - Q.t, q.opts[i]); drawBreak(); }));
     if (done) { $("qnext").onclick = () => { if (Q.i < Q.total) return nextQ(); onBreak = false; hideCover(); E.freeze(false); frame.focus(); }; $("qnext").focus(); } else cover.focus();
   }
 

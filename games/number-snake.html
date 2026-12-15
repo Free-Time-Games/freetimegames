@@ -86,7 +86,15 @@ function size() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
 }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const CKG = window.CKG; let ckq = null, ckt = 0, asText = (b) => `${question} = <b>${b}</b>`; // Camp Kanga Classroom: the teacher's questions (null everywhere else)
+if (CKG) { document.getElementById("topic").style.display = "none"; asText = (b) => (/ = \?$/.test(ckq.q) ? ckq.q.replace(/\?$/, `<b>${b}</b>`) : b === "?" ? ckq.q : `${ckq.q} <b>${b}</b>`); }
 function makeQuestion() {
+  if (CKG) {
+    ckq = CKG.ask(); ckt = performance.now(); ckq.done = false; question = ckq.q; answer = +ckq.a; document.getElementById("q").innerHTML = asText("?"); foods = [];
+    document.getElementById("q").style.fontSize = ckq.q.length > 18 ? "clamp(18px,3.4vw,30px)" : "";
+    for (const v of ckq.opts) foods.push(Object.assign(freeCell(), { v: +v }));
+    return;
+  }
   const t = topic === "mix" ? ["add", "sub", "mul"][rnd(0, 2)] : topic;
   let a, b;
   if (t === "add") { a = rnd(1, 12 + Math.floor(score / 5)); b = rnd(1, 10); question = `${a} + ${b}`; answer = a + b; }
@@ -126,8 +134,9 @@ function step() {
   snake.unshift(head);
   const f = foods.find((o) => o.x === head.x && o.y === head.y);
   if (f) {
+    if (CKG && !ckq.done) { ckq.done = true; CKG.answer(ckq, f.v === answer, performance.now() - ckt, f.v); }
     if (f.v === answer) { score++; grow += 2; speed = Math.max(85, speed - 5); flash = { c: "#5fd068", t: 8 }; makeQuestion(); if (online) kit.progress({ score, pct: Math.min(1, score / 20), text: String(score) }); }
-    else { lives--; foods = foods.filter((o) => o !== f); flash = { c: "#ff5a5f", t: 8 }; document.getElementById("q").innerHTML = `${question} = <b>?</b> &nbsp;<span style="color:#ff5a5f;font-size:.6em">Not ${f.v}!</span>`; if (!lives) { hud(); return end("Out of lives"); } }
+    else { lives--; foods = foods.filter((o) => o !== f); flash = { c: "#ff5a5f", t: 8 }; document.getElementById("q").innerHTML = `${asText("?")} &nbsp;<span style="color:#ff5a5f;font-size:.6em">Not ${f.v}!</span>`; if (!lives) { hud(); return end("Out of lives"); } }
     hud();
   }
   if (grow > 0) grow--; else snake.pop();
@@ -138,7 +147,7 @@ function end(msg) {
   if (online) { kit.finish({ score, text: String(score) }); return; }
   if (score > best) { best = score; try { localStorage.setItem("ftg.snake.best", best); } catch (e) {} document.getElementById("best").textContent = best; }
   document.getElementById("stT").textContent = msg;
-  document.getElementById("stP").innerHTML = `You answered <b style="color:#ffc93c">${score}</b> correctly. ${answer !== undefined ? `The last one was ${question} = ${answer}.` : ""}`;
+  document.getElementById("stP").innerHTML = `You answered <b style="color:#ffc93c">${score}</b> correctly. ${answer !== undefined ? `The last one was ${asText(answer)}.` : ""}`;
   document.getElementById("go").textContent = "Play again";
   document.getElementById("start").classList.remove("hide");
 }

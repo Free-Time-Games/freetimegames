@@ -1424,6 +1424,7 @@ GEN.words = function (l) {
 const plainQ = h => String(h).replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<span class="fr"><i>([\s\S]*?)<\/i><i>([\s\S]*?)<\/i><\/span>/g, (m, a, b) => `${a.replace(/<[^>]+>/g, '').replace('?', '□')}/${b}`).replace(/<b class="bx">\?<\/b>/g, '□').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const numv = s => +String(s).replace('−', '-');
 function explain(q) {
+  if (q.c) return q.why || '';
   const t = plainQ(q.html), A = plainQ(q.answer), tp = q.topic, N = '(−?[\\d.]+)'; let m;
   if ((m = t.match(new RegExp(`^${N} \\+ ${N}$`)))) {
     const a = numv(m[1]), b = numv(m[2]), big = Math.max(a, b), small = Math.min(a, b);
@@ -1713,8 +1714,21 @@ async function advance(G, r, n, c) {
   if (to >= G.len) { await finish(G, r); return; }
   for (const o of c.passed.concat(met)) { const C = CH[o.charId]; if (C.onPassed && !G.over) await C.onPassed(G, o, r); }
 }
+/* Camp Kanga Classroom: the teacher's questions, at the student's own level */
+const CK_TOPIC = { Addition: 'add', Subtraction: 'sub', Multiplication: 'mul', Division: 'div', Fractions: 'frac', Decimals: 'place', 'Place value and rounding': 'place', 'Number patterns': 'alg', 'Doubles and halves': 'pct', Percentages: 'pct', 'Powers and order of operations': 'order', Time: 'time', 'Word problems': 'words' };
+function ckQuestion() {
+  const c = CKG.ask(), h = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return { html: h(c.q.replace(/ = \?$/, '')), answer: h(c.a), choices: c.opts.map(h), correct: c.opts.indexOf(c.a), topic: CK_TOPIC[c.skill.split(': ')[0]] || 'alg', why: c.why, c };
+}
 async function ask(G, r, level, meta) {
   meta = meta || {};
+  if (window.CKG) {
+    const q = ckQuestion(), a = await ui.ask(G, r, q, Object.assign({}, meta)); // no level on the card: it moves with the student
+    r.asked++; if (a.correct) r.correct++;
+    if (ui.log) ui.log(G, r, q, a, level);
+    if (!r.bot) CKG.answer(q.c, a.correct, a.ms < 99999 ? a.ms : null, a.choice >= 0 ? q.c.opts[a.choice] : null);
+    return a;
+  }
   const q = makeQuestion(G.topics, level);
   const a = await ui.ask(G, r, q, Object.assign({ level }, meta));
   r.asked++; if (a.correct) r.correct++;
@@ -2258,7 +2272,7 @@ if (!store.get('dd.timeadded')) { if (!S.topics.includes('time')) S.topics.push(
 const nameOf = i => (S.racers[i].name || '').trim() || `Racer ${i + 1}`;
 
 /* ---------- online play (only when config.js gives a database address) ---------- */
-const CFG = window.DIGIT_DERBY_CONFIG || {};
+const CFG = window.CKG ? {} : window.DIGIT_DERBY_CONFIG || {};
 /* Two ways to connect devices: Supabase Realtime (broadcast channels, no tables) or a Firebase Realtime Database. */
 const SB_RAW = String(CFG.supabaseUrl || '').trim(), SB_KEY = String(CFG.supabaseKey || '').trim().replace(/^['"“”]+|['"“”]+$/g, '');
 /* Keep just https://project.supabase.co, even if a longer address like .../rest/v1/ was pasted. */
@@ -2633,6 +2647,11 @@ function wireHome() {
     if (d.rlv != null) H.levels[d.rlv] = +e.target.value;
     if (d.bot != null) { S.racers[+d.bot].bot = e.target.checked; renderRacers(); }
   });
+  if (window.CKG) { // one student to a device, and the teacher sets the maths
+    S.racers.forEach((p, i) => { p.bot = i > 0; }); if (S.racers.length < 2) S.racers.push({ name: '', charId: pick(CHARS.filter(c => c.id !== S.racers[0].charId)).id, level: S.level, bot: true });
+    const st = document.createElement('style'); st.textContent = '#addp,.lvl,.ropts .chk,#invite,.tag.lv{display:none!important}'; document.head.appendChild(st);
+    $('#glevel').closest('.stepcol').style.display = 'none'; $('.steps2').style.gridTemplateColumns = 'minmax(0,1fr)'; $$('.stepn').forEach(n => { if (n.textContent === '4') n.textContent = '3'; });
+  }
   const add = bot => { const used = usedChars(); if (used.size < MAXR) { S.racers.push({ name: '', charId: pick(CHARS.filter(c => !used.has(c.id))).id, level: S.level, bot }); renderRacers(); } };
   $('#addp').onclick = () => add(false); $('#addb').onclick = () => add(true);
   $$('input[name=mode]').forEach(r => r.addEventListener('change', () => { S.mode = r.value; $('#erfield').hidden = S.mode !== 'coop'; renderRacers(); }));
@@ -2880,7 +2899,7 @@ function drawStandings(G) {
   const rs = G.racers.slice().sort((a, b) => (view[b.id] - view[a.id]) || G.order.indexOf(a.id) - G.order.indexOf(b.id));
   $('#standings').innerHTML = rs.map((r, i) => {
     const C = CH[r.charId];
-    return `<li class="${r === curR ? 'cur' : ''}"><span class="pl">${i + 1}</span>${stk(C, 40)}<span class="sn"><b>${esc(r.name)}${r.boss ? '<span class="tag2 bosstag">Boss</span>' : ''}${(r.cards || []).map(k => `<i class="mini" title="${CARDS[k].name}">${CARD_ICON(k)}</i>`).join('')}</b><span class="bar"><i style="--h:${C.hue};width:${Math.min(100, view[r.id] / G.len * 100)}%"></i></span></span><span class="sp">${r.finished ? 'Finished' : view[r.id] ? 'Space ' + view[r.id] : 'Start'}<small>${r.correct} of ${r.asked} right · Level ${r.level}</small></span></li>`;
+    return `<li class="${r === curR ? 'cur' : ''}"><span class="pl">${i + 1}</span>${stk(C, 40)}<span class="sn"><b>${esc(r.name)}${r.boss ? '<span class="tag2 bosstag">Boss</span>' : ''}${(r.cards || []).map(k => `<i class="mini" title="${CARDS[k].name}">${CARD_ICON(k)}</i>`).join('')}</b><span class="bar"><i style="--h:${C.hue};width:${Math.min(100, view[r.id] / G.len * 100)}%"></i></span></span><span class="sp">${r.finished ? 'Finished' : view[r.id] ? 'Space ' + view[r.id] : 'Start'}<small>${r.correct} of ${r.asked} right${window.CKG ? "" : " · Level " + r.level}</small></span></li>`;
   }).join('');
   let s = `<span class="rd">Round ${G.round}</span><span>${G.mode === 'coop' ? 'Team up' : 'First to space ' + G.len + ' wins'}</span>`;
   if (G.mode === 'coop') {
@@ -3173,7 +3192,7 @@ const ui = {
     return waitFor(G, r, 'go', e);
   },
   mrh(G, title, sub) { return V.mrh(G, emit(G, { t: 'mrh', title, sub })); },
-  log(G, r, q, a, level) { if (!LOGS.has(G)) LOGS.set(G, []); LOGS.get(G).push({ rid: r.id, tp: q.topic || 'add', html: q.html, choices: q.choices, correct: q.correct, choice: Number.isInteger(a.choice) ? a.choice : -1, ok: !!a.correct, lv: level }); },
+  log(G, r, q, a, level) { if (!LOGS.has(G)) LOGS.set(G, []); LOGS.get(G).push({ rid: r.id, tp: q.topic || 'add', html: q.html, choices: q.choices, correct: q.correct, c: q.c, why: q.why, choice: Number.isInteger(a.choice) ? a.choice : -1, ok: !!a.correct, lv: level }); },
   async fork(G, r, to) { const e = emit(G, { t: 'fork', rid: r.id, to }); await V.fork(G, e); return !!(await waitFor(G, r, 'fork', e)); },
   card(G, r, k, verb, text) { return V.card(G, emit(G, { t: 'card', rid: r.id, k, verb, text, cards: (r.cards || []).slice() })); },
   bridge(G, text, tone) { return V.bridge(G, emit(G, { t: 'bridge', text, tone, br: G.bridges })); },

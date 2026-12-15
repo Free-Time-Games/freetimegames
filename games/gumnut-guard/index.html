@@ -1002,7 +1002,11 @@ function genMath(band){
   case 5:{const l=ri(3,12),w=ri(2,9),r=l*w;const f=v=>v+' cm²';return mq(`A rectangle is ${l} cm long and ${w} cm wide. What is its area?`,r,[2*(l+w)===r?r+2:2*(l+w),...near(r,()=>r+pick([-l,l,-w,w]),2)],`Area = length × width = ${l} × ${w} = ${r} cm².`,'Measurement',f)}
   default:{const k=ri(3,12),r=k*k;return mq(`What is ${k}² (${k} squared)?`,r,[k*2===r?r+1:k*2,...near(r,()=>r+pick([-k,k,1,-1]),2)],`${k}² means ${k} × ${k} = ${r}.`,'Number')}}
 }
+// Camp Kanga Classroom: the teacher's questions
+const CK_AREA={mat:'maths',eng:'english',sci:'science',hass:'hass',tech:'tech',hpe:'health',arts:'arts',lang:'languages'};
+function ckQuestion(band){const c=CKG.ask();return{q:c.q,a:[c.a,...c.opts.filter(o=>o!==c.a)],e:c.why||'',s:c.skill.split(': ')[0],area:Object.keys(CK_AREA).find(k=>CK_AREA[k]===c.sid)||'mat',band,c,t:performance.now()}}
 function getQuestion(area,band){
+ if(window.CKG)return ckQuestion(band);
  if(area==='mat'&&Math.random()<.5)return{...genMath(band),area,band};
  const key=area+band;if(!pools[key]||!pools[key].length)pools[key]=shuffle(QB[area][band]);
  const r=pools[key].pop();return{q:r[0],a:[r[1],r[2],r[3],r[4]].filter(x=>x!=null),e:r[5],s:r[6],area,band};
@@ -1079,6 +1083,7 @@ const SD={year:4,areas:AREAS.map(a=>a.id),read:'k2',speed:'auto',sound:true,musi
 const S=Object.assign({},SD);
 try{const j=JSON.parse(localStorage.getItem('gumnutGuard.settings')||'null');if(j&&typeof j==='object')Object.assign(S,j)}catch(e){}
 if(![0,1,2,3,4,5,6].includes(S.year))S.year=4;S.areas=(Array.isArray(S.areas)?S.areas:[]).filter(a=>AB[a]);if(!S.areas.length)S.areas=AREAS.map(a=>a.id);
+if(window.CKG){S.year=CKG.year('maths');for(const id of['#optYear','#optAreas']){const f=document.querySelector(id);if(f)f.closest('.field').style.display='none'}}
 if(!['k2','all','off'].includes(S.read))S.read='k2';if(!['auto','gentle','normal','wild'].includes(S.speed))S.speed='auto';
 const saveS=()=>{try{localStorage.setItem('gumnutGuard.settings',JSON.stringify(S))}catch(e){}};
 let PRG={unlocked:1,stars:[],seen:{}};
@@ -1278,14 +1283,14 @@ function renderWave(){const done=GS.si/GS.total;$('#waveBar').style.width=(done*
 
 /* ---------- quiz panel ---------- */
 let QC=null;
-function newQuestion(){const band=bandOf(S.year);const area=pick(S.areas);const Q=getQuestion(area,band);const opts=shuffle(Q.a.map((t,i)=>({t,ok:i===0})));QC={Q,opts,area,done:false};const A=AB[area];const el=$('#quiz');el.style.setProperty('--ac',A.col);el.classList.remove('locked');
+function newQuestion(){const band=bandOf(S.year);let area=pick(S.areas);const Q=getQuestion(area,band);area=Q.area;const opts=shuffle(Q.a.map((t,i)=>({t,ok:i===0})));QC={Q,opts,area,done:false};const A=AB[area];const el=$('#quiz');el.style.setProperty('--ac',A.col);el.classList.remove('locked');
  const boss=GS.pests&&GS.pests.find(p=>p.def.boss&&p.shield>0&&!p.gone);
  el.innerHTML=`<div class="qhead"><span class="qa">${svg(A.icon,'#fff')}${A.name}</span><span class="qr">${boss?`<b class="bossq">Boss shield: ${boss.shield} to go!</b>`:`Correct = <b>+25</b> ${NUTSVG}`}</span><span class="qs">${GS.streak?`Streak ${GS.streak}`:''}</span><button class="qread" aria-label="Read aloud">${svg('chat','currentColor')}</button></div>
  <div class="qmain"><p class="qtext"></p><div class="qans">${opts.map((o,i)=>`<button class="qb" data-i="${i}"><b>${'ABCD'[i]}</b><span></span></button>`).join('')}</div></div><div class="qlock"><b></b><span></span><em></em></div>`;
  el.querySelector('.qtext').textContent=Q.q;el.querySelectorAll('.qb span').forEach((s,i)=>s.textContent=opts[i].t);
  el.querySelectorAll('.qb').forEach(b=>b.onclick=()=>answer(+b.dataset.i));const say=()=>speak(Q.q+'. '+opts.map((o,i)=>'ABCD'[i]+': '+o.t).join('. '));el.querySelector('.qread').onclick=say;
  if(S.read==='all'||S.read==='k2'&&bandOf(S.year)==='k2')setTimeout(say,300)}
-function answer(i){if(!QC||QC.done||!GS.on||G.paused)return;QC.done=true;const ok=QC.opts[i].ok;const el=$('#quiz');const bs=[...el.querySelectorAll('.qb')];bs.forEach((b,k)=>{b.disabled=true;if(QC.opts[k].ok)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+function answer(i){if(!QC||QC.done||!GS.on||G.paused)return;QC.done=true;const ok=QC.opts[i].ok;if(QC.Q.c)CKG.answer(QC.Q.c,ok,performance.now()-QC.Q.t,QC.opts[i].t);const el=$('#quiz');const bs=[...el.querySelectorAll('.qb')];bs.forEach((b,k)=>{b.disabled=true;if(QC.opts[k].ok)b.classList.add('ok');else if(k===i)b.classList.add('no')});
  GS.q.asked++;const st=GS.q.stats[QC.area]||(GS.q.stats[QC.area]={c:0,t:0});st.t++;
  if(ok){GS.q.right++;st.c++;GS.streak++;sfx.good();let gain=25;const boss=GS.pests.find(p=>p.def.boss&&p.shield>0&&!p.gone);
   if(boss){boss.shield--;sfx.gem();floatT(boss.shield?`Shield ${boss.shield}`:'Shield popped!','#80ffdb',...boss.obj.position.toArray().map((v,k)=>k===1?v+3.6:v));if(!boss.shield){boss.bubble.visible=false;poof(boss.x,2,laneZ(boss.r),'#80ffdb',18,.3);banner('Shield popped!','Now shoo that boar!',1200)}}

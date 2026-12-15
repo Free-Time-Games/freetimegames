@@ -989,7 +989,12 @@ function genMath(band){
   case 5:{const l=ri(3,12),w=ri(2,9),r=l*w;const f=v=>v+' cm²';return mq(`A rectangle is ${l} cm long and ${w} cm wide. What is its area?`,r,[2*(l+w)===r?r+2:2*(l+w),...near(r,()=>r+pick([-l,l,-w,w]),2)],`Area = length × width = ${l} × ${w} = ${r} cm².`,'Measurement',f)}
   default:{const k=ri(3,12),r=k*k;return mq(`What is ${k}² (${k} squared)?`,r,[k*2===r?r+1:k*2,...near(r,()=>r+pick([-k,k,1,-1]),2)],`${k}² means ${k} × ${k} = ${r}.`,'Number')}}
 }
+// Camp Kanga Classroom: the teacher's questions, in the space's subject when that subject is on
+const CK_AREA={mat:'maths',eng:'english',sci:'science',hass:'hass',tech:'tech',hpe:'health',arts:'arts',lang:'languages'};
+function ckQuestion(area,band){const c=CKG.ask({only:[CK_AREA[area]]});return{q:c.q,a:[c.a,...c.opts.filter(o=>o!==c.a)],e:c.why||'',s:c.skill.split(': ')[0],area:Object.keys(CK_AREA).find(k=>CK_AREA[k]===c.sid)||area,band,c,t:performance.now()}}
+const ckDone=(Q,ok,picked)=>{if(Q.c)CKG.answer(Q.c,ok,performance.now()-Q.t,picked)};
 function getQuestion(area,band){
+ if(window.CKG)return ckQuestion(area,band);
  if(area==='mat'&&Math.random()<.5)return{...genMath(band),area,band};
  const key=area+band;if(!pools[key]||!pools[key].length)pools[key]=shuffle(QB[area][band]);
  const r=pools[key].pop();return{q:r[0],a:[r[1],r[2],r[3],r[4]].filter(x=>x!=null),e:r[5],s:r[6],area,band};
@@ -1527,9 +1532,9 @@ function dialog({title,body,icon,color='#3d5afe',buttons=[{label:'OK',value:true
 /* ================= question card ================= */
 function speak(text){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(text);const v=s.getVoices().find(v=>/en-AU/i.test(v.lang))||s.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;u.rate=.95;s.speak(u)}catch(e){}}
 function askQuestion(p,area,opt={}){
- const Q=getQuestion(area,p.band);const A=AB[area];const reward=opt.reward||'';
+ const Q=getQuestion(area,p.band);area=Q.area;const A=AB[area];const reward=opt.reward||'';
  const opts=shuffle(Q.a.map((t,i)=>({t,ok:i===0})));const c=$('#qcard');c.style.setProperty('--ac',A.col);
- c.innerHTML=`<div class="qh"><div class="ic">${svg(A.icon,'#fff')}</div><div><div class="ar">${A.name}</div><div class="sub">${esc(Q.s)} · ${yl(p.year)}</div></div><div class="who" style="--pcl:${mix(p.color,'#ffffff',.6)}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}</div></div>
+ c.innerHTML=`<div class="qh"><div class="ic">${svg(A.icon,'#fff')}</div><div><div class="ar">${A.name}</div><div class="sub">${esc(Q.s)}${Q.c?'':' · '+yl(p.year)}</div></div><div class="who" style="--pcl:${mix(p.color,'#ffffff',.6)}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}</div></div>
  ${timeFor(p)&&!p.cpu?'<div class="tbar"><i></i></div>':''}<div class="qbody"><p class="qt"></p><div class="answers">${opts.map((o,i)=>`<button class="ans" data-i="${i}"><b>${'ABCD'[i]}</b><span></span></button>`).join('')}</div>
  <div class="qfoot"><button class="btn ghost sm" id="bSpeak"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2z"/></svg>Read aloud</button><span class="reward">${esc(reward)}</span><span class="spacer"></span>${p.cpu?`<span class="thinking">${esc(p.name)} is thinking <span class="dots"><i></i><i></i><i></i></span></span>`:'<span class="reward">Keys 1–4 also work</span>'}</div><div id="qx"></div></div>`;
  c.querySelector('.qt').textContent=Q.q;c.querySelectorAll('.ans span').forEach((s,i)=>s.textContent=opts[i].t);
@@ -1537,7 +1542,7 @@ function askQuestion(p,area,opt={}){
  show('#qwrap');
  if(!p.cpu&&p.read)setTimeout(()=>speak(Q.q+'. '+opts.map((o,i)=>'ABCD'[i]+': '+o.t).join('. ')),350);
  return wait(res=>{let done=false;const btns=[...c.querySelectorAll('.ans')];
-  const finish=i=>{if(done)return;done=true;G.keyHandler=null;timers.delete(tick);const ok=i>=0&&opts[i].ok;
+  const finish=i=>{if(done)return;done=true;G.keyHandler=null;timers.delete(tick);const ok=i>=0&&opts[i].ok;if(!p.cpu)ckDone(Q,ok,i>=0?opts[i].t:null);
    btns.forEach((b,k)=>{b.disabled=true;if(opts[k].ok)b.classList.add('ok');else if(k===i)b.classList.add('no');else b.classList.add('fade')});
    const st=p.stats[area]||(p.stats[area]={c:0,t:0});st.t++;if(ok){st.c++;p.correct++;sfx.good()}else sfx.bad();if(!p.cpu)adapt(ok?.05:-.08);
    const th=c.querySelector('.thinking');if(th)th.remove();
@@ -1706,7 +1711,7 @@ function shopDialog(p,stock,auto){const c=$('#dlgc');c.style.setProperty('--ac',
 
 /* ================= Brain Blitz minigame ================= */
 const MODES={buzz:{name:'Buzzer Brawl',rule:'First to buzz gets to answer. Wrong answers lock you out!'},tf:{name:'Fact or Fib',rule:'Buzz in, then decide: is it a fact or a fib?'},sprint:{name:'Number Dash',rule:'Quick-fire mental maths. Fastest correct buzzer wins.'}};
-async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];const M=MODES[modeK];const c=$('#mgc');const ps=G.players;const wins=ps.map(()=>0);const prize=G.final?10:5;
+async function brainBlitz(){const modeK=window.CKG?'buzz':['buzz','tf','sprint'][(G.round-1)%3];const M=MODES[modeK];const c=$('#mgc');const ps=G.players;const wins=ps.map(()=>0);const prize=G.final?10:5;
  const bandFor=i=>{const bs=[...new Set(ps.map(p=>p.band))];return bs[i%bs.length]};
  const buzzHTML=()=>`<div class="buzzers" style="--n:${ps.length}">${ps.map((p,i)=>`<button class="bz" id="bz${i}" style="--pc:${p.color};--pcd:${mix(p.color,'#1d2147',.4)}"><img alt="" src="${PORTRAIT[p.char.id]}">${esc(p.name)}${p.cpu?'<small>CPU</small>':`<kbd>${KEYS[i].toUpperCase()}</kbd>`}${wins[i]?`<span class="cnt">${wins[i]}</span>`:''}</button>`).join('')}</div>`;
  c.innerHTML=`<p class="mgs">Brain Blitz · round ${G.round}</p><h2 class="mgt">${M.name}</h2><p class="mgs">${M.rule} Each win is worth ${prize} coins.</p><span class="verbpill">${modeK==='tf'?'Buzz with your key, then pick Fact or Fib':'Buzz with your key, then pick the answer'}</span><h3 class="wkh">Who presses what?</h3>${whoHTML(ps)}<p class="mgs" id="rdyMsg">${ps.some(p=>!p.cpu)?'Everyone: press your buzzer key now to show you are ready!':'Computer players only. Watch them go!'}</p><div class="row" style="margin-top:10px"><button class="btn ghost sm" id="bGo">Start now</button></div>`;
@@ -1718,7 +1723,7 @@ async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];co
   const opts=Q.tf?[{t:'Fact',ok:Q.a[0]==='Fact'},{t:'Fib',ok:Q.a[0]==='Fib'}]:shuffle(Q.a.map((t,i)=>({t,ok:i===0})));
   for(const n of['3','2','1']){c.innerHTML=`<p class="mgs">${M.name} · question ${qi+1} of 3</p><div class="count">${n}</div>`;tone(n==='1'?880:660,.12,'square',.08);await sleep(520)}
   const A=AB[Q.area]||AB.mat;
-  c.innerHTML=`<p class="mgs">${M.name} · question ${qi+1} of 3 · ${A.name}${Q.tf?'':' · '+(band==='k2'?'PP–Year 2':band==='34'?'Years 3–4':'Years 5–6')}</p><p class="qt"></p><div class="answers">${opts.map((o,i)=>`<button class="ans" data-i="${i}" disabled><b>${i+1}</b><span></span></button>`).join('')}</div><div class="mgmsg" id="mgmsg">Buzz in!</div>${buzzHTML()}<div class="row" id="mgnext" style="margin-top:16px"></div>`;
+  c.innerHTML=`<p class="mgs">${M.name} · question ${qi+1} of 3 · ${A.name}${Q.tf||Q.c?'':' · '+(band==='k2'?'PP–Year 2':band==='34'?'Years 3–4':'Years 5–6')}</p><p class="qt"></p><div class="answers">${opts.map((o,i)=>`<button class="ans" data-i="${i}" disabled><b>${i+1}</b><span></span></button>`).join('')}</div><div class="mgmsg" id="mgmsg">Buzz in!</div>${buzzHTML()}<div class="row" id="mgnext" style="margin-top:16px"></div>`;
   c.querySelector('.qt').textContent=Q.q;c.querySelectorAll('.ans span').forEach((s,i)=>s.textContent=opts[i].t);
   if(ps.some(p=>!p.cpu&&p.read))setTimeout(()=>speak(Q.q+'. '+opts.map((o,i)=>(i+1)+': '+o.t).join('. ')),300);
   const ab=[...c.querySelectorAll('.ans')],bz=ps.map((p,i)=>$('#bz'+i)),msg=$('#mgmsg');
@@ -1730,7 +1735,7 @@ async function brainBlitz(){const modeK=['buzz','tf','sprint'][(G.round-1)%3];co
     if(w>=0){bz[w].classList.add('win');sfx.good()}else sfx.bad();
     const nx=$('#mgnext');if(ps.some(p=>!p.cpu)){nx.innerHTML='<button class="btn gold" id="bNext">Next</button>';$('#bNext').onclick=()=>res(w);G.keyHandler=e=>{if(e.key==='Enter'){e.preventDefault();res(w)}};setTimeout(()=>{try{$('#bNext').focus()}catch(e){}},50)}else sleep(2200).then(()=>res(w)).catch(()=>{})};
    const doBuzz=i=>{if(done||buzzed>=0||out.has(i))return;buzzed=i;sfx.buzz();bz[i].classList.add('live');msg.textContent=`${ps[i].name} buzzed! Pick an answer${ps[i].cpu?'…':' (or press 1–'+opts.length+')'}`;ab.forEach(b=>b.disabled=!!ps[i].cpu);ansDeadline=gclock+10000;if(ps[i].cpu)cpuAns=gclock+rand(800,1400)};
-   const doAns=k=>{if(done||buzzed<0)return;const i=buzzed;bz[i].classList.remove('live');
+   const doAns=k=>{if(done||buzzed<0)return;const i=buzzed;bz[i].classList.remove('live');if(!ps[i].cpu)ckDone(Q,opts[k].ok,opts[k].t);
     if(opts[k].ok){ab[k].classList.add('ok');end(i)}else{ab[k].classList.add('no');setTimeout(()=>ab[k].classList.remove('no'),500);sfx.bad();out.add(i);bz[i].classList.add('out');buzzed=-1;ab.forEach(b=>b.disabled=true);msg.textContent=`${ps[i].name} is locked out!`;if(out.size>=ps.length)end(-1)}};
    const tk=()=>{if(done)return;const t=gclock;if(buzzed<0){if(t>deadline){end(-1);return}ps.forEach((p,i)=>{if(p.cpu&&t>cpuAt[i]&&!out.has(i)&&buzzed<0){if(Math.random()<.85)doBuzz(i);else cpuAt[i]=t+rand(1500,3000)}})}
     else{if(ps[buzzed].cpu&&t>cpuAns){const okp=cpuOk();const ci=opts.findIndex(o=>o.ok);let ch=ci;if(Math.random()>okp)ch=pick(opts.map((o,k)=>k).filter(k=>k!==ci&&!ab[k].classList.contains('no')));doAns(ch)}else if(t>ansDeadline){const i=buzzed;bz[i].classList.remove('live');out.add(i);bz[i].classList.add('out');buzzed=-1;ab.forEach(b=>b.disabled=true);msg.textContent=`${ps[i].name} ran out of time!`;if(out.size>=ps.length)end(-1)}}};
@@ -2198,7 +2203,8 @@ const SPEAKSVG='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4
 let slotCfg=[],showNeed=false;
 const nHum=()=>slotCfg.filter(s=>!s.cpu).length;
 const slotName=i=>(slotCfg[i].name||'').trim()||'Player '+(i+1);
-function newSlot(cpu){const used=slotCfg.map(s=>s.char);const ch=shuffle(CHARS.filter(c=>!used.includes(c.id)))[0];return{char:ch.id,name:cpu?ch.name:'',year:null,cpu,read:false,readSet:false}}
+function newSlot(cpu){const used=slotCfg.map(s=>s.char);const ch=shuffle(CHARS.filter(c=>!used.includes(c.id)))[0];const cy=window.CKG&&!cpu?CKG.year('maths'):null;return{char:ch.id,name:cpu?ch.name:'',year:cy,cpu,read:cy!=null&&cy<=2,readSet:false}}
+if(window.CKG){const st=document.createElement('style');st.textContent='.ylab,.yrs,#bAddHuman{display:none!important}';document.head.appendChild(st)} // one student to a device, at the level their teacher set
 function defaultSlots(){slotCfg=[];slotCfg.push(newSlot(false));slotCfg.push(newSlot(true))}
 function renderSlots(){const el=$('#slots');
  el.innerHTML=slotCfg.map((s,i)=>{const ch=CHARS.find(c=>c.id===s.char),pc=PCOL[i];const canRm=slotCfg.length>2&&(s.cpu||nHum()>1);

@@ -55,7 +55,7 @@
   }
   const none = `<div class="empty"><h2>No results in this time</h2><p>Run a session, or choose a longer time above.</p></div>`;
   const bar = (label, p, right, note) => `<div class="bar" title="${esc(label)}: ${esc(right)}"><span>${esc(label)}<br><small>${esc(note)}</small></span><span class="track"><i style="width:${p}%"></i></span><span>${esc(right)}</span></div>`;
-  const tip = (s) => `<div class="tip"><h3>${esc(s.skill)} <small style="color:var(--muted)">${s.pct}% right from ${s.n}${s.hard ? `, ${plural(s.hard, "student")} struggling` : ""}</small></h3><p>${esc(CK.TIPS[s.skill] || CK.TIPS["Mixed questions"])}</p></div>`;
+  const tip = (s) => `<div class="tip"><h3>${esc(s.skill)} <small style="color:var(--muted)">${s.pct}% right from ${s.n}${s.hard ? `, ${plural(s.hard, "student")} struggling` : ""}</small></h3><p>${esc(CK.tip(s.skill))}</p></div>`;
   const rules = `<p class="note">These summaries come from simple counting rules, not AI. "Strong" means 85% or more right and "needs work" means 60% or less, from at least 8 questions. They show what happened in the games, so use them beside your own judgement, not as an assessment.</p>`;
   const flag = (f) => `<span class="pill ${f === "Big improvement" ? "good" : "warn"}">${f}</span>`;
   const WATCH = { "Needs support": ["has three or more skills that need work", "have three or more skills that need work"], "Slipping back": ["has dropped to easier questions", "have dropped to easier questions"], Rushing: ["answers some questions too fast to have read them", "answer some questions too fast to have read them"], "Big improvement": ["has moved up to harder questions", "have moved up to harder questions"] };
@@ -72,10 +72,11 @@
       <section class="step"><h2>Every skill, weakest first</h2>${C.skills.map((s) => bar(s.skill, s.pct, `${s.pct}% of ${s.n}`, `${SUBJECTS[s.subject]}, ${plural(s.kids, "student")}`)).join("") || "<p>Skills show here once the class has answered about 20 questions on them.</p>"}</section>${rules}`;
   }
   const SORTS = { name: ["Name", (a, b) => a.name.localeCompare(b.name)], help: ["Needs most help", (a, b) => b.weak.length - a.weak.length], pct: ["Lowest % right", (a, b) => (a.n ? a.pct : 101) - (b.n ? b.pct : 101)], n: ["Most questions", (a, b) => b.n - a.n] };
+  const used = (I) => Object.entries(SUBJECTS).filter(([s], i) => i < 2 || I.kids.some((k) => k.subjects[s])); // Maths and English always, the others once there are answers
   function students(el, ctx) {
-    const { I, id } = ctx, cell = (o) => (!o ? "" : o.now == null ? `${o.pct}% right` : CK.yearText(o.now) + (o.change >= 0.5 ? " ▲" : o.change != null && o.change <= -0.5 ? " ▼" : ""));
+    const { I, id } = ctx, subs = used(I), cell = (o) => (!o ? "" : o.now == null ? `${o.pct}% right` : CK.yearText(o.now) + (o.change >= 0.5 ? " ▲" : o.change != null && o.change <= -0.5 ? " ▼" : ""));
     el.innerHTML = `<div class="filters"><label>Sort by<select id="so2">${Object.entries(SORTS).map(([k, s]) => `<option value="${k}" ${R.sort === k ? "selected" : ""}>${s[0]}</option>`).join("")}</select></label></div>
-      <div class="tablewrap"><table><thead><tr><th>Student</th><th class="num">Questions</th><th class="num">Right</th><th class="num">Time each</th>${Object.values(SUBJECTS).map((s) => `<th>${s}</th>`).join("")}<th>Needs work</th><th></th></tr></thead><tbody>${I.kids.slice().sort(SORTS[R.sort][1]).map((k) => `<tr class="click ${k.n ? "" : "dim"}" data-id="${k.id}"><td><button class="name" type="button">${esc(k.name)}</button></td><td class="num">${k.n}</td><td class="num">${k.n ? k.pct + "%" : ""}</td><td class="num">${k.n ? secs(k.ms) : ""}</td>${Object.keys(SUBJECTS).map((s) => `<td>${cell(k.subjects[s])}</td>`).join("")}<td>${esc(k.weak.map((w) => w.skill).join(", "))}</td><td>${k.flags.map(flag).join(" ")}</td></tr>`).join("")}</tbody></table></div><p class="hint">▲ moving up to harder questions, ▼ dropping to easier ones.</p>`;
+      <div class="tablewrap"><table><thead><tr><th>Student</th><th class="num">Questions</th><th class="num">Right</th><th class="num">Time each</th>${subs.map(([, s]) => `<th>${s}</th>`).join("")}<th>Needs work</th><th></th></tr></thead><tbody>${I.kids.slice().sort(SORTS[R.sort][1]).map((k) => `<tr class="click ${k.n ? "" : "dim"}" data-id="${k.id}"><td><button class="name" type="button">${esc(k.name)}</button></td><td class="num">${k.n}</td><td class="num">${k.n ? k.pct + "%" : ""}</td><td class="num">${k.n ? secs(k.ms) : ""}</td>${subs.map(([s]) => `<td>${cell(k.subjects[s])}</td>`).join("")}<td>${esc(k.weak.map((w) => w.skill).join(", "))}</td><td>${k.flags.map(flag).join(" ")}</td></tr>`).join("")}</tbody></table></div><p class="hint">▲ moving up to harder questions, ▼ dropping to easier ones.</p>`;
     $("so2").onchange = (e) => { R.sort = e.target.value; students(el, ctx); };
     el.querySelector("tbody").onclick = (e) => { const r = e.target.closest("[data-id]"); if (r) go(`#/report/${id}/student/${r.dataset.id}`); };
   }
@@ -90,14 +91,14 @@
   /* ---------- one student ---------- */
   function studentPage(ctx, kid, filters) {
     const { c, I, id } = ctx, k = I.kids.find((x) => x.id === kid.id), tr = Object.entries(k.subjects).filter(([, o]) => o.points.length);
-    app.innerHTML = `<a class="crumb" href="#/report/${id}">Back to ${esc(c.name)} reports</a><div class="titlebar"><div><h1>${esc(k.name)}</h1><p class="lead">${esc(c.name)}, ${k.year ? `works at Year ${k.year}` : `Year ${c.year}`} ${k.flags.map(flag).join(" ")}</p></div><button class="btn ghost" type="button" id="es">Change name or level</button></div>${filters}
+    app.innerHTML = `<a class="crumb" href="#/report/${id}">Back to ${esc(c.name)} reports</a><div class="titlebar"><div><h1>${esc(k.name)}</h1><p class="lead">${esc(c.name)}, ${CKT.planText(kid).length ? `own plan: ${esc(CKT.planText(kid).join("; "))}` : `Year ${c.year}`} ${k.flags.map(flag).join(" ")}</p></div><button class="btn ghost" type="button" id="es">Change name, level or areas</button></div>${filters}
       <div class="counts"><span><b>${k.sessions}</b>${k.sessions === 1 ? "session" : "sessions"}</span><span><b>${k.n}</b>questions answered</span><span><b>${k.n ? k.pct + "%" : "-"}</b>right</span><span><b>${k.n ? secs(k.ms) : "-"}</b>per question</span><span><b>${mins(k.secs)}</b>playing</span></div>
       <section class="step"><h2>Summary</h2><ul class="sum">${k.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></section>
-      ${tr.length ? `<div class="trends">${tr.map(([s, o]) => trend(SUBJECTS[s], o, k.target)).join("")}</div>` : ""}
+      ${tr.length ? `<div class="trends">${tr.map(([s, o]) => trend(SUBJECTS[s], o, k.goal(s))).join("")}</div>` : ""}
       ${k.weak.length ? `<section class="step"><h2>How to help</h2>${k.weak.map(tip).join("")}</section>` : ""}
       ${k.skills.length ? `<section class="step"><h2>Skills, strongest first</h2>${k.skills.map((s) => bar(s.skill, s.pct, `${s.ok} of ${s.n}`, SUBJECTS[s.subject])).join("")}</section>` : ""}
       <section class="step"><h2>Every question</h2><div id="ql"></div></section>${rules}`;
-    $("es").onclick = () => CKT.editStudent(kid);
+    $("es").onclick = () => CKT.editStudents([kid], { year: c.year });
     questions($("ql"), ctx, kid.id);
   }
   // question level over time, one small chart per subject; the brighter line is the start of the year level they're working towards
@@ -126,7 +127,7 @@
   }
 
   function csv(c, I) {
-    const safe = (v) => { v = String(v ?? ""); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }, subs = Object.entries(SUBJECTS);
+    const safe = (v) => { v = String(v ?? ""); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }, subs = used(I);
     const rows = [["Student", "Sessions", "Minutes playing", "Questions", "Right", "% right", "Seconds per question", ...subs.map(([, n]) => n + " level"), "Strengths", "Needs work", "Notes"]]
       .concat(I.kids.map((k) => [k.name, k.sessions, Math.round(k.secs / 60), k.n, k.ok, k.n ? k.pct : "", k.n ? (k.ms / 1000).toFixed(1) : "", ...subs.map(([s]) => (k.subjects[s] && k.subjects[s].now != null ? CK.yearText(k.subjects[s].now) : "")), k.strong.map((s) => s.skill).join("; "), k.weak.map((s) => s.skill).join("; "), k.flags.join("; ")]));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.map((r) => r.map(safe).join(",")).join("\r\n")], { type: "text/csv" }));
