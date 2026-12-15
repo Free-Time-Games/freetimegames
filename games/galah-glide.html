@@ -101,7 +101,7 @@ function flap() {
 function resolveGate(t) {
   const gi = t.gaps.findIndex((g) => bird.y > g[0] && bird.y < g[1]), q = t.q, ok = q.opts[gi] === q.a;
   t.pick = gi; t.ok = ok; gates.n++;
-  M.answer(q, ok, t.shown ? performance.now() - t.shown : null);
+  M.answer(q, ok, t.shown ? performance.now() - t.shown : null, q.opts[gi]);
   if (ok) {
     gates.ok++; gstreak++; score += 2; SND.ok();
     feedback = { ok: true, text: gstreak >= 3 ? `${gstreak} in a row! +2 trees` : "Right! +2 trees", life: 1.8 };

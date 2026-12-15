@@ -500,7 +500,7 @@ function selIsle(d) {
 function answerIsle(k) {
   if (!isl || isl.phase !== "ask" || !alive) return;
   const q = isl.q, ok = q.opts[k] === q.a, ci = q.opts.indexOf(q.a), S = SUBJ[isl.subj];
-  const res = S.answer(q, ok, performance.now() - isl.t0);
+  const res = S.answer(q, ok, performance.now() - isl.t0, q.opts[k]);
   asked++;
   $("qopts").querySelectorAll("button").forEach((b, j) => { b.classList.remove("sel"); b.classList.toggle("ok", j === ci); b.classList.toggle("no", j === k && !ok); b.classList.toggle("dim", j !== ci && j !== k); });
   $("qbar").classList.add("done");

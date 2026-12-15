@@ -117,7 +117,7 @@ function answerRescue(i) {
   if (!resq || resq.done) return;
   resq.done = true;
   const q = resq.q, ok = q.opts[i] === q.a, ci = q.opts.indexOf(q.a);
-  const res = H.answer(q, ok, performance.now() - resq.t0); saves.n++;
+  const res = H.answer(q, ok, performance.now() - resq.t0, q.opts[i]); saves.n++;
   $("rqo").querySelectorAll("button").forEach((b, k) => { b.classList.toggle("ok", k === ci); b.classList.toggle("no", k === i && !ok); b.classList.toggle("dim", k !== ci && k !== i); });
   if (ok) {
     saves.ok++; SND.ok();

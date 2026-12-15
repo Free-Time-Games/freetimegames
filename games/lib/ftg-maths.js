@@ -124,8 +124,9 @@
         if (!arguments[1] && L > 1 && Math.random() < 0.2) L--; // a little review from the level below
         let q = null;
         for (let g = 0; g < 30; g++) {
-          const c = pick(genFor(L))();
+          const gs = genFor(L), gi = Math.floor(Math.random() * gs.length), c = gs[gi]();
           if (!c) continue;
+          c.gen = gi; // which kind of question it is, so Camp Kanga Classroom can name the skill
           q = c; if (!recent.includes(c.q)) break;
         }
         recent.push(q.q); if (recent.length > 12) recent.shift();
@@ -182,4 +183,7 @@
   }
 
   window.FTGMaths = { create, panel, register, levels: 12, start: START, util: { ri, pick, shuffle, mq } };
+  // Camp Kanga Classroom (classroom/): while a teacher's session is running, the page around the game picks the subjects
+  // and levels and records each answer. On the public site there is no CKClass, so this does nothing.
+  try { if (window.parent !== window && window.parent.CKClass) window.parent.CKClass.attach(window.FTGMaths, window); } catch (e) {}
 })();
