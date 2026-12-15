@@ -130,6 +130,7 @@ body.touch.flying #hud .keys{display:none}
 .prev{display:flex;justify-content:center;background:linear-gradient(#bfeaff,#e6f7ff 70%,#9fd77a 70%,#7cc25a);border-bottom:2px solid #e1e5f7}
 .prev canvas{width:300px;height:150px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.ghead{grid-column:1/-1;margin:8px 0 0;font:700 19px/1.2 Fredoka,sans-serif;color:var(--ink)}
 .item{border-radius:16px;background:#f6f7fd;padding:10px;display:flex;flex-direction:column;gap:6px;border:3px solid transparent;position:relative}
 .item.eq{border-color:#22c06b;background:#effbf3}
 .item .top{display:flex;gap:10px;align-items:center}
@@ -156,7 +157,7 @@ body.touch.flying #hud .keys{display:none}
 .toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;background:#fff;border-radius:16px;padding:10px 18px;font:700 18px var(--ftg-head,Fredoka);box-shadow:var(--sh);animation:tin 2.6s forwards;pointer-events:none;text-align:center}
 @keyframes tin{0%{opacity:0;transform:translate(-50%,-10px)}10%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
 .tabs button[aria-pressed="true"]{box-shadow:0 3px 0 #2236b6}
-@media (max-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}.item canvas{height:76px}.tabs{gap:4px;padding:8px}.tabs button{font-size:13px;padding:7px 8px}#hud .fuel{font-size:13px}#hud .chg span{font-size:13px}}
+@media (max-width:560px){.item .top{gap:6px}.item .top h3{font-size:16px}.grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}.item canvas{height:76px}.tabs{gap:4px;padding:8px}.tabs button{font-size:13px;padding:7px 8px}#hud .fuel{font-size:13px}#hud .chg span{font-size:13px}}
 @media (max-height:620px){.prev canvas{width:220px;height:110px}.tabs{padding:6px 10px}.tabs button{padding:6px 9px}}
 @media (max-width:560px){.qopts{grid-template-columns:1fr 1fr}.qopts.three{grid-template-columns:1fr}.qopts button{min-height:56px}#hud .dist{font-size:32px}#endRun,#hud .side{top:46px}.prev canvas{width:240px;height:120px}}
 @media (max-height:560px){.qtext{font-size:20px;margin:2px}.qpic{font-size:28px}.qopts button{min-height:46px}.say{top:44px}}
@@ -692,35 +693,50 @@ const store = {
 /* ---------- shop catalogue ---------- */
 const TANK_NAME = { 1.5: "Small", 2.5: "Medium", 3.5: "Big", 4.6: "Large", 6: "Huge", 7.5: "Jumbo", 9: "Mega", 11: "Giant" };
 const UPG = [
-  { id: "shoes", ic: "👟", name: "Push power", d: "Faster shoes for a harder push. Every run starts faster.", p: [0, 80, 200, 420, 800, 1500, 2600], v: [1, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9], f: (v) => `×${v.toFixed(2)} push` },
-  { id: "brain", ic: "🧠", name: "Brain boost", d: "Answer MORE questions before each run. Every extra right answer adds more power!", p: [0, 350, 1500], v: [3, 4, 5], f: (v) => `${v} questions a run` },
-  { id: "ramp", ic: "📐", name: "Bigger ramp", d: "A taller, steeper ramp sends you higher.", p: [0, 120, 300, 650, 1300, 2400], v: [[2.5, 26], [3.5, 29], [4.6, 32], [5.8, 35], [7.1, 38], [8.6, 42]], f: (v) => `${v[0]} m tall, ${v[1]}°` },
-  { id: "wheels", ic: "⚙️", name: "Smooth bearings", d: "Oiled-up bearings make any wheels roll further before you stop.", p: [0, 100, 260, 560, 1100, 2000], v: [0.3, 0.24, 0.19, 0.15, 0.11, 0.08], f: (v) => `rolls ${(0.3 / v).toFixed(1)}× as far` },
-  { id: "rocket", ic: "⛽", name: "Fuel tank", d: "Fuel for your booster (a rocket to start with). Hold Space (or 🚀) for a boost. Bigger tanks hold more fuel and push harder. Swap boosters in the Boosters tab.", p: [0, 200, 450, 900, 1700, 3000, 4500, 6500, 9000], v: [[0, 0], [1.5, 12], [2.5, 15], [3.5, 18], [4.6, 21], [6, 24], [7.5, 26], [9, 28], [11, 30]], f: (v) => (v[0] ? `${TANK_NAME[v[0]] || "Big"} tank: ${v[0]} s of fuel` : "No booster yet") },
-  { id: "cans", ic: "🛢️", name: "Jerry cans", d: "The fuel cans you grab in the air top up more fuel. Needs a Fuel tank.", p: [0, 180, 450, 1000], v: [1.2, 1.8, 2.5, 3.5], f: (v) => `+${v} s of fuel a can` },
-  { id: "aero", ic: "🌬️", name: "Wind cheater", d: "A sleeker shape that slices through the air, so you keep your speed for longer.", p: [0, 220, 550, 1200, 2400], v: [1, 0.88, 0.76, 0.64, 0.52], f: (v) => (v < 1 ? `${Math.round((1 - v) * 100)}% less air drag` : "Normal air drag") },
-  { id: "feathers", ic: "🪶", name: "Spare feathers", d: "Extra flaps every run for wings that flap (Feather, Bee, Bat, Eagle, Dragon and Angel wings).", p: [0, 250, 700, 1500, 2800], v: [0, 2, 4, 7, 10], f: (v) => (v ? `+${v} flaps a run` : "No spare flaps yet") },
-  { id: "belt", ic: "🧰", name: "Gadget belt", d: "Extra uses for gadgets that run out: balloons, pogo stick, spring boots, turbo horn and jetpack.", p: [0, 300, 800, 1600], v: [0, 1, 2, 4], f: (v) => (v ? `+${v} gadget use${v > 1 ? "s" : ""} a run` : "No extra uses yet") },
-  { id: "stars", ic: "🌟", name: "Star catcher", d: "Every star you grab in the air is worth more coins.", p: [0, 200, 600, 1400], v: [25, 35, 50, 75], f: (v) => `${v} coins a star` },
-  { id: "spin", ic: "🌀", name: "Spin bearings", d: "Flip faster in the air, so you can fit in double and triple flips.", p: [0, 90, 220, 480, 900, 1600], v: [280, 340, 400, 470, 540, 610], f: (v) => `${v}° a second` },
-  { id: "susp", ic: "🛬", name: "Landing gear", d: "Springier suspension. Less bouncing, and messy landings are less likely to crash.", p: [0, 110, 280, 600, 1150, 2100], v: [[24, 8], [30, 9], [36, 10], [42, 11], [48, 12], [55, 13]], f: (v) => `lands up to ${v[0]}° off` },
-  { id: "hint", ic: "🍀", name: "Lucky hints", d: "Each run you can use hints that cross out a wrong answer.", p: [0, 150, 500, 1200], v: [0, 1, 2, 3], f: (v) => (v ? `${v} hint${v > 1 ? "s" : ""} a run` : "No hints yet") },
-  { id: "second", ic: "🔁", name: "Second go", d: "Have another go at a question you got wrong (for half power).", p: [0, 250, 900], v: [0, 1, 2], f: (v) => (v ? `${v} second go${v > 1 ? "es" : ""} a run` : "No second goes yet") },
-  { id: "quick", ic: "⚡", name: "Quick thinker", d: "Answer right AND quickly for bonus power.", p: [0, 180, 600, 1400], v: [0.25, 0.35, 0.45, 0.6], f: (v) => `+${Math.round(v * 100)}% for quick answers` },
-  { id: "magnet", ic: "🧲", name: "Coin magnet", d: "Pulls in coins, stars and fuel cans that you fly near.", p: [0, 150, 400, 900, 1800], v: [0, 2, 3.5, 5, 7], f: (v) => (v ? `${v} m pull` : "No magnet yet") },
-  { id: "piggy", ic: "🐷", name: "Piggy bank", d: "Earn more coins from every run.", p: [0, 300, 800, 1700, 3200], v: [1, 1.2, 1.4, 1.7, 2], f: (v) => `×${v} coins` }
+  { id: "shoes", g: "speed", ic: "👟", name: "Push power", d: "Faster shoes for a harder push. Every run starts faster.", p: [0, 80, 220, 660, 2200, 8000, 26000], v: [1, 1.15, 1.3, 1.45, 1.6, 1.75, 1.9], f: (v) => `×${v.toFixed(2)} push` },
+  { id: "brain", g: "brain", ic: "🧠", name: "Brain boost", d: "Answer MORE questions before each run. Every extra right answer adds more power!", p: [0, 550, 15000], v: [3, 4, 5], f: (v) => `${v} questions a run` },
+  { id: "ramp", g: "speed", ic: "📐", name: "Bigger ramp", d: "A taller, steeper ramp sends you higher.", p: [0, 120, 370, 1400, 6100, 24000], v: [[2.5, 26], [3.5, 29], [4.6, 32], [5.8, 35], [7.1, 38], [8.6, 42]], f: (v) => `${v[0]} m tall, ${v[1]}°` },
+  { id: "wheels", g: "speed", ic: "⚙️", name: "Smooth bearings", d: "Oiled-up bearings make any wheels roll further before you stop.", p: [0, 100, 320, 1200, 5200, 20000], v: [0.3, 0.24, 0.19, 0.15, 0.11, 0.08], f: (v) => `rolls ${(0.3 / v).toFixed(1)}× as far` },
+  { id: "rocket", g: "fuel", ic: "⛽", name: "Fuel tank", d: "Fuel for your booster (a rocket to start with). Hold Space (or 🚀) for a boost. Bigger tanks hold more fuel and push harder. Swap boosters in the Boosters tab.", p: [0, 200, 470, 1100, 2700, 7100, 17500, 41000, 90000], v: [[0, 0], [1.5, 12], [2.5, 15], [3.5, 18], [4.6, 21], [6, 24], [7.5, 26], [9, 28], [11, 30]], f: (v) => (v[0] ? `${TANK_NAME[v[0]] || "Big"} tank: ${v[0]} s of fuel` : "No booster yet") },
+  { id: "cans", g: "fuel", ic: "🛢️", name: "Jerry cans", d: "Spare fuel strapped to the back, on top of your tank. There are no refills on the road, so every drop counts! Needs a Fuel tank.", p: [0, 200, 1300, 10000], v: [0, 0.7, 1.5, 2.5], f: (v) => (v ? `+${v} s of fuel a run` : "No spare fuel yet") },
+  { id: "aero", g: "speed", ic: "🌬️", name: "Wind cheater", d: "A sleeker shape that slices through the air, so you keep your speed for longer.", p: [0, 230, 860, 4600, 24000], v: [1, 0.88, 0.76, 0.64, 0.52], f: (v) => (v < 1 ? `${Math.round((1 - v) * 100)}% less air drag` : "Normal air drag") },
+  { id: "feathers", g: "air", ic: "🪶", name: "Spare feathers", d: "Extra flaps every run for wings that flap (Feather, Bee, Bat, Eagle, Dragon and Angel wings).", p: [0, 260, 1100, 5800, 28000], v: [0, 2, 4, 7, 10], f: (v) => (v ? `+${v} flaps a run` : "No spare flaps yet") },
+  { id: "belt", g: "air", ic: "🧰", name: "Gadget belt", d: "Extra uses for every gadget that runs out, from umbrellas to jetpacks.", p: [0, 330, 2200, 16000], v: [0, 1, 2, 4], f: (v) => (v ? `+${v} gadget use${v > 1 ? "s" : ""} a run` : "No extra uses yet") },
+  { id: "stars", g: "coin", ic: "🌟", name: "Star catcher", d: "Every star you grab in the air is worth more coins.", p: [0, 220, 1700, 14000], v: [25, 35, 50, 75], f: (v) => `${v} coins a star` },
+  { id: "spin", g: "air", ic: "🌀", name: "Spin bearings", d: "Flip faster in the air, so you can fit in double and triple flips.", p: [0, 90, 270, 1000, 4200, 16000], v: [280, 340, 400, 470, 540, 610], f: (v) => `${v}° a second` },
+  { id: "susp", g: "air", ic: "🛬", name: "Landing gear", d: "Springier suspension. Less bouncing, and messy landings are less likely to crash.", p: [0, 110, 340, 1300, 5400, 21000], v: [[24, 8], [30, 9], [36, 10], [42, 11], [48, 12], [55, 13]], f: (v) => `lands up to ${v[0]}° off` },
+  { id: "hint", g: "brain", ic: "🍀", name: "Lucky hints", d: "Each run you can use hints that cross out a wrong answer.", p: [0, 170, 1400, 12000], v: [0, 1, 2, 3], f: (v) => (v ? `${v} hint${v > 1 ? "s" : ""} a run` : "No hints yet") },
+  { id: "second", g: "brain", ic: "🔁", name: "Second go", d: "Have another go at a question you got wrong (for half power).", p: [0, 390, 9000], v: [0, 1, 2], f: (v) => (v ? `${v} second go${v > 1 ? "es" : ""} a run` : "No second goes yet") },
+  { id: "quick", g: "brain", ic: "⚡", name: "Quick thinker", d: "Answer right AND quickly for bonus power.", p: [0, 200, 1700, 14000], v: [0.25, 0.35, 0.45, 0.6], f: (v) => `+${Math.round(v * 100)}% for quick answers` },
+  { id: "magnet", g: "coin", ic: "🧲", name: "Coin magnet", d: "Pulls in coins and stars that you fly near.", p: [0, 160, 630, 3500, 18000], v: [0, 2, 3.5, 5, 7], f: (v) => (v ? `${v} m pull` : "No magnet yet") },
+  { id: "kicker", g: "speed", ic: "💢", name: "Ramp kicker", d: "A giant spring at the top of the ramp gives you one extra shove at take-off.", p: [0, 160, 520, 2100, 8900, 34000], v: [0, 1.2, 2.4, 3.6, 4.8, 6], f: (v) => (v ? `+${Math.round(v * 3.6)} km/h at take-off` : "No kicker yet") },
+  { id: "turbo", g: "speed", ic: "⏩", name: "Turbo strips", d: "The yellow boost strips on the track push you harder.", p: [0, 220, 1500, 13000], v: [9, 11, 13, 15], f: (v) => `+${Math.round(v * 3.6)} km/h a strip` },
+  { id: "guards", g: "speed", ic: "🟤", name: "Mud guards", d: "Mud slides right off, so it slows you down less.", p: [0, 160, 1100, 9000], v: [1, 0.7, 0.45, 0.2], f: (v) => (v < 1 ? `${Math.round((1 - v) * 100)}% less mud drag` : "Mud slows you right down") },
+  { id: "saver", g: "fuel", ic: "💧", name: "Fuel saver", d: "A clever engine tune-up squeezes more push out of every drop of fuel.", p: [0, 360, 1400, 7700, 38000], v: [1, 1.08, 1.16, 1.24, 1.32], f: (v) => (v > 1 ? `+${Math.round((v - 1) * 100)}% push from every tank` : "Normal fuel use") },
+  { id: "jetcell", g: "fuel", ic: "🔋", name: "Jet cells", d: "Extra jet time for Jet wings.", p: [0, 440, 2800, 22000], v: [0, 2, 4, 7], f: (v) => (v ? `+${v} s of wing jets a run` : "No jet cells yet") },
+  { id: "wax", g: "air", ic: "🕯️", name: "Wing wax", d: "Polished wings glide better. Works on every pair of wings.", p: [0, 310, 1300, 6900, 35000], v: [1, 1.06, 1.12, 1.18, 1.25], f: (v) => (v > 1 ? `+${Math.round((v - 1) * 100)}% glide` : "Dusty old wings") },
+  { id: "coils", g: "air", ic: "➰", name: "Spare springs", d: "Extra big boings every run for Bounce pads.", p: [0, 280, 1900, 16000], v: [0, 4, 8, 14], f: (v) => (v ? `+${v} boings a run` : "No spare springs yet") },
+  { id: "cage", g: "air", ic: "🛡️", name: "Slippery bumper", d: "When you crash, your cart tumbles and slides further before it stops.", p: [0, 170, 1300, 11000], v: [1, 0.7, 0.48, 0.3], f: (v) => (v < 1 ? `slides ${(1 / v).toFixed(1)}× as far after a crash` : "Crashes stop you quickly") },
+  { id: "hot", g: "brain", ic: "🔥", name: "Hot streak", d: "Get EVERY question right before a run for a big burst of extra power.", p: [0, 280, 2100, 18000], v: [0, 0.08, 0.16, 0.25], f: (v) => (v ? `+${Math.round(v * 100)}% power when they're all right` : "No streak bonus yet") },
+  { id: "time", g: "brain", ic: "⏰", name: "Thinking time", d: "More time to earn the quick answer bonus.", p: [0, 220, 1700, 13000], v: [0.6, 0.7, 0.8, 0.95], f: (v) => (v > 0.6 ? `+${Math.round((v / 0.6 - 1) * 100)}% time for quick answers` : "Normal quick time") },
+  { id: "coach", g: "coin", ic: "🤸", name: "Trick coach", d: "All your flips, Supermans and perfect landings score more points.", p: [0, 210, 860, 5000, 26000], v: [1, 1.15, 1.3, 1.5, 1.75], f: (v) => `×${v} trick points` },
+  { id: "polish", g: "coin", ic: "🪙", name: "Coin polish", d: "Shiny coins are worth more when you grab them in the air.", p: [0, 390, 3300, 28000], v: [1, 2, 3, 4], f: (v) => `${v} coin${v > 1 ? "s" : ""} each` },
+  { id: "popper", g: "coin", ic: "📌", name: "Balloon popper", d: "Balloons are stuffed with extra coins.", p: [0, 200, 1400, 12000], v: [5, 10, 18, 30], f: (v) => `${v} coins a balloon` },
+  { id: "map", g: "coin", ic: "🗺️", name: "Explorer's map", d: "Earn bonus coins for every new land you reach in a run.", p: [0, 310, 1400, 7700, 40000], v: [0, 20, 45, 80, 130], f: (v) => (v ? `+${v} coins a land` : "No map yet") },
+  { id: "piggy", g: "coin", ic: "🐷", name: "Piggy bank", d: "Earn more coins from every run.", p: [0, 310, 1300, 6500, 32000], v: [1, 1.2, 1.4, 1.7, 2], f: (v) => `×${v} coins` }
 ];
+const UPG_GROUPS = [["speed", "🏁 Speed"], ["fuel", "⛽ Fuel and boosters"], ["air", "🪽 Flying and landing"], ["brain", "🧠 Brain power"], ["coin", "🪙 Coins and points"]];
 const UP = Object.fromEntries(UPG.map((u) => [u.id, u]));
 const CARTS = [
   { id: "billy", name: "Billy cart", p: 0, bonus: 0, d: "The classic: a plank, a crate and pram wheels." },
-  { id: "barrow", name: "Wheelbarrow", p: 250, bonus: 5, d: "Borrowed from the vegie patch." },
-  { id: "bin", name: "Wheelie bin", p: 450, bonus: 10, d: "Bin night has never been this fast." },
-  { id: "tub", name: "Bathtub", p: 700, bonus: 15, d: "Squeaky clean and very fast." },
-  { id: "esky", name: "Esky", p: 900, bonus: 20, d: "Keeps your snacks cold at 50 km/h." },
-  { id: "canoe", name: "Canoe", p: 1200, bonus: 25, d: "Who needs water?" },
-  { id: "couch", name: "Couch", p: 1600, bonus: 30, d: "The comfiest crash you'll ever have." },
-  { id: "rocketship", name: "Rocket ship", p: 2500, bonus: 35, d: "3, 2, 1... blast!" },
-  { id: "throne", name: "Golden throne", p: 4000, bonus: 50, d: "Fit for the ruler of the hill." }
+  { id: "barrow", name: "Wheelbarrow", p: 260, bonus: 5, d: "Borrowed from the vegie patch." },
+  { id: "bin", name: "Wheelie bin", p: 490, bonus: 10, d: "Bin night has never been this fast." },
+  { id: "tub", name: "Bathtub", p: 850, bonus: 15, d: "Squeaky clean and very fast." },
+  { id: "esky", name: "Esky", p: 1200, bonus: 20, d: "Keeps your snacks cold at 50 km/h." },
+  { id: "canoe", name: "Canoe", p: 2000, bonus: 25, d: "Who needs water?" },
+  { id: "couch", name: "Couch", p: 3400, bonus: 30, d: "The comfiest crash you'll ever have." },
+  { id: "rocketship", name: "Rocket ship", p: 9300, bonus: 35, d: "3, 2, 1... blast!" },
+  { id: "throne", name: "Golden throne", p: 32000, bonus: 50, d: "Fit for the ruler of the hill." }
 ];
 const PAINTS = [
   { id: "red", name: "Fire-truck red", p: 0, c: "#ff4f4f" }, { id: "blue", name: "Ocean blue", p: 40, c: "#3d7bff" },
@@ -764,14 +780,14 @@ const WHEELS = [
   { id: "pram", name: "Pram wheels", p: 0, d: "Trusty old pram wheels. They do the job." },
   { id: "square", name: "Square wheels", p: 60, d: "Why? Because it's hilarious. Bumpy, slow and very silly.", sq: 1, crr: 1.7 },
   { id: "bike", name: "Bike wheels", p: 180, d: "Big skinny bike wheels. They roll a little further and soak up small bumps.", r: 0.42, crr: 0.85, tol: 4 },
-  { id: "skate", name: "Skate wheels", p: 300, d: "Tiny slippery wheels that roll for ages, but bumps can tip you.", r: 0.18, crr: 0.55, tol: -6, lift: 0 },
-  { id: "monster", name: "Monster tyres", p: 700, d: "Giant squishy tyres soak up hard landings and plough through mud.", r: 0.5, k: 270, dm: 1.6, crr: 1.05, tol: 15, mud: 0.15 },
-  { id: "bouncy", name: "Bounce pads", p: 900, d: "Big springs instead of wheels! Every landing sends you boinging along. Bounces score points.", r: 0.34, k: 420, dm: 0.34, crr: 0.8, tol: 12, bounce: 1, lift: 0.3 },
-  { id: "skis", name: "Skis", p: 1100, d: "Slide like a ski racer. Super slippery, and even faster on snow.", r: 0.1, crr: 0.42, snow: 0.35, ski: 1, lift: 0 },
-  { id: "treads", name: "Tank treads", p: 1500, d: "A rumbling caterpillar track. Grippy, steady and very hard to tip.", r: 0.28, crr: 1.2, tol: 22, mid: 1, mud: 0.3 },
-  { id: "slicks", name: "Racing slicks", p: 2000, d: "Smooth racing tyres that roll for ages on dirt. Mud sticks to them like glue though!", crr: 0.32, mud: 1.5, tol: -3 },
-  { id: "hover", name: "Hover pads", p: 2600, d: "Float on a cushion of air. Mud can't touch you and landings are soft.", r: 0.62, k: 150, dm: 0.9, crr: 0.25, tol: 25, mud: 0, hover: 1, lift: 0.4 },
-  { id: "goldrim", name: "Golden rims", p: 4000, d: "Solid gold and super smooth. +15% coins every run.", crr: 0.7, coins: 15 }
+  { id: "skate", name: "Skate wheels", p: 310, d: "Tiny slippery wheels that roll for ages, but bumps can tip you.", r: 0.18, crr: 0.55, tol: -6, lift: 0 },
+  { id: "monster", name: "Monster tyres", p: 850, d: "Giant squishy tyres soak up hard landings and plough through mud.", r: 0.5, k: 270, dm: 1.6, crr: 1.05, tol: 15, mud: 0.15 },
+  { id: "bouncy", name: "Bounce pads", p: 1200, d: "Big springs instead of wheels! Landings send you boinging along and score points. 12 big boings a run, then the springs go flat.", r: 0.34, k: 420, dm: 0.34, crr: 0.8, tol: 12, bounce: 1, boings: 12, lift: 0.3 },
+  { id: "skis", name: "Skis", p: 1700, d: "Slide like a ski racer. Super slippery, and even faster on snow.", r: 0.1, crr: 0.42, snow: 0.35, ski: 1, lift: 0 },
+  { id: "treads", name: "Tank treads", p: 3000, d: "A rumbling caterpillar track. Grippy, steady and very hard to tip.", r: 0.28, crr: 1.2, tol: 22, mid: 1, mud: 0.3 },
+  { id: "slicks", name: "Racing slicks", p: 5500, d: "Smooth racing tyres that roll for ages on dirt. Mud sticks to them like glue though!", crr: 0.32, mud: 1.5, tol: -3 },
+  { id: "hover", name: "Hover pads", p: 10500, d: "Float on a cushion of air. Mud can't touch you and landings are soft.", r: 0.62, k: 150, dm: 0.9, crr: 0.25, tol: 25, mud: 0, hover: 1, lift: 0.4 },
+  { id: "goldrim", name: "Golden rims", p: 32000, d: "Solid gold and super smooth. +15% coins every run.", crr: 0.7, coins: 15 }
 ];
 /* wings: gl glide, dr how much falling turns into forward speed,
    flaps (press ↓ in the air; this many for the WHOLE run, so you can't flap forever),
@@ -779,44 +795,44 @@ const WHEELS = [
 const WINGS = [
   { id: "none", name: "No wings", p: 0, gl: 0 },
   { id: "paper", name: "Paper plane", p: 150, gl: 0.15, dr: 0.4, d: "Folded from last week's homework. A little bit of glide." },
-  { id: "cardboard", name: "Cardboard wings", p: 350, gl: 0.24, dr: 0.5, d: "Box wings held on with tape. Surprisingly floaty!" },
-  { id: "kite", name: "Kite wings", p: 500, gl: 0.3, dr: 0.5, d: "A colourful kite on each side. Steady and floaty." },
-  { id: "feather", name: "Feather wings", p: 700, gl: 0.33, dr: 0.55, flaps: 6, d: "Real flappers! Press ↓ in the air to flap. 6 flaps a run, so save them for when you need them." },
-  { id: "bee", name: "Bee wings", p: 900, gl: 0.2, dr: 0.4, flaps: 14, d: "Tiny buzzy wings. Not much glide, but 14 flaps a run!" },
-  { id: "butterfly", name: "Butterfly wings", p: 1000, gl: 0.5, dr: 0.3, d: "Huge and gentle. You float down slowly like a leaf." },
-  { id: "bat", name: "Bat wings", p: 1300, gl: 0.35, dr: 0.6, flaps: 10, d: "Spooky AND useful. 10 flaps a run." },
-  { id: "glider", name: "Glider wings", p: 1800, gl: 0.55, dr: 0.85, d: "Long, sleek wings that turn falling into speed. Keep level to soar!" },
-  { id: "eagle", name: "Eagle wings", p: 2200, gl: 0.5, dr: 0.8, flaps: 8, d: "Soar like a wedge-tailed eagle. Great glide and 8 flaps a run." },
-  { id: "jetwing", name: "Jet wings", p: 2600, gl: 0.45, dr: 0.7, thrust: 4, jet: 9, d: "Wings with little jets that fire for up to 3 seconds each jump, until their 9 seconds of jet fuel run out." },
-  { id: "dragon", name: "Dragon wings", p: 3500, gl: 0.6, dr: 0.75, flaps: 16, d: "Mighty wings. 16 flaps a run!" },
-  { id: "angel", name: "Angel wings", p: 5000, gl: 0.75, dr: 0.9, flaps: 8, d: "The floatiest wings of all, with 8 heavenly flaps a run." }
+  { id: "cardboard", name: "Cardboard wings", p: 360, gl: 0.24, dr: 0.5, d: "Box wings held on with tape. Surprisingly floaty!" },
+  { id: "kite", name: "Kite wings", p: 540, gl: 0.3, dr: 0.5, d: "A colourful kite on each side. Steady and floaty." },
+  { id: "feather", name: "Feather wings", p: 800, gl: 0.33, dr: 0.55, flaps: 6, d: "Real flappers! Press ↓ in the air to flap. 6 flaps a run, so save them for when you need them." },
+  { id: "bee", name: "Bee wings", p: 1100, gl: 0.2, dr: 0.4, flaps: 14, d: "Tiny buzzy wings. Not much glide, but 14 flaps a run!" },
+  { id: "butterfly", name: "Butterfly wings", p: 1300, gl: 0.5, dr: 0.3, d: "Huge and gentle. You float down slowly like a leaf." },
+  { id: "bat", name: "Bat wings", p: 1900, gl: 0.35, dr: 0.6, flaps: 10, d: "Spooky AND useful. 10 flaps a run." },
+  { id: "glider", name: "Glider wings", p: 3400, gl: 0.55, dr: 0.85, d: "Long, sleek wings that turn falling into speed. Keep level to soar!" },
+  { id: "eagle", name: "Eagle wings", p: 5200, gl: 0.5, dr: 0.8, flaps: 8, d: "Soar like a wedge-tailed eagle. Great glide and 8 flaps a run." },
+  { id: "jetwing", name: "Jet wings", p: 7500, gl: 0.45, dr: 0.7, thrust: 4, jet: 9, d: "Wings with little jets that fire for up to 3 seconds each jump, until their 9 seconds of jet fuel run out." },
+  { id: "dragon", name: "Dragon wings", p: 15500, gl: 0.6, dr: 0.75, flaps: 16, d: "Mighty wings. 16 flaps a run!" },
+  { id: "angel", name: "Angel wings", p: 40000, gl: 0.75, dr: 0.9, flaps: 8, d: "The floatiest wings of all, with 8 heavenly flaps a run." }
 ];
 /* boosters burn the fuel from the Fuel tank upgrade. Total push from a full tank is th ÷ burn
    (rocket = 1). Cheap boosters push gently, dear ones push hard. */
 const BOOSTS = [
   { id: "rocket", name: "Rocket", p: 0, th: 1, burn: 1, d: "Hold Space for a steady push." },
-  { id: "fan", name: "Leaf blower fan", p: 250, th: 0.55, burn: 0.4, d: "A gentle push that sips fuel, so it lasts over twice as long." },
-  { id: "bottle", name: "Water rocket", p: 500, th: 0.8, burn: 0.6, d: "A pumped-up bottle rocket. A bit gentler than a rocket, but it squeezes more out of every drop." },
-  { id: "jet", name: "Jet engine", p: 900, th: 1.6, burn: 1.6, d: "WHOOSH! Much stronger, but it gulps fuel." },
-  { id: "fireworks", name: "Firework pack", p: 1200, burst: 3, d: "Tap Space for a big BANG. Three bangs a tank." },
-  { id: "soda", name: "Fizzy soda", p: 1600, big: 1, d: "Shake it up! One tap empties the bottle in a giant fizzy blast." },
-  { id: "twin", name: "Twin rockets", p: 3000, th: 2.4, burn: 2, d: "Double the rockets, double the fun. Burns fuel twice as fast." },
-  { id: "nitro", name: "Nitro tanks", p: 4500, th: 3.2, burn: 2.4, d: "Purple-flame NITRO! The strongest push in the shop." }
+  { id: "fan", name: "Leaf blower fan", p: 260, th: 0.55, burn: 0.4, d: "A gentle push that sips fuel, so it lasts over twice as long." },
+  { id: "bottle", name: "Water rocket", p: 540, th: 0.8, burn: 0.6, d: "A pumped-up bottle rocket. A bit gentler than a rocket, but it squeezes more out of every drop." },
+  { id: "jet", name: "Jet engine", p: 1200, th: 1.6, burn: 1.6, d: "WHOOSH! Much stronger, but it gulps fuel." },
+  { id: "fireworks", name: "Firework pack", p: 1800, burst: 3, d: "Tap Space for a big BANG. Three bangs a tank." },
+  { id: "soda", name: "Fizzy soda", p: 3000, big: 1, d: "Shake it up! One tap empties the bottle in a giant fizzy blast." },
+  { id: "twin", name: "Twin rockets", p: 12500, th: 2.4, burn: 2, d: "Double the rockets, double the fun. Burns fuel twice as fast." },
+  { id: "nitro", name: "Nitro tanks", p: 36000, th: 3.2, burn: 2.4, d: "Purple-flame NITRO! The strongest push in the shop." }
 ];
 /* gadgets: press ↓ (or the ⬇ button) to use, unless they work by themselves.
-   uses: how many times a RUN (the Gadget belt adds more). The rest work once a jump. */
+   uses: how many times a RUN (the Gadget belt adds more). Nothing recharges mid-run. */
 const GADGETS = [
   { id: "none", name: "No gadget", p: 0 },
-  { id: "umbrella", name: "Umbrella", p: 300, ic: "☂️", d: "Press ↓ in the air to pop it open and drift down a bit slower. Once a jump." },
-  { id: "gyro", name: "Gyro wheel", p: 400, ic: "🌀", d: "Gently levels the cart in the air when you're not flipping. Works by itself." },
-  { id: "anvil", name: "Anvil", p: 500, ic: "🔨", d: "Press ↓ in the air to SLAM down fast. Slam landings never crash and score points. Once a jump." },
-  { id: "pogo", name: "Pogo stick", p: 600, ic: "🦘", uses: 12, unit: "pogo jumps", d: "Press ↓ on the ground to jump! Great for getting over hills. 12 jumps a run." },
-  { id: "horn", name: "Turbo horn", p: 700, ic: "📯", uses: 3, unit: "honks", d: "Press ↓ for a giant HONK that blasts you forward, on the ground or in the air. 3 honks a run." },
-  { id: "chute", name: "Parachute", p: 800, ic: "🪂", d: "Press ↓ in the air to float down gently. Once a jump." },
-  { id: "balloons", name: "Balloon bunch", p: 1200, ic: "🎈", uses: 3, unit: "balloons", d: "Press ↓ in the air to float UP for 2 seconds. 3 floats a run." },
-  { id: "airbag", name: "Airbag", p: 1500, ic: "🛟", d: "Saves you from one crash every run. Works by itself." },
-  { id: "springs", name: "Spring boots", p: 2200, ic: "🥾", uses: 14, unit: "boings", d: "Press ↓ to jump on the ground, then once more in the air for a double jump! 14 boings a run." },
-  { id: "jetpack", name: "Jetpack", p: 3000, ic: "🎒", uses: 4, unit: "blasts", d: "Press ↓ in the air for a big blast up and forward. 4 blasts a run." }
+  { id: "umbrella", name: "Umbrella", p: 320, ic: "☂️", uses: 8, unit: "brollies", d: "Press ↓ in the air to pop it open and drift down a bit slower. 8 a run." },
+  { id: "gyro", name: "Gyro wheel", p: 450, ic: "🌀", d: "Gently levels the cart in the air when you're not flipping. Works by itself." },
+  { id: "anvil", name: "Anvil", p: 600, ic: "🔨", uses: 8, unit: "slams", d: "Press ↓ in the air to SLAM down fast. Slam landings never crash and score points. 8 slams a run." },
+  { id: "pogo", name: "Pogo stick", p: 770, ic: "🦘", uses: 12, unit: "pogo jumps", d: "Press ↓ on the ground to jump! Great for getting over hills. 12 jumps a run." },
+  { id: "horn", name: "Turbo horn", p: 970, ic: "📯", uses: 3, unit: "honks", d: "Press ↓ for a giant HONK that blasts you forward, on the ground or in the air. 3 honks a run." },
+  { id: "chute", name: "Parachute", p: 1200, ic: "🪂", uses: 5, unit: "chutes", d: "Press ↓ in the air to float down gently. 5 chutes a run." },
+  { id: "balloons", name: "Balloon bunch", p: 2500, ic: "🎈", uses: 3, unit: "balloons", d: "Press ↓ in the air to float UP for 2 seconds. 3 floats a run." },
+  { id: "airbag", name: "Airbag", p: 4100, ic: "🛟", d: "Saves you from one crash every run. Works by itself." },
+  { id: "springs", name: "Spring boots", p: 10500, ic: "🥾", uses: 14, unit: "boings", d: "Press ↓ to jump on the ground, then once more in the air for a double jump! 14 boings a run." },
+  { id: "jetpack", name: "Jetpack", p: 24000, ic: "🎒", uses: 4, unit: "blasts", d: "Press ↓ in the air for a big blast up and forward. 4 blasts a run." }
 ];
 const LOOKS = { cart: CARTS, paint: PAINTS, rider: RIDERS, hat: HATS, trail: TRAILS, flag: FLAGS, wheel: WHEELS, wing: WINGS, boost: BOOSTS, gadget: GADGETS };
 const partOf = (slot, look) => { const l = LOOKS[slot], id = (look || S.eq)[slot]; return l.find((x) => x.id === id) || l[0]; };
@@ -866,8 +882,8 @@ const MISSIONS = [
   { id: "galaxy", t: "Reach the Rainbow Galaxy 🌈 (8 km)", r: 30000, c: (s) => s.lands.includes("galaxy") },
   { id: "d9999", t: "Go 10 km and enter the uncharted lands 🧭", r: 50000, c: (s) => s.dist >= 10000 },
   { id: "wild5", t: "Explore 5 uncharted lands in one run", r: 60000, c: (s) => s.wilds >= 5 },
-  { id: "d20k", t: "Go 20 km. Legend of legends!", r: 80000, c: (s) => s.dist >= 20000 },
-  { id: "d42k", t: "Roll a marathon: 42.2 km 🏅", r: 150000, c: (s) => s.dist >= 42200 }
+  { id: "d15k", t: "Go 15 km", r: 80000, c: (s) => s.dist >= 15000 },
+  { id: "d20k", t: "Go 20 km. Legend of legends! 🏅", r: 150000, c: (s) => s.dist >= 20000 }
 ];
 
 /* ---------- save ---------- */
@@ -1079,7 +1095,7 @@ function useHint() {
 function answer(btn) {
   if (Q.locked) return; Q.locked = true;
   const q = Q.cur, ok = btn.dataset.o === String(q.a), ms = performance.now() - Q.t0;
-  const fast = ok && !Q.retry && ms < q.expect * 0.6, slow = ms > q.expect * 2;
+  const fast = ok && !Q.retry && ms < q.expect * uv("time"), slow = ms > q.expect * 2;
   hush();
   const all = $("qOpts").querySelectorAll("button");
   all.forEach((b) => (b.disabled = true));
@@ -1137,6 +1153,7 @@ function finishQuiz() {
   $("quiz").classList.remove("on"); hush();
   const sum = Q.power.reduce((s, p) => s + (p ? p.v : 0.2), 0);
   run.P = sum / 3;
+  if (run.right === run.total) run.P *= 1 + uv("hot");
   save();
   const pct = Math.round(run.P * 100);
   boom(pct >= 100 ? `POWER ${pct}%! 💥` : `POWER ${pct}%`);
@@ -1262,7 +1279,7 @@ function buildWorld(seed) {
     ph: [R() * TAU, R() * TAU, R() * TAU, R() * TAU],
     // each kind of thing has its own dice and its own place along the track, so the world is the same however it is cut up
     rl: rng(seed + 1), rf: rng(seed + 2), ri: rng(seed + 3), rv: rng(seed + 4),
-    at: { feat: xL + 40, vent: xL + BIOMES.find((b) => b.vent).at + 70, coin: xL + 10, balloon: xL + 30, star: xL + 90, fuel: xL + 60 }
+    at: { feat: xL + 40, vent: xL + BIOMES.find((b) => b.vent).at + 70, coin: xL + 10, balloon: xL + 30, star: xL + 90 }
   };
   extendWorld(xL + 1500);
   for (let x = xR0; x <= xL; x += DX) world.gnd[Math.round((x - X0) / DX)] = h * Math.pow((x - xR0) / Lr, 2);
@@ -1333,8 +1350,6 @@ function extendWorld(toX) {
   }
   for (; at.balloon < lim; at.balloon += 45 + R() * 55) items.push({ k: "balloon", x: at.balloon, y: 5 + R() * Math.min(38, 6 + (at.balloon - xL) / 8) + groundBase(base, at.balloon), col: pick(["#ff4f5a", "#3d7bff", "#ffd23c", "#33b864", "#ff6fae", "#8b5cf6"]) });
   for (; at.star < lim; at.star += 110 + R() * 120) items.push({ k: "star", x: at.star, y: 12 + R() * Math.min(45, 8 + (at.star - xL) / 7) + groundBase(base, at.star) });
-  // fuel cans thin out past the known lands, so every run gets harder to keep alive
-  if (S.ups.rocket > 0) for (; at.fuel < lim; at.fuel += (70 + R() * 80) * (1 + clamp((at.fuel - xL - WILD) / 8000, 0, 3))) items.push({ k: "fuel", x: at.fuel, y: 4 + R() * Math.min(25, 6 + (at.fuel - xL) / 10) + groundBase(base, at.fuel) });
   items.sort((u, v) => u.x - v.x);
   w.feats = feats; w.items = items; w.pi = 0;
 }
@@ -1361,7 +1376,7 @@ let phase = "garage"; // garage | quiz | push | roll | air | ground | crash | do
 const cart = { x: -6, y: HD, vx: 0, vy: 0, v: 0, ang: 0, av: 0, t: 0 };
 let air = null, rag = null, pending = null, run = newRun();
 function newRun() {
-  return { P: 0, right: 0, total: 0, fast: 0, qs: [], dist: 0, maxX: 0, trick: 0, tricks: [], pickCoins: 0, pick: 0, back: 0, front: 0, perfects: 0, perfFlips: 0, maxFlips: 0, balloons: 0, tramps: 0, superT: 0, hang: 0, maxAlt: 0, fuel: 0, fuelMax: 0, launchV: 0, crashes: 0, landings: 0, stars: 0, biome: 0, lands: [], jumpCD: 0, jumpT: 0, flapT: 0, bagUsed: 0, bagT: 0, balloonT: 0, blastT: 0, recBeat: false, bounces: 0, jumps: 0, vents: 0, tens: 0, wilds: 0, flapsLeft: 0, flapsMax: 0, jetLeft: 0, gLeft: 0, gMax: 0, jpT: 0, honkT: 0 };
+  return { P: 0, right: 0, total: 0, fast: 0, qs: [], dist: 0, maxX: 0, trick: 0, tricks: [], pickCoins: 0, pick: 0, back: 0, front: 0, perfects: 0, perfFlips: 0, maxFlips: 0, balloons: 0, tramps: 0, superT: 0, hang: 0, maxAlt: 0, fuel: 0, fuelMax: 0, launchV: 0, crashes: 0, landings: 0, stars: 0, biome: 0, lands: [], jumpCD: 0, jumpT: 0, flapT: 0, bagUsed: 0, bagT: 0, balloonT: 0, blastT: 0, recBeat: false, bounces: 0, jumps: 0, vents: 0, tens: 0, wilds: 0, flapsLeft: 0, flapsMax: 0, jetLeft: 0, boingLeft: 0, boingMax: 0, gLeft: 0, gMax: 0, jpT: 0, honkT: 0 };
 }
 function startAir() { air = { t: 0, rot: 0, shown: 0, maxAlt: 0, superT: 0, items: [] }; }
 function resetCart() {
@@ -1370,14 +1385,15 @@ function resetCart() {
 }
 function launchRun() {
   run.launchV = (6.5 + 9.5 * run.P) * uv("shoes") + S.ups.ramp * 0.7;
-  run.fuelMax = uv("rocket")[0]; run.fuel = run.fuelMax; run.maxX = world.xL;
+  run.fuelMax = S.ups.rocket ? uv("rocket")[0] + uv("cans") : 0; run.fuel = run.fuelMax; run.maxX = world.xL;
   phase = "push"; cart.t = 0; cart.v = 0;
   actQ = false; boostQ = false; boostOn = false;
   $("endRun").hidden = true; $("hud").classList.add("on"); document.body.classList.add("flying");
   // flaps, jet fuel and gadget uses last the WHOLE run (they used to refill every landing)
   const Wg = partOf("wing"), Gd = partOf("gadget");
   run.flapsMax = run.flapsLeft = Wg.flaps ? Wg.flaps + uv("feathers") : 0;
-  run.jetLeft = Wg.thrust ? Wg.jet || 9 : 0;
+  run.jetLeft = Wg.thrust ? (Wg.jet || 9) + uv("jetcell") : 0;
+  const Wp = partOf("wheel"); run.boingMax = run.boingLeft = Wp.bounce ? Wp.boings + uv("coils") : 0;
   run.gMax = run.gLeft = Gd.uses ? Gd.uses + uv("belt") : 0;
   $("hFuel").hidden = !run.fuelMax;
   // a bigger tank gets a longer fuel gauge
@@ -1446,8 +1462,12 @@ function stepPhys(dt) {
   if (actQ) { actQ = false; action(flying, Wg, Gd); }
   // wings turn falling into floating and forward speed
   if (Wg.gl && flying) {
-    const lvl = Math.max(0, Math.cos(PH.ang));
-    if (PH.vy < 0) { F.y += Wg.gl * lvl * -PH.vy * 3; F.x += Wg.gl * lvl * -PH.vy * Wg.dr; }
+    const lvl = Math.max(0, Math.cos(PH.ang)) * uv("wax");
+    if (PH.vy < 0) {
+      // the push forward can't be worth more than the fall it came from, or wings would fly for ever
+      const lift = Wg.gl * lvl * -PH.vy * 3;
+      F.y += lift; F.x += Wg.dr * Math.min(lift / 3, (lift * -PH.vy) / Math.max(1, PH.vx));
+    }
     if (Wg.thrust && air && air.t < 3 && run.jetLeft > 0) {
       run.jetLeft = Math.max(0, run.jetLeft - dt);
       if (!run.jetLeft) popWorld("Jets empty!", "#ff8a1f");
@@ -1478,7 +1498,7 @@ function stepPhys(dt) {
   // wheels (or skis, springs, treads, hover pads...)
   const snow = Wp.snow && (biomeAt(PH.cx).b.id === "snow" || biomeAt(PH.cx).b.icy) ? Wp.snow : 1;
   const crr = uv("wheels") * (Wp.crr || 1) * bval(PH.cx, "slip", 1) * snow;
-  const k = Wp.k || 380, damp = (9 + susp * 2.5) * (Wp.dm != null ? Wp.dm : 1), mudK = Wp.mud != null ? Wp.mud : 1;
+  const k = Wp.k || 380, damp = (9 + susp * 2.5) * (Wp.bounce && run.boingLeft <= 0 ? 1.6 : Wp.dm != null ? Wp.dm : 1), mudK = (Wp.mud != null ? Wp.mud : 1) * uv("guards");
   let wheelHit = null, hits = 0;
   for (const [wx, wy, wr0] of RG.w) {
     const wr = Wp.sq ? wr0 * (1 + 0.16 * Math.abs(Math.sin((2 * PH.cx) / wr0))) : wr0;
@@ -1489,7 +1509,7 @@ function stepPhys(dt) {
     hits++; if (!wheelHit || h.vn < wheelHit.vn) wheelHit = h;
     if (mud && !mud.hit) { mud.hit = 1; if (mudK > 0.2) { SFX.mud(); popWorld("Mud!", "#8a5a2b"); } else popWorld("Too easy!", "#22c06b"); }
     if (mud && mudK > 0.2 && Math.random() < 0.15) parts.push({ x: h.x, y: ground(h.x) + 0.2, vx: -PH.vx * 0.3 + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3, life: 0.7, max: 0.7, kind: "mud", size: 0.22 });
-    const bo = featAt(px, "boost"); if (bo && !bo.hit) { bo.hit = 1; PH.vx += h.tx * 9; PH.vy += h.ty * 9; SFX.boost(); popWorld("BOOST!", "#ffd23c"); shake(4); }
+    const bo = featAt(px, "boost"); if (bo && !bo.hit) { bo.hit = 1; const bp = uv("turbo"); PH.vx += h.tx * bp; PH.vy += h.ty * bp; SFX.boost(); popWorld("BOOST!", "#ffd23c"); shake(4); }
     if (featAt(px, "tramp") && h.vn < -1) { tramp(h); return; }
   }
   // the cart body and rider: they slide and bounce, and a bonk on the head is a crash
@@ -1553,9 +1573,9 @@ function action(flying, Wg, Gd) {
   // a gadget gets the press first; once it is used up (or used this jump), ↓ flaps the wings
   const left = !Gd.uses || run.gLeft > 0;
   if (Gd.id === "springs" && !air.dbl && left) { useCharge(Gd); air.dbl = 1; PH.vy = Math.max(PH.vy, 0) + 8; run.jumpT = 0.35; air.items.push(["Double jump", 80]); SFX.jump(); sparks(cart.x, cart.y, "#9be15d", 10); return; }
-  if (Gd.id === "anvil" && !air.slam) { air.slam = 1; PH.vy = Math.min(PH.vy, -16); PH.vx += 2; SFX.slam(); popWorld("SLAM!", "#c9cde6", true); return; }
-  if (Gd.id === "chute" && !air.chuteUsed) { air.chuteUsed = air.chute = 1; SFX.whoosh(); popWorld("Parachute!", "#3d7bff"); return; }
-  if (Gd.id === "umbrella" && !air.umb) { air.umb = 1; SFX.whoosh(); popWorld("Brolly!", "#ff6fae"); return; }
+  if (Gd.id === "anvil" && !air.slam && left) { useCharge(Gd); air.slam = 1; PH.vy = Math.min(PH.vy, -16); PH.vx += 2; SFX.slam(); popWorld("SLAM!", "#c9cde6", true); return; }
+  if (Gd.id === "chute" && !air.chuteUsed && left) { useCharge(Gd); air.chuteUsed = air.chute = 1; SFX.whoosh(); popWorld("Parachute!", "#3d7bff"); return; }
+  if (Gd.id === "umbrella" && !air.umb && left) { useCharge(Gd); air.umb = 1; SFX.whoosh(); popWorld("Brolly!", "#ff6fae"); return; }
   if (Gd.id === "balloons" && !air.balloonUsed && left) { useCharge(Gd); air.balloonUsed = 1; run.balloonT = 2; SFX.boing(); popWorld("Up, up and away!", "#ff6fae"); air.items.push(["Balloon float", 60]); return; }
   if (Gd.id === "horn" && run.honkT <= 0 && left) { useCharge(Gd); honk(); return; }
   if (Gd.id === "jetpack" && run.jpT <= 0 && left) { useCharge(Gd); run.jpT = 1.2; SFX.whoosh(); popWorld("JETPACK!", "#ff8a1f", true); air.items.push(["Jetpack blast", 70]); return; }
@@ -1580,7 +1600,7 @@ function booster(dt) {
     run.fuel = Math.max(0, run.fuel - use);
     // the cap grows with the tank, so bangs and fizz keep up with bigger tanks
     const cap = (B.big ? 48 : 30) * (1 + 0.1 * (S.ups.rocket || 0));
-    const dv = Math.min(cap, th * use * (B.big ? 0.55 : 0.8));
+    const dv = Math.min(cap, th * use * (B.big ? 0.55 : 0.8)) * uv("saver");
     PH.vx += dv * Math.cos(PH.ang); PH.vy += dv * Math.sin(PH.ang);
     run.blastT = B.big ? 0.9 : 0.35; shake(B.big ? 12 : 7);
     const [bx, by] = toWorld(-1.95, 0.78 + L);
@@ -1592,7 +1612,7 @@ function booster(dt) {
   boostQ = false;
   if (!(keys.rocket && run.fuel > 0)) return 0;
   boostOn = true;
-  run.fuel = Math.max(0, run.fuel - dt * B.burn);
+  run.fuel = Math.max(0, run.fuel - (dt * B.burn) / uv("saver"));
   if (Math.random() < 0.35) {
     const ys = B.id === "twin" || B.id === "nitro" ? [0.95, 0.6] : [0.78], soft = B.id === "fan" || B.id === "bottle";
     for (const yy of ys) {
@@ -1606,7 +1626,7 @@ function touchdown(h) {
   const a = air; air = null;
   run.hang = Math.max(run.hang, a.t);
   const flips = Math.floor((Math.abs(a.rot) + 0.6) / TAU), Wp = PH.rig.Wp, impact = -h.vn;
-  if (Wp.bounce && impact > 5) { run.trick += 25; run.bounces++; SFX.boing(); popWorld("Boing!", "#ff6fae"); }
+  if (Wp.bounce && impact > 5 && run.boingLeft > 0) { run.boingLeft--; run.trick += 25; run.bounces++; SFX.boing(); popWorld(run.boingLeft ? "Boing!" : "Springs worn out!", "#ff6fae"); }
   if (a.t < 0.8 && flips === 0 && !a.items.length) return; // a little hop or a bounce
   const gs = Math.atan(h.s), diff = Math.abs(wrapPi(PH.ang - gs)) / D2R, [tol0, perf] = uv("susp"), tol = tol0 + (Wp.tol || 0);
   if (keys.up && a.superT > 0.1) return crash("Still in Superman pose!");
@@ -1621,7 +1641,7 @@ function touchdown(h) {
 }
 function tramp(h) {
   if (!air) startAir();
-  const sp = Math.max(-h.vn * 0.92, 10);
+  const sp = Math.max(-h.vn * 0.92, 10) * tired(run.tramps);
   PH.vx += h.nx * (sp - h.vn); PH.vy += h.ny * (sp - h.vn); PH.airT = 0.2;
   air.items.push(["Boing!", 75]); run.tramps++;
   SFX.boing(); popWorld("BOING!", "#ff6fae"); shake(3);
@@ -1644,7 +1664,8 @@ function step(dt) {
     c.vx = c.v * Math.cos(c.ang);
     if (Math.random() < 0.5) dust(c.x - 0.8, c.y, 0.5);
     if (c.x >= world.xL) {
-      startPhysics(world.xL + Math.cos(world.a) * 1.4, world.h + Math.sin(world.a) * 1.4, world.a, run.launchV * Math.cos(world.a), run.launchV * Math.sin(world.a));
+      const lv = run.launchV + uv("kicker"); // the ramp kicker adds its shove right at the lip
+      startPhysics(world.xL + Math.cos(world.a) * 1.4, world.h + Math.sin(world.a) * 1.4, world.a, lv * Math.cos(world.a), lv * Math.sin(world.a));
       startAir(); PH.airT = 0.2; phase = "air"; SFX.launch(); shake(8);
       for (let i = 0; i < 14; i++) dust(world.xL, world.h, 2.5);
     }
@@ -1679,11 +1700,13 @@ const VENTS = {
   twister: ["Twister ride", "WHIRL!", "#dfe7ff", "puff"], geyser: ["Geyser ride", "SPLOOSH!", "#7ad3ff", "water"], lava: ["Lava launch", "HOT HOT HOT!", "#ff8a1f", "fire"],
   bubbles: ["Bubble lift", "BLUB BLUB!", "#8fe6ff", "bubbles"], beam: ["Tractor beam", "BEAM UP!", "#ff8af5", "nitro"], wormhole: ["Wormhole warp", "WARP!", "#c9a6ff", "nitro"]
 };
+// launchers, trampolines and balloons lift a bit less each time you use one in a run, so they can't keep you going for ever
+const tired = (n) => Math.max(0.25, Math.pow(0.85, n));
 function rideVent(f) {
-  f.hit = 1; run.vents++;
+  f.hit = 1; const tr = tired(run.vents); run.vents++;
   const [nm, shout, col, kind] = VENTS[f.v], warpy = f.v === "wormhole";
   if (!air) startAir();
-  PH.vy = Math.max(PH.vy, 0) + (warpy ? 7 : 10) * Math.sqrt(bval(cart.x, "grav", 1)); PH.vx = Math.max(PH.vx, 3) + (warpy ? 8 : 3); PH.airT = Math.max(PH.airT, 0.13);
+  PH.vy = Math.max(PH.vy, 0) + (warpy ? 7 : 10) * tr * Math.sqrt(bval(cart.x, "grav", 1)); PH.vx = Math.max(PH.vx, 3) + (warpy ? 8 : 3) * tr; PH.airT = Math.max(PH.airT, 0.13);
   air.items.push([nm, 120]); SFX.whoosh(); SFX.boing(); popWorld(shout, col, true); shake(7);
   for (let i = 0; i < 26; i++) parts.push({ x: f.x + Math.random() * 3, y: groundB(f.x + 1.5) + Math.random() * 3, vx: (Math.random() - 0.5) * 5, vy: 5 + Math.random() * 12, life: 1, max: 1, kind, size: 0.2 + Math.random() * 0.3 });
   syncCart();
@@ -1691,7 +1714,7 @@ function rideVent(f) {
 function enterLand() {
   const bi = biomeAt(cart.x).i;
   if (bi <= run.biome) return;
-  run.biome = bi; const b = BIOMES[bi]; run.lands.push(b.id);
+  run.biome = bi; const b = BIOMES[bi]; run.lands.push(b.id); run.pickCoins += uv("map");
   SFX.star(); popScreen(`${b.ic} ${b.name.toUpperCase()}!`, "#fff", 0, true);
   if (b.wild) { run.wilds++; run.pickCoins += b.r; popScreen(`${b.rule ? b.rule + "  " : ""}+${b.r} coins`, "#ffe680", 1); return; }
   if (!S.lands.includes(b.id)) { S.lands.push(b.id); run.pickCoins += b.r; landToast(b); }
@@ -1721,7 +1744,7 @@ function bankTricks(q, flips, a) {
   run.landings++;
   if (!items.length) return;
   const sum = items.reduce((s, it) => s + it[1], 0), mult = items.length > 1 ? 1 + 0.5 * (items.length - 1) : 1;
-  const pts = Math.round(sum * mult * (q === "rough" ? 0.5 : 1));
+  const pts = Math.round(sum * mult * (q === "rough" ? 0.5 : 1) * uv("coach"));
   run.trick += pts; items.forEach((it) => run.tricks.push(it[0]));
   items.forEach((it, i) => setTimeout(() => popScreen(`${it[0]} +${fmt(it[1])}`, "#fff", i), i * 140));
   if (mult > 1) setTimeout(() => popScreen(`COMBO ×${mult} = ${fmt(pts)}`, "#ffd23c", items.length, true), items.length * 140);
@@ -1757,7 +1780,7 @@ function stepBody(b, dt) {
     b.y = gy;
     const s = slope(b.x), downhill = -gAt(b.x) * s / (1 + s * s);
     if (b.vy < -2.5) { b.vy = -b.vy * 0.4; b.vx *= 0.75; b.av *= 0.6; SFX.bump(); dust(b.x, b.y, 1.2); dust(b.x, b.y, 1.2); }
-    else { b.vy = b.vx * s; b.vx += downhill * dt; b.vx -= Math.sign(b.vx) * Math.min(Math.abs(b.vx), 9 * dt); b.av *= Math.exp(-dt * 6); b.ang = lerp(b.ang, Math.round(b.ang / Math.PI) * Math.PI, dt * 4); }
+    else { b.vy = b.vx * s; b.vx += downhill * dt; b.vx -= Math.sign(b.vx) * Math.min(Math.abs(b.vx), 9 * uv("cage") * dt); b.av *= Math.exp(-dt * 6); b.ang = lerp(b.ang, Math.round(b.ang / Math.PI) * Math.PI, dt * 4); }
   }
   b.rest = Math.abs(b.vx) < 0.3 && Math.abs(b.vy) < 0.5 && b.y - gy < 0.05 ? b.rest + dt : 0;
 }
@@ -1780,13 +1803,12 @@ function grabItems() {
 }
 function take(it) {
   it.got = 1;
-  if (it.k === "coin") { run.pickCoins++; run.pick++; SFX.coin(); sparks(it.x, it.y, "#ffd23c", 4); }
+  if (it.k === "coin") { run.pickCoins += uv("polish"); run.pick++; SFX.coin(); sparks(it.x, it.y, "#ffd23c", 4); }
   else if (it.k === "star") { const sv = uv("stars"); run.pickCoins += sv; run.stars++; SFX.star(); sparks(it.x, it.y, "#fff3b0", 14); popWorld(`⭐ +${sv}`, "#ffd23c"); if (air) air.items.push(["Star grab", 100]); }
-  else if (it.k === "fuel") { run.fuel = Math.min(run.fuelMax, run.fuel + uv("cans")); SFX.coin(); popWorld("+ Fuel", "#ff8a1f"); }
   else if (it.k === "balloon") {
     run.balloons++; SFX.pop(); sparks(it.x, it.y, it.col, 12);
-    if (air) { PH.vy = Math.max(PH.vy, 0) + 7.5; air.items.push(["Balloon pop", 50]); syncCart(); }
-    popWorld("POP!", it.col); run.pickCoins += 5;
+    if (air) { PH.vy = Math.max(PH.vy, 0) + 7.5 * tired(run.balloons - 1); air.items.push(["Balloon pop", 50]); syncCart(); }
+    popWorld("POP!", it.col); run.pickCoins += uv("popper");
   }
 }
 $("endRun").addEventListener("click", () => { if (phase === "air" || phase === "ground") finishRun(); }); // bank the coins from a run that just keeps going
@@ -2402,7 +2424,10 @@ function drawRider(g, look, R, pose, seat, t, gid) {
 }
 
 /* ---------- the camera ---------- */
-const cam = { x: 14, y: 8, z: 20, fx: 0 };
+/* sc: how far the scenery has scrolled, in pixels. It adds up the camera's movement bit by bit. (Working it out as
+   x × zoom made the hills leap sideways whenever the zoom changed a long way into a run.)
+   g: the height of the land around the cart, smoothed so spikes don't jolt the view. up: how high the scenery sits. */
+const cam = { x: 14, y: 8, z: 20, fx: 0, sc: 0, g: 0, up: 0, tilt: 0 };
 const SX = (wx) => cam.fx + (wx - cam.x) * cam.z, SY = (wy) => H / 2 - (wy - cam.y) * cam.z;
 function focus() { return phase === "crash" && rag ? rag.cart : cart; }
 function updateCam(dt, snap) {
@@ -2411,17 +2436,24 @@ function updateCam(dt, snap) {
   if (phase === "garage") { tz = clamp(Math.min(W / 24, H / 17), 16, 56); tx = -4; fx = W * 0.3; }
   else if (phase === "quiz") { tz = clamp(Math.min(W / 13, H / 11), 20, 90); tx = cart.x + 1.5; fx = W * 0.4; gfrac = 0.88; }
   else {
-    const c = focus(), alt = Math.max(0, c.y - ground(c.x));
+    const c = focus(); let land = 0; for (let i = 0; i < 8; i++) land += groundB(c.x - 5 + i * 5) / 8;
+    cam.g = snap ? land : lerp(cam.g, land, 1 - Math.exp(-dt * 3));
+    const alt = Math.max(0, c.y - cam.g);
     tz = clamp(Math.min(base, (H * 0.55) / (alt + 2.5)), base * 0.2, base);
     tx = c.x + clamp(c.vx || 0, -10, 40) * 0.18; fx = W * 0.33;
   }
-  const k = snap ? 1 : 1 - Math.exp(-dt * 3), kx = snap ? 1 : 1 - Math.exp(-dt * 8);
-  cam.z = lerp(cam.z, tz, k); cam.fx = lerp(cam.fx || fx, fx, k); cam.x = lerp(cam.x, tx, kx);
+  // zoom out quickly to keep up, but back in gently so hops and spikes don't make the view pump in and out
+  const x0 = cam.x, k = snap ? 1 : 1 - Math.exp(-dt * 3), kz = snap ? 1 : 1 - Math.exp(-dt * (tz < cam.z ? 3 : 1.3)), kx = snap ? 1 : 1 - Math.exp(-dt * 8);
+  cam.z = lerp(cam.z, tz, kz); cam.fx = lerp(cam.fx || fx, fx, k); cam.x = lerp(cam.x, tx, kx);
+  cam.sc = snap ? cam.x * cam.z : cam.sc + (cam.x - x0) * cam.z;
   const c = phase === "garage" ? { x: -6, y: HD } : focus();
-  const gy = phase === "garage" ? HD : ground(c.x);
+  const gy = phase === "garage" ? HD : phase === "quiz" ? ground(c.x) : cam.g;
   let ty = phase === "garage" ? HD + (0.06 * H) / cam.z : gy + ((gfrac - 0.5) * H) / cam.z;
-  if (phase !== "garage") ty = Math.max(ty, c.y + 2 - (0.32 * H) / cam.z);
+  if (phase !== "garage") ty = clamp(ty, c.y + 2 - (0.32 * H) / cam.z, c.y + (0.34 * H) / cam.z);
   cam.y = snap ? ty : lerp(cam.y, ty, 1 - Math.exp(-dt * 6));
+  const up = H * (0.35 * (1 - Math.exp(-Math.max(0, c.y - gy) / 40)) - 0.1);
+  cam.up = snap ? up : lerp(cam.up, up, 1 - Math.exp(-dt * 2));
+  cam.tilt = lerp(cam.tilt, clamp(Math.atan2(-(c.vy || 0), Math.max(1, c.vx || 0)), -0.6, 0.6), 1 - Math.exp(-dt * 4));
 }
 
 /* ---------- the world ---------- */
@@ -2434,8 +2466,8 @@ function drawSky(g, T) {
   const top = mix(rgbHex(bcol(cx, "sky", 0)), "#1d2f80", hi * clear), bot = mix(rgbHex(bcol(cx, "sky", 1)), "#8fc6ff", hi * 0.6 * clear);
   gr.addColorStop(0, top); gr.addColorStop(1, bot);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  if (night > 0.01) { for (let i = 0; i < 110; i++) { const x = (hash(i) * W * 1.3 - cam.x * cam.z * 0.02 % (W * 1.3) + W * 1.3) % (W * 1.3), y = hash(i + 40) * H * 0.8, big = hash(i + 7) > 0.9; g.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(T * 1.5 + i))); g.fillStyle = big ? "#fff3b0" : "#fff"; if (big) { starPath(g, x, y, 3.5, 4); g.fill(); } else g.fillRect(x, y, 2, 2); } g.globalAlpha = 1; }
-  const sx = W * 0.82, sy = H * 0.16 + cam.y * cam.z * 0.02;
+  if (night > 0.01) { for (let i = 0; i < 110; i++) { const x = (hash(i) * W * 1.3 - cam.sc * 0.02 % (W * 1.3) + W * 1.3) % (W * 1.3), y = hash(i + 40) * H * 0.8, big = hash(i + 7) > 0.9; g.globalAlpha = night * (0.4 + 0.6 * Math.abs(Math.sin(T * 1.5 + i))); g.fillStyle = big ? "#fff3b0" : "#fff"; if (big) { starPath(g, x, y, 3.5, 4); g.fill(); } else g.fillRect(x, y, 2, 2); } g.globalAlpha = 1; }
+  const sx = W * 0.82, sy = H * 0.16 + cam.up * 0.02;
   if (night > 0.5) {
     const gl = g.createRadialGradient(sx, sy, 30, sx, sy, 130); gl.addColorStop(0, "rgba(120,180,255,.35)"); gl.addColorStop(1, "rgba(120,180,255,0)"); g.fillStyle = gl; g.fillRect(sx - 130, sy - 130, 260, 260);
     emo(g, biomeAt(cx).b.orb || "🌍", sx, sy, 80);
@@ -2455,7 +2487,7 @@ function drawSky(g, T) {
   g.globalAlpha = (1 - night) * cloudA;
   const puffLo = mix("#a0b6e1", "#2c3145", dark), puffHi = mix("#ffffff", "#5d6580", dark);
   for (let k = 0; k < 9 && g.globalAlpha > 0.01; k++) {
-    const x = ((((k * 330 + hash(k) * 200 - cam.x * cam.z * 0.12) % span) + span) % span) - 250, y = H * 0.06 + hash(k + 9) * H * 0.4 + cam.y * cam.z * 0.1 - 40, s = 0.7 + hash(k + 3) * 0.8;
+    const x = ((((k * 330 + hash(k) * 200 - cam.sc * 0.12) % span) + span) % span) - 250, y = H * 0.06 + hash(k + 9) * H * 0.4 + cam.up * 0.1 - 10, s = 0.7 + hash(k + 3) * 0.8;
     if (y > H + 60) continue;
     const puffs = (dy) => { g.beginPath(); PUFF.forEach(([px, py, rx, ry]) => { g.moveTo(x + px * s + rx * s, y + py * s + dy); g.ellipse(x + px * s, y + py * s + dy, rx * s, ry * s, 0, 0, TAU); }); g.fill(); };
     g.fillStyle = puffLo; puffs(7 * s);
@@ -2466,9 +2498,9 @@ function drawSky(g, T) {
   backdrop(g, T);
   // far-off peaks in the haze, then two layers of rolling hills
   const haze = rgbHex(bot);
-  mountains(g, 0.035, H * 0.6 + (cam.y - 6) * cam.z * 0.1, 95 * Math.max(0.6, bval(cx, "farAmp", 1)), mix(rgbHex(bcol(cx, "far")), haze, 0.55), 3, night);
-  hills(g, 0.08, H * 0.66 + (cam.y - 6) * cam.z * 0.2, 60 * bval(cx, "farAmp", 1), mix(rgbHex(bcol(cx, "far")), haze, 0.18), 1);
-  hills(g, 0.22, H * 0.74 + (cam.y - 6) * cam.z * 0.4, 45 * Math.min(1.4, bval(cx, "farAmp", 1)), bcol(cx, "mid"), 2);
+  mountains(g, 0.035, H * 0.6 + cam.up * 0.1, 95 * Math.max(0.6, bval(cx, "farAmp", 1)), mix(rgbHex(bcol(cx, "far")), haze, 0.55), 3, night);
+  hills(g, 0.08, H * 0.66 + cam.up * 0.2, 60 * bval(cx, "farAmp", 1), mix(rgbHex(bcol(cx, "far")), haze, 0.18), 1);
+  hills(g, 0.22, H * 0.74 + cam.up * 0.4, 45 * Math.min(1.4, bval(cx, "farAmp", 1)), bcol(cx, "mid"), 2);
 }
 // big scenery far behind the wild lands, fading in and out with the land
 function backdrop(g, T) {
@@ -2481,7 +2513,7 @@ function backdrop(g, T) {
 }
 const wrapX = (x, span) => ((x % span) + span) % span;
 const BACKS = {
-  wild(g, T, a, b) { for (let i = 0; i < 5; i++) emo(g, b.emos[i % b.emos.length], wrapX(i * W * 0.27 + T * (9 + i * 3) - cam.x * cam.z * 0.04, W + 160) - 80, H * (0.14 + hash(i + 21) * 0.28) + Math.sin(T * 0.8 + i * 2) * 10, 30 + hash(i + 8) * 26); }, // the theme, floating by
+  wild(g, T, a, b) { for (let i = 0; i < 5; i++) emo(g, b.emos[i % b.emos.length], wrapX(i * W * 0.27 + T * (9 + i * 3) - cam.sc * 0.04, W + 160) - 80, H * (0.14 + hash(i + 21) * 0.28) + Math.sin(T * 0.8 + i * 2) * 10, 30 + hash(i + 8) * 26); }, // the theme, floating by
   // a jagged bolt every few seconds, fading slowly (no strobing)
   storm(g, T, a) {
     const n = Math.floor(T / 5), p = T / 5 - n; if (p > 0.16) return;
@@ -2492,10 +2524,10 @@ const BACKS = {
   },
   dino(g, T) { // pterosaurs cruising past
     g.fillStyle = "rgba(110,60,40,.55)";
-    for (let i = 0; i < 4; i++) { const x = wrapX(i * 410 + T * (22 + i * 5) - cam.x * cam.z * 0.05, W + 200) - 100, y = H * (0.12 + hash(i + 70) * 0.25), s = 16 + hash(i + 5) * 16, fl = Math.sin(T * 4 + i) * 0.5; g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s * 0.3, y - s * 0.12); g.lineTo(x - s * 0.5, y - s * (0.5 + fl)); g.lineTo(x - s * 0.2, y + s * 0.1); g.lineTo(x - s * 0.9, y + s * (0.5 - fl) * 0.6); g.lineTo(x + s * 0.1, y + s * 0.22); g.closePath(); g.fill(); }
+    for (let i = 0; i < 4; i++) { const x = wrapX(i * 410 + T * (22 + i * 5) - cam.sc * 0.05, W + 200) - 100, y = H * (0.12 + hash(i + 70) * 0.25), s = 16 + hash(i + 5) * 16, fl = Math.sin(T * 4 + i) * 0.5; g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s * 0.3, y - s * 0.12); g.lineTo(x - s * 0.5, y - s * (0.5 + fl)); g.lineTo(x - s * 0.2, y + s * 0.1); g.lineTo(x - s * 0.9, y + s * (0.5 - fl) * 0.6); g.lineTo(x + s * 0.1, y + s * 0.22); g.closePath(); g.fill(); }
   },
   lava(g, T) { // a smoking giant on the horizon
-    const x = W * 1.15 - wrapX(cam.x * cam.z * 0.03, W * 1.6), y = H * 0.75, r = H * 0.52;
+    const y = H * 0.75, r = H * 0.52, x = W + r * 1.7 - wrapX(cam.sc * 0.03 + r * 1.7, W + r * 3.4);
     const gl = g.createRadialGradient(x, y - r, 5, x, y - r, r * 0.8); gl.addColorStop(0, "rgba(255,170,60,.75)"); gl.addColorStop(1, "rgba(255,90,30,0)"); g.fillStyle = gl; g.fillRect(x - r, y - r * 1.9, r * 2, r * 1.8);
     for (let i = 0; i < 7; i++) { const q = (T * 0.12 + i / 7) % 1; g.fillStyle = `rgba(60,40,50,${0.5 * (1 - q)})`; g.beginPath(); g.arc(x + Math.sin(i * 2 + q * 3) * 22 + q * 60, y - r - q * r * 0.7, 14 + q * 46, 0, TAU); g.fill(); }
     g.fillStyle = "#34161f"; g.beginPath(); g.moveTo(x - r * 1.1, H); g.lineTo(x - r * 0.16, y - r); g.lineTo(x + r * 0.16, y - r); g.lineTo(x + r * 1.1, H); g.fill();
@@ -2507,12 +2539,12 @@ const BACKS = {
     for (let i = 0; i < 7; i++) emo(g, "🐟", W + 40 - wrapX(T * 60 + i * 34 + (i % 2) * 14, W + 420), H * 0.42 + (i % 3) * 20, 20);
   },
   neon(g, T) { // the skyline
-    for (const [par, hgt, col] of [[0.05, 0.5, "#1c1348"], [0.1, 0.36, "#281a5c"]]) { const w = 74, off = cam.x * cam.z * par, i0 = Math.floor(off / w);
+    for (const [par, hgt, col] of [[0.05, 0.5, "#1c1348"], [0.1, 0.36, "#281a5c"]]) { const w = 74, off = cam.sc * par, i0 = Math.floor(off / w);
       for (let i = i0; i < i0 + W / w + 2; i++) { const x = i * w - off, h = H * hgt * (0.45 + hash(i + par * 900) * 0.75), y = H * 0.82 - h; g.fillStyle = col; g.fillRect(x, y, w - 8, H); g.fillStyle = pick2(i, ["#37e0ff", "#ff3df0", "#ffd23c", "#7aff9b"]); g.fillRect(x, y, w - 8, 3); for (let k = 0; k < 18; k++) if (hash(i * 31 + k + par * 100) < 0.4) g.fillRect(x + 9 + (k % 3) * 20, y + 16 + Math.floor(k / 3) * 22, 8, 10); } }
     emo(g, "🛸", wrapX(T * 45, W + 200) - 100, H * 0.2 + Math.sin(T * 1.4) * 18, 46);
   },
   galaxy(g, T) { // clouds of colour, a rainbow ring and a comet
-    for (let i = 0; i < 5; i++) { const x = wrapX(i * W * 0.31 - cam.x * cam.z * 0.015, W * 1.5) - W * 0.25, y = H * (0.12 + hash(i + 3) * 0.4), r = H * 0.38, gl = g.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, ["rgba(255,110,200,.34)", "rgba(90,220,255,.28)", "rgba(255,210,90,.22)"][i % 3]); gl.addColorStop(1, "rgba(80,30,140,0)"); g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 5; i++) { const r = H * 0.38, x = wrapX(i * W * 0.31 - cam.sc * 0.015, W + r * 2) - r, y = H * (0.12 + hash(i + 3) * 0.4), gl = g.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, ["rgba(255,110,200,.34)", "rgba(90,220,255,.28)", "rgba(255,210,90,.22)"][i % 3]); gl.addColorStop(1, "rgba(80,30,140,0)"); g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2); }
     const base = g.globalAlpha; g.globalAlpha = base * 0.5; RAINBOW.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 9; g.beginPath(); g.arc(W * 0.4, H * 0.95, H * 0.72 - i * 9, Math.PI, TAU); g.stroke(); }); g.globalAlpha = base;
     emo(g, "☄️", W + 80 - wrapX(T * 90, W * 2), H * 0.1 + wrapX(T * 90, W * 2) * 0.12, 44);
   }
@@ -2522,7 +2554,7 @@ function weather(g, T) {
   const { b, prev, t } = biomeAt(cam.x);
   for (const [w, a] of [[prev.weather, 1 - t], [b.weather, t]]) {
     if (!w || a < 0.02 || prev === b) continue;
-    const drift = cam.x * cam.z * 0.5; g.save(); g.lineCap = "round";
+    const drift = cam.sc * 0.5; g.save(); g.lineCap = "round";
     for (let i = 0; i < (w === "rain" ? 70 : 34); i++) {
       const h = hash(i + 200), h2 = hash(i + 400), sp = w === "rain" ? 750 + h * 300 : 30 + h * 55, up = w !== "rain";
       const yy = wrapX(h2 * H * 2 + T * sp, H + 40) - 20, y = up ? H - yy : yy, x = wrapX(h * W * 3 - drift * (0.6 + h2 * 0.5) + (up ? Math.sin(T + i) * 20 : -T * 160), W + 40) - 20;
@@ -2539,7 +2571,7 @@ function rgbHex(c) { if (c[0] === "#") return c; const m = c.match(/\d+/g).map(N
 function hills(g, par, base, amp, col, seed) {
   if (base > H + amp) return;
   g.beginPath(); g.moveTo(0, H);
-  for (let x = 0; x <= W + 8; x += 8) { const u = x + cam.x * cam.z * par; g.lineTo(x, base - amp * (0.55 + 0.3 * Math.sin(u / 170 + seed) + 0.2 * Math.sin(u / 61 + seed * 2))); }
+  for (let x = -wrapX(cam.sc * par, 8); x <= W + 8; x += 8) { const u = x + cam.sc * par; g.lineTo(x, base - amp * (0.55 + 0.3 * Math.sin(u / 170 + seed) + 0.2 * Math.sin(u / 61 + seed * 2))); }
   g.lineTo(W, H); g.closePath();
   const gr = g.createLinearGradient(0, base - amp, 0, H); gr.addColorStop(0, col); gr.addColorStop(1, mix(rgbHex(col), "#1f2540", 0.22)); g.fillStyle = gr; g.fill();
   g.save(); g.clip(); g.translate(0, 3); g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 4; g.stroke(); g.restore();
@@ -2547,7 +2579,7 @@ function hills(g, par, base, amp, col, seed) {
 function mountains(g, par, base, amp, col, seed, night) {
   if (base > H + amp) return;
   const ys = [];
-  for (let x = -8; x <= W + 8; x += 8) { const u = x + cam.x * cam.z * par, saw = Math.abs((((u / 260 + seed) % 2) + 2) % 2 - 1); ys.push([x, base - amp * (0.35 + 0.65 * (1 - saw) * (0.7 + 0.3 * Math.sin(u / 97 + seed)))]); }
+  for (let x = -8 - wrapX(cam.sc * par, 8); x <= W + 8; x += 8) { const u = x + cam.sc * par, saw = Math.abs((((u / 260 + seed) % 2) + 2) % 2 - 1); ys.push([x, base - amp * (0.35 + 0.65 * (1 - saw) * (0.7 + 0.3 * Math.sin(u / 97 + seed)))]); }
   g.beginPath(); g.moveTo(-8, H); ys.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W + 8, H); g.closePath(); g.fillStyle = col; g.fill();
   // snowy tips
   g.save(); g.clip(); g.fillStyle = night > 0.5 ? "rgba(220,225,255,.25)" : "rgba(255,255,255,.55)";
@@ -2668,13 +2700,14 @@ function drawWorld(g, T) {
     if (kind === "gum") gumTree(g, SX(x), SY(groundB(x)) + 2, s, i); else if (lb.wild) wildDeco(g, lb, SX(x), SY(groundB(x)) + 2, s, i); else deco(g, kind, SX(x), SY(groundB(x)) + 2, s, i);
   }
   // ground, coloured by land, with layers of rock, pebbles and a grassy top
-  const st = 5, pts = [];
-  for (let sx = -10; sx <= W + 10; sx += st) { const wx = cam.x + (sx - cam.fx) / z; pts.push([sx, SY(groundB(wx)), wx]); }
+  // measured at fixed spots along the track, so sharp peaks don't flicker as they rush past
+  const st = Math.pow(2, Math.round(Math.log2(5 / z))), pts = [];
+  for (let wx = Math.floor((xa - 1) / st) * st; wx <= xb + 1 + st; wx += st) pts.push([SX(wx), SY(groundB(wx)), wx]);
   BIOMES.forEach((b, i) => {
     const x0 = i ? world.xL + b.at : -1e9, x1 = i + 1 < BIOMES.length ? world.xL + BIOMES[i + 1].at : 1e9;
     if (x1 < xa || x0 > xb) return;
     g.save(); g.beginPath(); g.rect(Math.max(-20, SX(x0)), -10, Math.min(W + 40, SX(x1)) - Math.max(-20, SX(x0)), H + 20); g.clip();
-    g.beginPath(); g.moveTo(-10, H + 10); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W + 10, H + 10); g.closePath();
+    g.beginPath(); g.moveTo(pts[0][0], H + 10); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(pts[pts.length - 1][0], H + 10); g.closePath();
     const gt = g.createLinearGradient(0, SY(0), 0, SY(0) + 14 * z); gt.addColorStop(0, b.soil[0]); gt.addColorStop(0.6, b.soil[1]); gt.addColorStop(1, mix(b.soil[1], "#1f2540", 0.35)); g.fillStyle = gt; g.fill();
     g.save(); g.clip();
     for (const [dep, a] of [[1.4, 0.13], [3.2, 0.11], [5.8, 0.09]]) {
@@ -2803,7 +2836,6 @@ function drawWorld(g, T) {
     if (it.k === "coin") { const w = Math.abs(Math.cos(T * 4 + it.x)) * 0.36 * z + 1; const cg = g.createLinearGradient(x, y - 0.36 * z, x, y + 0.36 * z); cg.addColorStop(0, "#ffe27a"); cg.addColorStop(1, "#f0a91c"); g.fillStyle = cg; g.strokeStyle = "#b8780c"; g.lineWidth = Math.max(1.5, 0.08 * z); g.beginPath(); g.ellipse(x, y, w, 0.36 * z, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = "#fff8d0"; g.beginPath(); g.ellipse(x - w * 0.3, y - 0.12 * z, w * 0.2, 0.08 * z, 0, 0, TAU); g.fill(); }
     else if (it.k === "star") { const gl = g.createRadialGradient(x, y, 0.1 * z, x, y, 1.4 * z); gl.addColorStop(0, "rgba(255,240,150,.6)"); gl.addColorStop(1, "rgba(255,240,150,0)"); g.fillStyle = gl; g.fillRect(x - 1.4 * z, y - 1.4 * z, 2.8 * z, 2.8 * z); g.save(); g.translate(x, y); g.rotate(T * 2); g.fillStyle = "#ffd23c"; g.strokeStyle = INK; g.lineWidth = 2.5; starPath(g, 0, 0, 0.7 * z); g.fill(); g.stroke(); g.fillStyle = "#fff6c0"; starPath(g, -0.08 * z, -0.08 * z, 0.3 * z); g.fill(); g.restore(); }
     else if (it.k === "balloon") { const b = Math.sin(T * 2 + it.x) * 0.15 * z; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 0.75 * z + b); g.quadraticCurveTo(x + 0.2 * z, y + 1.4 * z, x, y + 2 * z); g.stroke(); const bg = g.createRadialGradient(x - 0.2 * z, y - 0.3 * z + b, 0.05 * z, x, y + b, 0.8 * z); bg.addColorStop(0, "#fff"); bg.addColorStop(0.25, it.col); bg.addColorStop(1, mix(it.col, "#1f2540", 0.3)); g.fillStyle = bg; g.beginPath(); g.ellipse(x, y + b, 0.6 * z, 0.75 * z, 0, 0, TAU); g.fill(); g.lineWidth = 2.5; g.stroke(); g.fillStyle = it.col; g.beginPath(); g.moveTo(x - 0.1 * z, y + 0.82 * z + b); g.lineTo(x + 0.1 * z, y + 0.82 * z + b); g.lineTo(x, y + 0.7 * z + b); g.fill(); }
-    else if (it.k === "fuel") { const fg = g.createLinearGradient(x - 0.35 * z, 0, x + 0.35 * z, 0); fg.addColorStop(0, "#ff7a50"); fg.addColorStop(1, "#d8321a"); g.fillStyle = fg; g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); rr(g, x - 0.35 * z, y - 0.45 * z, 0.7 * z, 0.9 * z, 0.1 * z); g.fill(); g.stroke(); g.fillStyle = "#fff"; g.font = `700 ${0.4 * z}px Fredoka,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⛽", x, y + 0.05 * z); }
   }
 }
 // a string of little triangle flags between two points (in metres)
@@ -2911,8 +2943,8 @@ function draw(T) {
   // speed lines when you're really flying
   const sp = Math.hypot(cart.vx || 0, cart.vy || 0);
   if ((phase === "air" || phase === "ground") && sp > 22) {
-    const a = clamp((sp - 22) / 25, 0, 0.5), ang = Math.atan2(-(cart.vy || 0), cart.vx || 1);
-    g.save(); g.translate(W / 2, H / 2); g.rotate(ang); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineCap = "round";
+    const a = clamp((sp - 22) / 25, 0, 0.5);
+    g.save(); g.translate(W / 2, H / 2); g.rotate(cam.tilt); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineCap = "round";
     for (let i = 0; i < 16; i++) { const ly = (hash(i) - 0.5) * H * 1.2, len = 60 + hash(i + 4) * 140, lx = W * 0.7 - ((T * 1600 * (0.6 + hash(i + 3)) + hash(i + 5) * W * 2) % (W * 1.8)); g.lineWidth = 2 + hash(i + 8) * 3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + len, ly); g.stroke(); }
     g.restore();
   }
@@ -2972,7 +3004,7 @@ function showResults() {
   const tricks = [...new Set(run.tricks)];
   $("rBody").innerHTML = `
     <div class="rtitle">${Math.round(run.dist)} m</div>
-    <div class="rsub">⚡ Power ${Math.round(run.P * 100)}% · 🧠 ${run.right}/${run.total} right · 🚀 launched at ${Math.round(run.launchV * 3.6)} km/h${run.crashes ? " · 💥 crashed" : ""}</div>
+    <div class="rsub">⚡ Power ${Math.round(run.P * 100)}% · 🧠 ${run.right}/${run.total} right · 🚀 launched at ${Math.round((run.launchV + uv("kicker")) * 3.6)} km/h${run.crashes ? " · 💥 crashed" : ""}</div>
     ${newBest ? `<span class="newbest">🏆 NEW BEST!</span>` : ""}
     ${run.wilds ? `<span class="newbest">🧭 You explored ${run.wilds} uncharted land${run.wilds > 1 ? "s" : ""}!</span>` : ""}
     <div class="rrows">
@@ -3002,15 +3034,15 @@ function openShop(tab) {
 function renderShop() {
   $("sCoins").textContent = fmt(S.coins);
   const grid = $("sGrid");
-  $("sNote").innerHTML = shopTab === "boost" && !S.ups.rocket ? "⛽ Boosters need fuel! Buy a <b>Fuel tank</b> in Upgrades first." : shopTab === "gadget" ? "Press <b>↓</b> (or the ⬇ button) to use most gadgets. Some run out, so watch the counter at the top. A <b>Gadget belt</b> upgrade gives extra uses." : shopTab === "wing" ? "Keep the cart level to glide. Flappy wings flap when you press <b>↓</b>, but only so many times a run: the counter at the top shows how many are left." : "";
+  $("sNote").innerHTML = shopTab === "boost" && !S.ups.rocket ? "⛽ Boosters need fuel! Buy a <b>Fuel tank</b> in Upgrades first." : shopTab === "gadget" ? "Press <b>↓</b> (or the ⬇ button) to use most gadgets. They run out and never refill during a run, so watch the counter at the top. A <b>Gadget belt</b> upgrade gives extra uses." : shopTab === "wing" ? "Keep the cart level to glide. Flappy wings flap when you press <b>↓</b>, but only so many times a run: the counter at the top shows how many are left." : "";
   $("sNote").hidden = !$("sNote").innerHTML;
   if (shopTab === "up") {
-    grid.innerHTML = UPG.map((u) => {
+    grid.innerHTML = UPG_GROUPS.map(([g, label]) => `<h3 class="ghead">${label}</h3>` + UPG.filter((u) => u.g === g).map((u) => {
       const lv = S.ups[u.id], max = u.p.length - 1, next = lv < max ? u.p[lv + 1] : null;
       return `<div class="item"><div class="top"><span class="bic">${u.ic}</span><div><h3>${u.name}</h3><div class="cur">${u.f(u.v[lv])}</div></div></div>
         <div class="d">${u.d}</div><div class="pips">${u.p.slice(1).map((_, i) => `<i class="${i < lv ? "on" : ""}"></i>`).join("")}</div>
         ${next != null ? `<div class="d">Next: <b>${u.f(u.v[lv + 1])}</b></div><button class="btn gold" data-buy="${u.id}" ${S.coins < next ? "disabled" : ""}><span class="coin"></span> ${fmt(next)}</button>` : `<div class="own">⭐ Maxed out!</div>`}</div>`;
-    }).join("");
+    }).join("")).join("");
   } else {
     const list = LOOKS[shopTab];
     grid.innerHTML = list.map((it) => {
@@ -3060,12 +3092,12 @@ function partStats(tab, it) {
     if (it.crr) bits.push(it.crr < 1 ? `rolls ${(1 / it.crr).toFixed(1)}× as far` : it.crr > 1.5 ? "slow and bumpy" : "extra grippy");
     if (it.tol) bits.push(it.tol > 0 ? `+${it.tol}° safer landings` : `${it.tol}° trickier landings`);
     if (it.mud != null && it.mud < 0.5) bits.push("mud-proof");
-    if (it.bounce) bits.push("BOING!"); if (it.snow) bits.push("zooms on snow"); if (it.coins) bits.push(`+${it.coins}% coins`);
+    if (it.bounce) { const cb = uv("coils"); bits.push(`${it.boings}${cb ? ` + ${cb}` : ""} boings a run`); } if (it.snow) bits.push("zooms on snow"); if (it.coins) bits.push(`+${it.coins}% coins`);
     return bits.length ? `<div class="cur">${bits.join(" · ")}</div>` : "";
   }
-  if (tab === "wing" && it.gl) { const fb = uv("feathers"); return `<div class="cur">${Math.round(it.gl * 100)}% glide${it.flaps ? ` · ${it.flaps}${fb ? ` + ${fb}` : ""} flaps a run` : ""}${it.thrust ? ` · ${it.jet || 9} s of jets a run` : ""}</div>`; }
+  if (tab === "wing" && it.gl) { const fb = uv("feathers"); return `<div class="cur">${Math.round(it.gl * 100)}% glide${it.flaps ? ` · ${it.flaps}${fb ? ` + ${fb}` : ""} flaps a run` : ""}${it.thrust ? ` · ${(it.jet || 9) + uv("jetcell")} s of jets a run` : ""}</div>`; }
   if (tab === "boost") return `<div class="cur">${it.burst ? `${it.burst} bangs a tank` : it.big ? "one mega blast" : `${Math.round(it.th * 100)}% push · ${Math.round((it.th / it.burn) * 100)}% fuel power`}</div>`;
-  if (tab === "gadget" && it.id !== "none") { const bl = uv("belt"); return `<div class="cur">${it.uses ? `${it.uses}${bl ? ` + ${bl}` : ""} ${it.unit} a run` : ["gyro", "airbag"].includes(it.id) ? "works by itself" : "once a jump"}</div>`; }
+  if (tab === "gadget" && it.id !== "none") { const bl = uv("belt"); return `<div class="cur">${it.uses ? `${it.uses}${bl ? ` + ${bl}` : ""} ${it.unit} a run` : "works by itself"}</div>`; }
   return "";
 }
 
@@ -3118,6 +3150,7 @@ function chargesHTML() {
   const pill = (txt, n, empty) => `<span class="${empty ? "out" : ""}">${txt} <b>${n}</b></span>`;
   if (Wg.flaps) out.push(pill("🪽 Flaps", `${run.flapsLeft}/${run.flapsMax}`, !run.flapsLeft));
   if (Wg.thrust) out.push(pill("🔥 Jets", `${run.jetLeft.toFixed(1)} s`, !run.jetLeft));
+  if (run.boingMax) out.push(pill("🌀 Boings", `${run.boingLeft}/${run.boingMax}`, !run.boingLeft));
   if (Gd.uses) out.push(pill(`${Gd.ic} ${Gd.unit[0].toUpperCase() + Gd.unit.slice(1)}`, `${run.gLeft}/${run.gMax}`, !run.gLeft));
   if (Gd.id === "airbag") out.push(pill("🛟 Airbag", run.bagUsed ? "used" : "ready", run.bagUsed));
   return out.join("");
@@ -3184,7 +3217,12 @@ function frame(ts) {
     while (acc >= 1 / 120 && n < 12) { step(1 / 120); acc -= 1 / 120; n++; if (phase === "done") break; }
     rocketSound(keys.rocket && run.fuel > 0 && (phase === "air" || phase === "ground"));
   }
-  stepParts(dt); updateCam(dt); draw(T); hud();
+  // the physics runs in fixed steps, so draw the cart where it is between steps or everything judders at speed
+  const live = phase === "air" || phase === "ground", { x, y, ang } = cart;
+  if (live) { cart.x += (cart.vx || 0) * acc; cart.y += (cart.vy || 0) * acc; cart.ang += (cart.av || 0) * acc; }
+  stepParts(dt); updateCam(dt); draw(T);
+  if (live) Object.assign(cart, { x, y, ang });
+  hud();
   if ($("shop").classList.contains("on") && T - prevT > 0.05) { prevT = T; drawPreview($("sPrev"), S.eq, 1, T); }
 }
 /* THEME-JS */
@@ -3216,12 +3254,12 @@ const kit = FTGKit.create({
   theme: THEME,
   slug: "billy-cart-blast", title: "Billy Cart Blast", kind: "race", multiplayer: false, rank: "high",
   blurb: "Answer questions to power your push, then blast your billy cart off the ramp! Flip, fly and stick the landing. The questions get harder as you get smarter.",
-  howTo: "<p><b>Power up:</b> answer 3 questions before each run. Every right answer pushes harder, and quick right answers give bonus power. Wrong answers mean a weak push.</p><p><b>In the air:</b> hold <b>←</b> to backflip and <b>→</b> to front flip. Hold <b>↑</b> for a Superman (let go before you land!). Press <b>Space</b> for your booster once you've bought a fuel tank, and <b>↓</b> to use your gadget.</p><p><b>Landing:</b> line the cart up with the ground. The dotted guide turns <b style='color:#22c06b'>green</b> for a perfect landing.</p><p><b>Shop:</b> spend coins on push power, bigger ramps, fuel, more questions and heaps of carts, paint, riders and hats.</p><p><b>Parts change how your cart works:</b> swap pram wheels for skis, monster tyres, bounce pads, tank treads or hover pads. Add wings to glide (some flap when you press <b>↓</b>), boosters like jet engines, fireworks and fizzy soda, and gadgets like a parachute, pogo stick, balloons, an anvil or an airbag.</p><p><b>Beat your record:</b> a big YOUR RECORD sign marks your best distance. Fly past it for confetti!</p><p><b>Go further:</b> the cart bounces, tips and rolls like the real thing. Go far enough and you reach new lands: the Outback, the beach, the snowy mountains, even the Moon!</p><p><b>The wild lands:</b> past Candy Land the hills get huge and sharp: Thunder Peaks, Dino Canyon, Volcano Valley and more. Drive into a twister, geyser or lava burst for a giant launch!</p><p><b>Uncharted lands:</b> past 10 km the game invents new lands for ever, different every run. Tap <b>End run</b> to stop and keep your coins.</p><p>Your brain level (1 to 12) for each subject starts at 3 and adapts to you, across Maths, English, Science, HASS and more.</p>",
+  howTo: "<p><b>Power up:</b> answer 3 questions before each run. Every right answer pushes harder, and quick right answers give bonus power. Wrong answers mean a weak push.</p><p><b>In the air:</b> hold <b>←</b> to backflip and <b>→</b> to front flip. Hold <b>↑</b> for a Superman (let go before you land!). Press <b>Space</b> for your booster once you've bought a fuel tank, and <b>↓</b> to use your gadget.</p><p><b>Landing:</b> line the cart up with the ground. The dotted guide turns <b style='color:#22c06b'>green</b> for a perfect landing.</p><p><b>No refills:</b> your fuel, flaps, boings and gadgets have to last the whole run, so save them for when you need them. The counters show what is left.</p><p><b>Shop:</b> spend coins on push power, bigger ramps, fuel, more questions and heaps of carts, paint, riders and hats.</p><p><b>Parts change how your cart works:</b> swap pram wheels for skis, monster tyres, bounce pads, tank treads or hover pads. Add wings to glide (some flap when you press <b>↓</b>), boosters like jet engines, fireworks and fizzy soda, and gadgets like a parachute, pogo stick, balloons, an anvil or an airbag.</p><p><b>Beat your record:</b> a big YOUR RECORD sign marks your best distance. Fly past it for confetti!</p><p><b>Go further:</b> the cart bounces, tips and rolls like the real thing. Go far enough and you reach new lands: the Outback, the beach, the snowy mountains, even the Moon!</p><p><b>The wild lands:</b> past Candy Land the hills get huge and sharp: Thunder Peaks, Dino Canyon, Volcano Valley and more. Drive into a twister, geyser or lava burst for a giant launch!</p><p><b>Uncharted lands:</b> past 10 km the game invents new lands for ever, different every run. Tap <b>End run</b> to stop and keep your coins.</p><p>Your brain level (1 to 12) for each subject starts at 3 and adapts to you, across Maths, English, Science, HASS and more.</p>",
   onSolo() { showGarage(); },
   onLeaveGame() { SCR.forEach((s) => $(s).classList.remove("on")); $("hud").classList.remove("on"); document.body.classList.remove("flying"); phase = "garage"; music(false); rocketSound(false); hush(); }
 });
 buildWorld(7); updateCam(0, true); requestAnimationFrame(frame);
-window.__bcb = { get S() { return S; }, get run() { return run; }, get phase() { return phase; }, get world() { return world; }, cart, keys, startGo, showGarage, openShop, openBrain, save,
+window.__bcb = { get S() { return S; }, get run() { return run; }, get phase() { return phase; }, get world() { return world; }, cart, cam, updateCam, draw, keys, startGo, showGarage, openShop, openBrain, save,
   answerRight() { const b = [...$("qOpts").querySelectorAll("button")].find((x) => x.dataset.o === String(Q.cur.a)); b && answer(b); },
   answerWrong() { const b = [...$("qOpts").querySelectorAll("button")].find((x) => x.dataset.o !== String(Q.cur.a)); b && answer(b); },
   get q() { return Q.cur; }, get air() { return air; }, step, ground, BIOMES, finishRun, warp(d, v = 20, up = 4) { const x = world.xL + d; keepBuilding(x); run.maxX = Math.max(run.maxX, x); startPhysics(x, ground(x) + up, 0, v, 2); startAir(); PH.airT = 0.2; phase = "air"; $("hud").classList.add("on"); }, makeQuestion, rateOf };
