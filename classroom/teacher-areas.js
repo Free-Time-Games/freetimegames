@@ -13,7 +13,9 @@
     let keys = (start || []).filter((k) => CKBank.find(subject, k)), out = null, find = "", samples = false; const open = new Set(keys.filter((k) => k.includes(": ")).map((k) => k.split(": ")[0]));
     const name = SUBJECTS[subject], tree = CKBank.TREE[subject], terms = CKPlan.TERMS.filter((t) => CKPlan.areas(subject, year, [t]).length); let term = 0; // the school planning term being shown, 0 is all
     const inTerms = (k) => { const l = CKPlan.termsOf(subject, year, k); return l.length ? `<em>${l.length === 1 ? "Term" : "Terms"} ${l.join(", ").replace(/, (\d)$/, " and $1")}</em>` : ""; };
+    const wa = (k) => { const y = CKCurr.years(subject, k); return y || CKCurr.extra(subject, k) ? `<em class="way">${y ? `WA ${y}` : "Extra practice"}</em>` : ""; };
     const d = dialog(`<h2>${who ? `${esc(who)}: ` : ""}Which parts of ${name}?</h2><p class="lead" style="margin-bottom:14px">Tap a whole topic, or open it and pick exact skills. Pick as many as you like.</p>
+      <p class="hint" style="margin:-8px 0 14px">Under each skill, the first years are what our questions suit. "WA" is the year the WA Curriculum teaches it. ${CKT.waPage(subject, year, `See what's covered in Year ${year}`)}</p>
       <input type="text" id="af" placeholder="Find a topic or skill, such as ${{ maths: "7 times table", english: "silent letters" }[subject] || tree[0].name.toLowerCase()}" aria-label="Find a topic or skill" autocomplete="off">
       ${terms.length ? `<div class="termrow"><span>School planning for Year ${year}</span><div class="opts" id="at"></div></div>` : ""}<div id="as"></div><div class="areas" id="al"></div>
       <div class="pickbar"><p id="ap" role="status"></p><span class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ok">Done</button></span></div>`);
@@ -30,7 +32,7 @@
         const on = has(t), some = t.skills.filter((s) => has(t, s)).length, show = t.skills.length && (plan || open.has(t.name) || (words.length && !all));
         return `<div class="area ${on || some ? "on" : ""}"><div class="arow"><button type="button" class="opt" data-t="${esc(t.name)}" aria-pressed="${on}">${esc(t.name)}${on ? `<small>The whole topic</small>` : some ? `<small>${plural(some, "skill")} chosen</small>` : ""}</button>
           ${t.skills.length && !words.length && !plan ? `<button type="button" class="link" data-o="${esc(t.name)}" aria-expanded="${!!show}">${show ? "Hide skills" : `Pick from ${plural(t.skills.length, "skill")}`}</button>` : ""}</div>
-          ${show ? `<div class="opts skills">${sk.map((s) => `<button type="button" class="opt" data-s="${esc(t.name + ": " + s.name)}" aria-pressed="${has(t, s)}">${esc(s.name)}<small>${span(s)}${plan ? "" : inTerms(`${t.name}: ${s.name}`)}</small></button>`).join("")}</div>` : ""}</div>`;
+          ${show ? `<div class="opts skills">${sk.map((s) => `<button type="button" class="opt" data-s="${esc(t.name + ": " + s.name)}" aria-pressed="${has(t, s)}">${esc(s.name)}<small>${span(s)}${wa(`${t.name}: ${s.name}`)}${plan ? "" : inTerms(`${t.name}: ${s.name}`)}</small></button>`).join("")}</div>` : ""}</div>`;
       }).join("");
       q("#al").innerHTML = rows || `<p class="note">Nothing matches "${esc(find)}". Try one word, such as "fractions".</p>`;
       q("#ap").innerHTML = keys.length ? `<b>${keys.length > 4 ? `${keys.length} areas:` : "Only:"}</b> ${esc(areaText(keys.length > 4 ? keys.slice(0, 3) : keys))}${keys.length > 4 ? ` and ${keys.length - 3} more.` : ""} <button type="button" class="link" id="ac">Clear</button> <button type="button" class="link" id="asb">${samples ? "Hide" : "See"} sample questions</button>` : `<b>Everything in ${name}</b>, until you pick something.`;

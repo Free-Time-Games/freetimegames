@@ -907,7 +907,7 @@
     {
       "slug": "galah-glide",
       "title": "Galah Glide",
-      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. Every eighth tree is a Number Gate: fly through the gap with the right answer for bonus points. How far can you fly?",
+      "description": "Tap to flap! Guide a cheeky galah through the gaps between the gum trees. Bonk into one and the game stops to ask 3 questions: get them all right and you carry on from the same spot. How far can you fly?",
       "genres": [
         "Arcade"
       ],
@@ -925,7 +925,7 @@
         5,
         6
       ],
-      "learn": "Adaptive maths from counting on to percentages, answered by flying through the right gap, plus timing, rhythm and focus",
+      "learn": "Adaptive maths from counting on to percentages, answered to carry on after a bonk, plus timing, rhythm and focus",
       "emoji": "",
       "author": "Camp Kanga",
       "tags": [

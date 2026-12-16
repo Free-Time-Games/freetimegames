@@ -41,6 +41,13 @@ The demo only works within one browser. To join from a real iPad, use a staff lo
 - **For some students:** on the class's **Edit** page, tick one or more students and press **Change chosen students**. Set a year level overall, a different one for one subject, or their own areas. Their plan is used in every session until it's changed. A subject that is off for the session stays off for them.
 - Games that don't suit the chosen areas are greyed out with the reason.
 
+## WA Curriculum links
+
+- **WA Curriculum** at the top of every page shows, for each year and subject, what the questions cover, partly cover or don't cover, with a link to the official document. It can be printed.
+- The same match shows beside each skill in **Choose areas**, in a skill's pop-up in the reports, and under **What to teach next** and **How to help**, including when they're printed.
+- It is our own short summary, matched from search extracts because the official site blocks automated reading. **A teacher should check it.** Lines marked **Check the year** haven't been confirmed for that year.
+- To fix a line, edit `curriculum.js` (the format is explained at the top), then run `CKCurr.check()` in the browser console on the teacher page. Deleting the `?` after a line's first symbol takes off **Check the year**.
+
 ## Letting a teacher in
 
 The database is its own Supabase project, "Camp Kanga Classroom", in Sydney. It is already set up from `setup.sql`.

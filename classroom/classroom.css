@@ -177,3 +177,15 @@ summary{cursor:pointer}summary h2{display:inline;margin:0!important}details[open
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:960px){#tb td,.tablewrap th{padding-left:9px;padding-right:9px}#tb td .btns{flex-direction:column;gap:6px;align-items:stretch}}
 .signin .step>p{margin:6px 0 18px}
+/* ---------- WA Curriculum ---------- */
+.wa{font-size:15px;color:var(--muted);margin:6px 0 0}.wa b{color:var(--text)}
+.walist{margin:4px 0 6px;padding-left:20px}.walist li{margin:3px 0}
+.skills .opt em.way{color:#c6cbef}
+.yearpick{margin-bottom:18px}.opt[aria-current]{border-color:var(--gold);background:rgba(255,201,60,.14)}a.opt{display:inline-flex;align-items:center;text-decoration:none;color:var(--text)}
+.tabs a{border-bottom:4px solid transparent;padding:8px 12px;font:600 16px var(--display);color:var(--muted);text-decoration:none}.tabs a[aria-current]{color:var(--text);border-color:var(--gold)}
+.wahead{font-size:26px;margin:0 0 14px}.official{margin:0 0 18px;font-weight:700}.wafilter{margin-bottom:18px}
+.wa-strand h3{margin-bottom:8px}.warow{display:grid;grid-template-columns:150px 1fr;gap:4px 18px;padding:12px 0;border-top:1px solid var(--line)}.warow p{margin:0;font-weight:700}.warow .sk{font-weight:600;font-size:15px;color:var(--muted);margin-top:3px}
+.wk{font-weight:800;font-size:15px;white-space:nowrap}.wm{font-style:normal;font-size:18px}.wm.yes{color:var(--leaf)}.wm.part{color:var(--gold)}.wm.no{color:#c6cbef}
+.chk{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:99px;border:1px solid rgba(238,240,255,.3);color:var(--muted);font-weight:700;font-size:13px;white-space:nowrap}
+@media (max-width:600px){.warow{grid-template-columns:1fr}}
+@media print{.yearpick,.wafilter{display:none!important}.warow{break-inside:avoid;padding:6px 0;border-color:#bbb}.wa-strand{break-inside:auto}.wa .link,.tip .link[target]{display:none}}

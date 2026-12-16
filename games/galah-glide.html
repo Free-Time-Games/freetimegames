@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Galah Glide</title>
 <meta name="arcade:title"       content="Galah Glide">
-<meta name="arcade:description" content="Tap to flap! Guide a cheeky galah through the gaps between the gum trees. Every eighth tree is a Number Gate: fly through the gap with the right answer for bonus points. How far can you fly?">
+<meta name="arcade:description" content="Tap to flap! Guide a cheeky galah through the gaps between the gum trees. Bonk into one and the game stops to ask 3 questions: get them all right and you carry on from the same spot. How far can you fly?">
 <meta name="arcade:genre"       content="Arcade">
 <meta name="arcade:subject"     content="Maths, Brain Breaks">
 <meta name="arcade:years"       content="PP-6">
-<meta name="arcade:learn"       content="Adaptive maths from counting on to percentages, answered by flying through the right gap, plus timing, rhythm and focus">
+<meta name="arcade:learn"       content="Adaptive maths from counting on to percentages, answered to carry on after a bonk, plus timing, rhythm and focus">
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="arcade, flying, one button, reflexes, maths, number facts, adaptive">
 <link rel="stylesheet" href="lib/ftg-ui.css">
@@ -44,6 +44,21 @@ html{font-synthesis-weight:none}
 .btn{font-size:19px}.btn.big{font-size:24px}
 .bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;font-weight:400;color:#ffd0e4;-webkit-text-stroke-color:#7a1f4a!important;text-shadow:0 4px 0 #7a1f4a!important}
 .stat b{color:#c2306e;font-size:22px}.card-box h2{color:#c2306e;font-weight:400}
+/* the question card, shown while the game waits */
+.rq{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:20;width:min(420px,92vw);max-height:92vh;overflow:auto;background:#fff4e6;border:5px solid #c2306e;border-radius:26px;box-shadow:0 14px 0 rgba(122,31,74,.35),0 30px 50px rgba(120,40,50,.35);padding:16px 18px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;color:#1d2147;box-sizing:border-box}
+.rq.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.rqk{font-family:var(--ftg-head),sans-serif;font-size:22px;line-height:1.2;color:#c2306e}
+.rqd{display:flex;justify-content:center;gap:8px;margin:8px 0 10px}
+.rqd i{width:30px;height:30px;border-radius:50%;border:3px solid #e8c8b0;background:#fff;font:800 16px/24px var(--ftg-body),sans-serif;color:#8a6a78;box-sizing:border-box}
+.rqd i.now{border-color:#c2306e;color:#c2306e}.rqd i.ok{background:#2f9e44;border-color:#2f9e44;color:#fff}.rqd i.no{background:#d9363e;border-color:#d9363e;color:#fff}
+.rqq{font:800 21px/1.3 var(--ftg-body),sans-serif;margin-bottom:12px}
+.rqo{display:grid;gap:9px}
+.rqo button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;font:800 18px/1.25 var(--ftg-body),sans-serif;color:#fff;border:0;border-radius:16px;padding:10px 12px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.rqo button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.rqo button i{font-style:normal;background:rgba(0,0,0,.25);border-radius:9px;min-width:26px;text-align:center;padding:2px 0;flex:none}
+.rqo button.ok{background:#2f9e44!important}.rqo button.no{background:#d9363e!important}.rqo button.dim{opacity:.35}
+.rqw{font:700 15px/1.35 var(--ftg-body),sans-serif;color:#6b5060;margin-top:11px}
+#rqGo{display:none;margin:12px auto 0}.rq.done #rqGo{display:inline-flex}
 :root{--ftg-display:"Pacifico"}.tt-galah .ftg-logo{letter-spacing:-.01em}.tt-galah .ftg-learn b{font-size:20px}
 /* /THEME-CSS */
 </style>
@@ -57,6 +72,7 @@ html{font-synthesis-weight:none}
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>FLIGHT</span></div>
 </div>
 <div class="wrap"><canvas id="cv" aria-label="Galah Glide game"></canvas></div>
+<div class="rq" id="rq" role="dialog" aria-live="polite" aria-label="Questions to carry on"><div class="rqk" id="rqk"></div><div class="rqd" id="rqd"></div><div class="rqq" id="rqq"></div><div class="rqo" id="rqo"></div><div class="rqw" id="rqw"></div><button class="btn gold" id="rqGo" type="button">OK</button></div>
 <div class="overlay" id="over"><div class="card-box"><h2 id="overT">Bonk!</h2><p id="overP"></p><p id="overM" style="font-weight:800;color:#a8455f;margin:-4px 0 14px"></p><div class="row"><button class="btn ghost" id="overLv" type="button">🧠 Maths level</button><button class="btn gold big" id="again">Fly again</button></div></div></div>
 <script>
 (() => {
@@ -75,20 +91,18 @@ let rng, trees, bird, score, scroll, waiting, alive, running = false, best = 0, 
 try { best = +localStorage.getItem("ftg.galah.best") || 0; } catch (e) {}
 $("best").textContent = best;
 
-/* ---------- Number Gates: every eighth tree has three gaps, each with an answer; fly through the right one ---------- */
+
 const M = FTGMaths.create(), SND = FTGSfx("ftg.galah.mute");
 $("snd").textContent = SND.muted ? "🔇" : "🔊";
 $("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
-const QG = [[26, 180], [210, 364], [394, 548]], QCOL = ["#ff6b5a", "#14a8b8", "#8b5cf6"];
-let made = 0, feedback = null, gates = { n: 0, ok: 0 }, gstreak = 0, gold = [];
+const QCOL = ["#d8503f", "#0f8392", "#7a4be0"], NEED = 3;
+let asked = { n: 0, ok: 0 }, gold = [], hoverY = 300, rescue = null;
 function addTree(x) {
-  made++;
-  if (made >= 8 && made % 8 === 0 && !window.__ftgNoGates) { trees.push({ x: x + 90, q: M.ask(3), gaps: QG, passed: false }); return; }
   const n = trees.length, gap = Math.max(148, 190 - n * 1.5), mid = 150 + rng() * (GROUND - 300);
   trees.push({ x, top: mid - gap / 2, bot: mid + gap / 2, passed: false });
 }
 function startRun() {
-  rng = mulberry(seed); trees = []; feathers = []; made = 0; feedback = null; gates = { n: 0, ok: 0 }; gstreak = 0; gold = [];
+  rng = mulberry(seed); trees = []; feathers = []; asked = { n: 0, ok: 0 }; gold = []; hoverY = 300; closeRescue();
   for (let i = 0; i < 4; i++) addTree(560 + i * 240);
   bird = { y: 300, vy: 0, rot: 0, flap: 0 };
   score = 0; scroll = 0; waiting = true; alive = true; running = true;
@@ -98,21 +112,53 @@ function flap() {
   if (!running || !alive) return;
   waiting = false; bird.vy = -470; bird.flap = 1; SND.tone(480, 0.08, "triangle", 0.05, 260);
 }
-function resolveGate(t) {
-  const gi = t.gaps.findIndex((g) => bird.y > g[0] && bird.y < g[1]), q = t.q, ok = q.opts[gi] === q.a;
-  t.pick = gi; t.ok = ok; gates.n++;
-  M.answer(q, ok, t.shown ? performance.now() - t.shown : null, q.opts[gi]);
-  if (ok) {
-    gates.ok++; gstreak++; score += 2; SND.ok();
-    feedback = { ok: true, text: gstreak >= 3 ? `${gstreak} in a row! +2 trees` : "Right! +2 trees", life: 1.8 };
-    for (let i = 0; i < 18; i++) gold.push({ x: BX, y: bird.y, vx: (Math.random() - 0.3) * 260, vy: (Math.random() - 0.5) * 260, life: 0.9 });
-  } else { gstreak = 0; SND.no(); feedback = { ok: false, text: M.mixed ? `The answer was ${q.a}` : `${q.full}`, why: q.why, life: M.mixed ? 5 : 3.6 }; }
-}
-function die() {
-  alive = false; running = false; SND.noise(0.25, 0.18, 700); SND.tone(300, 0.4, "triangle", 0.08, -220);
-  $("overM").textContent = gates.n ? `🧠 Number Gates: ${gates.ok} of ${gates.n} right${M.mixed ? "" : ` · Maths level ${M.level()}`}` : "🧠 Every eighth tree is a Number Gate. Fly through the right answer!";
-  if (M.mixed) $("overM").textContent = $("overM").textContent.replace("Number Gate", "Question Gate");
+/* ---------- a bonk: everything stops and 3 questions come up. All right: carry on from the same tree. One wrong: the flight is over ---------- */
+function bonk() {
+  alive = false; SND.noise(0.25, 0.18, 700); SND.tone(300, 0.4, "triangle", 0.08, -220);
   for (let i = 0; i < 10; i++) feathers.push({ x: BX, y: bird.y, vx: (Math.random() - 0.5) * 200, vy: -Math.random() * 200, r: Math.random() * 6, life: 1 });
+  const r = (rescue = { i: 0, dots: [], q: null });
+  setTimeout(() => { if (rescue === r) askNext(); }, 600);
+}
+function askNext() {
+  const q = M.ask(3); Object.assign(rescue, { q, t0: performance.now(), done: false });
+  $("rqk").textContent = `Question ${rescue.i + 1} of ${NEED}`; drawDots();
+  $("rqq").textContent = /\?/.test(q.q) ? q.q : `${q.q} = ?`;
+  const box = $("rqo"); box.innerHTML = "";
+  q.opts.forEach((o, i) => {
+    const b = document.createElement("button"), k = document.createElement("i"); b.type = "button"; b.style.background = QCOL[i];
+    k.textContent = i + 1; b.append(k, document.createTextNode(o)); b.onclick = () => answer(i); box.appendChild(b);
+  });
+  $("rqw").textContent = rescue.i ? "Keep going!" : `Get all ${NEED} right to carry on from here.`;
+  $("rq").classList.remove("done"); $("rq").classList.add("on"); SND.ask();
+}
+function drawDots() { $("rqd").innerHTML = Array.from({ length: NEED }, (_, k) => { const d = rescue.dots[k]; return `<i class="${d || (k === rescue.i ? "now" : "")}">${d === "ok" ? "✓" : d === "no" ? "✗" : k + 1}</i>`; }).join(""); }
+function answer(i) {
+  const r = rescue; if (!r || !r.q || r.done || performance.now() - r.t0 < 450) return; // a flap that was already on its way isn't an answer
+  r.done = true;
+  const q = r.q, ok = q.opts[i] === q.a, ci = q.opts.indexOf(q.a); asked.n++;
+  M.answer(q, ok, performance.now() - r.t0, q.opts[i]); r.dots[r.i] = ok ? "ok" : "no"; drawDots();
+  [...$("rqo").children].forEach((b, k) => { b.classList.toggle("ok", k === ci); b.classList.toggle("no", k === i && !ok); b.classList.toggle("dim", k !== ci && k !== i); });
+  if (ok) {
+    asked.ok++; r.i++; SND.ok(); $("rqw").textContent = r.i < NEED ? "Right!" : `All ${NEED} right! Off you go.`;
+    setTimeout(() => { if (rescue === r) r.i < NEED ? askNext() : carryOn(); }, 1000);
+  } else {
+    SND.no(); $("rqk").textContent = "Not quite"; if (!M.mixed) $("rqq").textContent = q.full; $("rqw").textContent = q.why || "";
+    $("rq").classList.add("done"); $("rqGo").focus({ preventScroll: true });
+  }
+}
+function closeRescue() { rescue = null; $("rq").classList.remove("on", "done"); }
+// put the galah just before the tree it hit, level with the gap, waiting for a tap
+function carryOn() {
+  closeRescue();
+  const t = trees.find((x) => !x.passed), back = Math.max(0, BX + 210 - t.x);
+  for (const x of trees) x.x += back; scroll -= back;
+  hoverY = (t.top + t.bot) / 2; bird = { y: hoverY, vy: 0, rot: 0, flap: 0 }; feathers = []; waiting = true; alive = true;
+  for (let i = 0; i < 18; i++) gold.push({ x: BX, y: bird.y, vx: (Math.random() - 0.3) * 260, vy: (Math.random() - 0.5) * 260, life: 0.9 });
+}
+$("rqGo").onclick = () => { if (rescue && rescue.done) { closeRescue(); die(); } };
+function die() {
+  alive = false; running = false;
+  $("overM").textContent = `🧠 Questions: ${asked.ok} of ${asked.n} right${M.mixed ? "" : ` · Maths level ${M.level()}`}`;
   if (online) {
     raceBest = Math.max(raceBest, score); runsLeft--;
     kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 50), text: String(raceBest) });
@@ -131,26 +177,20 @@ function hud() {
 }
 function step(dt) {
   bird.flap = Math.max(0, bird.flap - dt * 3);
-  if (waiting) { bird.y = 300 + Math.sin(performance.now() / 300) * 8; return; }
-  const gateNear = trees.some((t) => t.q && !t.passed && t.x < W + 200);
-  // a question with a lot to read slows the flight down, so there's time to read it
-  const asking = M.mixed && trees.find((t) => t.q && t.shown && !t.passed), slow = asking ? Math.max(80, 620 / (2.5 + (asking.q.q.length + asking.q.opts.join("").length) / 17)) : 999;
-  const speed = Math.min(gateNear ? 175 : 240, 160 + score * 2.5, slow);
+  if (waiting) { bird.y = hoverY + Math.sin(performance.now() / 300) * 8; return; }
+  const speed = Math.min(240, 160 + score * 2.5);
   scroll += speed * dt;
   bird.vy += 1500 * dt; bird.y += bird.vy * dt;
   bird.rot = Math.max(-0.5, Math.min(1.2, bird.vy / 700));
-  if (feedback) { feedback.life -= dt; if (feedback.life <= 0) feedback = null; }
+
   for (const t of trees) {
     t.x -= speed * dt;
-    if (t.q && !t.shown && t.x < W + 320) { t.shown = performance.now(); SND.ask(); }
-    if (!t.passed && t.x + 30 < BX) { t.passed = true; score++; if (t.q) resolveGate(t); else SND.tone(1050, 0.06, "sine", 0.04); hud(); if (online) kit.progress({ score: Math.max(raceBest, score), pct: Math.min(1, Math.max(raceBest, score) / 50), text: String(Math.max(raceBest, score)) }); }
-    if (BX + 16 > t.x - 32 && BX - 16 < t.x + 32) {
-      if (t.q) { const g = t.gaps.find((g) => bird.y > g[0] && bird.y < g[1]); if (!g || bird.y - 14 < g[0] || bird.y + 14 > g[1]) return die(); }
-      else if (bird.y - 14 < t.top || bird.y + 14 > t.bot) return die();
-    }
+
+    if (!t.passed && t.x + 30 < BX) { t.passed = true; score++; SND.tone(1050, 0.06, "sine", 0.04); hud(); if (online) kit.progress({ score: Math.max(raceBest, score), pct: Math.min(1, Math.max(raceBest, score) / 50), text: String(Math.max(raceBest, score)) }); }
+    if (!t.passed && BX + 16 > t.x - 32 && (bird.y - 14 < t.top || bird.y + 14 > t.bot)) return bonk();
   }
   if (trees[0].x < -80) { trees.shift(); addTree(trees[trees.length - 1].x + 240); }
-  if (bird.y + 16 > GROUND) { bird.y = GROUND - 16; return die(); }
+  if (bird.y + 16 > GROUND) { bird.y = GROUND - 16; return bonk(); }
   if (bird.y < -40) bird.y = -40;
 }
 
@@ -176,7 +216,7 @@ function draw() {
   layer("#a8455f", GROUND - 40, 40, 70, 0.5, s, 8);
   // trees: cut-paper gum trees
   for (const t of trees || []) {
-    if (t.q) { drawGate(t); continue; }
+
     paper("#f6ead6", () => ctx.roundRect(t.x - 18, t.bot + 20, 36, GROUND - t.bot, 8), 5);
     ctx.fillStyle = "rgba(168,120,90,.35)"; rr(t.x - 6, t.bot + 30, 5, GROUND - t.bot - 30, 3); ctx.fill(); rr(t.x + 6, t.bot + 60, 4, GROUND - t.bot - 70, 2); ctx.fill();
     crown(t.x, t.bot + 10, 1);
@@ -192,64 +232,12 @@ function draw() {
   gold = gold.filter((p) => p.life > 0);
   ctx.globalAlpha = 1;
   drawGalah();
-  drawBanner();
   if (waiting && running) {
-    ctx.fillStyle = "rgba(107,47,79,.85)"; rr(W / 2 - 110, 400, 220, 46, 23); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "700 20px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Tap or Space to flap!", W / 2, 424);
+    ctx.fillStyle = "rgba(107,47,79,.85)"; rr(W / 2 - 110, GROUND + 12, 220, 46, 23); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "700 20px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Tap or Space to flap!", W / 2, GROUND + 36);
   }
-  if (running || !alive) { ctx.globalAlpha = (trees || []).some((t) => t.q && t.x > -60 && t.x < W + 60) ? 0.25 : 1; ctx.font = "700 64px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 10; ctx.strokeStyle = "#a8455f"; ctx.strokeText(score, W / 2, 90); ctx.fillStyle = "#fff4e6"; ctx.fillText(score, W / 2, 90); ctx.globalAlpha = 1; }
+  if (running || !alive) { ctx.font = "700 64px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 10; ctx.strokeStyle = "#a8455f"; ctx.strokeText(score, W / 2, 90); ctx.fillStyle = "#fff4e6"; ctx.fillText(score, W / 2, 90); }
 }
-// a gate tree: trunk pieces between three labelled gaps
-function fitText(text, maxW, size, weight = 700) { let s = size; do { ctx.font = `${weight} ${s}px Fredoka, sans-serif`; s -= 1; } while (ctx.measureText(text).width > maxW && s > 9); }
-// words that won't fit on one line at a readable size go onto two; returns the lines and leaves the font set
-function twoLines(text, maxW, size, min, weight = 700) {
-  const fits = (l, s) => { ctx.font = `${weight} ${s}px Fredoka, sans-serif`; return l.every((x) => ctx.measureText(x).width <= maxW); };
-  for (let s = size; s >= min + 3; s--) if (fits([text], s)) return { l: [text], s };
-  const w = text.split(" "), cut = w.map((_, i) => [w.slice(0, i).join(" "), w.slice(i).join(" ")]).slice(1).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] || [text];
-  let s = size; while (s > min && !fits(cut, s)) s--; fits(cut, s); return { l: cut, s };
-}
-function drawGate(t) {
-  const segs = [[-10, t.gaps[0][0]], [t.gaps[0][1], t.gaps[1][0]], [t.gaps[1][1], t.gaps[2][0]], [t.gaps[2][1], GROUND]];
-  for (const [y0, y1] of segs) { paper("#8a4a3a", () => ctx.roundRect(t.x - 16, y0, 32, y1 - y0, 8), 5); ctx.fillStyle = "rgba(255,220,180,.18)"; rr(t.x - 8, y0 + 6, 4, Math.max(0, y1 - y0 - 12), 2); ctx.fill(); }
-  t.gaps.forEach((g, i) => {
-    smallCrown(t.x, g[0], -1); smallCrown(t.x, g[1], 1);
-    const cy = (g[0] + g[1]) / 2, lab = t.q.opts[i], picked = t.pick === i;
-    let col = QCOL[i]; if (t.passed) col = lab === t.q.a ? "#3fb050" : picked ? "#e0393e" : "rgba(150,120,130,.6)";
-    if (M.mixed) { // longer answers: a bigger sign, on two lines if it has to be
-      const T = twoLines(lab, 136, 22, 13), tw = Math.max(58, Math.max(...T.l.map((x) => ctx.measureText(x).width)) + 24), th = T.l.length > 1 ? T.s * 2.3 + 16 : 40;
-      ctx.fillStyle = "#fff4e6"; rr(t.x - tw / 2, cy - th / 2, tw, th, 19); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = col; ctx.stroke();
-      ctx.fillStyle = col === "rgba(150,120,130,.6)" ? "#a89098" : INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      T.l.forEach((x, k) => ctx.fillText(x, t.x, cy + 1 + (T.l.length > 1 ? (k - 0.5) * T.s * 1.12 : 0))); return;
-    }
-    fitText(lab, 104, 24); ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-    const w = Math.max(58, ctx.measureText(lab).width + 26);
-    ctx.fillStyle = "#fff4e6"; rr(t.x - w / 2, cy - 19, w, 38, 19); ctx.fill(); ctx.restore();
-    ctx.lineWidth = 4; ctx.strokeStyle = col; rr(t.x - w / 2, cy - 19, w, 38, 19); ctx.stroke(); fitText(lab, 104, 24);
-    ctx.fillStyle = col === "rgba(150,120,130,.6)" ? "#a89098" : INK; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lab, t.x, cy + 1);
-  });
-}
-// the question banner (while a gate is coming) and the right/wrong message after it
-function drawBanner() {
-  const t = (trees || []).find((x) => x.q && x.shown && !x.passed);
-  let line1 = null, line2 = null, col = "#fff4e6", ink = INK;
-  if (t) { line1 = /\?/.test(t.q.q) ? t.q.q : `${t.q.q} = ?`; line2 = "Fly through the right answer!"; }
-  else if (feedback) { line1 = feedback.ok ? `✓ ${feedback.text}` : `✗ ${feedback.text}`; line2 = feedback.ok ? null : feedback.why; col = feedback.ok ? "#e9ffe6" : "#fff0ef"; ink = feedback.ok ? "#1f7a34" : "#b8282e"; }
-  if (!line1) return;
-  if (M.mixed) return wordyBanner(line1, t ? "" : line2, col, ink);
-  const h = line2 ? 60 : 44, y = GROUND + (VH - GROUND - h) / 2;
-  ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.fillStyle = col; rr(18, y, W - 36, h, 18); ctx.fill(); ctx.restore();
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = ink;
-  fitText(line1, W - 64, line2 ? 24 : 27); ctx.fillText(line1, W / 2, y + (line2 ? 20 : 23));
-  if (line2) { ctx.fillStyle = "#6b5060"; fitText(line2, W - 60, 15, 800); ctx.fillText(line2, W / 2, y + 45); }
-}
-function wordyBanner(line1, small, col, ink) {
-  const h = 66, y = GROUND + (VH - GROUND - h) / 2, A = twoLines(line1, W - 48, small ? 18 : 23, small ? 12 : 14), rowsA = A.l.map((x) => [x, A.s, 700, ink]);
-  const B = small ? twoLines(small, W - 44, 14, 10, 800) : null, rows = rowsA.concat(B ? B.l.map((x) => [x, B.s, 800, "#6b5060"]) : []), full = rows.reduce((n, r) => n + r[1] * 1.12, 0);
-  ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.fillStyle = col; rr(10, y, W - 20, h, 18); ctx.fill(); ctx.restore();
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; let at = y + h / 2 - full / 2;
-  for (const [x, s, w, c] of rows) { ctx.font = `${w} ${s}px Fredoka, sans-serif`; ctx.fillStyle = c; ctx.fillText(x, W / 2, at + s * 0.56); at += s * 1.12; }
-}
-function smallCrown(x, y, dir) { if (y < 30 || y > GROUND - 30) return; paper("#3f8a6e", () => ctx.ellipse(x, y - 2 * dir, 24, 7, 0, 0, 7), 3); ctx.fillStyle = "#ffd36b"; for (const k of [-14, 12]) { ctx.beginPath(); ctx.arc(x + k, y + 2 * dir, 2.5, 0, 7); ctx.fill(); } }
 function crown(x, y, dir) {
   paper("#2f6b5a", () => ctx.ellipse(x, y, 42, 20, 0, 0, 7), 6);
   paper("#3f8a6e", () => ctx.ellipse(x - 8, y - 4 * dir, 28, 12, 0, 0, 7), 3);
@@ -281,6 +269,11 @@ requestAnimationFrame(frame);
 
 addEventListener("keydown", (e) => {
   if (!document.querySelector(".ftg-title.hide")) return;
+  if (rescue) { // 1 2 3 to answer, Space or Enter for OK
+    if (["1", "2", "3"].includes(e.key) && rescue.q && rescue.q.opts[e.key - 1] != null) { e.preventDefault(); answer(e.key - 1); }
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); if ($("rq").classList.contains("done")) $("rqGo").click(); }
+    return;
+  }
   if (e.key === " " || e.key === "ArrowUp" || e.key === "w") { e.preventDefault(); if ($("over").classList.contains("on")) $("again").click(); else flap(); }
 });
 cv.addEventListener("pointerdown", (e) => { e.preventDefault(); flap(); });
@@ -288,14 +281,13 @@ $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 $("overLv").onclick = () => FTGMaths.panel(M);
 
 /* THEME-JS */
-// title screen: a paper-craft sunset with scrolling hills and gums, and a galah flapping towards a number gate
+// title screen: a paper-craft sunset with scrolling hills and gums, and a galah flapping towards a gap
 const THEME = (() => {
   const hills = (y, amp, c, n) => { let d = `M0 900 L0 ${y}`; for (let i = 0; i <= n * 2; i++) d += ` Q${i * 1600 / n + 1600 / n / 2} ${y - (i % 2 ? amp : -amp * 0.3)} ${(i + 1) * 1600 / n} ${y}`; return `<path d="${d} L3200 900Z" fill="${c}" stroke="rgba(0,0,0,.08)" stroke-width="6"/>`; };
   const gum = (x, h) => `<g><rect x="${x - 9}" y="${820 - h}" width="18" height="${h}" rx="8" fill="#f2e6d8" stroke="#8a6a58" stroke-width="5"/>${[[-50, -10, 60], [40, -30, 54], [-10, -60, 66]].map(([dx, dy, r]) => `<circle cx="${x + dx}" cy="${820 - h + dy}" r="${r}" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/>`).join("")}</g>`;
   const gums = [180, 560, 900, 1300, 1780, 2160, 2500, 2900].map((x, i) => gum(x, 160 + ((i * 53) % 90))).join("");
   const gate = `<g transform="translate(1240 0)"><rect x="-40" y="0" width="80" height="250" fill="#a86b3c" stroke="#1d2147" stroke-width="6"/><rect x="-40" y="520" width="80" height="400" fill="#a86b3c" stroke="#1d2147" stroke-width="6"/>
-    <rect x="-70" y="330" width="140" height="80" rx="20" fill="#fff" stroke="#1d2147" stroke-width="6"/><text x="0" y="385" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="46" fill="#c2306e">42</text>
-    <text x="0" y="300" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="34" fill="#fff" stroke="#1d2147" stroke-width="6" paint-order="stroke">6 × 7 = ?</text></g>`;
+    <ellipse cx="0" cy="250" rx="96" ry="38" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/><ellipse cx="0" cy="520" rx="96" ry="38" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/></g>`;
   const galah = `<g transform="translate(190 330) scale(.85)"><g class="gl"><ellipse cx="0" cy="0" rx="74" ry="52" fill="#ff7fae" stroke="#1d2147" stroke-width="7"/><path d="M-60 -10 Q-130 -30 -120 20 Q-90 10 -64 16Z" fill="#b8bfd8" stroke="#1d2147" stroke-width="6"/>
     <circle cx="52" cy="-30" r="44" fill="#ff7fae" stroke="#1d2147" stroke-width="7"/><path d="M30 -66 Q40 -96 64 -70 Q70 -92 86 -64" fill="#ffd0e4" stroke="#1d2147" stroke-width="6"/>
     <circle cx="64" cy="-38" r="8" fill="#1d2147"/><circle cx="67" cy="-41" r="3" fill="#fff"/><path d="M90 -30 Q114 -24 92 -8Z" fill="#f2e6d8" stroke="#1d2147" stroke-width="5"/>
@@ -308,7 +300,7 @@ const THEME = (() => {
     cls: "tt-galah",
     logo: [["#ffd0e4", "#ff7fae", "#d84a80"], ["#ffffff", "#e8ecf8", "#b8bfd8"], ["#fff07a", "#ffc93c", "#f08c00"]],
     art,
-    learn: { icon: "🔢", title: "Number gates", text: "Every eighth tree is a number gate with three openings. Fly through the right answer for +2 trees!" },
+    learn: { icon: "🧠", title: "Bonk? Have another go", text: "Hit a tree and the game stops to ask 3 questions. Get all 3 right to carry on from the same spot!" },
     chips: () => [["🧠", "Maths level", M.level()], ["🌳", "Best flight", `${best || 0} tree${best === 1 ? "" : "s"}`], [matchMedia("(pointer:coarse)").matches ? "👆" : "⌨️", "Controls", matchMedia("(pointer:coarse)").matches ? "Tap to flap" : "Space or click"]]
   };
 })();
@@ -317,13 +309,14 @@ kit = FTGKit.create({
   theme: THEME,
   slug: "galah-glide", title: "Galah Glide", kind: "race", multiplayer: false, rank: "high",
   blurb: "Tap to flap! Steer a cheeky galah through the gaps between the gum trees. One button, endless fun.",
-  howTo: "<p>Tap the screen, or press <b>Space</b>, to flap. Let go to drop.</p><p>Fly through the gaps between the gum trees. Each tree you pass is a point. It gets faster as you go!</p><p><b>🧠 Number Gates:</b> every eighth tree has three gaps, each with an answer. Fly through the right one for <b>+2 trees</b>. A wrong gap won't bonk you, but you'll see the right answer. The maths gets harder or easier to match you.</p>",
+  howTo: "<p>Tap the screen, or press <b>Space</b>, to flap. Let go to drop.</p><p>Fly through the gaps between the gum trees. Each tree you pass is a point. It gets faster as you go!</p><p><b>🧠 If you bonk:</b> the game stops and asks <b>3 questions</b>. Tap the answer or press <b>1 2 3</b>. Get all 3 right and you carry on from the same tree with your score. Get one wrong and you'll see the right answer, then start again. The questions get harder or easier to match you.</p>",
   extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => kit.refreshTitle()) }],
   hostOptions: [{ key: "runs", label: "Flights each", value: 3, choices: [[1, "1 flight"], [3, "3 flights"], [5, "5 flights"]] }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
-  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); }
+  onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); },
+  onLeaveGame() { running = false; alive = false; closeRescue(); $("over").classList.remove("on"); }
 });
-window.__ftgState = () => ({ y: bird.y, vy: bird.vy, trees, score });
+window.__ftgState = () => ({ y: bird.y, vy: bird.vy, trees, score, alive, running, waiting, asked, rescue });
 seed = 5; rng = mulberry(seed); trees = []; for (let i = 0; i < 4; i++) addTree(300 + i * 240); bird = { y: 300, vy: 0, rot: 0, flap: 0 }; score = 0; scroll = 0;
 })();
 </script>

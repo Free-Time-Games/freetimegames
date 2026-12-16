@@ -15,7 +15,7 @@
   ];
   const ACTION_GAMES = [ // the game stops at set points to ask
     ["tunnel-dash", "Tunnel Dash", [], { len: 26, qlen: 130 }], ["jetpack-adventure", "Jetpack Adventure", [], { len: 30, qlen: 130 }], ["wombat-crossing", "Wombat Crossing", [], { len: 26, qlen: 130 }],
-    ["sky-stack", "Sky Stack", [], { len: 28, qlen: 120 }], ["galah-glide", "Galah Glide", [], { len: 24, qlen: 80 }],
+    ["sky-stack", "Sky Stack", [], { len: 28, qlen: 120 }], ["galah-glide", "Galah Glide", [], { len: 30, qlen: 130 }],
     ["cockatoo-catapult", "Cockatoo Catapult", [], { len: 30, qlen: 110 }], ["possum-snack", "Possum Snack", [], { len: 30, qlen: 130 }], ["roo-bounce", "Roo Bounce", [], { len: 30, qlen: 130 }],
     ["billy-cart-blast", "Billy Cart Blast", [], { len: 34, qlen: 140 }],
   ];

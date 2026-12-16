@@ -60,7 +60,7 @@ window.CKT = (function () {
     user = m; nav(); route();
   }
   function nav(out) {
-    $("nav").innerHTML = out ? "" : `<a class="btn ghost sm" href="#/">My classes</a>` + (CK.demo ? `<a class="btn ghost sm" href="teacher.html">Leave the demo</a>` : `<button class="btn ghost sm" type="button" id="pwb">Change password</button><button class="btn ghost sm" type="button" id="so">Sign out</button>`);
+    $("nav").innerHTML = out ? "" : `<a class="btn ghost sm" href="#/">My classes</a><a class="btn ghost sm" href="#/curriculum">WA Curriculum</a>` + (CK.demo ? `<a class="btn ghost sm" href="teacher.html">Leave the demo</a>` : `<button class="btn ghost sm" type="button" id="pwb">Change password</button><button class="btn ghost sm" type="button" id="so">Sign out</button>`);
     if (out || CK.demo) return;
     $("so").onclick = async () => { await client.auth.signOut(); location.hash = ""; location.reload(); };
     $("pwb").onclick = () => {
