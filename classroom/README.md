@@ -22,6 +22,9 @@ The demo only works within one browser. To join from a real iPad, use a staff lo
 
 ## Starting a session quickly
 
+- **Quick start** on a class card opens a session straight away: every subject, every game, each student at their own level, with no time limit (the teacher ends it). It does not replace the choices saved from the last normal session.
+- **Select multiple classes** on My classes turns the cards into tick boxes, for events with students from different classes. The ticked classes share one session and one code. Students tap their class, then their name. Everyone starts at their own year level in every subject, unless the teacher picks something else under "Choose subjects and games". Each answer counts in the student's own class report. A class can only be in one session at a time. In the database this is `sessions.class_ids` (empty for a normal session).
+- **Students never see or change their level.** In class, games hide levels and level choices, and only the teacher's settings and the automatic adjusting move them.
 - **Starting year level** comes first, and always opens on the class's own. In a class with more than one, "Years 3 and 4" starts each student at their own year. Picking a single year puts both year groups on it.
 - **Subject areas:** tap as many as you like. Games that can ask about it turn on, and the rest turn off. Games turned off by hand stay off when more subjects are added.
 - **Classes with more than one year level:** tap every year when adding the class, and type each year's names in its own box. Change a student's year on the **Edit** page.

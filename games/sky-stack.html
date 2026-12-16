@@ -403,7 +403,7 @@ function askQ() {
   qOpen = true; qT0 = performance.now();
   const nOpt = M.level() <= 2 ? 3 : 4;
   qObj = makeQ(nOpt);
-  $("qk").textContent = `🏗️ CRANE QUESTION · ${M.subject.toUpperCase()} LEVEL ${M.level()}`;
+  $("qk").textContent = `🏗️ CRANE QUESTION · ${M.subject.toUpperCase()}${M.mixed ? "" : ` LEVEL ${M.level()}`}`;
   $("qq").textContent = qObj.q.includes("?") ? qObj.q : qObj.q + " = ?"; $("qq").classList.toggle("long", qObj.q.length > 48);
   $("qbtns").classList.toggle("words", qObj.opts.some((o) => o.length > 7));
   $("qbtns").style.setProperty("--n", qObj.opts.length);

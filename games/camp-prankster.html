@@ -2872,7 +2872,7 @@ function openSoloSetup() {
   $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🏕️ Set up your camp</h2><p class="sub">Play against camp bots. They chat, vote and remember what they saw!</p>
     <div class="grid2">${seg("bots", "Bots", [[5, "5"], [7, "7"], [9, "9"]], o.bots)}${seg("pr", "Pranksters", [[1, "1"], [2, "2"]], o.pr)}
     ${seg("myRole", "You will be", [["random", "Surprise me"], ["camper", "A Camper"], ["prankster", "A Prankster"]], o.myRole)}
-    ${seg("lv", "Brain chores", [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]], o.lv)}
+    ${window.CKG ? "" : seg("lv", "Brain chores", [[1, "Years 1–2"], [2, "Years 3–4"], [3, "Years 5–6"]], o.lv)}
     <div><label>Your look</label><div class="lookrow" style="margin-top:0"><canvas id="lookPrev" width="112" height="124"></canvas><button class="btn ghost" data-a="look">🎩 Change my look</button></div></div>
     <div><label>Game rules</label><div class="lookrow" style="margin-top:0"><button class="btn ghost" data-a="rules">⚙️ Speed, vision and timers</button></div></div></div>
     <div class="row2" style="margin-top:14px"><button class="btn ghost" data-a="back">Back</button><button class="btn gold big" data-a="go">▶ Start</button></div>`;
@@ -2902,7 +2902,8 @@ function openSoloRules() {
 function resetToTitle() { S.phase = "title"; H = null; S.players.clear(); S.meeting = null; closeAllPanels(); showHUD(false); hideCine(); $("meet").classList.add("hide"); }
 function startSolo(o) {
   S.online = false; S.isHost = true; S.me = "me"; S.hostId = "me"; S.net = "solo";
-  // in Camp Kanga Classroom everyone plays under the name on the class list
+  // in Camp Kanga Classroom everyone plays under the name on the class list, with chores at the level their teacher set
+  if (window.CKG) o = Object.assign({}, o, { lv: Math.ceil(CKG.year("maths") / 2) });
   hostSetup([{ id: "me", name: (window.CKG && CKG.name) || store.get("ftg.name") || "You" }], Object.assign({}, STANDARD_RULES, o));
 }
 function startOnline(ctx) {

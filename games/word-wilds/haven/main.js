@@ -772,8 +772,8 @@ function journal(tab = "story") {
       (words.length ? `<div class="fishlog">${words.map(([w, n]) => `<span class="fw">🐟 <b>${esc(w)}</b>${n > 1 ? ` ×${n}` : ""}</span>`).join("")}</div>` : `<p>No fish yet! Walk to any water and tap it.</p>`);
   } else {
     body = `<p>Right answers here: <b>${me.stats.right}</b> · Best streak: <b>${me.stats.best}</b> · Things made: <b>${me.stats.built}</b> · Helped friends: <b>${me.stats.helped || 0}</b></p><div class="grid">${ZONES.map((z, k) => `<div class="tile${I.zoneOpen(st, k) ? "" : " unknown"}"><span class="ti">${I.zoneOpen(st, k) ? z.icon : "☁️"}</span><b>${esc(z.name)}</b><small>${I.zoneOpen(st, k) ? `${Math.round(I.zoneProgress(st, k) * 100)}% awake` : `Opens when the guardian before it wakes`}</small></div>`).join("")}</div>
-      <h3>🧭 Help level</h3><p class="tries">Wildhaven gives extra help (read aloud, three choices, easier trials, letter hints) when answers have been tricky lately, and less when they’re easy. Right now: <b>${{ extra: "extra help", normal: "standard", stretch: "a bit harder" }[helpLevel()]}</b>.</p>
-      <div class="tabs helpmode">${[["auto", "🧭 Automatic"], ["extra", "💡 Always extra help"], ["normal", "Standard"]].map(([k, v]) => `<button class="${(me.helpMode || "auto") === k ? "on" : ""}" data-help="${k}">${v}</button>`).join("")}</div>
+      ${window.CKG ? "" : `<h3>🧭 Help level</h3><p class="tries">Wildhaven gives extra help (read aloud, three choices, easier trials, letter hints) when answers have been tricky lately, and less when they’re easy. Right now: <b>${{ extra: "extra help", normal: "standard", stretch: "a bit harder" }[helpLevel()]}</b>.</p>
+      <div class="tabs helpmode">${[["auto", "🧭 Automatic"], ["extra", "💡 Always extra help"], ["normal", "Standard"]].map(([k, v]) => `<button class="${(me.helpMode || "auto") === k ? "on" : ""}" data-help="${k}">${v}</button>`).join("")}</div>`}
       <h3>🖊️ Visitors’ Book</h3>${(st.visitors || []).length ? `<ul class="vbook">${st.visitors.slice(-12).reverse().map(v => `<li><b>${esc(v.name)}</b>: “${esc(v.msg)}”</li>`).join("")}</ul>` : `<p class="tries">No visitors yet. Open your island with the 👥 button so friends can come!</p>`}`;
   }
   const card = openModal(`<h2>📖 Island Journal</h2><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" class="${k === tab ? "on" : ""}" data-tab="${k}" aria-selected="${k === tab}">${v}</button>`).join("")}</div>${body}`);
@@ -1198,7 +1198,7 @@ let skillCache = null, skillAt = 0;
 function mainSkill() { if (!skillCache || performance.now() - skillAt > 60000) { try { skillCache = B.skill(); } catch (e) { skillCache = null; } skillAt = performance.now(); } return skillCache; }
 /** "extra", "normal" or "stretch", from the explorer's recent answers (a teacher can fix it in the journal). */
 function helpLevel() {
-  if (me.helpMode === "extra" || me.helpMode === "normal") return me.helpMode;
+  if (!window.CKG && (me.helpMode === "extra" || me.helpMode === "normal")) return me.helpMode; // in a class session it only adapts
   let h = me.stats.recent || [];
   if (h.length < HELP.minAnswers) { const s = mainSkill(); if (s && s.hist.length >= HELP.minAnswers) h = s.hist; }
   if (h.length < HELP.minAnswers) return "normal";

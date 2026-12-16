@@ -43,7 +43,7 @@ window.CKClass = (function () {
       cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), game: S.game, subject: id, skill: String(q.skill || "Mixed questions").slice(0, 80), level: clamp(Math.round(q.L), 1, 12),
       q: String(q.q).slice(0, 300), opts: (q.opts || []).map((o) => String(o).slice(0, 80)).slice(0, 6), a: String(q.a).slice(0, 80), picked: picked == null ? (ok ? String(q.a).slice(0, 80) : null) : String(picked).slice(0, 80), ok: !!ok, ms: ms == null ? null : Math.round(clamp(ms, 0, 600000)), rate,
     });
-    return { before, after, up: after > before, down: after < before, fast };
+    return { before, after, up: false, down: false, fast }; // students aren't told when their level moves, so games never announce it
   }
 
   // stands in for FTGMaths.create() inside the games that use it. mixed: questions can come from any subject, so games do not name just one

@@ -78,7 +78,7 @@ export async function connect() {
         let q = null;
         if (o.maths && typeof mathQ === "function") { try { q = nextQ({ cat: pick(mathCats()) }); } catch (e) { q = null; } }
         if (!q) q = nextQ(o.cat ? { cat: o.cat } : {});
-        const lvl = q.cat !== "custom" && typeof topicState === "function" ? starsFor(topicState(q.cat).lvl) : 0;
+        const lvl = !window.CKG && q.cat !== "custom" && typeof topicState === "function" ? starsFor(topicState(q.cat).lvl) : 0;
         return { id: q.id, cat: q.cat, q: q.q, a: q.a, w: (q.w || []).slice(0, 3), why: q.why || "", review: !!q.review, stars: lvl };
       })()`);
     },

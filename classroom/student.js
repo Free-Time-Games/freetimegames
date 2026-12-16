@@ -28,7 +28,9 @@
     catch (e) { $("err").textContent = "Couldn't connect. Check the Wi-Fi and try again."; }
     finally { btn.disabled = false; }
   }
-  const nameBtns = (r) => r.students.map((s) => `<button type="button" data-id="${s.id}" ${s.taken ? "disabled" : ""}>${esc(s.name)}${s.taken ? `<small>${lock} Taken</small>` : ""}</button>`).join("") || "<p>No names have been added to this class yet. Tell your teacher.</p>";
+  const combined = (r) => r.classes && r.classes.length > 1; // an event with several classes: choose the class first, so the list of names stays short
+  const classBtns = (r) => r.classes.map((c) => `<button type="button" data-c="${c.id}">${esc(c.name)}</button>`).join("");
+  const nameBtns = (r, cls) => r.students.filter((s) => !cls || s.class_id === cls).map((s) => `<button type="button" data-id="${s.id}" ${s.taken ? "disabled" : ""}>${esc(s.name)}${s.taken ? `<small>${lock} Taken</small>` : ""}</button>`).join("") || "<p>No names have been added to this class yet. Tell your teacher.</p>";
   function keepWatch(code, r, changed) {
     clearInterval(watch); let busy = false;
     watch = setInterval(async () => {
@@ -36,23 +38,25 @@
       try { const n = await call("s_find", { p_code: code, p_device: tag }); if (mine !== watch || me) return; if (n.error) return joinScreen(n.error); if (JSON.stringify(n) !== JSON.stringify(r)) changed((r = n)); } catch (e) {} finally { busy = false; }
     }, 2500);
   }
-  function names(code, r, msg) {
-    keepWatch(code, r, (n) => { r = n; $("ng").innerHTML = nameBtns(n); });
-    app.innerHTML = `<div class="names"><h1>Tap your name</h1><p>${esc(r.class)}</p><p class="err" role="alert">${esc(msg || "")}</p>
-      <div class="namegrid" id="ng">${nameBtns(r)}</div>
-      <button class="btn ghost sm" type="button" id="other">Use a different code</button></div>`;
+  function names(code, r, msg, cls) {
+    const c = combined(r) && r.classes.find((x) => x.id === cls), ask = combined(r) && !c, btns = () => (ask ? classBtns(r) : nameBtns(r, c && c.id));
+    keepWatch(code, r, (n) => { r = n; $("ng").innerHTML = btns(); });
+    app.innerHTML = `<div class="names"><h1>${ask ? "Tap your class" : "Tap your name"}</h1><p>${ask ? "Then you can find your name." : esc(c ? c.name : r.class)}</p><p class="err" role="alert">${esc(msg || "")}</p>
+      <div class="namegrid" id="ng">${btns()}</div>
+      ${c ? `<button class="btn ghost sm" type="button" id="cb">Back to classes</button> ` : ""}<button class="btn ghost sm" type="button" id="other">Use a different code</button></div>`;
+    if (c) $("cb").onclick = () => names(code, r);
     $("other").onclick = () => { history.replaceState(null, "", location.pathname + (CK.demo ? "?demo" : "")); CK.params.delete("c"); joinScreen(); };
-    $("ng").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b && !b.disabled) confirmName(code, r, r.students.find((s) => s.id === b.dataset.id)); };
+    $("ng").onclick = (e) => { const k = e.target.closest("[data-c]"); if (k) return names(code, r, "", k.dataset.c); const b = e.target.closest("[data-id]"); if (b && !b.disabled) confirmName(code, r, r.students.find((s) => s.id === b.dataset.id)); };
   }
   function confirmName(code, r, s) {
-    keepWatch(code, r, (n) => { r = n; const x = n.students.find((y) => y.id === s.id); if ((!x || x.taken) && !$("yes").disabled) names(code, n, `Someone else has just picked ${s.name}. If that's your name, tell your teacher.`); });
+    keepWatch(code, r, (n) => { r = n; const x = n.students.find((y) => y.id === s.id); if ((!x || x.taken) && !$("yes").disabled) names(code, n, `Someone else has just picked ${s.name}. If that's your name, tell your teacher.`, s.class_id); });
     app.innerHTML = `<div class="join">${logo}<h1>Are you ${esc(s.name)}?</h1><p class="err" id="err" role="alert"></p><button class="btn" type="button" id="yes">Yes, that's me</button><button class="btn ghost" type="button" id="no">No, go back</button></div>`;
-    $("no").onclick = () => names(code, r);
+    $("no").onclick = () => names(code, r, "", s.class_id);
     $("yes").onclick = async () => {
       $("yes").disabled = true;
       try {
         const j = await call("s_join", { p_code: code, p_student: s.id, p_device: tag });
-        if (j.error) { const again = await call("s_find", { p_code: code, p_device: tag }); return again.error ? joinScreen(again.error) : names(code, again, j.error); }
+        if (j.error) { const again = await call("s_find", { p_code: code, p_device: tag }); return again.error ? joinScreen(again.error) : names(code, again, j.error, s.class_id); }
         me = { token: j.token, name: j.name, code }; mem.set(me); begin();
       } catch (e) { $("err").textContent = "Couldn't connect. Check the Wi-Fi and try again."; $("yes").disabled = false; }
     };

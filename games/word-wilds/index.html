@@ -1654,7 +1654,7 @@ function recordAnswer(q, ok) {
     t.hist = t.hist.concat(ok ? 1 : 0).slice(-10);
     t.lvl = ok ? Math.min(3, t.lvl + 0.2) : Math.max(1, t.lvl - 0.35);
     const after = starsFor(t.lvl);
-    if (after > (t.best || 1)) { t.best = after; levelUp = { cat: q.cat, stars: after }; S.levelUps.push(levelUp); }
+    if (after > (t.best || 1) && !window.CKG) { t.best = after; levelUp = { cat: q.cat, stars: after }; S.levelUps.push(levelUp); }
   }
   saveProg();
   return levelUp;
@@ -1919,7 +1919,7 @@ function askQuestion(heading, sub, cb, o = {}) {
   if (sq && q0.ck) Object.assign(sq, { ck: q0.ck, t: q0.t });
   const opts = sq ? [] : shuffle([q.a, ...q.w]);
   qState = { q, opts, cb, done: false, ok: false, fill: sq && sq.kind === "tiles" ? sq.a.split("").map(() => null) : null, seq: sq && sq.kind === "order" ? [] : null };
-  const lv = q.cat !== "custom" ? starsFor(topicState(q.cat).lvl) : 0;
+  const lv = q.cat !== "custom" && !window.CKG ? starsFor(topicState(q.cat).lvl) : 0;
   const card = o.card ? CARDS[o.card] : null;
   const extra = (card ? `<div class="spellcard"><span class="sci" aria-hidden="true">${card.icon}</span><span><b>${card.name}</b><small>Right answer: ${card.boost}<br>Wrong answer: ${card.text}</small></span></div>` : "")
     + (o.weak && q.cat === o.weak ? `<div class="weakbanner">💥 This is the ${esc(o.foe)}’s weak spot! A right answer also hits it for ${weakDmg()} damage.</div>` : "")

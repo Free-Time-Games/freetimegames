@@ -324,9 +324,10 @@ function die(how) {
 }
 function showOver() {
   const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s0 = lvStart[id] || lv; return `${SUBJ[id].icon} ${lv}${lv > s0 ? "⬆" : lv < s0 ? "⬇" : ""}`; }).join(" ");
-  $("overS").innerHTML = `<div><b>${p.maxL}</b>hops</div><div><b>${right}/${asked}</b>answers right</div><div><b>${lvs}</b>levels</div>`;
+  $("overS").innerHTML = `<div><b>${p.maxL}</b>hops</div><div><b>${right}/${asked}</b>answers right</div>${SUBJ.maths.mixed ? "" : `<div><b>${lvs}</b>levels</div>`}`;
   $("over").classList.add("on");
 }
+if (SUBJ.maths.mixed) document.querySelector(".stat.lv").style.display = "none"; // Camp Kanga Classroom: students don't see their level
 function hud() {
   const id = quiz ? quiz.id : nextSubj();
   $("lv").textContent = SUBJ[id].icon + " " + SUBJ[id].level(); $("lv").parentNode.title = SUBJ[id].subject + " level";

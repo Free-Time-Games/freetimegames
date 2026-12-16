@@ -1004,7 +1004,7 @@ body.full3d .b3d{display:block}
     <p><b>Special spaces.</b> <span class="key k-boost">+2</span> boosts you 2 ahead. <span class="key k-slip">−2</span> slips you 2 back. <span class="key k-quiz">?</span> is a pop quiz: get it right to win an item card.</p>
     <p><b>Item cards.</b> You can hold 2. <b>Shield</b> blocks the next thing that would send you backwards, all by itself. <b>Double move</b> and <b>Swap places</b> are played at the start of your turn. In team mode, Swap places is replaced by <b>Push back</b>, which pushes Evil Mr H back 5 spaces.</p>
     <p><b>Boards.</b> The river crossing and mountain climb have <b>shortcuts</b> (a teal space with an arrow): answer a harder question to jump ahead, or slide back 2 if you miss. They also have <b>bridges</b>: each racer who lands on one makes it creak, and the third landing collapses it, dropping everyone on it to the riverbank. After that, landing on the broken bridge drops you back too.</p>
-    <p><b>Levels.</b> With “Adjust each racer’s level as they play” switched on, 3 right answers in a row move a racer’s questions up a level, and 2 misses in a row move them down. The leaderboard shows each racer’s level.</p>
+    <p id="howlv"><b>Levels.</b> With “Adjust each racer’s level as they play” switched on, 3 right answers in a row move a racer’s questions up a level, and 2 misses in a row move them down. The leaderboard shows each racer’s level.</p>
     <p><b>Race each other.</b> The first racer across the finish line wins.</p>
     <p><b>Team up.</b> Evil Mr H chases the team from the start line, wiping the board as he goes. If he catches a racer, the team spends a stick of chalk to redraw them a little ahead. Get everyone across the line before the chalk runs out. Racers who have finished keep answering questions, and their rolls go to the teammate at the back. Powers that would push other racers back push Evil Mr H back instead. The scoreboard on the Team up card keeps count of how many times the class has beaten him, and how many times he has won.</p>
     <p><b>Playing on separate devices.</b> If this copy of the game has online play switched on, one person sets up the race and taps “Let others join”. Everyone else opens the same page, types the invite code and picks a racer. The race runs on the first person’s device, so that device needs to stay open.</p>
@@ -2573,7 +2573,7 @@ function seg(id, name, opts, val) {
 }
 function renderSummary() {
   const n = roster().length, lv = LEVELS.find(l => l.n === S.level) || LEVELS[1], k = S.topics.length;
-  const parts = [{ versus: 'Race each other', coop: 'Team up', tour: 'Knockout tournament' }[S.mode], `${n} ${n === 1 ? 'racer' : 'racers'}`, `${lv.name} (${lv.hint})`, `${k} question ${k === 1 ? 'type' : 'types'}`, customDef() ? `${customDef().name} (your board), ${customDef().len} spaces` : `${(BOARDS.find(b => b.id === S.board) || BOARDS[0]).name}, ${S.len} spaces`];
+  const parts = [{ versus: 'Race each other', coop: 'Team up', tour: 'Knockout tournament' }[S.mode], `${n} ${n === 1 ? 'racer' : 'racers'}`, ...(window.CKG ? [] : [`${lv.name} (${lv.hint})`, `${k} question ${k === 1 ? 'type' : 'types'}`]), customDef() ? `${customDef().name} (your board), ${customDef().len} spaces` : `${(BOARDS.find(b => b.id === S.board) || BOARDS[0]).name}, ${S.len} spaces`];
   if (S.timer) parts.push(`${S.timer} seconds per question`);
   if (S.mode === 'coop') parts.push(`Evil Mr H: ${ERASER[S.eraser].name}`);
   $('#sumline').textContent = parts.join(' · ');
@@ -2648,8 +2648,9 @@ function wireHome() {
     if (d.bot != null) { S.racers[+d.bot].bot = e.target.checked; renderRacers(); }
   });
   if (window.CKG) { // one student to a device, and the teacher sets the maths
-    S.racers.forEach((p, i) => { p.bot = i > 0; p.name = i ? '' : CKG.name; }); // the name on the class list, not one they type if (S.racers.length < 2) S.racers.push({ name: '', charId: pick(CHARS.filter(c => c.id !== S.racers[0].charId)).id, level: S.level, bot: true });
-    const st = document.createElement('style'); st.textContent = '#addp,.lvl,.ropts .chk,#invite,.tag.lv,[data-rm="0"]{display:none!important}'; document.head.appendChild(st);
+    S.racers.forEach((p, i) => { p.bot = i > 0; p.name = i ? '' : CKG.name; }); // the name on the class list, not one they type
+    if (S.racers.length < 2) S.racers.push({ name: '', charId: pick(CHARS.filter(c => c.id !== S.racers[0].charId)).id, level: S.level, bot: true });
+    const st = document.createElement('style'); st.textContent = '#addp,.lvl,#howlv,.ropts .chk,#invite,.tag.lv,[data-rm="0"]{display:none!important}'; document.head.appendChild(st);
     $('#glevel').closest('.stepcol').style.display = 'none'; $('.steps2').style.gridTemplateColumns = 'minmax(0,1fr)'; $$('.stepn').forEach(n => { if (n.textContent === '4') n.textContent = '3'; });
   }
   const add = bot => { const used = usedChars(); if (used.size < MAXR) { S.racers.push({ name: '', charId: pick(CHARS.filter(c => !used.has(c.id))).id, level: S.level, bot }); renderRacers(); } };
@@ -3488,13 +3489,13 @@ function showResults(G) {
     const mine = log.filter(x => x.rid === r.id), right = mine.filter(x => x.ok).length, pct = mine.length ? Math.round(right / mine.length * 100) : 0;
     const by = {}; mine.forEach(x => { (by[x.tp] = by[x.tp] || [0, 0])[1]++; if (x.ok) by[x.tp][0]++; });
     const rows = Object.entries(by).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [ok, n]]) => `<tr><td>${tname(t)}</td><td class="num">${ok} of ${n}</td><td><span class="rbar"><i style="width:${Math.round(ok / n * 100)}%" class="${ok / n >= 0.8 ? 'g' : ok / n >= 0.5 ? 'm' : 'b'}"></i></span></td></tr>`).join('');
-    const missed = mine.filter(x => !x.ok).map(x => `<li><div class="mq">${x.html}</div><div class="ma"><span class="theirs">${x.choice >= 0 ? 'Answered ' + x.choices[x.choice] : 'No answer (ran out of time)'}</span><span class="rightans">Right answer: ${x.choices[x.correct]}</span><span class="howline">How to: ${esc(explain({ html: x.html, answer: x.choices[x.correct], topic: x.tp }))}</span><small>${tname(x.tp)}, Level ${x.lv}</small></div></li>`).join('');
+    const missed = mine.filter(x => !x.ok).map(x => `<li><div class="mq">${x.html}</div><div class="ma"><span class="theirs">${x.choice >= 0 ? 'Answered ' + x.choices[x.choice] : 'No answer (ran out of time)'}</span><span class="rightans">Right answer: ${x.choices[x.correct]}</span><span class="howline">How to: ${esc(explain({ html: x.html, answer: x.choices[x.correct], topic: x.tp }))}</span><small>${tname(x.tp)}${window.CKG ? '' : `, Level ${x.lv}`}</small></div></li>`).join('');
     return `<div class="panel rcard"><div class="rch">${stk(CH[r.charId], 64)}<div class="rwho"><h2>${esc(r.name)}</h2><p>${CH[r.charId].name}${r.bot ? ' (computer)' : ''}</p></div><div class="rscore"><b>${right} of ${mine.length}</b><span>${pct}% right</span></div></div>
       ${mine.length ? `<table class="rtopics"><thead><tr><th>Question type</th><th class="num">Right</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <h3>${missed ? 'Questions to look at again' : 'Every question right!'}</h3>${missed ? `<ol class="missed">${missed}</ol>` : ''}` : '<p class="hint">No questions answered in this race.</p>'}</div>`;
   }).join('');
   const lvs = [...new Set(log.map(x => x.lv))].sort(), when = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('#results').innerHTML = `<div class="rtop"><div><h1>Race results</h1><p class="lede onfield">${when} · ${G.adv ? 'Adventure: ' + esc(ADV[G.adv.lv].title) : G.mode === 'coop' ? 'Team up' : 'Race each other'} · ${G.boardName ? esc(G.boardName) : (BOARDS.find(b => b.id === G.board) || BOARDS[0]).name}, ${G.len} spaces${lvs.length ? ' · Level ' + lvs.join(', ') : ''}</p></div>
+  $('#results').innerHTML = `<div class="rtop"><div><h1>Race results</h1><p class="lede onfield">${when} · ${G.adv ? 'Adventure: ' + esc(ADV[G.adv.lv].title) : G.mode === 'coop' ? 'Team up' : 'Race each other'} · ${G.boardName ? esc(G.boardName) : (BOARDS.find(b => b.id === G.board) || BOARDS[0]).name}, ${G.len} spaces${lvs.length && !window.CKG ? ' · Level ' + lvs.join(', ') : ''}</p></div>
     <div class="finbtns noprint"><button class="btn big" id="rprint">Print</button><button class="btn ghost big" id="rback">Back</button></div></div>
     ${log.length ? cards : '<div class="panel"><p>No answers were recorded for this race. Results are kept on the device that ran the race, until the page is reloaded.</p></div>'}`;
   show('results');

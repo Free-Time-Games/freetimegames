@@ -406,9 +406,10 @@ function die(why) {
 }
 function showOver() {
   const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s = lvStart[id] || lv; return `${SUBJ[id].icon} ${lv}${lv > s ? "⬆" : lv < s ? "⬇" : ""}`; }).join(" ");
-  $("overS").innerHTML = `<div><b>${score()} m</b>total</div><div><b>${right}/${asked}</b>answers right</div><div><b>${lvs}</b>levels</div>`;
+  $("overS").innerHTML = `<div><b>${score()} m</b>total</div><div><b>${right}/${asked}</b>answers right</div>${SUBJ.maths.mixed ? "" : `<div><b>${lvs}</b>levels</div>`}`;
   setTimeout(() => $("over").classList.add("on"), 650);
 }
+if (SUBJ.maths.mixed) document.querySelector(".stat.lv").style.display = "none"; // Camp Kanga Classroom: students don't see their level
 function hud() {
   const id = isl && isl.subj ? isl.subj : nextSubj();
   $("dist").textContent = score();

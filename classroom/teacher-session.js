@@ -5,8 +5,21 @@
   /* ---------- the settings form (used to start a session and to change one) ---------- */
   const LIMITS = [[10, "10 min"], [15, "15 min"], [20, "20 min"], [30, "30 min"], [45, "45 min"], [0, "No limit"]];
 
+  // the choices from the last session set up by hand. A quick start keeps them in .last, so it doesn't replace them
+  const lastOf = (c) => { const l = c.last_settings; return l && l.quick ? l.last : l; };
+  // Quick start: everything on, with each student carrying on from their own level, until the teacher ends it
+  // one class, or several together in a combined session: their names and year levels joined up
+  const together = async (ids) => {
+    const l = await Promise.all(ids.map((id) => call("t_class", { p_id: id }))), years = [...new Set(l.flatMap((c) => c.years))].sort();
+    return l.length < 2 ? l[0] : { name: listed(l.map((c) => c.name)), years, year: years[0], many: true };
+  };
+  const who = (ids) => (ids.length > 1 ? { p_class: ids[0], p_classes: ids } : { p_class: ids[0] });
+  CKT.quickStart = async (ids) => {
+    ids = [].concat(ids); const c = await together(ids), split = c.years.length > 1;
+    return call("t_start", { ...who(ids), p_mins: 0, p_settings: { ...(split ? { span: c.years } : {}), subjects: Object.keys(SUBJECTS), focus: {}, mode: "adaptive", year: c.years[0], games: CK.GAMES.map((g) => g.id), quick: true, last: lastOf(c) || null } });
+  };
   const defaults = (c) => {
-    const st = Object.assign({ subjects: CK.CORE.slice(), focus: {}, mode: "adaptive", year: c.year, mins: 20 }, c.last_settings || {});
+    const st = Object.assign({ subjects: c.many ? Object.keys(SUBJECTS) : CK.CORE.slice(), focus: {}, mode: "adaptive", year: c.year, mins: 20 }, lastOf(c) || {});
     if (!st.games || "breaks" in st) st.games = CK.suggest(st); // a first session, or choices saved while strategy games were still on by default
     return st;
   };
@@ -86,14 +99,14 @@
   const clean = (st) => ({ ...(st.span ? { span: st.span } : {}), subjects: st.subjects, focus: Object.fromEntries(st.subjects.filter((s) => st.focus[s] && st.focus[s].length).map((s) => [s, st.focus[s]])), mode: st.mode, year: st.year, games: st.games });
   const anyGame = (st) => !st.subjects.length ? (toast("Choose at least one subject area"), false) : CK.GAMES.some((g) => CK.playable(g, st)) || (toast("Turn on at least one game"), false);
 
-  pages.start = async (still, id) => {
-    const [c, templates] = await Promise.all([call("t_class", { p_id: id }), call("t_templates")]), st = defaults(c), next = CKT.next; CKT.next = null; if (!still()) return;
+  pages.start = async (still, id) => { // id is one class, or several joined with + for a combined session
+    const ids = id.split("+"), [c, templates] = await Promise.all([together(ids), call("t_templates")]), st = defaults(c), next = CKT.next; CKT.next = null; if (!still()) return;
     if (next && next.cls === id) { Object.assign(st, { subjects: [next.subject], focus: { [next.subject]: next.areas } }); st.games = CK.suggest(st); } // sent here from a report, to practise one topic
-    app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><div class="titlebar"><div><h1>Start a session with ${esc(c.name)}</h1><p class="lead">${next ? `Set up to practise ${esc(CKT.areaText(next.areas))}.` : c.last_settings ? "These are your choices from last time." : "Everything is ready to go."} Change anything you like, or just press start.</p></div><button class="btn leaf" type="button" data-go>Start session</button></div><div id="sf"></div><button class="btn leaf" type="button" data-go>Start session</button>`;
+    app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><div class="titlebar"><div><h1>Start a session with ${esc(c.name)}</h1><p class="lead">${next ? `Set up to practise ${esc(CKT.areaText(next.areas))}.` : c.many ? "Everyone starts at their own level, in every subject." : lastOf(c) ? "These are your choices from last time." : "Everything is ready to go."} Change anything you like, or just press start.</p></div><button class="btn leaf" type="button" data-go>Start session</button></div><div id="sf"></div><button class="btn leaf" type="button" data-go>Start session</button>`;
     settingsForm($("sf"), st, c.years, { templates });
     app.querySelectorAll("[data-go]").forEach((b) => (b.onclick = async () => {
       if (!anyGame(st)) return; b.disabled = true;
-      const sid = await attempt(() => call("t_start", { p_class: id, p_settings: clean(st), p_mins: st.mins })); b.disabled = false; if (sid) go("#/live/" + sid);
+      const sid = await attempt(() => call("t_start", { ...who(ids), p_settings: clean(st), p_mins: st.mins })); b.disabled = false; if (sid) go("#/live/" + sid);
     }));
   };
 
@@ -114,10 +127,16 @@
   const levelText = (lv) => Object.keys(SUBJECTS).filter((s) => lv[s]).map((s) => `${SUBJECTS[s]} Y${CK.yearOf(lv[s])}`).join(", ");
   const tick = (a) => `<i class="${a.ok ? "tick" : "cross"}" title="${a.ok ? "Right" : "Wrong"}">${a.ok ? "✓" : "✗"}</i>`;
   let L = null, openId = null;
+  const many = () => L.classes && L.classes.length > 1, yearsOf = (s) => (many() ? L.classes.find((c) => c.id === s.class_id) : L).years; // a combined session has more than one class
+  const here = (s) => s.joined && !s.kicked && s.ago <= 20;
+  // a combined session has finished: each class has its own report
+  function finished(id) {
+    app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><div class="titlebar"><div><h1>Session finished</h1><p class="lead">Each class keeps its own results.</p></div></div><div class="cards">${L.classes.map((c) => { const l = L.students.filter((s) => s.class_id === c.id), n = l.reduce((t, s) => t + s.n, 0); return `<section class="card"><h2>${esc(c.name)}</h2><p>${l.filter((s) => s.joined).length} of ${l.length} students joined</p><p>${n} question${n === 1 ? "" : "s"} answered</p><div class="btns"><a class="btn" href="#/report/${c.id}/session/${id}">See results</a></div></section>`; }).join("")}</div>`;
+  }
 
   pages.live = async (still, id) => {
     L = await call("t_live", { p_id: id }); if (!still()) return;
-    const report = `#/report/${L.class_id}/session/${id}`; if (!L.live) return go(report);
+    const over = () => (many() ? finished(id) : go(`#/report/${L.class_id}/session/${id}`)), close = () => (many() ? CKT.route() : over()); if (!L.live) return over();
     const url = studentURL(L.code);
     app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><h1 style="margin-bottom:16px">${esc(L.class)}</h1>
       <section class="livebar"><button class="qr" type="button" data-a="board" aria-label="Show the code on the board">${CKQR(url)}</button>
@@ -136,7 +155,7 @@
       const a = b.dataset.a;
       if (a === "board") board(url);
       if (a === "time") { await set({ add_mins: 5 }); toast("5 minutes added"); }
-      if (a === "end" && (await sure("End the session?", "Every student's game will close and the code will stop working. Their results are already saved.", "End session", true)) && (await done(() => call("t_session_set", { p_id: id, p: { end: true } })))) go(report);
+      if (a === "end" && (await sure("End the session?", "Every student's game will close and the code will stop working. Their results are already saved.", "End session", true)) && (await done(() => call("t_session_set", { p_id: id, p: { end: true } })))) close();
       if (a === "settings") {
         const st = Object.assign({ focus: {} }, L.settings), d = dialog(`<h2>Change games and questions</h2><p class="lead">Changes reach students within a few seconds.</p><div id="lf"></div><div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ls">Save changes</button></div>`);
         d.style.width = "min(980px,96vw)"; settingsForm(d.querySelector("#lf"), st, L.years);
@@ -152,23 +171,23 @@
       if (busy || !still()) return; busy = true;
       try {
         const n = await call("t_live", { p_id: id }); if (!still()) return;
-        misses = 0; L = n; L.refresh = refresh; if (!n.live) { toast("The session has finished"); return go(report); } draw();
+        misses = 0; L = n; L.refresh = refresh; if (!n.live) { toast("The session has finished"); return close(); } draw();
       } catch (e) { if (++misses === 3) toast("Connection trouble. Still trying."); } finally { busy = false; }
     }
     function row(s) {
       const [d, dim] = doing(s), hard = s.recent.slice(0, 4).filter((a) => !a.ok).length >= 3;
       const acts = !s.joined || (s.free && !s.kicked) ? "" : !s.kicked && s.ago > 20 ? `<button class="btn ghost sm" type="button" data-p="unlock" title="Lets this student pick their name again on another device">Unlock name</button>` : s.kicked ? `<button class="btn ghost sm" type="button" data-p="allow">Let back in</button>` : `<button class="btn ghost sm" type="button" data-p="${s.paused ? "resume" : "pause"}">${s.paused ? "Let play" : "Pause"}</button><button class="btn ghost sm" type="button" data-p="remove">Remove</button>`;
-      return `<tr class="click ${dim ? "dim" : ""}" data-id="${s.id}"><td><button class="name" type="button">${esc(s.name)}</button></td><td>${d}</td><td>${esc(levelText(s.lv))}${CKT.planText(s, L.years).length ? ` <span class="pill" title="${esc(CKT.planText(s, L.years).join("; "))}">Own plan</span>` : ""}</td>
+      return `<tr class="click ${dim ? "dim" : ""}" data-id="${s.id}"><td><button class="name" type="button">${esc(s.name)}</button></td><td>${d}</td><td>${esc(levelText(s.lv))}${CKT.planText(s, yearsOf(s)).length ? ` <span class="pill" title="${esc(CKT.planText(s, yearsOf(s)).join("; "))}">Own plan</span>` : ""}</td>
         <td class="num">${s.n || ""}</td><td class="num">${s.n ? Math.round((s.ok / s.n) * 100) + "%" : ""}</td><td><span class="ticks">${s.recent.slice(0, 5).map(tick).join("")}</span>${hard ? ` <span class="pill warn">Finding it hard</span>` : ""}</td>
         <td class="num"><span class="btns" role="group" aria-label="${esc(s.name)}" style="flex-wrap:nowrap;justify-content:flex-end">${acts}</span></td></tr>`;
     }
     function draw() {
-      const on = L.students.filter((s) => s.joined && !s.kicked && s.ago <= 20), n = L.students.reduce((t, s) => t + s.n, 0), ok = L.students.reduce((t, s) => t + s.ok, 0);
+      const on = L.students.filter(here), n = L.students.reduce((t, s) => t + s.n, 0), ok = L.students.reduce((t, s) => t + s.ok, 0);
       $("pa").textContent = L.paused ? "Let everyone play" : "Pause everyone"; $("pa").className = "btn" + (L.paused ? " leaf" : "");
       $("t5").hidden = L.left == null; // nothing to add to without a time limit
       $("tl").textContent = L.left == null ? "No time limit" : L.left >= 60 ? `${Math.ceil(L.left / 60)} min left` : `${L.left} seconds left`; $("tl").classList.toggle("soon", L.left != null && L.left < 120);
       $("ct").innerHTML = `<span><b>${on.length}</b>of ${L.students.length} here</span><span><b>${n}</b>questions answered</span><span><b>${n ? Math.round((ok / n) * 100) + "%" : "-"}</b>right</span>`;
-      const html = L.students.map(row).join("");
+      const html = !many() ? L.students.map(row).join("") : L.classes.map((c) => { const l = L.students.filter((s) => s.class_id === c.id); return `<tr class="classrow"><th colspan="7" scope="rowgroup">${esc(c.name)} <small>${l.filter(here).length} of ${l.length} here</small></th></tr>${l.map(row).join("")}`; }).join("");
       if (html !== was) { // only redraw when something changed, and keep the keyboard where it was
         const f = document.activeElement, r0 = f && f.closest("#tb [data-id]"), k = r0 ? [...r0.querySelectorAll("button")].indexOf(f) : -1;
         was = html; $("tb").innerHTML = html;
@@ -192,10 +211,10 @@
   function closeDrawer() { openId = null; drawer.hidden = true; drawer.innerHTML = ""; drawer.dataset.h = ""; }
   function drawDrawer() {
     const s = L.students.find((x) => x.id === openId); if (!s) return closeDrawer();
-    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div><p>${doing(s)[0]}</p><p>${s.n ? `${s.ok} of ${s.n} right${s.secs >= 60 ? `, ${mins(Math.floor(s.secs / 60) * 60)} playing` : ""}` : "No questions answered yet"}</p><p>${Object.entries(s.lv).map(([k, l]) => `${SUBJECTS[k]}: ${CK.yearText(l)}`).join("<br>")}</p><p>${CKT.planText(s, L.years).length ? `<b>Own plan:</b> ${esc(CKT.planText(s, L.years).join("; "))}` : L.years.length > 1 && s.year ? `Year ${s.year}, same areas as the class` : "Same level and areas as the class"}</p><button class="btn ghost sm" type="button" id="dp">Change level or areas</button><h3 style="margin:18px 0 10px">Latest questions</h3>${s.recent.map(CKT.qcard).join("") || `<p class="note">Their answers will show up here.</p>`}<a class="link" href="#/report/${L.class_id}/student/${s.id}">See all their results</a>`;
+    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div><p>${doing(s)[0]}</p><p>${s.n ? `${s.ok} of ${s.n} right${s.secs >= 60 ? `, ${mins(Math.floor(s.secs / 60) * 60)} playing` : ""}` : "No questions answered yet"}</p><p>${Object.entries(s.lv).map(([k, l]) => `${SUBJECTS[k]}: ${CK.yearText(l)}`).join("<br>")}</p><p>${CKT.planText(s, yearsOf(s)).length ? `<b>Own plan:</b> ${esc(CKT.planText(s, yearsOf(s)).join("; "))}` : yearsOf(s).length > 1 && s.year ? `Year ${s.year}, same areas as the class` : "Same level and areas as the class"}</p><button class="btn ghost sm" type="button" id="dp">Change level or areas</button><h3 style="margin:18px 0 10px">Latest questions</h3>${s.recent.map(CKT.qcard).join("") || `<p class="note">Their answers will show up here.</p>`}<a class="link" href="#/report/${s.class_id || L.class_id}/student/${s.id}">See all their results</a>`;
     if (drawer.dataset.h === html) return;
     const top = drawer.scrollTop, had = drawer.contains(document.activeElement);
-    drawer.dataset.h = html; drawer.innerHTML = html; drawer.hidden = false; drawer.scrollTop = top; $("dx").onclick = closeDrawer; $("dp").onclick = () => CKT.editStudents([L.students.find((x) => x.id === openId)], { live: true, year: L.settings.year, years: L.years, after: () => L.refresh && L.refresh() }); if (had) $("dx").focus({ preventScroll: true });
+    drawer.dataset.h = html; drawer.innerHTML = html; drawer.hidden = false; drawer.scrollTop = top; $("dx").onclick = closeDrawer; $("dp").onclick = () => CKT.editStudents([L.students.find((x) => x.id === openId)], { live: true, year: many() && L.settings.span ? yearsOf(s)[0] : L.settings.year, years: yearsOf(s), after: () => L.refresh && L.refresh() }); if (had) $("dx").focus({ preventScroll: true });
   }
   addEventListener("keydown", (e) => e.key === "Escape" && openId && !document.querySelector("dialog,.board") && closeDrawer());
 })();

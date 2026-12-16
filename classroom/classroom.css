@@ -189,3 +189,8 @@ summary{cursor:pointer}summary h2{display:inline;margin:0!important}details[open
 .chk{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:99px;border:1px solid rgba(238,240,255,.3);color:var(--muted);font-weight:700;font-size:13px;white-space:nowrap}
 @media (max-width:600px){.warow{grid-template-columns:1fr}}
 @media print{.yearpick,.wafilter{display:none!important}.warow{break-inside:avoid;padding:6px 0;border-color:#bbb}.wa-strand{break-inside:auto}.wa .link,.tip .link[target]{display:none}}
+/* ---------- several classes in one session ---------- */
+.tickcard{flex-direction:row;align-items:center;gap:18px;cursor:pointer}.tickcard:hover:not(.off){border-color:var(--gold)}.tickcard.on{border-color:var(--gold);background:rgba(255,201,60,.14)}.tickcard.off{opacity:.6;cursor:not-allowed}
+.tickcard input{width:30px;height:30px;flex:none}.tickcard span{color:var(--muted)}.tickcard b{display:block;font:600 22px var(--display);color:var(--text)}.tickcard em{display:block;font-style:normal;font-weight:800}
+.multibar{position:sticky;bottom:0;z-index:20;margin-top:24px;padding:16px 22px;background:var(--night-2);border:1px solid var(--line);border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center;gap:14px 20px;flex-wrap:wrap}.multibar p{margin:0;flex:1 1 340px;color:var(--muted)}.multibar p b{color:var(--text);font-size:18px}
+.classrow th{text-align:left;font:600 19px var(--display);color:var(--text);background:var(--raised);padding:10px 16px}.classrow small{font:700 15px var(--body);color:var(--muted);margin-left:8px}

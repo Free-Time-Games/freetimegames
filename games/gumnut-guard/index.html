@@ -1445,8 +1445,8 @@ function seg(el,vals,get,set){const r=()=>{el.innerHTML=vals.map(([v,l])=>`<butt
 function renderOpts(){const sel=$('#optYear');sel.innerHTML=[0,1,2,3,4,5,6].map(y=>`<option value="${y}" ${S.year===y?'selected':''}>${yl(y)}</option>`).join('');sel.onchange=()=>{S.year=+sel.value;saveS();renderOpts()};
  const ac2=$('#optAreas');const r=()=>{ac2.innerHTML=AREAS.map(a=>`<button class="chip" style="--ac:${a.col}" aria-pressed="${S.areas.includes(a.id)}" data-a="${a.id}"><i>${svg(a.icon,'#fff')}</i>${a.name}</button>`).join('');ac2.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=b.dataset.a;if(S.areas.includes(id)){if(S.areas.length>1)S.areas=S.areas.filter(x=>x!==id);else toast('Keep at least one subject')}else S.areas.push(id);sfx.click();saveS();r()})};r();
  const best=(v,l,d)=>[v,d===v?`${l}<i class="rec">Best</i>`:l];
- seg($('#optSpeed'),[best('auto','Match year level','auto'),['gentle','Gentle'],['normal','Normal'],['wild','Wild']],()=>S.speed,v=>S.speed=v);
- seg($('#optRead'),[best('k2','PP–Year 2','k2'),['all','Always'],['off','Off']],()=>S.read,v=>S.read=v);
+ seg($('#optSpeed'),[best('auto',window.CKG?'Automatic':'Match year level','auto'),['gentle','Gentle'],['normal','Normal'],['wild','Wild']],()=>S.speed,v=>S.speed=v);
+ seg($('#optRead'),[best('k2',window.CKG?'Automatic':'PP–Year 2','k2'),['all','Always'],['off','Off']],()=>S.read,v=>S.read=v);
  seg($('#optSound'),[['all','Sound + music'],['sfx','Sound only'],['off','Off']],()=>S.sound?(S.music?'all':'sfx'):'off',v=>{S.sound=v!=='off';S.music=v==='all'})}
 function renderGuide(){const card=(k,P,isP,known)=>`<div class="gcard ${known?'':'unk'}"><img alt="" src="${PORT[k]}"><div><b>${known?P.name:'???'}</b>${known?`<span class="gr">${isP?`${P.role} · ${P.cost} gumnuts`:P.boss?'Boss pest':'Pest'}</span><p>${esc(isP?P.desc:'')}</p><em>${esc(P.fact)}</em>`:`<span class="gr">${isP?'Unlock by finishing levels':'Not spotted yet'}</span>`}</div></div>`;
  const unlockedPlants=new Set(LEVELS.slice(0,PRG.unlocked).flatMap(L=>L.plants));

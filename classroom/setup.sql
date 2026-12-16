@@ -49,6 +49,7 @@ create table if not exists public.sessions (
   ends_at timestamptz,
   ended_at timestamptz
 );
+alter table public.sessions add column if not exists class_ids uuid[]; -- every class in a combined session, such as two classes at an event. class_id is the first of them. Empty means just class_id
 create unique index if not exists sessions_code on public.sessions (code) where ended_at is null;
 create index if not exists sessions_class on public.sessions (class_id, started_at);
 create table if not exists public.players (
@@ -134,13 +135,25 @@ begin
   if not exists (select 1 from public.classes where id = p and (owner = auth.uid() or shared)) then
     raise exception 'That class was not found' using errcode = '42501'; end if;
 end $$;
+-- The classes in a session: usually one, more in a combined session
+create or replace function private.ids(s public.sessions) returns uuid[]
+language sql immutable set search_path = '' as $$ select coalesce(s.class_ids, array[s.class_id]); $$;
+-- "Bobtails, Karaks and Numbats"
+create or replace function private.names(p uuid[]) returns text
+language sql stable security definer set search_path = '' as $$
+  select case when cardinality(n) > 1 then array_to_string(n[1:cardinality(n) - 1], ', ') || ' and ' || n[cardinality(n)] else n[1] end
+  from (select array_agg(name order by lower(name)) n from public.classes where id = any(p)) t;
+$$;
+-- A combined session can be run by whoever started it, or by staff who can open every class in it
 create or replace function private.need_session(p uuid) returns public.sessions
 language plpgsql stable security definer set search_path = '' as $$
-declare s public.sessions;
+declare s public.sessions; k uuid;
 begin
   select * into s from public.sessions where id = p;
   if s.id is null then raise exception 'That session was not found' using errcode = '42501'; end if;
-  perform private.need_class(s.class_id);
+  perform private.need_staff();
+  if s.class_ids is not null and s.teacher = auth.uid() then return s; end if;
+  foreach k in array private.ids(s) loop perform private.need_class(k); end loop;
   return s;
 end $$;
 -- Live = not ended, not out of time, and not left running overnight
@@ -163,9 +176,13 @@ begin
   return coalesce((select jsonb_agg(x order by x ->> 'name') from (
     select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'years', coalesce(c.years, array[c.year]), 'shared', c.shared, 'mine', c.owner = auth.uid(),
       'students', (select count(*) from public.students s where s.class_id = c.id),
-      'last', (select max(started_at) from public.sessions s where s.class_id = c.id),
-      'live', (select s.id from public.sessions s where s.class_id = c.id and private.live(s) order by s.started_at desc limit 1)) x
-    from public.classes c where c.owner = auth.uid() or c.shared) t), '[]'::jsonb);
+      'last', (select max(started_at) from public.sessions s where s.class_id = c.id or c.id = any(s.class_ids)),
+      'live', l.id, 'open', coalesce(l.open, true), 'with', case when l.open then private.names(array_remove(l.class_ids, c.id)) end) x
+    from public.classes c
+    left join lateral (select s.id, s.class_ids, s.class_ids is null or s.teacher = auth.uid()
+          or not exists (select 1 from public.classes k where k.id = any(s.class_ids) and k.owner <> auth.uid() and not k.shared) as open
+        from public.sessions s where (s.class_id = c.id or c.id = any(s.class_ids)) and private.live(s) order by s.started_at desc limit 1) l on true
+    where c.owner = auth.uid() or c.shared) t), '[]'::jsonb);
 end $$;
 
 create or replace function public.t_class(p_id uuid) returns jsonb
@@ -205,6 +222,8 @@ create or replace function public.t_class_delete(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.need_staff();
+  -- combined sessions stay, with the other classes' results
+  update public.sessions set class_ids = array_remove(class_ids, p_id), class_id = (array_remove(class_ids, p_id))[1] where p_id = any(class_ids) and cardinality(class_ids) > 1;
   delete from public.classes where id = p_id and owner = auth.uid();
   if not found then raise exception 'Only the teacher who made this class can delete it' using errcode = '42501'; end if;
 end $$;
@@ -237,7 +256,7 @@ begin
     levels = case when year is distinct from p_year then '{}'::jsonb
       else levels - array(select k from jsonb_object_keys(levels) k where plan -> k ->> 'year' is distinct from np -> k ->> 'year') end where id = p_id;
   if st.year is distinct from p_year or st.plan is distinct from np then
-    update public.sessions set v = v + 1 where class_id = st.class_id and ended_at is null; end if;
+    update public.sessions s set v = v + 1 where st.class_id = any(private.ids(s)) and s.ended_at is null; end if;
 end $$;
 
 -- Deletes the student and every answer they've given
@@ -276,23 +295,31 @@ begin
 end $$;
 
 -- ---------- teacher: running a session ----------
-create or replace function public.t_start(p_class uuid, p_settings jsonb, p_mins int) returns uuid
+-- p_classes: every class in a combined session. Without it, the session is just for p_class
+drop function if exists public.t_start(uuid, jsonb, int);
+create or replace function public.t_start(p_class uuid, p_settings jsonb, p_mins int, p_classes uuid[] default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare r uuid; c text;
+declare r uuid; c text; k uuid; old public.sessions;
+  ids uuid[] := array(select distinct x from unnest(array_append(p_classes, p_class)) x where x is not null order by x); -- in order, so two teachers starting at once can't block each other
 begin
-  perform private.need_class(p_class);
+  if cardinality(ids) = 0 or cardinality(ids) > 20 then raise exception 'Choose up to 20 classes'; end if;
+  foreach k in array ids loop perform private.need_class(k); end loop;
   if pg_column_size(p_settings) > 8000 then raise exception 'Those settings are too big'; end if;
-  perform pg_advisory_xact_lock(hashtext(p_class::text));
+  foreach k in array ids loop perform pg_advisory_xact_lock(hashtext(k::text)); end loop;
   -- free the codes of sessions that ran out of time
   update public.sessions s set ended_at = coalesce(least(s.ends_at, now()), s.started_at + interval '10 hours') where s.ended_at is null and not private.live(s);
-  select id into r from public.sessions s where s.class_id = p_class and s.ended_at is null limit 1;
-  if r is not null then return r; end if;
-  update public.classes set last_settings = p_settings || jsonb_build_object('mins', p_mins) where id = p_class;
+  select * into old from public.sessions s where private.ids(s) && ids and s.ended_at is null limit 1;
+  if old.id is not null then
+    if cardinality(ids) = 1 or (private.ids(old) @> ids and private.ids(old) <@ ids) then return old.id; end if;
+    raise exception 'A session is already running for %. End it first.', private.names(array(select x from unnest(ids) x where x = any(private.ids(old))));
+  end if;
+  -- a combined session is a one-off, so it doesn't replace what each class did last time
+  if cardinality(ids) = 1 then update public.classes set last_settings = p_settings || jsonb_build_object('mins', p_mins) where id = p_class; end if;
   for i in 1..20 loop
     c := (100000 + floor(random() * 900000))::int::text;
     begin
-      insert into public.sessions (class_id, teacher, code, settings, ends_at)
-        values (p_class, auth.uid(), c, p_settings, case when p_mins > 0 then now() + make_interval(mins => p_mins) end) returning id into r;
+      insert into public.sessions (class_id, class_ids, teacher, code, settings, ends_at)
+        values (p_class, case when cardinality(ids) > 1 then ids end, auth.uid(), c, p_settings, case when p_mins > 0 then now() + make_interval(mins => p_mins) end) returning id into r;
       return r;
     exception when unique_violation then null;
     end;
@@ -337,9 +364,11 @@ begin
   return jsonb_build_object(
     'id', s.id, 'class_id', s.class_id, 'code', s.code, 'settings', s.settings, 'paused', s.paused, 'live', private.live(s),
     'started', s.started_at, 'left', case when s.ends_at is null then null else greatest(0, extract(epoch from s.ends_at - now())::int) end,
-    'class', (select name from public.classes where id = s.class_id), 'year', (select year from public.classes where id = s.class_id), 'years', (select coalesce(years, array[year]) from public.classes where id = s.class_id),
+    'class', private.names(private.ids(s)), 'year', (select min(year) from public.classes where id = any(private.ids(s))),
+    'years', (select jsonb_agg(distinct y) from public.classes k, unnest(coalesce(k.years, array[k.year])) y where k.id = any(private.ids(s))),
+    'classes', (select jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'years', coalesce(k.years, array[k.year])) order by lower(k.name), k.id) from public.classes k where k.id = any(private.ids(s))),
     'students', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', st.id, 'name', st.name, 'year', st.year, 'plan', st.plan, 'joined', p.joined_at is not null,
+        'id', st.id, 'name', st.name, 'class_id', st.class_id, 'year', st.year, 'plan', st.plan, 'joined', p.joined_at is not null,
         'ago', extract(epoch from now() - p.seen_at)::int, 'game', p.game, 'paused', coalesce(p.paused, false), 'kicked', coalesce(p.kicked, false), 'free', coalesce(p.free, false), 'away', coalesce(p.away, false), 'secs', coalesce(p.secs, 0),
         'n', coalesce(a.n, 0), 'ok', coalesce(a.ok, 0), 'lv', coalesce(a.lv, '{}'::jsonb),
         'recent', coalesce(r.recent, '[]'::jsonb)) order by lower(st.name))
@@ -350,7 +379,7 @@ begin
         from public.answers x where x.session_id = s.id and x.student_id = st.id) a on true
       left join lateral (select jsonb_agg(to_jsonb(y) - 'id' order by y.id desc) recent from (
           select id, at, game, subject, skill, level, q, a, picked, ok, ms from public.answers where session_id = s.id and student_id = st.id order by id desc limit 8) y) r on true
-      where st.class_id = s.class_id), '[]'::jsonb));
+      where st.class_id = any(private.ids(s))), '[]'::jsonb));
 end $$;
 
 -- ---------- teacher: reports ----------
@@ -359,15 +388,15 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.need_class(p_class);
   return (with
-    ses as (select * from public.sessions where class_id = p_class and started_at >= p_from and started_at < p_to and (p_session is null or id = p_session)),
-    an as (select a.* from public.answers a join ses on ses.id = a.session_id)
+    ses as (select * from public.sessions where (class_id = p_class or p_class = any(class_ids)) and started_at >= p_from and started_at < p_to and (p_session is null or id = p_session)),
+    an as (select a.* from public.answers a join ses on ses.id = a.session_id where a.class_id = p_class) -- from a combined session, only this class's students
   select jsonb_build_object(
     'by', coalesce((select jsonb_agg(t) from (select student_id student, subject, skill, count(*) n, count(*) filter (where ok) ok,
         round(avg(least(ms, 60000))) ms, round(avg(level), 2) lv, count(*) filter (where not ok and ms < 1500) rush
         from an group by 1, 2, 3) t), '[]'::jsonb),
     'trend', coalesce((select jsonb_agg(t) from (select session_id session, student_id student, subject, count(*) n, count(*) filter (where ok) ok, round(avg(level), 2) lv
         from an group by 1, 2, 3) t), '[]'::jsonb),
-    'time', coalesce((select jsonb_agg(jsonb_build_object('session', p.session_id, 'student', p.student_id, 'secs', p.secs)) from public.players p join ses on ses.id = p.session_id), '[]'::jsonb),
+    'time', coalesce((select jsonb_agg(jsonb_build_object('session', p.session_id, 'student', p.student_id, 'secs', p.secs)) from public.players p join ses on ses.id = p.session_id join public.students k on k.id = p.student_id and k.class_id = p_class), '[]'::jsonb),
     'sessions', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'at', s.started_at, 'settings', s.settings,
         'mins', round(extract(epoch from coalesce(s.ended_at, least(coalesce(s.ends_at, now()), now())) - s.started_at) / 60),
         'teacher', coalesce((select st.name from auth.users u join public.staff st on st.email = lower(u.email) where u.id = s.teacher), '')) order by s.started_at desc) from ses s), '[]'::jsonb)));
@@ -412,10 +441,11 @@ begin
     insert into public.code_misses (ip) values (me);
     return jsonb_build_object('error', 'That code isn''t open. Check the board and try again.');
   end if;
-  return jsonb_build_object('class', (select name from public.classes where id = s.class_id),
-    'students', coalesce((select jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name,
+  return jsonb_build_object('class', private.names(private.ids(s)),
+    'classes', (select jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name) order by lower(k.name), k.id) from public.classes k where k.id = any(private.ids(s))),
+    'students', coalesce((select jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name, 'class_id', st.class_id,
         'taken', private.locked(p, p_device)) order by lower(st.name))
-      from public.students st left join public.players p on p.student_id = st.id and p.session_id = s.id where st.class_id = s.class_id), '[]'::jsonb));
+      from public.students st left join public.players p on p.student_id = st.id and p.session_id = s.id where st.class_id = any(private.ids(s))), '[]'::jsonb));
 end $$;
 
 drop function if exists public.s_join(text, uuid);
@@ -424,7 +454,7 @@ language plpgsql security definer set search_path = '' as $$
 declare s public.sessions; p public.players; st public.students; t uuid;
 begin
   select * into s from public.sessions x where x.code = p_code and private.live(x);
-  select * into st from public.students where id = p_student and class_id = s.class_id;
+  select * into st from public.students where id = p_student and class_id = any(private.ids(s));
   if s.id is null or st.id is null then return jsonb_build_object('error', 'That session isn''t open any more.'); end if;
   select * into p from public.players where session_id = s.id and student_id = p_student for update;
   if p.kicked then return jsonb_build_object('error', 'Your teacher has closed this name for now. Please talk to your teacher.'); end if;
@@ -451,9 +481,11 @@ begin
   if not private.live(s) then return jsonb_build_object('state', 'ended'); end if;
   select * into st from public.students where id = p.student_id;
   tag := s.v::text; own := st.year;
-  -- in a class with more than one year, a session set to a single year ("span" is missing) starts both year groups there. A student working at some other year keeps it
-  select coalesce(years, array[year]) into ys from public.classes where id = s.class_id;
-  if cardinality(ys) > 1 and own = any(ys) and not s.settings ? 'span' then own := null; end if;
+  -- "span" means everyone starts at their own year: the student's, or their class's. Without it a session is set to a single year, which starts both
+  -- year groups of a class there. A student working at some other year keeps it
+  select coalesce(years, array[year]) into ys from public.classes where id = st.class_id;
+  if s.settings ? 'span' then own := coalesce(own, ys[1]);
+  elsif cardinality(ys) > 1 and own = any(ys) then own := null; end if;
   return jsonb_build_object('state', case when s.paused or p.paused then 'paused' else 'play' end, 'all', s.paused, 'v', tag,
       'left', case when s.ends_at is null then null else extract(epoch from s.ends_at - now())::int end)
     || case when tag is distinct from p_v then jsonb_build_object('name', st.name, 'levels', st.levels, 'plan', st.plan,
@@ -473,7 +505,7 @@ begin
   if p ->> 'subject' not in ('maths', 'english', 'hass', 'science', 'tech', 'health', 'arts', 'languages') or pg_column_size(p) > 4000
     or (select count(*) from public.answers where session_id = s.id and student_id = pl.student_id) >= 2000 then return false; end if;
   insert into public.answers (session_id, student_id, class_id, cid, game, subject, skill, level, q, opts, a, picked, ok, ms)
-    values (s.id, pl.student_id, s.class_id, left(p ->> 'cid', 40), left(p ->> 'game', 40), p ->> 'subject', left(p ->> 'skill', 80), (p ->> 'level')::int,
+    values (s.id, pl.student_id, (select class_id from public.students where id = pl.student_id), left(p ->> 'cid', 40), left(p ->> 'game', 40), p ->> 'subject', left(p ->> 'skill', 80), (p ->> 'level')::int,
       left(p ->> 'q', 400), coalesce(p -> 'opts', '[]'::jsonb), left(p ->> 'a', 200), left(p ->> 'picked', 200), (p ->> 'ok')::boolean, greatest(0, least((p ->> 'ms')::numeric, 3600000))::int)
     on conflict do nothing;
   if found and p ->> 'rate' is not null then

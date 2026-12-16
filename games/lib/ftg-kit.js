@@ -98,9 +98,11 @@
     try {
       if (window.parent !== window && window.parent.CKClass) {
         cfg.multiplayer = false; cfg.extraButtons = (cfg.extraButtons || []).filter((b) => !/level|subjects/i.test(b.label));
-        const any = (s) => s && s.replace(/\ban? (English|HASS|maths) question/gi, "a question"), T = cfg.theme;
+        // students never see their level, so it isn't mentioned here either
+        const own = "(?:Your|Each(?: subject)? has) [^.]*?level\\b[^.]*\\.", lv = new RegExp(`<p>${own}</p>|${own}`, "g");
+        const any = (s) => s && s.replace(lv, "").replace(/ for your year level/g, "").replace(/\ban? (English|HASS|maths) question/gi, "a question"), T = cfg.theme;
         cfg.howTo = any(cfg.howTo);
-        if (T) cfg.theme = Object.assign({}, T, { learn: T.learn && Object.assign({}, T.learn, { text: any(T.learn.text) }), chips: () => ((typeof T.chips === "function" ? T.chips() : T.chips) || []).filter((c) => !/^(Maths|English|HASS) level$/i.test(c[1])) });
+        if (T) cfg.theme = Object.assign({}, T, { learn: T.learn && Object.assign({}, T.learn, { text: any(T.learn.text) }), chips: () => ((typeof T.chips === "function" ? T.chips() : T.chips) || []).filter((c) => !/^((Maths|English|HASS) level|Years)$/i.test(c[1])) });
       }
     } catch (e) {}
     const me = rid();

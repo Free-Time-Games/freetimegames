@@ -3029,7 +3029,7 @@ function showResults() {
     </div>
     ${tricks.length ? `<div class="rtricks">${tricks.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
     ${done.map((m) => `<div class="mdone">🎯 Mission complete: ${esc(m.t)} <b>+<span class="coin"></span> ${m.r}</b></div>`).join("")}
-    ${brain ? `<div class="rbrain"><div class="sec"><h3 style="margin:10px 0 2px;font:700 19px Fredoka">🧠 Your brain levels</h3></div>${brain}</div>` : ""}`;
+    ${brain && !CLASS ? `<div class="rbrain"><div class="sec"><h3 style="margin:10px 0 2px;font:700 19px Fredoka">🧠 Your brain levels</h3></div>${brain}</div>` : ""}`;
   only("results"); $("hud").classList.remove("on");
   if (newBest) SFX.perfect(); else SFX.coin();
 }
@@ -3122,8 +3122,8 @@ function openBrain() {
   }).join("");
   const chip = (k, v, l, on) => `<button data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
   $("brBody").innerHTML = `
-    <div class="sec">${areas}<div class="note">Levels move up when questions feel easy and down when they're tricky, so most runs you get about 4 out of 5 right. That's the sweet spot for learning!</div></div>
-    ${CLASS ? "" : `<div class="sec"><h3>📚 Subjects in my questions</h3><div class="chips">${Object.keys(AREAS).map((a) => chip("area", a, AREAS[a].ic + " " + AREAS[a].name, S.set.areas[a] !== false)).join("")}</div></div>
+    ${CLASS ? "" : `<div class="sec">${areas}<div class="note">Levels move up when questions feel easy and down when they're tricky, so most runs you get about 4 out of 5 right. That's the sweet spot for learning!</div></div>
+    <div class="sec"><h3>📚 Subjects in my questions</h3><div class="chips">${Object.keys(AREAS).map((a) => chip("area", a, AREAS[a].ic + " " + AREAS[a].name, S.set.areas[a] !== false)).join("")}</div></div>
     <div class="sec"><h3>🎒 Starting level</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((y) => chip("start", y, "Level " + y, (S.set.start || START_LV) === y)).join("")}</div><div class="note">Level 1 is the start of Year 1 and level 12 is beyond Year 6. New players start at level 3. Pick a level, then press the button to move every subject there. The game keeps adjusting from there.</div><div style="margin-top:8px"><button class="btn" id="setYear">Start every subject at level ${S.set.start || START_LV}</button></div></div>`}
     <div class="sec"><h3>🔊 Sound and reading</h3><div class="chips">${chip("read", 1, "🗣️ Read questions aloud", S.set.read)}${chip("sound", 1, "🔊 Sound effects", S.set.sound)}${chip("music", 1, "🎵 Music", S.set.music)}</div></div>
     <div class="sec"><h3>🧹 Start again</h3><button class="btn pink" id="wipe">Reset ALL progress</button><div class="note">Clears ${CLASS ? "your coins, upgrades and missions" : "coins, upgrades, levels and missions on this device"}.</div></div>`;
@@ -3135,7 +3135,7 @@ function openBrain() {
     save(); openBrain();
   }));
   if (!CLASS) $("setYear").onclick = () => { Object.keys(AREAS).forEach((a) => { S.rate[a] = clamp(S.set.start || START_LV, 1, MAXR); S.n[a] = 0; S.ok[a] = 0; }); save(); SFX.buy(); toast(`Every subject now starts at level ${S.set.start || START_LV}`); openBrain(); };
-  $("wipe").onclick = () => { if (!confirm("Reset ALL progress? Coins, upgrades, levels and missions will be cleared.")) return; const keep = S.set; S = fresh(); S.set = keep; save(); toast("Fresh start!"); showGarage(); };
+  $("wipe").onclick = () => { if (!confirm(`Reset ALL progress? Coins, upgrades${CLASS ? "" : ", levels"} and missions will be cleared.`)) return; const keep = S.set; S = fresh(); S.set = keep; save(); toast("Fresh start!"); showGarage(); };
 }
 function openMissions() {
   only("missions"); const nx = nextMissions(3).map((m) => m.id);
@@ -3196,6 +3196,7 @@ $("tA").addEventListener("contextmenu", (e) => e.preventDefault());
 $("bGo").onclick = () => { SFX.tap(); startGo(); };
 $("bShop").onclick = () => { SFX.tap(); openShop("up"); };
 $("bMis").onclick = () => { SFX.tap(); openMissions(); };
+if (CLASS) { $("bBrain").style.display = "none"; $("brTitle").textContent = "⚙️ Settings"; } // students don't see or choose their level
 $("bBrain").onclick = () => { SFX.tap(); openBrain(); };
 $("bSet").onclick = () => { SFX.tap(); openBrain(); setTimeout(() => { const s = $("brBody").querySelectorAll(".sec")[1]; s && s.scrollIntoView({ behavior: "smooth" }); }, 50); };
 $("rAgain").onclick = () => { SFX.tap(); startGo(); };

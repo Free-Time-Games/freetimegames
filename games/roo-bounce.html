@@ -102,7 +102,7 @@ function fall(msg, bird) {
   if (resq) return;
   const q = H.ask(3); resq = { q, msg, bird, t0: performance.now(), done: false };
   keys.L = keys.R = 0; touches.clear();
-  $("rqk").textContent = `${H.icon} Save the roo! · ${H.subject} level ${H.level()}`;
+  $("rqk").textContent = `${H.icon} Save the roo! · ${H.subject}${H.mixed ? "" : ` level ${H.level()}`}`;
   $("rqq").textContent = q.q;
   const box = $("rqo"); box.innerHTML = "";
   q.opts.forEach((o, i) => {
