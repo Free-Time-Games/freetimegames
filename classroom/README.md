@@ -22,7 +22,9 @@ The demo only works within one browser. To join from a real iPad, use a staff lo
 
 ## Starting a session quickly
 
-- **Quick start:** tap a subject. Games that can ask about it turn on, and the rest turn off. Games turned off by hand stay off when more subjects are added.
+- **Starting year level** comes first, and always opens on the class's own. In a class with more than one, "Years 3 and 4" starts each student at their own year. Picking a single year puts both year groups on it.
+- **Subject areas:** tap as many as you like. Games that can ask about it turn on, and the rest turn off. Games turned off by hand stay off when more subjects are added.
+- **Classes with more than one year level:** tap every year when adding the class, and type each year's names in its own box. Change a student's year on the **Edit** page.
 - **My templates:** set a session up, then press **Save these choices as a template**. It keeps the subjects, areas, games and time, and works with any class. It uses that class's own year level, and a template saved on a school term picks up that term's areas for the class's year. Each teacher sees only their own templates.
 - **Strategy and problem solving games** never ask questions. They're off until a teacher turns them on.
 
@@ -64,6 +66,8 @@ To take access away: `delete from public.staff where email = 'their.email@exampl
 
 - `engine.js` sits around each game. The shared question engine in `games/lib/ftg-maths.js` looks for it, uses the teacher's subjects and level, and reports every answer. On the public site it isn't there, so nothing changes.
 - **Adjust to each student** aims for about 4 in 5 right. **Stay on Year X** never leaves that year.
+- Reports go from a quick look to the detail: **Overview**, then **Subjects** (every student on the year scale, the class over time, every skill) or **Compare students**, then one skill or one student. `insights.js` works out the numbers, `teacher-charts.js` draws the charts and `teacher-reports.js` lays out the pages.
+- Every student is compared with their own year level. Orange means below or needs work, grey means on track, blue means above or strong. It's practice in games, not NAPLAN or a formal assessment, and each report says so.
 - Summaries in `insights.js` are simple counting rules, not AI.
 - The list of games is `GAMES` in `shared.js`. 19 ask the teacher's questions, and 10 strategy games have none. PSRoyale, Stitch Shop, Fruit Chop and Number Snake are left out of the classroom but are still on the public site.
 - Game progress is kept in the `saves` table. `engine.js` swaps each game's `localStorage` for the student's saves before the game starts, so games need no changes to take part.

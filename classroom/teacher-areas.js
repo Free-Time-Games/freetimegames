@@ -65,8 +65,9 @@
 
   /* ---------- what's different about a student, in a few words ---------- */
   const clean = (plan) => { const o = {}; for (const s of SUBS) { const p = (plan || {})[s] || {}, r = {}; if (p.year) r.year = p.year; if (p.focus && p.focus.length) r.focus = p.focus; if (Object.keys(r).length) o[s] = r; } return o; };
-  function planText(s) {
-    const p = clean(s.plan), out = s.year ? [`Year ${s.year}`] : [];
+  // years: the class's year levels. In a class with more than one, being in one of them isn't a difference
+  function planText(s, years = []) {
+    const p = clean(s.plan), out = s.year && !(years.length > 1 && years.includes(s.year)) ? [`Year ${s.year}`] : [];
     for (const k of Object.keys(p)) out.push(`${SUBJECTS[k]}${p[k].year ? ` Year ${p[k].year}` : ""}${p[k].focus ? `: ${p[k].focus.length > 2 ? plural(p[k].focus.length, "area") : areaText(p[k].focus)}` : ""}`);
     return out;
   }
@@ -75,16 +76,16 @@
   // list: the students. after: what to do once it's saved. With more than one, anything left on "Leave as it is" doesn't change.
   function editStudents(list, opts = {}) {
     const many = list.length > 1, s = list[0], first = s.name.split(" ")[0], after = opts.after || route;
-    let year = many ? undefined : s.year || null, more = false; const plan = many ? {} : JSON.parse(JSON.stringify(clean(s.plan))); // undefined = leave as it is
+    let year = many ? undefined : s.year || null, more = false; const split = (opts.years || []).length > 1; const plan = many ? {} : JSON.parse(JSON.stringify(clean(s.plan))); // undefined = leave as it is
     const d = dialog(`<h2>${many ? `Change ${list.length} students` : esc(s.name)}</h2>${many ? `<p class="lead" style="margin-bottom:16px">${esc(list.map((x) => x.name).join(", "))}. Anything set to "Leave as it is" won't change.</p>` : ""}<form>
       ${many || opts.live ? "" : `<div class="field"><label for="sn">Name</label><input type="text" id="sn" maxlength="40" required value="${esc(s.name)}"></div>`}
-      <div class="field"><span class="lab">Works at</span><div class="opts" id="sy"></div><small>Sets how hard the questions are in every subject. Students still move up or down from here, unless the session is set to stay on one level.</small></div>
+      <div class="field"><span class="lab">${split ? "Year level" : "Works at"}</span><div class="opts" id="sy"></div><small>Sets how hard the questions are in every subject. Students still move up or down from here, unless the session is set to stay on one level.</small></div>
       <div class="field"><span class="lab">Different in one subject?</span><div id="sp"></div><small>${many ? "Their" : `${esc(first)}'s`} own areas are used instead of the ones you choose for the class, in every session, until you change them here.</small></div>
       <p class="err" role="alert"></p><div class="btns" style="justify-content:space-between">${many || opts.live ? "<span></span>" : `<button class="btn danger sm" type="button" id="sd">Delete student</button>`}<span class="btns" style="margin:0"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save</button></span></div></form>`);
     d.classList.add("wide"); const q = (x) => d.querySelector(x);
     const yb = (v, label) => `<button type="button" class="opt" data-y="${v}" aria-pressed="${String(year) === String(v)}">${label}</button>`;
     function draw() {
-      q("#sy").innerHTML = (many ? yb("undefined", "Leave as it is") : "") + yb("null", "Class level") + YEARS.map((y) => yb(y, `Year ${y}`)).join("");
+      q("#sy").innerHTML = (many ? yb("undefined", "Leave as it is") : "") + (split ? (!many && year == null ? yb("null", "Not chosen yet") : "") : yb("null", "Class level")) + YEARS.map((y) => yb(y, `Year ${y}`)).join("");
       const rows = SUBS.filter((x) => more || CK.CORE.includes(x) || plan[x]);
       q("#sp").innerHTML = rows.map((x) => {
         const p = plan[x] || {}, o = (v, t, on) => `<option value="${v}" ${on ? "selected" : ""}>${t}</option>`;

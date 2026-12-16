@@ -25,11 +25,12 @@ create table if not exists public.classes (
   last_settings jsonb,
   created_at timestamptz not null default now()
 );
+alter table public.classes add column if not exists years int[]; -- every year level in the class, lowest first. year is the lowest of them. Empty means just year
 create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 40),
-  year int check (year between 1 and 6),          -- only set when a student works at a different year from the class
+  year int check (year between 1 and 6),          -- their year level in a class with more than one, or a different year they work at
   levels jsonb not null default '{}',              -- where the adaptive questions are up to, per subject
   plan jsonb not null default '{}',                -- what's different about this student in one subject: {"maths": {"year": 2, "focus": ["Addition"]}}
   created_at timestamptz not null default now()
@@ -160,7 +161,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.need_staff();
   return coalesce((select jsonb_agg(x order by x ->> 'name') from (
-    select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'shared', c.shared, 'mine', c.owner = auth.uid(),
+    select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'years', coalesce(c.years, array[c.year]), 'shared', c.shared, 'mine', c.owner = auth.uid(),
       'students', (select count(*) from public.students s where s.class_id = c.id),
       'last', (select max(started_at) from public.sessions s where s.class_id = c.id),
       'live', (select s.id from public.sessions s where s.class_id = c.id and private.live(s) order by s.started_at desc limit 1)) x
@@ -171,23 +172,33 @@ create or replace function public.t_class(p_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.need_class(p_id);
-  return (select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'shared', c.shared, 'mine', c.owner = auth.uid(), 'last_settings', c.last_settings,
+  return (select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'years', coalesce(c.years, array[c.year]), 'shared', c.shared, 'mine', c.owner = auth.uid(), 'last_settings', c.last_settings,
     'students', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'year', s.year, 'plan', s.plan) order by lower(s.name)) from public.students s where s.class_id = c.id), '[]'::jsonb))
     from public.classes c where c.id = p_id);
 end $$;
 
-create or replace function public.t_class_save(p_id uuid, p_name text, p_year int, p_shared boolean) returns uuid
+-- p_years: every year level in the class, such as {3,4}. Without it, the class has just p_year
+drop function if exists public.t_class_save(uuid, text, int, boolean);
+create or replace function public.t_class_save(p_id uuid, p_name text, p_year int, p_shared boolean, p_years int[] default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare r uuid;
+declare r uuid; c public.classes; was int[]; ys int[];
 begin
   perform private.need_staff();
+  select array_agg(distinct y order by y) into ys from unnest(coalesce(p_years, array[p_year])) y where y between 1 and 6;
+  if ys is null then raise exception 'Choose a year level for the class'; end if;
   if p_id is null then
-    insert into public.classes (owner, name, year, shared) values (auth.uid(), trim(p_name), p_year, p_shared) returning id into r;
-  else
-    update public.classes set name = trim(p_name), year = p_year, shared = p_shared where id = p_id and owner = auth.uid() returning id into r;
-    if r is null then raise exception 'Only the teacher who made this class can change it' using errcode = '42501'; end if;
+    insert into public.classes (owner, name, year, years, shared) values (auth.uid(), trim(p_name), ys[1], ys, p_shared) returning id into r;
+    return r;
   end if;
-  return r;
+  select * into c from public.classes where id = p_id and owner = auth.uid();
+  if c.id is null then raise exception 'Only the teacher who made this class can change it' using errcode = '42501'; end if;
+  was := coalesce(c.years, array[c.year]);
+  if p_years is null and p_year = c.year then ys := was; end if;
+  update public.classes set name = trim(p_name), year = ys[1], years = ys, shared = p_shared where id = p_id;
+  -- a class that gains a second year keeps everyone in the year they were in, until the teacher moves them
+  if cardinality(was) = 1 and cardinality(ys) > 1 then update public.students set year = c.year where class_id = p_id and year is null and c.year = any(ys);
+  elsif cardinality(was) > 1 and cardinality(ys) = 1 then update public.students set year = null where class_id = p_id and year = ys[1]; end if;
+  return p_id;
 end $$;
 
 create or replace function public.t_class_delete(p_id uuid) returns void
@@ -198,14 +209,15 @@ begin
   if not found then raise exception 'Only the teacher who made this class can delete it' using errcode = '42501'; end if;
 end $$;
 
-create or replace function public.t_students_add(p_class uuid, p_names text[]) returns void
+drop function if exists public.t_students_add(uuid, text[]);
+create or replace function public.t_students_add(p_class uuid, p_names text[], p_year int default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.need_class(p_class);
   if (select count(*) from public.students where class_id = p_class) + coalesce(array_length(p_names, 1), 0) > 60 then
     raise exception 'A class can have up to 60 students'; end if;
-  insert into public.students (class_id, name)
-    select distinct on (lower(left(trim(n), 40))) p_class, left(trim(n), 40) from unnest(p_names) n
+  insert into public.students (class_id, name, year)
+    select distinct on (lower(left(trim(n), 40))) p_class, left(trim(n), 40), p_year from unnest(p_names) n
     where trim(n) <> '' and not exists (select 1 from public.students s where s.class_id = p_class and lower(s.name) = lower(left(trim(n), 40)));
 end $$;
 
@@ -325,7 +337,7 @@ begin
   return jsonb_build_object(
     'id', s.id, 'class_id', s.class_id, 'code', s.code, 'settings', s.settings, 'paused', s.paused, 'live', private.live(s),
     'started', s.started_at, 'left', case when s.ends_at is null then null else greatest(0, extract(epoch from s.ends_at - now())::int) end,
-    'class', (select name from public.classes where id = s.class_id), 'year', (select year from public.classes where id = s.class_id),
+    'class', (select name from public.classes where id = s.class_id), 'year', (select year from public.classes where id = s.class_id), 'years', (select coalesce(years, array[year]) from public.classes where id = s.class_id),
     'students', coalesce((select jsonb_agg(jsonb_build_object(
         'id', st.id, 'name', st.name, 'year', st.year, 'plan', st.plan, 'joined', p.joined_at is not null,
         'ago', extract(epoch from now() - p.seen_at)::int, 'game', p.game, 'paused', coalesce(p.paused, false), 'kicked', coalesce(p.kicked, false), 'free', coalesce(p.free, false), 'away', coalesce(p.away, false), 'secs', coalesce(p.secs, 0),
@@ -430,7 +442,7 @@ end $$;
 -- Every few seconds each device says what it's doing and hears back what it's allowed to do
 create or replace function public.s_beat(p_token uuid, p_game text, p_away boolean, p_secs int, p_v text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare s public.sessions; p public.players; st public.students; tag text;
+declare s public.sessions; p public.players; st public.students; tag text; ys int[]; own int;
 begin
   update public.players set seen_at = now(), game = left(p_game, 40), away = coalesce(p_away, false), secs = secs + greatest(0, least(coalesce(p_secs, 0), 30))
     where token = p_token and not kicked returning * into p;
@@ -438,11 +450,14 @@ begin
   select * into s from public.sessions where id = p.session_id;
   if not private.live(s) then return jsonb_build_object('state', 'ended'); end if;
   select * into st from public.students where id = p.student_id;
-  tag := s.v::text;
+  tag := s.v::text; own := st.year;
+  -- in a class with more than one year, a session set to a single year ("span" is missing) starts both year groups there. A student working at some other year keeps it
+  select coalesce(years, array[year]) into ys from public.classes where id = s.class_id;
+  if cardinality(ys) > 1 and own = any(ys) and not s.settings ? 'span' then own := null; end if;
   return jsonb_build_object('state', case when s.paused or p.paused then 'paused' else 'play' end, 'all', s.paused, 'v', tag,
       'left', case when s.ends_at is null then null else extract(epoch from s.ends_at - now())::int end)
     || case when tag is distinct from p_v then jsonb_build_object('name', st.name, 'levels', st.levels, 'plan', st.plan,
-      'settings', s.settings || jsonb_build_object('year', coalesce(st.year, (s.settings ->> 'year')::int))) else '{}'::jsonb end;
+      'settings', s.settings || jsonb_build_object('year', coalesce(own, (s.settings ->> 'year')::int))) else '{}'::jsonb end;
 end $$;
 
 -- p: cid, game, subject, skill, level, q, opts, a, picked, ok, ms, rate (the new adaptive level, or null when locked)
