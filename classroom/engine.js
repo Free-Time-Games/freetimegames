@@ -3,7 +3,7 @@
    subjects, areas and levels are used (through CKBank) and every answer is reported here.
    It can also freeze a running game, so a paused student doesn't lose their run. */
 window.CKClass = (function () {
-  const S = { settings: { subjects: CK.CORE, mode: "adaptive", year: 3, years: {}, focus: {} }, levels: {}, game: null, onAnswer: null };
+  const S = { settings: { subjects: CK.CORE, mode: "adaptive", year: 3, years: {}, focus: {} }, levels: {}, game: null, onAnswer: null, saves: null };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const locked = () => S.settings.mode === "locked";
   const yearTop = (sid) => ((S.settings.years && S.settings.years[sid]) || S.settings.year) * 2;
@@ -46,15 +46,23 @@ window.CKClass = (function () {
     return { before, after, up: after > before, down: after < before, fast };
   }
 
-  // stands in for FTGMaths.create() inside the games that use it
+  // stands in for FTGMaths.create() inside the games that use it. mixed: questions can come from any subject, so games do not name just one
   function engine(subject) {
     const g = current(); let cur = g && g.questions ? turn() : CK.CORE.includes(subject) ? subject : "maths";
     return {
       get subject() { return CK.SUBJECTS[cur]; }, get icon() { return { maths: "🧠", english: "📖", hass: "🌏", science: "🔬", tech: "💻", health: "🏃", arts: "🎨", languages: "💬" }[cur]; },
-      level: () => level(cur), stats: () => ({ n: 0, ok: 0, start: level(cur) }), setStart() {},
+      mixed: true, level: () => level(cur), stats: () => ({ n: 0, ok: 0, start: level(cur) }), setStart() {},
       ask(n = 3) { cur = turn(); return ask(cur, n); },
       answer,
     };
+  }
+  // A game's saved progress belongs to the student, not the device: the game's localStorage is swapped for this student's saves
+  // (see "game progress" in student.js) before the game looks at it. Nothing is read from or left behind on the device.
+  function shelf(w) {
+    const s = S.saves; if (!s || w.ckShelf) return;
+    const keys = () => [...s.map.keys()];
+    const box = { getItem: (k) => (s.map.has(String(k)) ? s.map.get(String(k)) : null), setItem: (k, v) => s.put(String(k), String(v)), removeItem: (k) => s.put(String(k), null), clear: () => keys().forEach((k) => s.put(k, null)), key: (i) => keys()[i] ?? null, get length() { return s.map.size; } };
+    Object.defineProperty(w, "localStorage", { value: box, configurable: true }); w.ckShelf = true;
   }
   // called by ftg-maths.js inside each game
   function attach(F, win) {
@@ -65,8 +73,10 @@ window.CKClass = (function () {
   // for games with their own questions: const CKG = window.parent.CKClass && window.parent.CKClass.game(window)
   function game(win) {
     if (!current()) return null;
+    shelf(win);
     if (win && win.parent === window) chill(win);
     return {
+      get name() { return S.name || ""; }, // the student's name in the class, for games that show one
       on: (sid) => S.settings.subjects.includes(sid), level, year: (sid) => Math.ceil(level(sid) / 2), focus: (sid) => (S.settings.focus && S.settings.focus[sid]) || [],
       ask: (o = {}) => ask(turn(o.only), o.n || 4, o.need), // { sid, q, a, opts, w, why, L, skill }
       answer,

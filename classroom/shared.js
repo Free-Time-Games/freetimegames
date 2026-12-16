@@ -5,27 +5,29 @@
 
   // Every game. subjects: what it can ask about (empty means anything). need: what its questions must be like, which
   // CKBank uses to pick ones that suit it: num = whole number answers, len = longest answer, qlen = longest question, topics = only these.
-  const game = (kind) => ([id, name, subjects, need, path]) => ({ id, name, subjects: subjects || [], need: need || {}, kind, questions: kind !== "break", path: path || id + ".html" });
+  const game = (kind) => ([id, name, subjects, need, path]) => ({ id, name, subjects: subjects || [], need: need || {}, kind, questions: kind !== "fun", path: path || id + ".html" });
   const LEARN_GAMES = [ // made for learning: answering well is how you do well
     ["word-wilds", "Word Wilds", ["english"], { len: 40, qlen: 170 }, "word-wilds/index.html"], ["word-wilds-3d", "Word Wilds 3D: Wildhaven", ["english"], { len: 40, qlen: 170 }, "word-wilds/haven.html"],
     ["digit-derby", "Digit Derby", ["maths"], { len: 18, qlen: 120 }, "digit-derby/index.html"], ["times-table-blaster", "Times Table Blaster", ["maths"], { num: true, qlen: 24, topics: ["Multiplication", "Division"] }],
-    ["turbo-sums", "Turbo Sums", ["maths"], { num: true, qlen: 30 }], ["number-snake", "Number Snake", ["maths"], { num: true, qlen: 40 }],
+    ["turbo-sums", "Turbo Sums", ["maths"], { num: true, qlen: 30 }],
     ["word-scramble", "Word Scramble Café", ["english"], { topics: ["Spelling"] }], ["bobtail-burrows", "Bobtail Burrows", [], { len: 46, qlen: 190 }, "bobtail-burrows/index.html"],
     ["outback-ute", "Outback Ute", [], { len: 40, qlen: 170 }], ["bush-bash", "Bush Bash", [], { len: 50, qlen: 190 }, "bush-bash/index.html"], ["gumnut-guard", "Gumnut Guard", [], { len: 50, qlen: 190 }, "gumnut-guard/index.html"],
   ];
   const ACTION_GAMES = [ // the game stops at set points to ask
     ["tunnel-dash", "Tunnel Dash", [], { len: 26, qlen: 130 }], ["jetpack-adventure", "Jetpack Adventure", [], { len: 30, qlen: 130 }], ["wombat-crossing", "Wombat Crossing", [], { len: 26, qlen: 130 }],
-    ["sky-stack", "Sky Stack", ["maths"], { len: 18, qlen: 120 }], ["galah-glide", "Galah Glide", ["maths"], { len: 12, qlen: 60 }],
-    ["cockatoo-catapult", "Cockatoo Catapult", ["english"], { len: 20, qlen: 90 }], ["possum-snack", "Possum Snack", ["english"], { len: 20, qlen: 90 }], ["roo-bounce", "Roo Bounce", ["hass"], { len: 30, qlen: 130 }],
+    ["sky-stack", "Sky Stack", [], { len: 28, qlen: 120 }], ["galah-glide", "Galah Glide", [], { len: 24, qlen: 80 }],
+    ["cockatoo-catapult", "Cockatoo Catapult", [], { len: 30, qlen: 110 }], ["possum-snack", "Possum Snack", [], { len: 30, qlen: 130 }], ["roo-bounce", "Roo Bounce", [], { len: 30, qlen: 130 }],
+    ["billy-cart-blast", "Billy Cart Blast", [], { len: 34, qlen: 140 }],
   ];
-  // No questions of their own, or only ones that can't be set. The student page pauses these every few minutes for a question break.
-  const BREAK_GAMES = [
-    ["match-up", "Match Up"], ["fruit-chop", "Fruit Chop"], ["camp-prankster", "Camp Prankster"], ["chess", "Chess"], ["checkers", "Checkers"], ["four-in-a-row", "Four in a Row"], ["double-up", "Double Up"], ["mini-sudoku", "Mini Sudoku"],
-    ["solitaire", "Solitaire"], ["code-hop", "Code Hop"], ["binary-bulbs", "Binary Bulbs"], ["billy-cart-blast", "Billy Cart Blast"], ["stitch-shop", "Stitch Shop"],
+  // Strategy and problem solving: no questions from the teacher, and off unless a teacher turns them on
+  const FUN_GAMES = [
+    ["match-up", "Match Up"], ["camp-prankster", "Camp Prankster"], ["chess", "Chess"], ["checkers", "Checkers"], ["four-in-a-row", "Four in a Row"], ["double-up", "Double Up"], ["mini-sudoku", "Mini Sudoku"],
+    ["solitaire", "Solitaire"], ["code-hop", "Code Hop"], ["binary-bulbs", "Binary Bulbs"],
   ];
-  const GAMES = LEARN_GAMES.map(game("learn")).concat(ACTION_GAMES.map(game("action")), BREAK_GAMES.map(game("break")));
+  const GAMES = LEARN_GAMES.map(game("learn")).concat(ACTION_GAMES.map(game("action")), FUN_GAMES.map(game("fun")));
   const gameById = Object.fromEntries(GAMES.map((g) => [g.id, g]));
-  const gameName = (id) => (gameById[id] ? gameById[id].name : id || "");
+  const GONE = { "number-snake": "Number Snake", "fruit-chop": "Fruit Chop", "stitch-shop": "Stitch Shop" }; // taken out, but still named in older results
+  const gameName = (id) => (gameById[id] ? gameById[id].name : GONE[id] || id || "");
   // the subjects a game would use under these settings, and why it can't be used ("" when it can)
   const gameSubjects = (g, st) => (g.subjects.length ? g.subjects : Object.keys(SUBJECTS)).filter((s) => st.subjects.includes(s));
   function fits(g, st) {
@@ -33,6 +35,12 @@
     const subs = gameSubjects(g, st); if (!subs.length) return "Needs " + g.subjects.map((s) => SUBJECTS[s]).join(" or ");
     const ok = !window.CKBank || subs.some((s) => { const f = (st.focus && st.focus[s]) || []; return !f.length || f.some((k) => CKBank.can(s, k, g.need)); });
     return ok ? "" : "Doesn't suit the areas you picked";
+  }
+  // Which games to turn on for a choice of subjects: every game that can ask about one of them. Strategy games stay as they were.
+  // before = the settings until now, so a game the teacher turned off by hand stays off. Without it, strategy games are off.
+  function suggest(st, before) {
+    const byHand = (g) => before && gameSubjects(g, before).length && !before.games.includes(g.id);
+    return GAMES.filter((g) => (g.questions ? gameSubjects(g, st).length && !byHand(g) : before && before.games.includes(g.id))).map((g) => g.id);
   }
   const playable = (g, st) => st.games.includes(g.id) && !fits(g, st);
 
@@ -136,7 +144,7 @@
 
   /* ---------- the connection: call("s_find", { p_code }) runs that function in setup.sql, or its copy in demo.js ---------- */
   let client = null, demoReady = null;
-  async function call(fn, args = {}) {
+  async function call(fn, args = {}, more = {}) { // more goes to fetch: { keepalive: true } lets a save finish while the page closes
     if (demo) {
       demoReady = demoReady || script("demo.js");
       await demoReady;
@@ -145,12 +153,12 @@
     if (client) { const { data, error } = await client.rpc(fn, args); if (error) throw new Error(error.message || "Something went wrong"); return data; }
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
     try {
-      const r = await fetch(CKC.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: CKC.key }, body: JSON.stringify(args), signal: ctl.signal });
+      const r = await fetch(CKC.url + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: CKC.key }, body: JSON.stringify(args), signal: ctl.signal, ...more });
       const text = await r.text(), data = text ? JSON.parse(text) : null;
       if (!r.ok) throw new Error((data && data.message) || "Something went wrong");
       return data;
     } finally { clearTimeout(t); }
   }
 
-  window.CK = { SUBJECTS, CORE, GAMES, gameById, gameName, gameSubjects, fits, playable, personal, skillOf, tip, yearOf, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
+  window.CK = { SUBJECTS, CORE, GAMES, gameById, gameName, gameSubjects, fits, suggest, playable, personal, skillOf, tip, yearOf, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
 })();

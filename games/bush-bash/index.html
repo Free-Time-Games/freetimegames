@@ -2203,8 +2203,8 @@ const SPEAKSVG='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4
 let slotCfg=[],showNeed=false;
 const nHum=()=>slotCfg.filter(s=>!s.cpu).length;
 const slotName=i=>(slotCfg[i].name||'').trim()||'Player '+(i+1);
-function newSlot(cpu){const used=slotCfg.map(s=>s.char);const ch=shuffle(CHARS.filter(c=>!used.includes(c.id)))[0];const cy=window.CKG&&!cpu?CKG.year('maths'):null;return{char:ch.id,name:cpu?ch.name:'',year:cy,cpu,read:cy!=null&&cy<=2,readSet:false}}
-if(window.CKG){const st=document.createElement('style');st.textContent='.ylab,.yrs,#bAddHuman{display:none!important}';document.head.appendChild(st)} // one student to a device, at the level their teacher set
+function newSlot(cpu){const used=slotCfg.map(s=>s.char);const ch=shuffle(CHARS.filter(c=>!used.includes(c.id)))[0];const cy=window.CKG&&!cpu?CKG.year('maths'):null;return{char:ch.id,name:cpu?ch.name:window.CKG?CKG.name:'',year:cy,cpu,read:cy!=null&&cy<=2,readSet:false}}
+if(window.CKG){const st=document.createElement('style');st.textContent='.ylab,.yrs,#bAddHuman{display:none!important}';document.head.appendChild(st);const le=document.querySelector('#setup .lede');if(le)le.innerHTML='Pick your character, then add <b>computer players</b> to fill the other seats.'} // one student to a device, at the level their teacher set
 function defaultSlots(){slotCfg=[];slotCfg.push(newSlot(false));slotCfg.push(newSlot(true))}
 function renderSlots(){const el=$('#slots');
  el.innerHTML=slotCfg.map((s,i)=>{const ch=CHARS.find(c=>c.id===s.char),pc=PCOL[i];const canRm=slotCfg.length>2&&(s.cpu||nHum()>1);
@@ -2212,7 +2212,7 @@ function renderSlots(){const el=$('#slots');
   <div class="pk"><button data-d="-1" data-i="${i}" aria-label="Previous character">‹</button><button class="pimg" data-p="${i}" aria-label="Choose character"><img alt="${ch.sp}" src="${PORTRAIT[s.char]}"></button><button data-d="1" data-i="${i}" aria-label="Next character">›</button></div><span class="sp">${ch.sp}</span>`;
   if(s.cpu)return`<div class="slot cpu" style="--pc:${pc}">${head}<b class="f" style="font-size:20px">${esc(s.name)}</b><span class="cpuabout">Plays by itself. It gets easier or harder to keep the game close.</span></div>`;
   return`<div class="slot human" style="--pc:${pc};--pcd:${mix(pc,'#1d2147',.35)};--pcl:${mix(pc,'#ffffff',.75)}">${head}
-  <input maxlength="14" data-n="${i}" placeholder="Type your name" aria-label="Player ${i+1} name">
+  ${window.CKG?`<b class="f" style="font-size:20px">${esc(s.name)}</b>`:`<input maxlength="14" data-n="${i}" placeholder="Type your name" aria-label="Player ${i+1} name">`}
   <span class="ylab">Year level ${s.year==null?'<em>(pick one)</em>':''}</span>
   <div class="yrs ${s.year==null&&showNeed?'need':''}" data-yr="${i}" role="group" aria-label="Year level for player ${i+1}">${[0,1,2,3,4,5,6].map(y=>`<button data-y="${y}" class="${s.year===y?'on':''}" aria-pressed="${s.year===y}" aria-label="${yl(y)}">${y===0?'PP':y}</button>`).join('')}</div>
   <button class="rd ${s.read?'on':''}" data-rd="${i}" aria-pressed="${s.read}">${SPEAKSVG}Read aloud: ${s.read?'On':'Off'}</button>

@@ -34,7 +34,7 @@ async function boot() {
   profile = B.profile();
   if (!profile) {
     // Camp Kanga: first visit. Word Wilds brings the player straight back here once they have a buddy.
-    $("#bootMsg").innerHTML = `Wildhaven is an island for Word Wilds explorers.<br><b>First, make your explorer: type your name and pick your first buddy.</b><br>You’ll come straight back to the island.<br><br><a class="btn" href="index.html">Make my explorer</a>`;
+    $("#bootMsg").innerHTML = `Wildhaven is an island for Word Wilds explorers.<br><b>First, make your explorer: ${window.CKG ? "choose a colour" : "type your name"} and pick your first buddy.</b><br>You’ll come straight back to the island.<br><br><a class="btn" href="index.html">Make my explorer</a>`;
     $("#bootMsg a").onclick = () => { try { sessionStorage.setItem("wordwilds:backToHaven", "1"); } catch (e) {} };
     return;
   }

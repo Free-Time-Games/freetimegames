@@ -106,11 +106,12 @@ function resolveGate(t) {
     gates.ok++; gstreak++; score += 2; SND.ok();
     feedback = { ok: true, text: gstreak >= 3 ? `${gstreak} in a row! +2 trees` : "Right! +2 trees", life: 1.8 };
     for (let i = 0; i < 18; i++) gold.push({ x: BX, y: bird.y, vx: (Math.random() - 0.3) * 260, vy: (Math.random() - 0.5) * 260, life: 0.9 });
-  } else { gstreak = 0; SND.no(); feedback = { ok: false, text: `${q.full}`, why: q.why, life: 3.6 }; }
+  } else { gstreak = 0; SND.no(); feedback = { ok: false, text: M.mixed ? `The answer was ${q.a}` : `${q.full}`, why: q.why, life: M.mixed ? 5 : 3.6 }; }
 }
 function die() {
   alive = false; running = false; SND.noise(0.25, 0.18, 700); SND.tone(300, 0.4, "triangle", 0.08, -220);
-  $("overM").textContent = gates.n ? `🧠 Number Gates: ${gates.ok} of ${gates.n} right · Maths level ${M.level()}` : "🧠 Every eighth tree is a Number Gate. Fly through the right answer!";
+  $("overM").textContent = gates.n ? `🧠 Number Gates: ${gates.ok} of ${gates.n} right${M.mixed ? "" : ` · Maths level ${M.level()}`}` : "🧠 Every eighth tree is a Number Gate. Fly through the right answer!";
+  if (M.mixed) $("overM").textContent = $("overM").textContent.replace("Number Gate", "Question Gate");
   for (let i = 0; i < 10; i++) feathers.push({ x: BX, y: bird.y, vx: (Math.random() - 0.5) * 200, vy: -Math.random() * 200, r: Math.random() * 6, life: 1 });
   if (online) {
     raceBest = Math.max(raceBest, score); runsLeft--;
@@ -132,7 +133,9 @@ function step(dt) {
   bird.flap = Math.max(0, bird.flap - dt * 3);
   if (waiting) { bird.y = 300 + Math.sin(performance.now() / 300) * 8; return; }
   const gateNear = trees.some((t) => t.q && !t.passed && t.x < W + 200);
-  const speed = Math.min(gateNear ? 175 : 240, 160 + score * 2.5);
+  // a question with a lot to read slows the flight down, so there's time to read it
+  const asking = M.mixed && trees.find((t) => t.q && t.shown && !t.passed), slow = asking ? Math.max(80, 620 / (2.5 + (asking.q.q.length + asking.q.opts.join("").length) / 17)) : 999;
+  const speed = Math.min(gateNear ? 175 : 240, 160 + score * 2.5, slow);
   scroll += speed * dt;
   bird.vy += 1500 * dt; bird.y += bird.vy * dt;
   bird.rot = Math.max(-0.5, Math.min(1.2, bird.vy / 700));
@@ -198,6 +201,13 @@ function draw() {
 }
 // a gate tree: trunk pieces between three labelled gaps
 function fitText(text, maxW, size, weight = 700) { let s = size; do { ctx.font = `${weight} ${s}px Fredoka, sans-serif`; s -= 1; } while (ctx.measureText(text).width > maxW && s > 9); }
+// words that won't fit on one line at a readable size go onto two; returns the lines and leaves the font set
+function twoLines(text, maxW, size, min, weight = 700) {
+  const fits = (l, s) => { ctx.font = `${weight} ${s}px Fredoka, sans-serif`; return l.every((x) => ctx.measureText(x).width <= maxW); };
+  for (let s = size; s >= min + 3; s--) if (fits([text], s)) return { l: [text], s };
+  const w = text.split(" "), cut = w.map((_, i) => [w.slice(0, i).join(" "), w.slice(i).join(" ")]).slice(1).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] || [text];
+  let s = size; while (s > min && !fits(cut, s)) s--; fits(cut, s); return { l: cut, s };
+}
 function drawGate(t) {
   const segs = [[-10, t.gaps[0][0]], [t.gaps[0][1], t.gaps[1][0]], [t.gaps[1][1], t.gaps[2][0]], [t.gaps[2][1], GROUND]];
   for (const [y0, y1] of segs) { paper("#8a4a3a", () => ctx.roundRect(t.x - 16, y0, 32, y1 - y0, 8), 5); ctx.fillStyle = "rgba(255,220,180,.18)"; rr(t.x - 8, y0 + 6, 4, Math.max(0, y1 - y0 - 12), 2); ctx.fill(); }
@@ -205,6 +215,12 @@ function drawGate(t) {
     smallCrown(t.x, g[0], -1); smallCrown(t.x, g[1], 1);
     const cy = (g[0] + g[1]) / 2, lab = t.q.opts[i], picked = t.pick === i;
     let col = QCOL[i]; if (t.passed) col = lab === t.q.a ? "#3fb050" : picked ? "#e0393e" : "rgba(150,120,130,.6)";
+    if (M.mixed) { // longer answers: a bigger sign, on two lines if it has to be
+      const T = twoLines(lab, 136, 22, 13), tw = Math.max(58, Math.max(...T.l.map((x) => ctx.measureText(x).width)) + 24), th = T.l.length > 1 ? T.s * 2.3 + 16 : 40;
+      ctx.fillStyle = "#fff4e6"; rr(t.x - tw / 2, cy - th / 2, tw, th, 19); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = col; ctx.stroke();
+      ctx.fillStyle = col === "rgba(150,120,130,.6)" ? "#a89098" : INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      T.l.forEach((x, k) => ctx.fillText(x, t.x, cy + 1 + (T.l.length > 1 ? (k - 0.5) * T.s * 1.12 : 0))); return;
+    }
     fitText(lab, 104, 24); ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
     const w = Math.max(58, ctx.measureText(lab).width + 26);
     ctx.fillStyle = "#fff4e6"; rr(t.x - w / 2, cy - 19, w, 38, 19); ctx.fill(); ctx.restore();
@@ -219,11 +235,19 @@ function drawBanner() {
   if (t) { line1 = /\?/.test(t.q.q) ? t.q.q : `${t.q.q} = ?`; line2 = "Fly through the right answer!"; }
   else if (feedback) { line1 = feedback.ok ? `✓ ${feedback.text}` : `✗ ${feedback.text}`; line2 = feedback.ok ? null : feedback.why; col = feedback.ok ? "#e9ffe6" : "#fff0ef"; ink = feedback.ok ? "#1f7a34" : "#b8282e"; }
   if (!line1) return;
+  if (M.mixed) return wordyBanner(line1, t ? "" : line2, col, ink);
   const h = line2 ? 60 : 44, y = GROUND + (VH - GROUND - h) / 2;
   ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.fillStyle = col; rr(18, y, W - 36, h, 18); ctx.fill(); ctx.restore();
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = ink;
   fitText(line1, W - 64, line2 ? 24 : 27); ctx.fillText(line1, W / 2, y + (line2 ? 20 : 23));
   if (line2) { ctx.fillStyle = "#6b5060"; fitText(line2, W - 60, 15, 800); ctx.fillText(line2, W / 2, y + 45); }
+}
+function wordyBanner(line1, small, col, ink) {
+  const h = 66, y = GROUND + (VH - GROUND - h) / 2, A = twoLines(line1, W - 48, small ? 18 : 23, small ? 12 : 14), rowsA = A.l.map((x) => [x, A.s, 700, ink]);
+  const B = small ? twoLines(small, W - 44, 14, 10, 800) : null, rows = rowsA.concat(B ? B.l.map((x) => [x, B.s, 800, "#6b5060"]) : []), full = rows.reduce((n, r) => n + r[1] * 1.12, 0);
+  ctx.save(); ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.fillStyle = col; rr(10, y, W - 20, h, 18); ctx.fill(); ctx.restore();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; let at = y + h / 2 - full / 2;
+  for (const [x, s, w, c] of rows) { ctx.font = `${w} ${s}px Fredoka, sans-serif`; ctx.fillStyle = c; ctx.fillText(x, W / 2, at + s * 0.56); at += s * 1.12; }
 }
 function smallCrown(x, y, dir) { if (y < 30 || y > GROUND - 30) return; paper("#3f8a6e", () => ctx.ellipse(x, y - 2 * dir, 24, 7, 0, 0, 7), 3); ctx.fillStyle = "#ffd36b"; for (const k of [-14, 12]) { ctx.beginPath(); ctx.arc(x + k, y + 2 * dir, 2.5, 0, 7); ctx.fill(); } }
 function crown(x, y, dir) {

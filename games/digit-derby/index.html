@@ -2541,7 +2541,7 @@ function renderRacers() {
     return `<li class="rrow">
       <button class="pick" data-pick="${i}" aria-label="Choose a different racer for ${esc(nameOf(i))}">${stk(C, 66)}<span class="swap">Change</span></button>
       <div class="rmain">
-        <input class="nm" data-nm="${i}" value="${esc(p.name)}" placeholder="${p.bot ? 'Computer' : 'Player'} ${i + 1}" maxlength="14" aria-label="Name of racer ${i + 1}">
+        ${window.CKG ? `<b class="rname">${esc(nameOf(i))}</b>` : `<input class="nm" data-nm="${i}" value="${esc(p.name)}" placeholder="${p.bot ? 'Computer' : 'Player'} ${i + 1}" maxlength="14" aria-label="Name of racer ${i + 1}">`}
         <button class="chg" data-pick="${i}"><b>${C.name}</b><span class="pwname">${C.power}</span></button>
         <p class="pwtext">${C.text}</p>
       </div>
@@ -2648,8 +2648,8 @@ function wireHome() {
     if (d.bot != null) { S.racers[+d.bot].bot = e.target.checked; renderRacers(); }
   });
   if (window.CKG) { // one student to a device, and the teacher sets the maths
-    S.racers.forEach((p, i) => { p.bot = i > 0; }); if (S.racers.length < 2) S.racers.push({ name: '', charId: pick(CHARS.filter(c => c.id !== S.racers[0].charId)).id, level: S.level, bot: true });
-    const st = document.createElement('style'); st.textContent = '#addp,.lvl,.ropts .chk,#invite,.tag.lv{display:none!important}'; document.head.appendChild(st);
+    S.racers.forEach((p, i) => { p.bot = i > 0; p.name = i ? '' : CKG.name; }); // the name on the class list, not one they type if (S.racers.length < 2) S.racers.push({ name: '', charId: pick(CHARS.filter(c => c.id !== S.racers[0].charId)).id, level: S.level, bot: true });
+    const st = document.createElement('style'); st.textContent = '#addp,.lvl,.ropts .chk,#invite,.tag.lv,[data-rm="0"]{display:none!important}'; document.head.appendChild(st);
     $('#glevel').closest('.stepcol').style.display = 'none'; $('.steps2').style.gridTemplateColumns = 'minmax(0,1fr)'; $$('.stepn').forEach(n => { if (n.textContent === '4') n.textContent = '3'; });
   }
   const add = bot => { const used = usedChars(); if (used.size < MAXR) { S.racers.push({ name: '', charId: pick(CHARS.filter(c => !used.has(c.id))).id, level: S.level, bot }); renderRacers(); } };
@@ -3376,6 +3376,7 @@ const ADV_ORDER = ADV_STARTERS.concat(CHARS.map(c => c.id).filter(id => !ADV_STA
 const ADV_MAXSTARS = ADV.length * 3;
 function advLoad() { const a = store.get('dd.adv') || {}; return { stars: a.stars && typeof a.stars === 'object' ? a.stars : {}, seen: a.seen && typeof a.seen === 'object' ? a.seen : {}, char: a.char, name: String(a.name || '').slice(0, 14) }; }
 let A = advLoad();
+if (window.CKG) A.name = CKG.name;
 const advSave = () => store.set('dd.adv', A);
 const advTotal = () => Object.values(A.stars).reduce((s, n) => s + (+n || 0), 0);
 const UNLOCK_STARS = 36;
@@ -3397,13 +3398,13 @@ function showAdv() {
   }).join('');
   $('#adv').innerHTML = `<div class="advtop"><div class="hero"><h1>Adventure</h1><p class="lede onfield">Win a level to earn a star. Answer accurately for more: 70% right earns 2 stars, and 90% earns 3. Every star unlocks new racers.</p></div>
     <div class="panel advstats"><div>${STAR}<b>${tot}</b><span>of ${ADV_MAXSTARS} stars</span></div><div>${stk(C, 44)}<b>${unl.length}</b><span>of ${CHARS.length} racers</span></div></div></div>
-    <div class="panel advme">${stk(C, 76)}<div class="advme-t"><input class="nm" id="advname" value="${esc(A.name)}" placeholder="Your name" maxlength="14" aria-label="Your name"><p><b>${C.name}</b> ${C.power}: ${C.text}</p><p class="sub">Questions use the level and question types from the home screen.</p></div><button class="btn" id="advpick">Change racer</button></div>
+    <div class="panel advme">${stk(C, 76)}<div class="advme-t">${window.CKG ? `<b class="rname">${esc(A.name)}</b>` : `<input class="nm" id="advname" value="${esc(A.name)}" placeholder="Your name" maxlength="14" aria-label="Your name">`}<p><b>${C.name}</b> ${C.power}: ${C.text}</p><p class="sub">Questions use the level and question types from the home screen.</p></div><button class="btn" id="advpick">Change racer</button></div>
     <div class="panel advfriends" id="advfriends"></div>
     ${worlds}
     <div class="finbtns"><button class="btn ghost big" id="advhome">Back to home</button><button class="btn ghost big" id="advstory">Watch the story</button>${(A.seen || {}).finale ? '<button class="btn ghost big" id="advend">Watch the ending</button>' : ''}</div>`;
   show('adv');
   renderFriends(); if (hosting()) publishMeta('lobby');
-  $('#advname').oninput = e => { A.name = e.target.value.slice(0, 14); advSave(); };
+  if ($('#advname')) $('#advname').oninput = e => { A.name = e.target.value.slice(0, 14); advSave(); };
   $('#advhome').onclick = goHome;
   $('#advstory').onclick = () => playStory(0);
   if ($('#advend')) $('#advend').onclick = () => playStory('finale');

@@ -8,7 +8,13 @@ window.CKB = (function () {
   const rows = (list) => (L) => { let d = 0, p; do { d++; p = list.filter((r) => !r[6] || Math.abs(r[6] - L) <= d); } while (p.length < Math.min(6, list.length) && d < 12); const r = pick(p); return mq(r[0], r[1], r.slice(2, 5).filter(Boolean), r[5]); };
   // [thing, answer] pairs, with the wrong answers taken from the other pairs
   const pairs = (list, ask, why) => () => { const p = pick(list); return mq(ask(p), p[1], not([...new Set(list.map((x) => x[1]))], p[1]), why(p)); };
-  return { ri, pick, shuffle, mq, dec, cap, not, rows, pairs, words: (s) => s.split(" ") };
+  // Plain lists anyone can add to (there are examples at the top of bank-science.js)
+  const trim = (text) => text.split("\n").map((x) => x.trim()).filter(Boolean);
+  const lines = (text) => rows(trim(text).map((x) => { const r = x.split("|"); return r[6] ? r.slice(0, 6).concat(+r[6]) : r; }));
+  const defs = (ask, text) => { const l = trim(text).map((x) => x.split(" = ")); return () => { const p = pick(l); return mq(ask.replace("*", p[1]), p[0], not(l.map((x) => x[0]), p[0]), `${cap(p[0])}: ${p[1]}.`); }; };
+  const which = (groups, why) => { const g = Object.entries(groups).map(([k, t]) => [k, trim(t)]); return () => { const [k, l] = pick(g), a = pick(l); return mq(`Which one is ${k}?`, a, not(g.filter((x) => x[0] !== k).flatMap((x) => x[1]), a), why || `${cap(a).replace(/[.!…]$/, "")}: ${k}.`); }; };
+  const mix = (...f) => (L) => pick(f)(L);
+  return { ri, pick, shuffle, mq, dec, cap, not, rows, pairs, lines, defs, which, mix, words: (s) => s.split(" ") };
 })();
 
 CKB.maths = (function () {

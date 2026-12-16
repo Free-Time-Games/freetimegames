@@ -6,24 +6,28 @@
   CKT.qcard = (a) => `<article class="qcard ${a.ok ? "" : "no"}"><p class="q">${esc(a.q)}</p>${a.ok ? `<p>Answered <b>${esc(a.a)}</b>. Correct.</p>` : `<p>Answered <b>${esc(a.picked ?? "nothing")}</b>. The answer was <b>${esc(a.a)}</b>.</p>`}
     <p class="meta">${a.who ? esc(a.who) + ", " : ""}${esc(a.skill)}, ${soft(CK.yearText(a.level))}${a.ms != null ? `, took ${secs(a.ms)}` : ""}<br>${esc(CK.gameName(a.game))}, ${day(a.at)} ${time(a.at)}</p></article>`;
 
-  const RANGES = { 7: "Last 7 days", 70: "Last 10 weeks (about a term)", 183: "Last 6 months", year: "This year", pick: "Choose dates" };
-  const R = { range: "70", from: "", to: "", session: "", tab: "summary", sort: "name", cls: "" }; // kept while moving between pages
+  // the last four school terms, this one first, then other lengths of time
+  const TERMS = CKPlan.recent(4), RANGES = Object.assign(Object.fromEntries(TERMS.map((t, i) => ["t" + t.id, `Term ${t.term}${t.year === new Date().getFullYear() ? "" : " " + t.year}${i ? "" : " (now)"}`])), { last7: "Last 7 days", year: "This year", pick: "Choose dates" });
+  const R = { range: "t" + TERMS[0].id, sub: "", from: "", to: "", session: "", tab: "summary", sort: "name", cls: "" }; // kept while moving between pages
   function span() {
     const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()), at = (s) => (s ? new Date(s + "T00:00") : mid);
+    const term = TERMS.find((t) => "t" + t.id === R.range); if (term) return [term.from, term.to];
     if (R.range === "year") return [new Date(now.getFullYear(), 0, 1), new Date(+mid + 864e5)];
     if (R.range === "pick") return [at(R.from), new Date(+at(R.to) + 864e5)];
-    return [new Date(+mid - +R.range * 864e5), new Date(+mid + 864e5)];
+    return [new Date(+mid - 7 * 864e5), new Date(+mid + 864e5)];
   }
 
   pages.report = async (still, id, sub, sid) => {
-    if (R.cls !== id) Object.assign(R, { cls: id, session: "", tab: "summary" });
+    if (R.cls !== id) Object.assign(R, { cls: id, session: "", tab: "summary", sub: "" }, R.chosen ? {} : { range: "t" + TERMS[0].id });
     if (sub === "session") { // arriving from a session that just finished: show it, then behave like the normal report page
       Object.assign(R, { session: sid, tab: "summary" }); sub = ""; history.replaceState(null, "", location.pathname + location.search + "#/report/" + id);
     }
     const c = await call("t_class", { p_id: id }), kid = sub === "student" && c.students.find((s) => s.id === sid); if (!still()) return;
     if (sub === "student" && !kid) return go("#/report/" + id);
-    const [from, to] = span(), range = { p_from: from.toISOString(), p_to: to.toISOString() };
-    const whole = await call("t_report", Object.assign({ p_class: id, p_session: null }, range)); // everything in this time, so any session can be picked from the list
+    let range, whole; // everything in this time, so any session can be picked from the list
+    const get = async () => { const [from, to] = span(); range = { p_from: from.toISOString(), p_to: to.toISOString() }; whole = await call("t_report", Object.assign({ p_class: id, p_session: null }, range)); };
+    await get();
+    if (!whole.sessions.length && !R.chosen && TERMS[1] && R.range === "t" + TERMS[0].id) { R.range = "t" + TERMS[1].id; await get(); if (!whole.sessions.length) { R.range = "t" + TERMS[0].id; await get(); } } // a brand new term with nothing in it yet opens on the one before
     if (R.session && !whole.sessions.some((s) => s.id === R.session)) R.session = "";
     const ses = R.session || null, rep = ses ? await call("t_report", Object.assign({ p_class: id, p_session: ses }, range)) : whole;
     if (!still()) return;
@@ -34,7 +38,7 @@
       <button class="btn ghost sm" type="button" id="csv">Download spreadsheet</button><button class="btn ghost sm" type="button" id="prt">Print</button></div>`;
     if (kid) studentPage(ctx, kid, filters); else classPage(ctx, filters);
     const pick = (el, k, also) => { if ($(el)) $(el).onchange = (e) => { R[k] = e.target.value; Object.assign(R, also); route(); }; };
-    pick("rg", "range", { session: "" }); pick("rs", "session"); pick("rf", "from", { session: "" }); pick("ru", "to", { session: "" });
+    pick("rg", "range", { session: "", chosen: true }); pick("rs", "session"); pick("rf", "from", { session: "" }); pick("ru", "to", { session: "" });
     $("prt").onclick = () => print(); $("csv").onclick = () => csv(c, I);
   };
 
@@ -72,13 +76,25 @@
       <section class="step"><h2>Every skill, weakest first</h2>${C.skills.map((s) => bar(s.skill, s.pct, `${s.pct}% of ${s.n}`, `${SUBJECTS[s.subject]}, ${plural(s.kids, "student")}`)).join("") || "<p>Skills show here once the class has answered about 20 questions on them.</p>"}</section>${rules}`;
   }
   const SORTS = { name: ["Name", (a, b) => a.name.localeCompare(b.name)], help: ["Needs most help", (a, b) => b.weak.length - a.weak.length], pct: ["Lowest % right", (a, b) => (a.n ? a.pct : 101) - (b.n ? b.pct : 101)], n: ["Most questions", (a, b) => b.n - a.n] };
+  // Students, one subject at a time: the tabs under Students
+  function subjectRows(I, s) {
+    return I.kids.map((k) => { const o = k.subjects[s], known = k.skills.filter((x) => x.subject === s && x.n >= 8); return { id: k.id, name: k.name, o, n: o ? o.n : 0, pct: o ? o.pct : 0, now: o ? o.now : null, strong: known.filter((x) => x.pct >= 85).slice(0, 3), weak: known.filter((x) => x.pct <= 60).reverse().slice(0, 3) }; });
+  }
   const used = (I) => Object.entries(SUBJECTS).filter(([s], i) => i < 2 || I.kids.some((k) => k.subjects[s])); // Maths and English always, the others once there are answers
   function students(el, ctx) {
-    const { I, id } = ctx, subs = used(I), cell = (o) => (!o ? "" : o.now == null ? `${o.pct}% right` : CK.yearText(o.now) + (o.change >= 0.5 ? " ▲" : o.change != null && o.change <= -0.5 ? " ▼" : ""));
-    el.innerHTML = `<div class="filters"><label>Sort by<select id="so2">${Object.entries(SORTS).map(([k, s]) => `<option value="${k}" ${R.sort === k ? "selected" : ""}>${s[0]}</option>`).join("")}</select></label></div>
-      <div class="tablewrap"><table><thead><tr><th>Student</th><th class="num">Questions</th><th class="num">Right</th><th class="num">Time each</th>${subs.map(([, s]) => `<th>${s}</th>`).join("")}<th>Needs work</th><th></th></tr></thead><tbody>${I.kids.slice().sort(SORTS[R.sort][1]).map((k) => `<tr class="click ${k.n ? "" : "dim"}" data-id="${k.id}"><td><button class="name" type="button">${esc(k.name)}</button></td><td class="num">${k.n}</td><td class="num">${k.n ? k.pct + "%" : ""}</td><td class="num">${k.n ? secs(k.ms) : ""}</td>${subs.map(([s]) => `<td>${cell(k.subjects[s])}</td>`).join("")}<td>${esc(k.weak.map((w) => w.skill).join(", "))}</td><td>${k.flags.map(flag).join(" ")}</td></tr>`).join("")}</tbody></table></div><p class="hint">▲ moving up to harder questions, ▼ dropping to easier ones.</p>`;
-    $("so2").onchange = (e) => { R.sort = e.target.value; students(el, ctx); };
-    el.querySelector("tbody").onclick = (e) => { const r = e.target.closest("[data-id]"); if (r) go(`#/report/${id}/student/${r.dataset.id}`); };
+    const { I, id, c } = ctx, subs = used(I), one = R.sub, cell = (o) => (!o ? "" : o.now == null ? `${o.pct}% right` : CK.yearText(o.now) + (o.change >= 0.5 ? " ▲" : o.change != null && o.change <= -0.5 ? " ▼" : ""));
+    const subTabs = `<div class="tabs subs" role="tablist" aria-label="Subject">${[["", "All subjects"], ...Object.entries(SUBJECTS)].map(([k, n]) => `<button type="button" role="tab" data-sub="${k}" aria-selected="${one === k}" class="${!k || I.kids.some((x) => x.subjects[k]) ? "" : "none"}">${n}</button>`).join("")}</div>`;
+    const sorter = `<div class="filters"><label>Sort by<select id="so2">${Object.entries(SORTS).map(([k, s]) => `<option value="${k}" ${R.sort === k ? "selected" : ""}>${s[0]}</option>`).join("")}</select></label></div>`;
+    const list = (l) => l.map((w) => `${esc(w.skill)} (${w.pct}%)`).join("<br>");
+    const single = () => {
+      const C = I.cls.subjects[one], rows = subjectRows(I, one); if (!rows.some((r) => r.n)) return `<div class="empty"><h2>No ${SUBJECTS[one]} questions in this time</h2><p>Run a session with ${SUBJECTS[one]} turned on, or choose a longer time above.</p></div>`;
+      return `${C ? `<p>On average, the class is working at about <b>${esc(soft(CK.yearText(C.avg)))}</b>: ${C.below} below Year ${c.year}, ${C.at} at Year ${c.year}, ${C.above} above.</p>` : ""}${sorter}<div class="tablewrap"><table><thead><tr><th>Student</th><th>Working at</th><th class="num">Questions</th><th class="num">Right</th><th>Strengths</th><th>Needs work</th></tr></thead><tbody>${rows.sort(SORTS[R.sort][1]).map((r) => `<tr class="click ${r.n ? "" : "dim"}" data-id="${r.id}"><td><button class="name" type="button">${esc(r.name)}</button></td><td>${!r.o ? "" : r.now == null ? `<span style="color:var(--muted)">Not enough yet</span>` : cell(r.o)}</td><td class="num">${r.n}</td><td class="num">${r.n ? r.pct + "%" : ""}</td><td>${list(r.strong)}</td><td>${list(r.weak)}</td></tr>`).join("")}</tbody></table></div><p class="hint">▲ moving up to harder questions, ▼ dropping to easier ones. Strengths and needs work show once a student has answered 8 questions on a skill.</p>`;
+    };
+    el.innerHTML = subTabs + (one ? single() : `${sorter}
+      <div class="tablewrap"><table><thead><tr><th>Student</th><th class="num">Questions</th><th class="num">Right</th><th class="num">Time each</th>${subs.map(([, s]) => `<th>${s}</th>`).join("")}<th>Needs work</th><th></th></tr></thead><tbody>${I.kids.slice().sort(SORTS[R.sort][1]).map((k) => `<tr class="click ${k.n ? "" : "dim"}" data-id="${k.id}"><td><button class="name" type="button">${esc(k.name)}</button></td><td class="num">${k.n}</td><td class="num">${k.n ? k.pct + "%" : ""}</td><td class="num">${k.n ? secs(k.ms) : ""}</td>${subs.map(([s]) => `<td>${cell(k.subjects[s])}</td>`).join("")}<td>${esc(k.weak.map((w) => w.skill).join(", "))}</td><td>${k.flags.map(flag).join(" ")}</td></tr>`).join("")}</tbody></table></div><p class="hint">▲ moving up to harder questions, ▼ dropping to easier ones.</p>`);
+    el.querySelector(".subs").onclick = (e) => { const b = e.target.closest("[data-sub]"); if (!b) return; R.sub = b.dataset.sub; students(el, ctx); el.querySelector(`[data-sub="${R.sub}"]`).focus({ preventScroll: true }); };
+    if ($("so2")) $("so2").onchange = (e) => { R.sort = e.target.value; students(el, ctx); };
+    if (el.querySelector("tbody")) el.querySelector("tbody").onclick = (e) => { const r = e.target.closest("[data-id]"); if (r) go(`#/report/${id}/student/${r.dataset.id}`); };
   }
   function sessions(el, { whole }) {
     el.innerHTML = !whole.sessions.length ? none : `<div class="tablewrap"><table><thead><tr><th>When</th><th>Run by</th><th class="num">Length</th><th class="num">Students</th><th class="num">Questions</th><th class="num">Right</th><th>Level</th></tr></thead><tbody>${whole.sessions.map((s) => {

@@ -918,7 +918,9 @@ let S = fresh(), freshStart = false;
 })();
 function save() { store.set(KEY, S); }
 const uv = (id) => UP[id].v[Math.min(S.ups[id] || 0, UP[id].v.length - 1)];
-function rateOf(a) { if (S.rate[a] == null) S.rate[a] = clamp(S.set.start || START_LV, 1, MAXR); return S.rate[a]; }
+// Camp Kanga Classroom (see lib/ftg-pause.js): the teacher's questions and levels are used in place of the ones in this game
+const CLASS = window.CKG || null, CLASS_SUBJECT = { mat: "maths", eng: "english", sci: "science", hass: "hass", tech: "tech", hpe: "health", arts: "arts", lang: "languages" };
+function rateOf(a) { if (CLASS) return CLASS.level(CLASS_SUBJECT[a]); if (S.rate[a] == null) S.rate[a] = clamp(S.set.start || START_LV, 1, MAXR); return S.rate[a]; }
 
 /* ---------- sound (all made in the browser, no files) ---------- */
 let AC = null, master = null;
@@ -1020,6 +1022,10 @@ function chooseArea() {
   return list[0];
 }
 function makeQuestion(area) {
+  if (CLASS) {
+    const ck = CLASS.ask({ n: 4 });
+    return Object.assign({}, ck, { ck, key: ck.q + "|" + ck.a, area: Object.keys(CLASS_SUBJECT).find((k) => CLASS_SUBJECT[k] === ck.sid), expect: 3500 + (ck.q.length + ck.opts.join("").length) * 45 });
+  }
   const r = rateOf(area);
   let L = clamp(Math.round(qLevel(r) + (Math.random() * 1.1 - 0.55)), 1, MAXL);
   if (area === "lang") L = Math.max(L, AREAS.lang.min);
@@ -1039,6 +1045,11 @@ function makeQuestion(area) {
   return q;
 }
 function rateAnswer(area, ok, info) {
+  if (CLASS) {
+    CLASS.answer(info.q.ck, ok, info.ms, info.picked); S.rate[area] = rateOf(area);
+    S.n[area] = (S.n[area] || 0) + 1; S.ok[area] = (S.ok[area] || 0) + (ok ? 1 : 0); S.total++; if (ok) S.right++;
+    return;
+  }
   const n = S.n[area] || 0, place = Math.max(0, 1 - n / 25), k = 0.6 + 1.0 * place;
   const before = rateOf(area);
   let r = before;
@@ -1068,8 +1079,7 @@ function powerHTML() {
 }
 function nextQuestion() {
   if (Q.i >= Q.power.length) return finishQuiz();
-  const area = chooseArea(); lastArea = area;
-  const q = makeQuestion(area); Q.cur = q; Q.retry = false; Q.hinted = false; Q.locked = false;
+  const q = makeQuestion(chooseArea()), area = q.area; lastArea = area; Q.cur = q; Q.retry = false; Q.hinted = false; Q.locked = false;
   const A = AREAS[area];
   $("qArea").textContent = `${A.ic} ${A.name} · ${levelName(rateOf(area))}`; $("qArea").style.background = A.col;
   $("qNum").textContent = `Question ${Q.i + 1} of ${Q.power.length}`;
@@ -1104,7 +1114,7 @@ function answer(btn) {
   if (!Q.retry) {
     S.hist.push(q.key); if (S.hist.length > 40) S.hist.shift();
     const before = rateOf(q.area);
-    rateAnswer(q.area, ok, { fast, slow, streak: Q.streak, hint: Q.hinted });
+    rateAnswer(q.area, ok, { fast, slow, streak: Q.streak, hint: Q.hinted, q, ms, picked: btn.dataset.o });
     run.qs.push({ area: q.area, ok, fast, before, after: rateOf(q.area) });
     if (ok) { run.right++; if (fast) run.fast++; }
     run.total++;
@@ -3106,17 +3116,17 @@ function partStats(tab, it) {
 /* ---------- brain levels and settings ---------- */
 function openBrain() {
   only("brain");
-  const areas = Object.keys(AREAS).map((a) => {
+  const areas = Object.keys(AREAS).filter((a) => !CLASS || CLASS.on(CLASS_SUBJECT[a])).map((a) => {
     const A = AREAS[a], r = rateOf(a), n = S.n[a] || 0, ok = S.ok[a] || 0, on = S.set.areas[a] !== false;
-    return `<div class="lvl" style="margin-bottom:8px"><span class="ic">${A.ic}</span><div><div>${A.name} <small>· ${n ? `${Math.round((ok / n) * 100)}% right of ${n}` : "not tried yet"}${a === "lang" ? " · unlocks at English level 6" : ""}</small></div><div class="bar2"><b style="width:${(lvOf(r) / 12) * 100}%;background:${A.col}"></b></div></div><span class="tag">${levelName(r)}</span></div>`;
+    return `<div class="lvl" style="margin-bottom:8px"><span class="ic">${A.ic}</span><div><div>${A.name} <small>· ${n ? `${Math.round((ok / n) * 100)}% right of ${n}` : "not tried yet"}${a === "lang" && !CLASS ? " · unlocks at English level 6" : ""}</small></div><div class="bar2"><b style="width:${(lvOf(r) / 12) * 100}%;background:${A.col}"></b></div></div><span class="tag">${levelName(r)}</span></div>`;
   }).join("");
   const chip = (k, v, l, on) => `<button data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
   $("brBody").innerHTML = `
     <div class="sec">${areas}<div class="note">Levels move up when questions feel easy and down when they're tricky, so most runs you get about 4 out of 5 right. That's the sweet spot for learning!</div></div>
-    <div class="sec"><h3>📚 Subjects in my questions</h3><div class="chips">${Object.keys(AREAS).map((a) => chip("area", a, AREAS[a].ic + " " + AREAS[a].name, S.set.areas[a] !== false)).join("")}</div></div>
-    <div class="sec"><h3>🎒 Starting level</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((y) => chip("start", y, "Level " + y, (S.set.start || START_LV) === y)).join("")}</div><div class="note">Level 1 is the start of Year 1 and level 12 is beyond Year 6. New players start at level 3. Pick a level, then press the button to move every subject there. The game keeps adjusting from there.</div><div style="margin-top:8px"><button class="btn" id="setYear">Start every subject at level ${S.set.start || START_LV}</button></div></div>
+    ${CLASS ? "" : `<div class="sec"><h3>📚 Subjects in my questions</h3><div class="chips">${Object.keys(AREAS).map((a) => chip("area", a, AREAS[a].ic + " " + AREAS[a].name, S.set.areas[a] !== false)).join("")}</div></div>
+    <div class="sec"><h3>🎒 Starting level</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((y) => chip("start", y, "Level " + y, (S.set.start || START_LV) === y)).join("")}</div><div class="note">Level 1 is the start of Year 1 and level 12 is beyond Year 6. New players start at level 3. Pick a level, then press the button to move every subject there. The game keeps adjusting from there.</div><div style="margin-top:8px"><button class="btn" id="setYear">Start every subject at level ${S.set.start || START_LV}</button></div></div>`}
     <div class="sec"><h3>🔊 Sound and reading</h3><div class="chips">${chip("read", 1, "🗣️ Read questions aloud", S.set.read)}${chip("sound", 1, "🔊 Sound effects", S.set.sound)}${chip("music", 1, "🎵 Music", S.set.music)}</div></div>
-    <div class="sec"><h3>🧹 Start again</h3><button class="btn pink" id="wipe">Reset ALL progress</button><div class="note">Clears coins, upgrades, levels and missions on this device.</div></div>`;
+    <div class="sec"><h3>🧹 Start again</h3><button class="btn pink" id="wipe">Reset ALL progress</button><div class="note">Clears ${CLASS ? "your coins, upgrades and missions" : "coins, upgrades, levels and missions on this device"}.</div></div>`;
   $("brBody").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v; SFX.tap();
     if (k === "area") { const on = S.set.areas[v] !== false; if (on && Object.values(S.set.areas).filter((x) => x !== false).length <= 1) return toast("Keep at least one subject on!"); S.set.areas[v] = !on; }
@@ -3124,7 +3134,7 @@ function openBrain() {
     else { S.set[k] = !S.set[k]; if (k === "music" || k === "sound") music(S.set.music && S.set.sound); if (k === "sound" && !S.set.sound) rocketSound(false); }
     save(); openBrain();
   }));
-  $("setYear").onclick = () => { Object.keys(AREAS).forEach((a) => { S.rate[a] = clamp(S.set.start || START_LV, 1, MAXR); S.n[a] = 0; S.ok[a] = 0; }); save(); SFX.buy(); toast(`Every subject now starts at level ${S.set.start || START_LV}`); openBrain(); };
+  if (!CLASS) $("setYear").onclick = () => { Object.keys(AREAS).forEach((a) => { S.rate[a] = clamp(S.set.start || START_LV, 1, MAXR); S.n[a] = 0; S.ok[a] = 0; }); save(); SFX.buy(); toast(`Every subject now starts at level ${S.set.start || START_LV}`); openBrain(); };
   $("wipe").onclick = () => { if (!confirm("Reset ALL progress? Coins, upgrades, levels and missions will be cleared.")) return; const keep = S.set; S = fresh(); S.set = keep; save(); toast("Fresh start!"); showGarage(); };
 }
 function openMissions() {

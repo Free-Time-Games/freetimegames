@@ -16,13 +16,26 @@ It sits beside the public site and isn't linked from it.
 3. Play Word Wilds or Digit Derby. Put the two windows side by side and press **Pause everyone**.
 4. Press **Change games and questions**, then **Choose areas** next to Maths. Type "7 times", pick the 7 times table and save. The student's next question changes.
 5. Tap a student to see each question, the answer they chose and how long it took. **Change level or areas** gives that student their own plan.
-6. Press **End session**, then set Session to **All sessions** to show a whole term.
+6. Press **End session**, then set Session to **All sessions** to show a whole term. Press **Students** and step through the subject tabs.
 
 The demo only works within one browser. To join from a real iPad, use a staff login.
 
+## Starting a session quickly
+
+- **Quick start:** tap a subject. Games that can ask about it turn on, and the rest turn off. Games turned off by hand stay off when more subjects are added.
+- **My templates:** set a session up, then press **Save these choices as a template**. It keeps the subjects, areas, games and time, and works with any class. It uses that class's own year level, and a template saved on a school term picks up that term's areas for the class's year. Each teacher sees only their own templates.
+- **Strategy and problem solving games** never ask questions. They're off until a teacher turns them on.
+
+## Names and game progress
+
+- A name locks to one device as soon as a student takes it, and shows as taken on every other device within a few seconds. It stays locked until the session ends, the student presses **Leave the session**, or the teacher presses **Unlock name** (shown next to anyone who has disconnected). The same device can always carry on.
+- Students can't type a name in any game. Camp Prankster, Digit Derby, Bush Bash and Word Wilds all use the name on the class list.
+- Coins, levels and best scores are saved with the student, not the device, so they carry on wherever they sign in next. Nothing from the class is left in the device's own game saves, and the public site's saves aren't touched.
+
 ## Choosing questions
 
-- **For the class:** pick subjects when starting a session. Each one stays on everything, or use **Choose areas** for whole topics (Fractions) or exact skills (7 times table, silent letters). Maths and English go down to exact skills. The other six subjects mostly go down to topics.
+- **By school planning:** when starting a session, press a term under **Use our school planning**. It fills in what that year level is taught that term, in every subject that is on. Any area can still be changed. The same terms are in the **Choose areas** window.
+- **For the class:** pick subjects when starting a session. Each one stays on everything, or use **Choose areas** for whole topics (Fractions) or exact skills (7 times table, food chains). Music, Noongar, Indonesian, Japanese, French and Chinese only go down to the topic.
 - **For some students:** on the class's **Edit** page, tick one or more students and press **Change chosen students**. Set a year level overall, a different one for one subject, or their own areas. Their plan is used in every session until it's changed. A subject that is off for the session stays off for them.
 - Games that don't suit the chosen areas are greyed out with the reason.
 
@@ -44,7 +57,7 @@ To take access away: `delete from public.staff where email = 'their.email@exampl
 - Anyone with a live code can see that class's name list until the session ends.
 - A student picks their own name, so one could pick someone else's. The teacher sees every name that joins and can remove it.
 - This doesn't block the public Camp Kanga site or other websites. The school's web filter has to do that. A student who switches tabs shows as "On another tab" on the teacher's page.
-- Deleting a student or a class deletes all of their answers.
+- Deleting a student or a class deletes all of their answers and game progress.
 - A free Supabase project pauses after about a week without use. Open the Supabase dashboard to wake it.
 
 ## How it works
@@ -52,7 +65,11 @@ To take access away: `delete from public.staff where email = 'their.email@exampl
 - `engine.js` sits around each game. The shared question engine in `games/lib/ftg-maths.js` looks for it, uses the teacher's subjects and level, and reports every answer. On the public site it isn't there, so nothing changes.
 - **Adjust to each student** aims for about 4 in 5 right. **Stay on Year X** never leaves that year.
 - Summaries in `insights.js` are simple counting rules, not AI.
-- Every Camp Kanga game is included except PSRoyale. 19 ask the teacher's questions themselves. The other 13 stop for 3 questions every few minutes. The list is `GAMES` in `shared.js`.
-- `bank.js` holds every topic and skill a teacher can choose. `bank-maths.js`, `bank-english.js` and `bank-more.js` hold the questions. A new skill added there shows up on the teacher's page by itself.
+- The list of games is `GAMES` in `shared.js`. 19 ask the teacher's questions, and 10 strategy games have none. PSRoyale, Stitch Shop, Fruit Chop and Number Snake are left out of the classroom but are still on the public site.
+- Game progress is kept in the `saves` table. `engine.js` swaps each game's `localStorage` for the student's saves before the game starts, so games need no changes to take part.
+- Reports open on the current school term. The dates are `STARTS` in `planning.js` and need a new line each year.
+- `bank.js` holds every topic and skill a teacher can choose. The other `bank-` files hold the questions: maths, English, science, HASS, `bank-other.js` (technologies, health, arts, Italian and a few extra maths and English skills) and `bank-more.js`. A new skill added there shows up on the teacher's page by itself. `bank-science.js` explains the format at the top.
+- `planning.js` holds the school's planning: what each pair of years is taught in each term. Teachers can pick a term when they start a session, when they choose areas, and in a student's own plan. To change it, edit the lists in that file, then run `CKPlan.check()` in the browser console on the teacher page. It lists any names that don't match a skill. Keep students' and teachers' names out of it, because the file is public.
+- Puberty and detailed child safety lessons are in the school's planning but left out on purpose. They don't suit games.
 - Games reach the class through `window.CKG`, set in `games/lib/ftg-pause.js`. It is empty on the public site, so every class change in a game checks for it first.
 - A student's plan is kept in `students.plan`, such as `{"maths": {"year": 2, "focus": ["Addition"]}}`.

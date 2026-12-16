@@ -160,6 +160,7 @@ function askWord() {
   clearTimeout(wpHide);
   wpQ = M.ask(3); wpT0 = performance.now();
   const el = $("wp"); el.classList.remove("done", "gold");
+  if (M.mixed) el.querySelector(".wk").textContent = `${M.icon} ${M.subject.toUpperCase()} · RIGHT ANSWER = GOLDEN BIRD`;
   $("wpQ").textContent = wpQ.q; $("wpW").textContent = "";
   $("wpO").innerHTML = wpQ.opts.map((o, i) => `<button type="button" data-i="${i}"><b>${i + 1}</b>${esc(o)}</button>`).join("");
   $("wpO").querySelectorAll("button").forEach((b) => (b.onclick = () => answerWord(+b.dataset.i)));
@@ -399,6 +400,7 @@ function lose() {
 function wordLine() {
   let el = $("overW"); if (!el) { el = document.createElement("p"); el.id = "overW"; el.style.cssText = "font-weight:800;color:#b8860b;margin:-4px 0 12px"; $("overP").after(el); }
   el.textContent = wpLv.n ? `📚 Word Power: ${wpLv.ok} of ${wpLv.n} right, ${wpLv.ok} golden bird${wpLv.ok === 1 ? "" : "s"}. English level ${M.level()}.` : `📚 Answer the Word Power question before you fling to make a golden bird.`;
+  if (M.mixed) el.textContent = el.textContent.replace("Word Power question", "question").replace("Word Power:", "Questions:").replace(/ English level.*/, "");
 }
 const raceScore = () => Object.values(raceDone).reduce((a, b) => a + b, 0) + (online && !raceDone[levelIdx] ? score : 0);
 function sendRace() { if (online) kit.progress({ score: raceScore(), pct: Object.keys(raceDone).length / (LEVELS.length - raceStart), text: raceScore().toLocaleString() }); }
