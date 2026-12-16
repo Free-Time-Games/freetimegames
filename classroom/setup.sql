@@ -20,7 +20,7 @@ create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users (id),
   name text not null check (char_length(name) between 1 and 60),
-  year int not null check (year between 1 and 6),
+  year int not null check (year between 0 and 6),  -- 0 is Pre-primary
   shared boolean not null default false,
   last_settings jsonb,
   created_at timestamptz not null default now()
@@ -30,7 +30,7 @@ create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 40),
-  year int check (year between 1 and 6),          -- their year level in a class with more than one, or a different year they work at
+  year int check (year between 0 and 6),          -- their year level in a class with more than one, or a different year they work at
   levels jsonb not null default '{}',              -- where the adaptive questions are up to, per subject
   plan jsonb not null default '{}',                -- what's different about this student in one subject: {"maths": {"year": 2, "focus": ["Addition"]}}
   created_at timestamptz not null default now()
@@ -78,10 +78,14 @@ create table if not exists public.answers (
   cid text not null,                               -- made by the device, so a re-sent answer is never counted twice
   at timestamptz not null default now(),
   game text, subject text not null, skill text not null,
-  level int not null check (level between 1 and 12),
+  level int not null check (level between -1 and 12), -- two for each year level: -1 and 0 are Pre-primary, 1 and 2 are Year 1
   q text not null, opts jsonb not null, a text not null, picked text, ok boolean not null, ms int,
   unique (session_id, student_id, cid)
 );
+-- Pre-primary (year 0, levels -1 and 0) came later, so widen the limits on tables made before it
+alter table public.classes  drop constraint if exists classes_year_check,   add constraint classes_year_check   check (year between 0 and 6);
+alter table public.students drop constraint if exists students_year_check,  add constraint students_year_check  check (year between 0 and 6);
+alter table public.answers  drop constraint if exists answers_level_check,  add constraint answers_level_check  check (level between -1 and 12);
 create index if not exists answers_class on public.answers (class_id, at);
 create index if not exists answers_student on public.answers (student_id, at);
 -- each student's progress in the games (coins, levels, best scores), so it follows them to any device. k and v are what a game would keep in the browser.
@@ -201,7 +205,7 @@ language plpgsql security definer set search_path = '' as $$
 declare r uuid; c public.classes; was int[]; ys int[];
 begin
   perform private.need_staff();
-  select array_agg(distinct y order by y) into ys from unnest(coalesce(p_years, array[p_year])) y where y between 1 and 6;
+  select array_agg(distinct y order by y) into ys from unnest(coalesce(p_years, array[p_year])) y where y between 0 and 6;
   if ys is null then raise exception 'Choose a year level for the class'; end if;
   if p_id is null then
     insert into public.classes (owner, name, year, years, shared) values (auth.uid(), trim(p_name), ys[1], ys, p_shared) returning id into r;
@@ -509,7 +513,7 @@ begin
       left(p ->> 'q', 400), coalesce(p -> 'opts', '[]'::jsonb), left(p ->> 'a', 200), left(p ->> 'picked', 200), (p ->> 'ok')::boolean, greatest(0, least((p ->> 'ms')::numeric, 3600000))::int)
     on conflict do nothing;
   if found and p ->> 'rate' is not null then
-    update public.students set levels = levels || jsonb_build_object(p ->> 'subject', jsonb_build_object('rate', greatest(1, least((p ->> 'rate')::numeric, 12.99)), 'n', coalesce((levels -> (p ->> 'subject') ->> 'n')::int, 0) + 1))
+    update public.students set levels = levels || jsonb_build_object(p ->> 'subject', jsonb_build_object('rate', greatest(-1, least((p ->> 'rate')::numeric, 12.99)), 'n', coalesce((levels -> (p ->> 'subject') ->> 'n')::int, 0) + 1))
       where id = pl.student_id;
   end if;
   return true;

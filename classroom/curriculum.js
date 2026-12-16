@@ -1,4 +1,4 @@
-/* How the skills in bank.js line up with the Western Australian Curriculum, Years 1 to 6. Teacher page only. Load after bank.js.
+/* How the skills in bank.js line up with the Western Australian Curriculum, Pre-primary (0) to Year 6. Teacher page only. Load after bank.js.
 
    The wording is our own short summary of what each year covers, not the official text. Each subject has a link to the official document.
    It was matched from search extracts of the official documents, so a teacher should check it before relying on it.
@@ -25,6 +25,24 @@ window.CKCurr = (function () {
 
   const DATA = {
     maths: {
+      0: `
+        Understanding number
+        +? Count to 20 and back, starting from any number = Counting: Counting on and back | The number before or after
+        +? Match number names, numerals and amounts to 10 and beyond = Counting: Counting pictures to 10 | Number words to 10; Place value and rounding: Numbers 11 to 20
+        +? Compare groups and say which has more or less = Counting: More and less
+        Calculating with number
+        ~? Add, take away, share and group small collections = Addition: Adding pictures | Adding to 5; Subtraction: Taking away with pictures | Taking away from 5; Multiplication: Equal groups with pictures; Division: Sharing with pictures; Word problems: Picture stories // Moving real objects needs hands-on lessons.
+        Patterns and relationships
+        ~? Copy, continue and make repeating patterns = Number patterns: Colour and picture patterns // Students find what comes next. They don't make their own patterns.
+        Measurement
+        ~? Compare which is longer, heavier or holds more = Measurement: Big, long, heavy and full // Comparing real objects needs hands-on lessons.
+        +? Order the days of the week and the parts of a day = Time: Days of the week in order | Morning, afternoon and night
+        Space
+        +? Name and sort familiar shapes and objects = Shapes and angles: Naming shapes | 3D shapes around us
+        ~? Describe where things are = Location: On, under, in and behind // Moving and placing things needs hands-on lessons.
+        Probability and statistics
+        ~? Collect, sort and compare answers to a question = Chance and data: Reading picture graphs // Students read small graphs. They don't collect their own data.
+      `,
       1: `
         Understanding number
         +? Read, write, order and place numbers to at least 120 = Place value and rounding: Comparing numbers | Numbers in words
@@ -190,6 +208,19 @@ window.CKCurr = (function () {
         -? Plan and carry out a statistical investigation // Students need to collect their own data.`,
     },
     english: {
+      0: `
+        Language
+        +? Hear rhymes, beats and the first and last sounds in words = Letter sounds: First sounds with pictures | Last sounds | Rhymes with pictures | Clapping words
+        +? Know big and small letters and the sounds they make = Letter sounds: Big and small letters | sh, ch, th and wh
+        +? Read and spell short words and some very common ones = Spelling: Reading three-letter words | The missing letter | Tricky words in sentences; Plurals and word endings: One or more than one
+        +? Learn words for familiar people, places, things and ideas = Vocabulary: Naming pictures | Sorting things into groups | Easy opposites; Word types: People, places, animals and things | Describing words
+        +? Know that a sentence is a whole idea, with a capital letter and a full stop = Capitals and punctuation: Starting and ending a sentence; Sentences and grammar: Who and what
+        Literature
+        ~? Talk about stories, characters and settings = Writing different texts: Parts of a story // Sharing and retelling stories happens in class.
+        Literacy
+        - Speak and listen in groups, and retell events // Talking together isn't something a question can check.
+        - Write letters, words and short sentences // Students choose answers in these games. They don't write.
+      `,
       1: `
         Phonic and word knowledge
         +? Hear, break up and swap sounds in words = Letter sounds: First sounds | Rhyming words | Counting syllables
@@ -312,6 +343,16 @@ window.CKCurr = (function () {
         -? Plan, write and edit their own texts // Students need to write, and a teacher to read it.`,
     },
     hass: {
+      0: `
+        Geography
+        ~? Know familiar and special places and how to care for them = Community: Places we go; Land and environment: Looking after places // Visiting and drawing their own places happens in class.
+        ~? Use globes and maps to show where places are = Maps and directions: Maps and globes; Places in Australia: Our country and state // Making maps isn't covered.
+        History
+        +? Use words for time, such as yesterday, today and tomorrow = Days, months and seasons: Yesterday, today and tomorrow
+        +? Know who is in a family and that families are different = Community: My family
+        +? Know how people celebrate and remember special days = Community: Special days
+        - Find out about their own family's past // This needs the student's own family.
+      `,
       1: `
         Geography
         + Natural, managed and built features of places, and caring for them = Land and environment: Natural, managed and built features | Caring for places
@@ -392,6 +433,15 @@ window.CKCurr = (function () {
         -? Plan an investigation and present it // Students need to research and present.`,
     },
     science: {
+      0: `
+        Science understanding
+        +? Know what living things need, and how plants and animals differ = Living things: Living or not living | What living things need | Animals and how they move
+        +? Notice daily and seasonal changes in the weather and sky = Earth and space: Weather and what to wear | Day and night sky
+        +? Know that things are made of materials with different features = Materials and change: What is it made of? | Waterproof, floating and magnets
+        +? Describe how things move, and what changes that = Forces and energy: Push, pull, roll and slide
+        Science inquiry
+        ~? Use the senses to explore, and say what might happen = Working like a scientist: Our five senses // Exploring and testing need hands-on lessons.
+      `,
       1: `
         Biological sciences
         + What plants and animals look like, and sorting them = Living things: Parts of a plant | Animal features
@@ -460,6 +510,15 @@ window.CKCurr = (function () {
         ~? Plan fair tests, change one thing and explain results = Working like a scientist: Fair tests and predictions // Doing an experiment needs hands-on lessons.`,
     },
     tech: {
+      0: `
+        Digital Technologies
+        +? Know familiar digital systems and what they're for = Digital technologies: Computers around us
+        ~? Follow and describe steps in order = Digital technologies: What comes first? // Students put steps in order. They don't make their own.
+        +? Ask a trusted adult before sharing anything online = Digital technologies: Asking a grown-up online
+        Design and Technologies
+        +? Know where everyday food and clothing come from = Design and technologies: Where food and clothes come from
+        ~? Design, make and talk about a simple solution = Design and technologies: Making and building // Designing and making need hands-on lessons.
+      `,
       1: `
         Digital Technologies
         + What digital devices are for = Digital technologies: Hardware and software | Using a computer
@@ -510,6 +569,15 @@ window.CKCurr = (function () {
         ~? Design, make and test = Design and technologies: The design process | Building and testing // Making it needs hands-on lessons.`,
     },
     health: {
+      0: `
+        Personal, social and community health
+        +? Name feelings and how people show them = Being healthy and safe: How do they feel?
+        +? Know how to stay safe and who can help = Being healthy and safe: Keeping safe
+        +? Know how to keep clean, rested and well fed = Being healthy and safe: Clean hands, teeth and body | Everyday food and sometimes food
+        Movement and physical activity
+        ~? Play fairly, take turns and follow rules = Movement and sport: Moving and playing fair // Playing and moving need a real lesson.
+        - Run, jump, throw, catch and kick // These need a real lesson.
+      `,
       1: `
         Personal identity and change
         +? Feelings and how we show them = Being healthy and safe: Feelings
@@ -581,6 +649,14 @@ window.CKCurr = (function () {
         ~? Use skills and tactics in games = Movement and sport // The questions cover rules and tactics. Moving needs real lessons.`,
     },
     arts: {
+      0: `
+        Visual arts
+        ~? Explore colour, line and shape = Visual arts: Naming colours | Mixing colours | Kinds of lines // Making artworks needs hands-on lessons.
+        Music
+        ~? Explore loud and soft, fast and slow, and instruments = Music: Sounds and instruments // Singing and playing need a real lesson.
+        Drama and dance
+        ~? Use the face, voice and body to pretend = Drama, dance and media: Pretending and moving // Performing needs a real lesson.
+      `,
       "1-2": `
         Visual Arts
         ~? Use colour, line, shape and texture = Visual arts: Colour | Line, shape and texture // Making art needs hands-on lessons.
@@ -614,6 +690,11 @@ window.CKCurr = (function () {
         -? Make and perform dances // Needs movement.`,
     },
     languages: {
+      0: `
+        Italian
+        ~? Greet people and use simple words = Italian: First words // Speaking happens in class.
+        +? Know words for colours, animals and small numbers = Italian: Colours with pictures | Animals with pictures | Counting to 5
+      `,
       "1-2": `
         Italian
         +? Greetings, names, family and age = Italian: Greetings | Family | How old are you?
@@ -666,14 +747,14 @@ window.CKCurr = (function () {
     return l.filter((p) => p.year === y);
   }
   const extra = (s, key) => (EXTRA[s] || {})[key] || "";
-  function years(s, key) { // "Year 4", "Years 3 and 4", "Years 2 to 4"
+  function years(s, key) { // "Year 4", "Years 3 and 4", "Years 2 to 4", "Pre-primary to Year 2"
     const y = [...new Set(of(s, key).map((p) => p.year))].sort(), n = y.length; if (!n) return "";
-    return n === 1 ? `Year ${y[0]}` : n > 2 && y[n - 1] - y[0] === n - 1 ? `Years ${y[0]} to ${y[n - 1]}` : `Years ${y.slice(0, -1).join(", ")} and ${y[n - 1]}`;
+    return n > 2 && y[n - 1] - y[0] === n - 1 ? `${y[0] ? "Years " + y[0] : "Pre-primary"} to ${y[0] ? "" : "Year "}${y[n - 1]}` : CK.yearsText(y);
   }
   function check() { // run this in the browser console after changing anything
-    const bad = [], none = [], far = [], yr = (l) => Math.ceil(l / 2);
+    const bad = [], none = [], far = [], yr = CK.yearOf;
     for (const s in all) for (const p of flat(s)) {
-      const at = `${s} Year ${p.year}: `;
+      const at = `${s} ${CK.yearName(p.year)}: `;
       if (p.kind !== "-" && !p.keys.length) bad.push(at + `no skills for "${p.text}"`);
       if (p.kind !== "+" && !p.why) bad.push(at + `no reason for "${p.text}"`);
       for (const k of p.keys) { const f = CKBank.find(s, k); if (!f) bad.push(at + k); else if (f.skill && (p.year < yr(f.skill.lo) || p.year > yr(f.skill.hi))) far.push(at + `${k} only has questions for Years ${yr(f.skill.lo)} to ${yr(f.skill.hi)}`); }

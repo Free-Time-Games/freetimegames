@@ -2,9 +2,9 @@
    An area is saved as a key from bank.js: "Multiplication" is the whole topic, "Multiplication: 7 times table" is one skill in it.
    A student's plan is { maths: { year: 2, focus: ["Addition"] } }. Anything missing means "same as the class". */
 (function () {
-  const { esc, call, SUBJECTS } = CK, { YEARS, dialog, done, toast, plural, sure, route } = CKT, SUBS = Object.keys(SUBJECTS);
-  const short = (k) => k.split(": ").pop(), yearOf = (l) => Math.ceil(l / 2);
-  const span = (s) => { const a = yearOf(s.lo), b = yearOf(s.hi); return a === b ? `Year ${a}` : a === 1 && b === 6 ? "All years" : `Years ${a} to ${b}`; };
+  const { esc, call, SUBJECTS } = CK, { YEARS, yearName, dialog, done, toast, plural, sure, route } = CKT, SUBS = Object.keys(SUBJECTS);
+  const short = (k) => k.split(": ").pop(), yearOf = CK.yearOf;
+  const span = (s) => { const a = yearOf(s.lo), b = yearOf(s.hi); return a === b ? yearName(a) : a < 2 && b === 6 ? "All years" : !a ? `Pre-primary ${b > 1 ? "to" : "and"} Year ${b}` : `Years ${a} to ${b}`; };
   const areaText = (keys) => (keys && keys.length ? keys.map(short).join(", ") : "");
 
   /* ---------- the area chooser ---------- */
@@ -15,9 +15,9 @@
     const inTerms = (k) => { const l = CKPlan.termsOf(subject, year, k); return l.length ? `<em>${l.length === 1 ? "Term" : "Terms"} ${l.join(", ").replace(/, (\d)$/, " and $1")}</em>` : ""; };
     const wa = (k) => { const y = CKCurr.years(subject, k); return y || CKCurr.extra(subject, k) ? `<em class="way">${y ? `WA ${y}` : "Extra practice"}</em>` : ""; };
     const d = dialog(`<h2>${who ? `${esc(who)}: ` : ""}Which parts of ${name}?</h2><p class="lead" style="margin-bottom:14px">Tap a whole topic, or open it and pick exact skills. Pick as many as you like.</p>
-      <p class="hint" style="margin:-8px 0 14px">Under each skill, the first years are what our questions suit. "WA" is the year the WA Curriculum teaches it. ${CKT.waPage(subject, year, `See what's covered in Year ${year}`)}</p>
+      <p class="hint" style="margin:-8px 0 14px">Under each skill, the first years are what our questions suit. "WA" is the year the WA Curriculum teaches it. ${CKT.waPage(subject, year, `See what's covered in ${yearName(year)}`)}</p>
       <input type="text" id="af" placeholder="Find a topic or skill, such as ${{ maths: "7 times table", english: "silent letters" }[subject] || tree[0].name.toLowerCase()}" aria-label="Find a topic or skill" autocomplete="off">
-      ${terms.length ? `<div class="termrow"><span>School planning for Year ${year}</span><div class="opts" id="at"></div></div>` : ""}<div id="as"></div><div class="areas" id="al"></div>
+      ${terms.length ? `<div class="termrow"><span>School planning for ${yearName(year)}</span><div class="opts" id="at"></div></div>` : ""}<div id="as"></div><div class="areas" id="al"></div>
       <div class="pickbar"><p id="ap" role="status"></p><span class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ok">Done</button></span></div>`);
     d.classList.add("wide"); const q = (s) => d.querySelector(s);
     const has = (t, s) => keys.includes(s ? `${t.name}: ${s.name}` : t.name);
@@ -58,7 +58,7 @@
   });
   function samplesHTML(subject, keys, year) {
     const l = []; for (let i = 0; i < 12 && l.length < 5; i++) { const s = CKBank.ask(subject, [keys[i % keys.length]], year * 2 - (i % 2), 4, {}); if (s && !l.some((x) => x.q === s.q)) l.push(s); }
-    return `<div class="samples"><h3>Sample Year ${year} questions</h3>${l.map((s) => `<p><b>${esc(s.q)}</b> <span>${esc(s.a)}</span></p>`).join("")}</div>`;
+    return `<div class="samples"><h3>Sample ${yearName(year)} questions</h3>${l.map((s) => `<p><b>${esc(s.q)}</b> <span>${esc(s.a)}</span></p>`).join("")}</div>`;
   }
 
   /* ---------- a row for each subject: its areas, with a button to choose them (used by the session form and the student dialog) ---------- */
@@ -66,11 +66,11 @@
   const chips = (subject, keys) => (keys && keys.length ? keys.slice(0, keys.length > FEW + 1 ? FEW : keys.length).map((k) => `<button type="button" class="chip" data-rm="${esc(k)}" data-sub="${subject}" aria-label="Remove ${esc(short(k))}">${esc(short(k))}${k.includes(": ") ? "" : ` <small>whole topic</small>`}<i aria-hidden="true">×</i></button>`).join("") + (keys.length > FEW + 1 ? `<button type="button" class="link" data-k="pick" data-v="${subject}" data-pick="${subject}">and ${keys.length - FEW} more</button>` : "") : "");
 
   /* ---------- what's different about a student, in a few words ---------- */
-  const clean = (plan) => { const o = {}; for (const s of SUBS) { const p = (plan || {})[s] || {}, r = {}; if (p.year) r.year = p.year; if (p.focus && p.focus.length) r.focus = p.focus; if (Object.keys(r).length) o[s] = r; } return o; };
+  const clean = (plan) => { const o = {}; for (const s of SUBS) { const p = (plan || {})[s] || {}, r = {}; if (p.year != null) r.year = p.year; if (p.focus && p.focus.length) r.focus = p.focus; if (Object.keys(r).length) o[s] = r; } return o; };
   // years: the class's year levels. In a class with more than one, being in one of them isn't a difference
   function planText(s, years = []) {
-    const p = clean(s.plan), out = s.year && !(years.length > 1 && years.includes(s.year)) ? [`Year ${s.year}`] : [];
-    for (const k of Object.keys(p)) out.push(`${SUBJECTS[k]}${p[k].year ? ` Year ${p[k].year}` : ""}${p[k].focus ? `: ${p[k].focus.length > 2 ? plural(p[k].focus.length, "area") : areaText(p[k].focus)}` : ""}`);
+    const p = clean(s.plan), out = s.year != null && !(years.length > 1 && years.includes(s.year)) ? [yearName(s.year)] : [];
+    for (const k of Object.keys(p)) out.push(`${SUBJECTS[k]}${p[k].year != null ? ` ${yearName(p[k].year)}` : ""}${p[k].focus ? `: ${p[k].focus.length > 2 ? plural(p[k].focus.length, "area") : areaText(p[k].focus)}` : ""}`);
     return out;
   }
 
@@ -78,7 +78,7 @@
   // list: the students. after: what to do once it's saved. With more than one, anything left on "Leave as it is" doesn't change.
   function editStudents(list, opts = {}) {
     const many = list.length > 1, s = list[0], first = s.name.split(" ")[0], after = opts.after || route;
-    let year = many ? undefined : s.year || null, more = false; const split = (opts.years || []).length > 1; const plan = many ? {} : JSON.parse(JSON.stringify(clean(s.plan))); // undefined = leave as it is
+    let year = many ? undefined : s.year ?? null, more = false; const split = (opts.years || []).length > 1; const plan = many ? {} : JSON.parse(JSON.stringify(clean(s.plan))); // undefined = leave as it is
     const d = dialog(`<h2>${many ? `Change ${list.length} students` : esc(s.name)}</h2>${many ? `<p class="lead" style="margin-bottom:16px">${esc(list.map((x) => x.name).join(", "))}. Anything set to "Leave as it is" won't change.</p>` : ""}<form>
       ${many || opts.live ? "" : `<div class="field"><label for="sn">Name</label><input type="text" id="sn" maxlength="40" required value="${esc(s.name)}"></div>`}
       <div class="field"><span class="lab">${split ? "Year level" : "Works at"}</span><div class="opts" id="sy"></div><small>Sets how hard the questions are in every subject. Students still move up or down from here, unless the session is set to stay on one level.</small></div>
@@ -87,22 +87,22 @@
     d.classList.add("wide"); const q = (x) => d.querySelector(x);
     const yb = (v, label) => `<button type="button" class="opt" data-y="${v}" aria-pressed="${String(year) === String(v)}">${label}</button>`;
     function draw() {
-      q("#sy").innerHTML = (many ? yb("undefined", "Leave as it is") : "") + (split ? (!many && year == null ? yb("null", "Not chosen yet") : "") : yb("null", "Class level")) + YEARS.map((y) => yb(y, `Year ${y}`)).join("");
+      q("#sy").innerHTML = (many ? yb("undefined", "Leave as it is") : "") + (split ? (!many && year == null ? yb("null", "Not chosen yet") : "") : yb("null", "Class level")) + YEARS.map((y) => yb(y, yearName(y))).join("");
       const rows = SUBS.filter((x) => more || CK.CORE.includes(x) || plan[x]);
       q("#sp").innerHTML = rows.map((x) => {
         const p = plan[x] || {}, o = (v, t, on) => `<option value="${v}" ${on ? "selected" : ""}>${t}</option>`;
-        return `<div class="planrow"><label for="py-${x}">${SUBJECTS[x]}</label><select id="py-${x}" data-py="${x}">${many ? o("leave", "Leave as it is", p.year === undefined) : ""}${o("", "Same year as above", many ? p.year === null : !p.year)}${YEARS.map((y) => o(y, `Year ${y}`, p.year === y)).join("")}</select>
+        return `<div class="planrow"><label for="py-${x}">${SUBJECTS[x]}</label><select id="py-${x}" data-py="${x}">${many ? o("leave", "Leave as it is", p.year === undefined) : ""}${o("", "Same year as above", many ? p.year === null : p.year == null)}${YEARS.map((y) => o(y, yearName(y), p.year === y)).join("")}</select>
           <div class="chips">${chips(x, p.focus)}${p.focus && p.focus.length ? "" : `<span class="every">${many && p.focus === undefined ? "Leave areas as they are" : "Same areas as the class"}</span>`}<button type="button" class="link" data-pick="${x}">${p.focus && p.focus.length ? "Change areas" : "Choose areas"}</button>${many && p.focus === undefined ? `<button type="button" class="link" data-reset="${x}">Use the class's areas</button>` : ""}</div></div>`;
       }).join("") + (more || rows.length === SUBS.length ? "" : `<button type="button" class="link" id="mr">Show more subjects</button>`);
       if (q("#mr")) q("#mr").onclick = () => { more = true; draw(); };
     }
-    q("#sy").onclick = (e) => { const b = e.target.closest("[data-y]"); if (b) { year = { undefined, null: null }[b.dataset.y]; if (+b.dataset.y) year = +b.dataset.y; draw(); } };
-    q("#sp").onchange = (e) => { const x = e.target.dataset.py; if (!x) return; const p = (plan[x] = plan[x] || {}), v = e.target.value; if (v === "leave") delete p.year; else p.year = +v || null; };
+    q("#sy").onclick = (e) => { const b = e.target.closest("[data-y]"); if (b) { const v = b.dataset.y; year = v === "undefined" ? undefined : v === "null" ? null : +v; draw(); } };
+    q("#sp").onchange = (e) => { const x = e.target.dataset.py; if (!x) return; const p = (plan[x] = plan[x] || {}), v = e.target.value; if (v === "leave") delete p.year; else p.year = v === "" ? null : +v; };
     q("#sp").onclick = async (e) => {
       const b = e.target.closest("button"); if (!b) return; const { pick, rm, sub, reset } = b.dataset;
       if (rm) { plan[sub].focus = plan[sub].focus.filter((k) => k !== rm); draw(); }
       if (reset) { (plan[reset] = plan[reset] || {}).focus = []; draw(); }
-      if (pick) { const p = plan[pick] || {}, l = await pickAreas(pick, p.focus, p.year || year || s.year || opts.year || 4, many ? "" : first); if (l) { (plan[pick] = plan[pick] || {}).focus = l; draw(); } }
+      if (pick) { const p = plan[pick] || {}, l = await pickAreas(pick, p.focus, p.year ?? year ?? s.year ?? opts.year ?? 4, many ? "" : first); if (l) { (plan[pick] = plan[pick] || {}).focus = l; draw(); } }
     };
     q("form").onsubmit = async (e) => {
       e.preventDefault(); const b = q("[type=submit]"); b.disabled = true;
@@ -110,7 +110,7 @@
         for (const x of list) {
           const np = JSON.parse(JSON.stringify(clean(x.plan))); // start from what they have, then lay the changes over it
           for (const k of SUBS) if (plan[k]) { np[k] = np[k] || {}; if (plan[k].year !== undefined) np[k].year = plan[k].year; if (plan[k].focus !== undefined) np[k].focus = plan[k].focus; } else if (!many) delete np[k];
-          await call("t_student_save", { p_id: x.id, p_name: !many && q("#sn") ? q("#sn").value : x.name, p_year: year === undefined ? x.year || null : year, p_plan: clean(np) });
+          await call("t_student_save", { p_id: x.id, p_name: !many && q("#sn") ? q("#sn").value : x.name, p_year: year === undefined ? x.year ?? null : year, p_plan: clean(np) });
         }
         d.close(); toast(many ? `${list.length} students changed` : "Saved"); after();
       } catch (x) { q(".err").textContent = x.message; b.disabled = false; }

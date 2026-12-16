@@ -3,6 +3,7 @@
 
    A choice is saved as a key: "Multiplication" is the whole topic, "Multiplication: 7 times table" is one skill in it.
    A skill asked outside its levels (a Year 1 student given the 7 times table) uses the closest level it has.
+   Levels are 1 to 12, two for each year, with -1 and 0 for Pre-primary (bank-pp.js).
 
    CKBank.TREE                                 subject -> [{ name, skills: [{ name, lo, hi }] }]
    CKBank.ask(subject, keys, level, n, need)   a question with n answers to choose from. No keys = anything in the subject
@@ -97,10 +98,12 @@ window.CKBank = (function () {
     }
     const G = FTGMaths.gens(subject); // a whole subject: the games' own mix for this level, plus topics they don't cover
     if (G && G[L] && Math.random() < 0.6) { const gi = ri(0, G[L].length - 1), q = G[L][gi](); return q && Object.assign(q, { L, skill: CK.skillOf(subject, L, gi, q.q) }); }
-    const here = TREE[subject].filter((t) => !t.skills.length || t.skills.some((s) => s.lo <= L && s.hi >= L)); return fromTopic(subject, pick(here.length ? here : TREE[subject]), L);
+    // below Year 1, only topics that have Pre-primary questions
+    const here = TREE[subject].filter((t) => (!t.skills.length && L > 0) || t.skills.some((s) => s.lo <= L && s.hi >= L));
+    return fromTopic(subject, pick(here.length ? here : TREE[subject]), L);
   }
   // what a game can cope with: need = { num: whole numbers only, len: longest answer, qlen: longest question, topics: only these }
-  const fits = (q, need) => (!need.num || /^\d{1,4}$/.test(q.a)) && (!need.len || [q.a, ...q.w].every((o) => o.length <= need.len)) && (!need.qlen || q.q.length <= need.qlen);
+  const fits = (q, need) => (!need.num || /^\d{1,4}$/.test(q.a)) && (!need.len || [q.a, ...q.w].every((o) => o.length <= need.len)) && (!need.qlen || q.q.replace(/⁠/g, "").length <= need.qlen);
   const recent = {};
   function ask(subject, keys, L, n = 3, need = {}) {
     if (!TREE[subject]) return null;
@@ -108,16 +111,17 @@ window.CKBank = (function () {
     if (need.topics) { const k = pool.filter((x) => need.topics.includes(topicOf(x))); pool = k.length ? k : need.topics.filter((x) => find(subject, x)); }
     const seen = (recent[subject] = recent[subject] || []); let q = null, spare = null;
     for (let i = 0; i < 90 && !q; i++) {
-      const c = one(subject, pool.length ? pick(pool) : null, clamp(L, 1, 12)); if (!c) continue;
+      const c = one(subject, pool.length ? pick(pool) : null, clamp(L, -1, 12)); if (!c) continue;
       c.w = [...new Set(c.w)].filter((w) => w !== c.a && (!need.num || /^\d{1,4}$/.test(w))); if (!fits(c, need)) continue;
       if (seen.includes(c.q + c.a)) spare = spare || c; else q = c;
     }
     q = q || spare; if (!q) return null;
     seen.push(q.q + q.a); if (seen.length > 14) seen.shift();
     if (!/^Which/.test(q.q) && q.a !== "" && !isNaN(+q.a)) for (let k = 1; q.w.length < n - 1 && k < 40; k++) { const v = dec(+q.a + k * (k % 2 ? 1 : -1)); if (v !== q.a && !q.w.includes(v) && !v.startsWith("-")) q.w.push(v); }
+    // expect is how long it should take. Pre-primary get longer, because they're still learning to read
     // end every question the same way, so each game shows it the same way
     const sum = subject === "maths" && !/\?|…|___/.test(q.q); if (sum) q.q += " = ?"; else if (!/\?/.test(q.q)) q.q = /___/.test(q.q) ? q.q.replace(/([\w_])$/, "$1.") + " Which fits?" : q.q.replace(/\.$/, "") + "?";
-    return Object.assign(q, { opts: shuffle([q.a, ...shuffle(q.w).slice(0, n - 1)]), sid: subject, expect: 3000 + q.q.length * 120 + q.L * 250, full: sum ? q.q.replace("?", q.a) : q.q + " " + q.a });
+    return Object.assign(q, { opts: shuffle([q.a, ...shuffle(q.w).slice(0, n - 1)]), sid: subject, expect: 3000 + q.q.length * 120 + q.L * 250 + (q.L < 1 ? 4000 : 0), full: sum ? q.q.replace("?", q.a) : q.q + " " + q.a });
   }
   const known = {};
   function can(subject, key, need = {}) { // worked out by trying it, then remembered

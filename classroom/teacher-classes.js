@@ -1,6 +1,6 @@
 /* The teacher side, part 2: the list of classes, and adding or changing a class and its students. */
 (function () {
-  const { esc, call } = CK, { $, app, go, plural, day, YEARS, listed, yearsText, pages, toast, attempt, done, sure, route } = CKT;
+  const { esc, call } = CK, { $, app, go, plural, day, YEARS, listed, yearName, yearsText, pages, toast, attempt, done, sure, route } = CKT;
 
   pages.home = async (still) => {
     const list = await call("t_classes"); if (!still()) return;
@@ -32,13 +32,13 @@
     draw(); scrollTo(0, 0); app.querySelector("input:not(:disabled)").focus({ preventScroll: true });
   }
 
-  const yearBtns = (ys) => YEARS.map((n) => `<button type="button" class="opt" data-y="${n}" aria-pressed="${ys.includes(n)}">Year ${n}</button>`).join("");
+  const yearBtns = (ys) => YEARS.map((n) => `<button type="button" class="opt" data-y="${n}" aria-pressed="${ys.includes(n)}">${yearName(n)}</button>`).join("");
   // one box for names, or one for each year level in a class with more than one
-  const namesField = (ys) => `<div class="field"><div class="namecols">${(ys.length > 1 ? ys : [0]).map((y) => `<div><label for="nm${y}">${y ? `Year ${y} students` : "Student names"}</label><textarea id="nm${y}" data-ny="${y}" rows="7" placeholder="Tom H&#10;Tom W&#10;Mia K"></textarea></div>`).join("")}</div><small>One name on each line. You can paste a column from a spreadsheet. Use a first name and last initial, not full names.</small><p class="err" id="nerr" role="alert"></p></div>`;
+  const namesField = (ys) => `<div class="field"><div class="namecols">${(ys.length > 1 ? ys : [""]).map((y) => `<div><label for="nm${y}">${y === "" ? "Student names" : `${yearName(y)} students`}</label><textarea id="nm${y}" data-ny="${y}" rows="7" placeholder="Tom H&#10;Tom W&#10;Mia K"></textarea></div>`).join("")}</div><small>One name on each line. You can paste a column from a spreadsheet. Use a first name and last initial, not full names.</small><p class="err" id="nerr" role="alert"></p></div>`;
   // the names typed in as [{ year, names }], or null (with a message) when two students would have the same name
   function readNames(have = []) {
     const seen = new Set(have.map((s) => s.name.toLowerCase())), twice = [];
-    const l = [...app.querySelectorAll("[data-ny]")].map((t) => ({ year: +t.dataset.ny || null, names: t.value.split(/[\n\t]+/).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean) }));
+    const l = [...app.querySelectorAll("[data-ny]")].map((t) => ({ year: t.dataset.ny === "" ? null : +t.dataset.ny, names: t.value.split(/[\n\t]+/).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean) }));
     for (const g of l) for (const n of g.names) { const k = n.toLowerCase(); if (seen.has(k)) twice.push(n); seen.add(k); }
     $("nerr").textContent = twice.length ? `There's more than one ${twice[0]}. Add a last initial or a nickname so each student can spot their own name.` : "";
     return twice.length ? null : l.filter((g) => g.names.length);
@@ -52,8 +52,8 @@
       <div class="field"><span class="lab">Year levels</span><div class="opts" id="yr">${yearBtns(ys)}</div><small>Tap every year level in this class. For a Year 3 and 4 room, tap both.</small><p class="err" id="yerr" role="alert"></p></div>
       <div class="field"><label class="check"><input type="checkbox" id="sh" ${c.shared ? "checked" : ""}><span>Let other staff use this class<small>For specialists and relief teachers. They can run sessions and see reports, and each student's results stay together in one place.</small></span></label></div>
       ${isNew ? `<div id="nf">${namesField(ys)}</div>` : ""}<button class="btn" type="submit">${isNew ? "Save class" : "Save changes"}</button></form>`;
-    const none = `<span style="color:var(--muted)">Same as the class</span>`, inYear = (s) => `<select data-yr="${s.id}" aria-label="Year level for ${esc(s.name)}">${c.years.includes(s.year) ? "" : `<option value="" selected>${s.year ? `Year ${s.year}` : "Choose"}</option>`}${c.years.map((y) => `<option value="${y}" ${s.year === y ? "selected" : ""}>Year ${y}</option>`).join("")}</select>`;
-    const unset = split ? c.students.filter((s) => !s.year).length : 0;
+    const none = `<span style="color:var(--muted)">Same as the class</span>`, inYear = (s) => `<select data-yr="${s.id}" aria-label="Year level for ${esc(s.name)}">${c.years.includes(s.year) ? "" : `<option value="" selected>${s.year != null ? yearName(s.year) : "Choose"}</option>`}${c.years.map((y) => `<option value="${y}" ${s.year === y ? "selected" : ""}>${yearName(y)}</option>`).join("")}</select>`;
+    const unset = split ? c.students.filter((s) => s.year == null).length : 0;
     const roster = `<section class="step"><h2>${plural(c.students.length, "student")}</h2>
       ${split && c.students.length ? `<p class="hint" style="margin:0 0 14px">${unset ? `<b>${plural(unset, "student")} ${unset === 1 ? "needs" : "need"} a year level.</b> ` : ""}Choose each student's year level. Reports compare them with their own year, and new students start there.</p>` : ""}
       ${c.students.length ? `<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="sall" aria-label="Choose every student"></th><th>Name</th>${split ? "<th>Year level</th><th>Own plan</th>" : "<th>Works at</th>"}<th></th></tr></thead><tbody>${c.students.map((s) => `<tr><td class="tickcell"><input type="checkbox" data-c="${s.id}" id="c-${s.id}" aria-label="Choose ${esc(s.name)}"></td><td><label for="c-${s.id}">${esc(s.name)}</label></td>${split ? `<td>${inYear(s)}</td>` : ""}<td>${CKT.planText(s, c.years).map(esc).join("<br>") || none}</td><td class="num"><button class="btn ghost sm" type="button" data-s="${s.id}" aria-label="Change ${esc(s.name)}">Change</button></td></tr>`).join("")}</tbody></table></div><div class="btns" style="margin-top:14px"><button class="btn" type="button" id="cs" disabled>Change chosen students</button><span class="hint" style="margin:0" id="cn2">Tick students to give them all the same year level or areas.</span></div>` : ""}
@@ -78,7 +78,7 @@
     }
     if (isNew) return;
     $("af").onsubmit = async (e) => { e.preventDefault(); const l = readNames(c.students); if (!l || !l.length) return; if (await done(() => addNames(id, l))) { toast(plural(l.reduce((n, g) => n + g.names.length, 0), "student") + " added"); route(); } };
-    app.querySelectorAll("[data-yr]").forEach((b) => (b.onchange = async () => { const s = c.students.find((x) => x.id === b.dataset.yr), y = +b.value; if (await done(() => call("t_student_save", { p_id: s.id, p_name: s.name, p_year: y, p_plan: s.plan || {} }))) { s.year = y; toast(`${s.name} is in Year ${y}`); if (b.options[0].value === "") b.remove(0); } else b.value = c.years.includes(s.year) ? s.year : ""; }));
+    app.querySelectorAll("[data-yr]").forEach((b) => (b.onchange = async () => { const s = c.students.find((x) => x.id === b.dataset.yr), y = +b.value; if (await done(() => call("t_student_save", { p_id: s.id, p_name: s.name, p_year: y, p_plan: s.plan || {} }))) { s.year = y; toast(`${s.name} is in ${yearName(y)}`); if (b.options[0].value === "") b.remove(0); } else b.value = c.years.includes(s.year) ? s.year : ""; }));
     app.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => CKT.editStudents([c.students.find((s) => s.id === b.dataset.s)], { year: c.year, years: c.years })));
     const boxes = [...app.querySelectorAll("[data-c]")], picked = () => boxes.filter((b) => b.checked).map((b) => c.students.find((s) => s.id === b.dataset.c));
     const count = () => { const n = picked().length; $("cs").disabled = !n; $("cs").textContent = n ? `Change ${plural(n, "chosen student")}` : "Change chosen students"; $("sall").checked = n === boxes.length; };

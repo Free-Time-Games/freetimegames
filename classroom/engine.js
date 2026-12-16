@@ -6,9 +6,9 @@ window.CKClass = (function () {
   const S = { settings: { subjects: CK.CORE, mode: "adaptive", year: 3, years: {}, focus: {} }, levels: {}, game: null, onAnswer: null, saves: null };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const locked = () => S.settings.mode === "locked";
-  const yearTop = (sid) => ((S.settings.years && S.settings.years[sid]) || S.settings.year) * 2;
-  const rateOf = (sid) => (S.levels[sid] && +S.levels[sid].rate) || yearTop(sid) - 1; // new students start at the beginning of their year level
-  const level = (sid) => (locked() ? yearTop(sid) : clamp(Math.floor(rateOf(sid)), 1, 12));
+  const yearTop = (sid) => ((S.settings.years && S.settings.years[sid]) ?? S.settings.year) * 2;
+  const rateOf = (sid) => { const l = S.levels[sid]; return l && l.rate != null ? +l.rate : yearTop(sid) - 1; }; // new students start at the beginning of their year level
+  const level = (sid) => (locked() ? yearTop(sid) : clamp(Math.floor(rateOf(sid)), -1, 12)); // -1 and 0 are Pre-primary, so a Year 1 student can drop down to it
   const current = () => CK.gameById[S.game];
   const streaks = {}, words = {};
 
@@ -25,7 +25,7 @@ window.CKClass = (function () {
   }
   function ask(sid, n, need) {
     const g = current(), focus = S.settings.focus && S.settings.focus[sid]; need = need || (g && g.need) || {};
-    let L = level(sid); if (L > 1 && Math.random() < (locked() ? 0.5 : 0.2)) L--; // locked covers both halves of the year; adaptive mixes in a little review
+    let L = level(sid); if (L > -1 && Math.random() < (locked() ? 0.5 : 0.2)) L--; // locked covers both halves of the year; adaptive mixes in a little review
     return CKBank.ask(sid, focus, L, n, need) || CKBank.ask(sid, null, L, n, need) || CKBank.ask(sid, null, L, n, need.num ? { num: true } : {});
   }
   function answer(q, ok, ms, picked) {
@@ -35,12 +35,12 @@ window.CKClass = (function () {
     if (!locked() && counts) { // the same rules as ftg-maths.js: settle where the student gets about 4 out of 5 right
       const cur = S.levels[id] || {}, n = cur.n || 0, place = Math.max(0, 1 - n / 25), k = 0.6 + place;
       streaks[id] = ok ? (streaks[id] || 0) + 1 : 0;
-      rate = clamp(rateOf(id) + (ok ? 0.25 * k * (fast ? 1.3 : slow ? 0.75 : 1) * (1 + Math.min(streaks[id], 5) * 0.3 * place) : -k), 1, 12.99);
+      rate = clamp(rateOf(id) + (ok ? 0.25 * k * (fast ? 1.3 : slow ? 0.75 : 1) * (1 + Math.min(streaks[id], 5) * 0.3 * place) : -k), -1, 12.99);
       S.levels[id] = { rate, n: n + 1 };
     }
     const after = level(id);
     if (S.onAnswer) S.onAnswer({
-      cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), game: S.game, subject: id, skill: String(q.skill || "Mixed questions").slice(0, 80), level: clamp(Math.round(q.L), 1, 12),
+      cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), game: S.game, subject: id, skill: String(q.skill || "Mixed questions").slice(0, 80), level: clamp(Math.round(q.L), -1, 12),
       q: String(q.q).slice(0, 300), opts: (q.opts || []).map((o) => String(o).slice(0, 80)).slice(0, 6), a: String(q.a).slice(0, 80), picked: picked == null ? (ok ? String(q.a).slice(0, 80) : null) : String(picked).slice(0, 80), ok: !!ok, ms: ms == null ? null : Math.round(clamp(ms, 0, 600000)), rate,
     });
     return { before, after, up: false, down: false, fast }; // students aren't told when their level moves, so games never announce it
@@ -77,11 +77,11 @@ window.CKClass = (function () {
     if (win && win.parent === window) chill(win);
     return {
       get name() { return S.name || ""; }, // the student's name in the class, for games that show one
-      on: (sid) => S.settings.subjects.includes(sid), level, year: (sid) => Math.ceil(level(sid) / 2), focus: (sid) => (S.settings.focus && S.settings.focus[sid]) || [],
+      on: (sid) => S.settings.subjects.includes(sid), level, year: (sid) => Math.max(1, CK.yearOf(level(sid))), focus: (sid) => (S.settings.focus && S.settings.focus[sid]) || [],
       ask: (o = {}) => ask(turn(o.only), o.n || 4, o.need), // { sid, q, a, opts, w, why, L, skill }
       answer,
       word() { // for Word Scramble Café: { w, clue, L, skill, t }, no repeats until the list runs out
-        const L = level("english"), y = Math.ceil(L / 2), left = (words[y] = words[y] && words[y].length ? words[y] : CKMore.WORDS[y - 1].slice().sort(() => Math.random() - 0.5)), [w, clue] = left.pop();
+        const L = level("english"), y = CK.yearOf(L), left = (words[y] = words[y] && words[y].length ? words[y] : (y ? CKMore.WORDS[y - 1] : CKB.ppWords).slice().sort(() => Math.random() - 0.5)), [w, clue] = left.pop();
         return { w, clue, L, skill: "Spelling", t: win.performance.now() };
       },
       log: (a) => answer(Object.assign({ expect: 8000 }, a), a.ok, a.ms, a.picked), // a question of the game's own: { sid, skill, L, q, opts, a, ok, ms, picked }

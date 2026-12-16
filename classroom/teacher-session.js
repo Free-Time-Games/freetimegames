@@ -1,6 +1,6 @@
 /* The teacher side, part 3: choosing what students can do, then watching and controlling the live session. */
 (function () {
-  const { esc, call, SUBJECTS } = CK, { $, app, go, mins, YEARS, yearsText, listed, pages, onLeave, toast, attempt, done, dialog, sure } = CKT, drawer = $("drawer");
+  const { esc, call, SUBJECTS } = CK, { $, app, go, mins, YEARS, yearName, yearsText, listed, pages, onLeave, toast, attempt, done, dialog, sure } = CKT, drawer = $("drawer");
 
   /* ---------- the settings form (used to start a session and to change one) ---------- */
   const LIMITS = [[10, "10 min"], [15, "15 min"], [20, "20 min"], [30, "30 min"], [45, "45 min"], [0, "No limit"]];
@@ -29,7 +29,7 @@
   function settingsForm(el, st, years, start) {
     const withTime = !!start, split = years.length > 1;
     st.focus = Object.assign({}, st.focus);
-    const setYear = (y) => { if (y) { st.year = y; delete st.span; } else { st.year = years[0]; split ? (st.span = years) : delete st.span; } }; // 0 is the class's own
+    const setYear = (y) => { if (y != null) { st.year = y; delete st.span; } else { st.year = years[0]; split ? (st.span = years) : delete st.span; } }; // null is the class's own
     const own = () => (split ? !!st.span : st.year === years[0]), ys = () => st.span || [st.year], level = () => yearsText(ys());
     const opt = (k, val, label, on, cls = "") => `<button type="button" class="opt ${cls}" data-k="${k}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
     const tile = (g) => {
@@ -42,17 +42,17 @@
     const termOn = () => CKPlan.TERMS.find((t) => st.subjects.some((s) => planned(s, t).length) && st.subjects.every((s) => same(st.focus[s] || [], planned(s, t))));
     const useTerm = (t) => st.subjects.forEach((s) => (st.focus[s] = t ? planned(s, t) : []));
     let wait = 0; // the chosen term, remembered while no subject is on
-    const planning = () => { const on = termOn(), any = st.subjects.some((s) => (st.focus[s] || []).length); return `<h3 style="margin:22px 0 4px">Use our school planning</h3><p class="hint" style="margin:0 0 12px">Tap a term to practise what ${CKPlan.band(st.year).name} are taught in it. You can still change any area below.</p><div class="opts">${CKPlan.TERMS.map((t) => opt("term", t, `Term ${t}${t === CKPlan.now() ? " (now)" : ""}<small>${esc(st.subjects.map((s) => CKPlan.about(s, st.year, t)).filter(Boolean).slice(0, 3).join(". "))}</small>`, on === t, "wide")).join("")}${opt("term", 0, "Everything<small>Not tied to a term</small>", !any, "wide")}</div>`; };
+    const planning = () => { const on = termOn(), any = st.subjects.some((s) => (st.focus[s] || []).length); return `<h3 style="margin:22px 0 4px">Use our school planning</h3><p class="hint" style="margin:0 0 12px">Tap a term to practise what's taught in it for ${listed([...new Set(ys().map((y) => CKPlan.band(y).name))])}. You can still change any area below.</p><div class="opts">${CKPlan.TERMS.map((t) => opt("term", t, `Term ${t}${t === CKPlan.now() ? " (now)" : ""}<small>${esc(st.subjects.map((s) => CKPlan.about(s, st.year, t)).filter(Boolean).slice(0, 3).join(". "))}</small>`, on === t, "wide")).join("")}${opt("term", 0, "Everything<small>Not tied to a term</small>", !any, "wide")}</div>`; };
     // templates: one tap brings back choices the teacher has saved
-    const about = (t) => { const s = t.settings, n = s.subjects.length; return [n > 2 ? `${n} subjects` : s.subjects.map((x) => SUBJECTS[x]).join(" and "), s.term ? `Term ${s.term} planning` : Object.values(s.focus || {}).some((f) => f.length) ? "chosen areas" : "", s.year ? `Year ${s.year}` : "", s.mins ? `${s.mins} min` : "no time limit"].filter(Boolean).join(", "); };
+    const about = (t) => { const s = t.settings, n = s.subjects.length; return [n > 2 ? `${n} subjects` : s.subjects.map((x) => SUBJECTS[x]).join(" and "), s.term ? `Term ${s.term} planning` : Object.values(s.focus || {}).some((f) => f.length) ? "chosen areas" : "", s.year != null ? yearName(s.year) : "", s.mins ? `${s.mins} min` : "no time limit"].filter(Boolean).join(", "); };
     const templates = () => `<div class="rowhead" style="margin:24px 0 10px"><h3>My templates</h3><button type="button" class="btn ghost sm" data-k="tsave">Save these choices as a template</button></div>
         ${start.templates.length ? `<div class="opts">${start.templates.map((t) => `<span class="tpl">${opt("tpl", t.id, `${esc(t.name)}<small>${esc(about(t))}</small>`, start.using === t.id)}<button type="button" class="link" data-k="tdel" data-v="${t.id}" aria-label="Delete ${esc(t.name)}">Delete</button></span>`).join("")}</div>` : `<p class="hint" style="margin:0">Set up a session the way you like it, then save it here. Next time it's one tap, with any class.</p>`}`;
     function template(t) {
-      const s = t.settings; Object.assign(st, { subjects: s.subjects.slice(), focus: Object.assign({}, s.focus), mode: s.mode, games: s.games.slice(), mins: s.mins }); setYear(s.year || 0);
+      const s = t.settings; Object.assign(st, { subjects: s.subjects.slice(), focus: Object.assign({}, s.focus), mode: s.mode, games: s.games.slice(), mins: s.mins }); setYear(s.year);
       if (s.term) useTerm(s.term); // the term's areas for this class's year level
     }
     async function saveTemplate() {
-      const d = dialog(`<h2>Save as a template</h2><form><div class="field"><label for="tn">Name</label><input type="text" id="tn" maxlength="40" required placeholder="Maths session"><small>Saves the subjects, areas, games and time. A template uses each class's own year level${own() ? "" : `, but this one stays on Year ${st.year} because you changed it`}.</small></div><div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save template</button></div></form>`), f = d.querySelector("#tn");
+      const d = dialog(`<h2>Save as a template</h2><form><div class="field"><label for="tn">Name</label><input type="text" id="tn" maxlength="40" required placeholder="Maths session"><small>Saves the subjects, areas, games and time. A template uses each class's own year level${own() ? "" : `, but this one stays on ${yearName(st.year)} because you changed it`}.</small></div><div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save template</button></div></form>`), f = d.querySelector("#tn");
       f.value = st.subjects.length < 3 ? listed(st.subjects.map((s) => SUBJECTS[s])) + " session" : ""; f.select();
       d.querySelector("form").onsubmit = async (e) => {
         e.preventDefault(); const name = f.value.trim(); if (!name) return;
@@ -64,7 +64,7 @@
     }
     const draw = () => {
       const any = st.subjects.length;
-      el.innerHTML = `<section class="step"><h2>Starting year level</h2><div class="opts" style="margin-bottom:14px">${split ? opt("year", 0, `${yearsText(years)}<small>Each student's own year</small>`, !!st.span) : ""}${YEARS.map((y) => opt("year", y, `Year ${y}${!split && y === years[0] ? "<small>This class</small>" : ""}`, !st.span && st.year === y)).join("")}</div>
+      el.innerHTML = `<section class="step"><h2>Starting year level</h2><div class="opts" style="margin-bottom:14px">${split ? opt("year", "own", `${yearsText(years)}<small>Each student's own year</small>`, !!st.span) : ""}${YEARS.map((y) => opt("year", y, `${yearName(y)}${!split && y === years[0] ? "<small>This class</small>" : ""}`, !st.span && st.year === y)).join("")}</div>
           <div class="opts">${opt("mode", "adaptive", `Adjust to each student<small>New students start at ${st.span ? "their own year level" : level()}, and the rest carry on from where they're up to. Questions get harder or easier until each student is getting about 4 in 5 right.</small>`, st.mode === "adaptive", "wide")}${opt("mode", "locked", `Stay on ${level()}<small>${st.span ? "Every question is at the student's own year level" : `Every question is ${level()} level`}, no matter how they go.</small>`, st.mode === "locked", "wide")}</div><p class="hint">Students with their own year level or areas keep them. ${withTime ? "Set those on the class's Edit page." : "Tap a student's name in the list to change theirs."}</p></section>
         <section class="step"><div class="rowhead"><h2>Subject areas</h2><span class="btns"><button class="link" type="button" data-k="subjects" data-v="1">Choose all</button><button class="link" type="button" data-k="subjects" data-v="">Clear</button></span></div><p class="hint" style="margin:-6px 0 12px">Choose as many as you like. The right games turn on by themselves.</p><div class="opts">${Object.entries(SUBJECTS).map(([k, n]) => opt("subject", k, n, st.subjects.includes(k))).join("")}</div>${withTime ? templates() : ""}${any ? `${planning()}
           <p class="hint" style="margin:16px 0 4px">Leave a subject on everything, or choose exact areas such as the 7 times table or silent letters.</p>${Object.keys(SUBJECTS).filter((s) => st.subjects.includes(s)).map(areas).join("")}` : `<p class="err" style="margin-top:14px">Choose at least one subject area.</p>`}</section>
@@ -89,11 +89,11 @@
       else if (k === "game") st.games = flip(st.games);
       else if (k === "all") st.games = x ? CK.GAMES.map((g) => g.id) : [];
       else if (k === "kind") { const ids = CK.GAMES.filter((g) => g.kind === x).map((g) => g.id), any = CK.GAMES.some((g) => g.kind === x && CK.playable(g, st)); st.games = st.games.filter((g) => !ids.includes(g)).concat(any ? [] : ids); }
-      else if (k === "year") { setYear(+x); if (term) useTerm(term); }
+      else if (k === "year") { setYear(x === "own" ? null : +x); if (term) useTerm(term); }
       else st[k] = k === "mode" ? x : +x;
       draw(); const again = el.querySelector(`[data-k="${k}"][data-v="${x}"]`); if (again) again.focus({ preventScroll: true });
     };
-    if (start) { const t = termOn(); setYear(0); if (t) useTerm(t); } // every session starts out on the class's own year level
+    if (start) { const t = termOn(); setYear(null); if (t) useTerm(t); } // every session starts out on the class's own year level
     draw();
   }
   const clean = (st) => ({ ...(st.span ? { span: st.span } : {}), subjects: st.subjects, focus: Object.fromEntries(st.subjects.filter((s) => st.focus[s] && st.focus[s].length).map((s) => [s, st.focus[s]])), mode: st.mode, year: st.year, games: st.games });
@@ -124,7 +124,7 @@
     if (s.away) return [`<span class="pill warn">On another tab</span>`];
     return [s.game ? esc(CK.gameName(s.game)) : quiet("Choosing a game")];
   }
-  const levelText = (lv) => Object.keys(SUBJECTS).filter((s) => lv[s]).map((s) => `${SUBJECTS[s]} Y${CK.yearOf(lv[s])}`).join(", ");
+  const levelText = (lv) => Object.keys(SUBJECTS).filter((s) => lv[s] != null).map((s) => `${SUBJECTS[s]} ${CK.yearOf(lv[s]) ? "Y" + CK.yearOf(lv[s]) : "PP"}`).join(", ");
   const tick = (a) => `<i class="${a.ok ? "tick" : "cross"}" title="${a.ok ? "Right" : "Wrong"}">${a.ok ? "✓" : "✗"}</i>`;
   let L = null, openId = null;
   const many = () => L.classes && L.classes.length > 1, yearsOf = (s) => (many() ? L.classes.find((c) => c.id === s.class_id) : L).years; // a combined session has more than one class
@@ -211,7 +211,7 @@
   function closeDrawer() { openId = null; drawer.hidden = true; drawer.innerHTML = ""; drawer.dataset.h = ""; }
   function drawDrawer() {
     const s = L.students.find((x) => x.id === openId); if (!s) return closeDrawer();
-    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div><p>${doing(s)[0]}</p><p>${s.n ? `${s.ok} of ${s.n} right${s.secs >= 60 ? `, ${mins(Math.floor(s.secs / 60) * 60)} playing` : ""}` : "No questions answered yet"}</p><p>${Object.entries(s.lv).map(([k, l]) => `${SUBJECTS[k]}: ${CK.yearText(l)}`).join("<br>")}</p><p>${CKT.planText(s, yearsOf(s)).length ? `<b>Own plan:</b> ${esc(CKT.planText(s, yearsOf(s)).join("; "))}` : yearsOf(s).length > 1 && s.year ? `Year ${s.year}, same areas as the class` : "Same level and areas as the class"}</p><button class="btn ghost sm" type="button" id="dp">Change level or areas</button><h3 style="margin:18px 0 10px">Latest questions</h3>${s.recent.map(CKT.qcard).join("") || `<p class="note">Their answers will show up here.</p>`}<a class="link" href="#/report/${s.class_id || L.class_id}/student/${s.id}">See all their results</a>`;
+    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div><p>${doing(s)[0]}</p><p>${s.n ? `${s.ok} of ${s.n} right${s.secs >= 60 ? `, ${mins(Math.floor(s.secs / 60) * 60)} playing` : ""}` : "No questions answered yet"}</p><p>${Object.entries(s.lv).map(([k, l]) => `${SUBJECTS[k]}: ${CK.yearText(l)}`).join("<br>")}</p><p>${CKT.planText(s, yearsOf(s)).length ? `<b>Own plan:</b> ${esc(CKT.planText(s, yearsOf(s)).join("; "))}` : yearsOf(s).length > 1 && s.year != null ? `${yearName(s.year)}, same areas as the class` : "Same level and areas as the class"}</p><button class="btn ghost sm" type="button" id="dp">Change level or areas</button><h3 style="margin:18px 0 10px">Latest questions</h3>${s.recent.map(CKT.qcard).join("") || `<p class="note">Their answers will show up here.</p>`}<a class="link" href="#/report/${s.class_id || L.class_id}/student/${s.id}">See all their results</a>`;
     if (drawer.dataset.h === html) return;
     const top = drawer.scrollTop, had = drawer.contains(document.activeElement);
     drawer.dataset.h = html; drawer.innerHTML = html; drawer.hidden = false; drawer.scrollTop = top; $("dx").onclick = closeDrawer; $("dp").onclick = () => CKT.editStudents([L.students.find((x) => x.id === openId)], { live: true, year: many() && L.settings.span ? yearsOf(s)[0] : L.settings.year, years: yearsOf(s), after: () => L.refresh && L.refresh() }); if (had) $("dx").focus({ preventScroll: true });

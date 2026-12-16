@@ -7,6 +7,43 @@
 window.CKPlan = (function () {
   const TERMS = [1, 2, 3, 4];
   const BANDS = [
+    { name: "Pre-primary", years: [0], terms: {
+      1: {
+        maths: ["Counting and collections to 10, and patterns", { "Counting": "Counting pictures to 10 | The number before or after | More and less | Number words to 10", "Number patterns": "Colour and picture patterns", "Chance and data": "Reading picture graphs" }],
+        english: ["First sounds, and who and what in a sentence", { "Letter sounds": "First sounds with pictures | Big and small letters", "Sentences and grammar": "Who and what", "Spelling": "Reading three-letter words", "Vocabulary": "Naming pictures | Sorting things into groups", "Word types": "People, places, animals and things", "Writing different texts": "Parts of a story" }],
+        hass: ["My family", { "Community": "My family" }],
+        science: ["Living things and what they need", { "Living things": "Living or not living | What living things need | Animals and how they move" }],
+        tech: ["Designing a playground", { "Design and technologies": "Making and building" }],
+        arts: ["Lines and main colours", { "Visual arts": "Kinds of lines | Naming colours" }],
+        languages: ["Italian greetings, colours and numbers to 5", { "Italian": "First words | Colours with pictures | Counting to 5" }],
+      },
+      2: {
+        maths: ["Adding to 10, shapes, length and position", { "Counting": "Counting on and back", "Addition": "Adding pictures | Adding to 5", "Shapes and angles": "Naming shapes", "Measurement": "Big, long, heavy and full", "Location": "On, under, in and behind", "Multiplication": "Equal groups with pictures", "Division": "Sharing with pictures", "Word problems": "Picture stories" }],
+        english: ["Story parts, describing words and rhyme", { "Writing different texts": "Parts of a story", "Word types": "Describing words | People, places, animals and things", "Letter sounds": "Last sounds | Rhymes with pictures | Clapping words", "Spelling": "Reading three-letter words | The missing letter", "Plurals and word endings": "One or more than one" }],
+        hass: ["Celebrations and special days", { "Community": "Special days | My family" }],
+        science: ["Weather, seasons and the sky", { "Earth and space": "Weather and what to wear | Day and night sky" }],
+        tech: ["Designing a playground", { "Design and technologies": "Making and building" }],
+        arts: ["Mixing colours", { "Visual arts": "Mixing colours | Naming colours" }],
+        languages: ["Italian greetings, colours and numbers to 5", { "Italian": "First words | Colours with pictures | Counting to 5" }],
+      },
+      3: {
+        maths: ["Numbers 11 to 20, days and taking away", { "Place value and rounding": "Numbers 11 to 20", "Time": "Days of the week in order | Morning, afternoon and night", "Subtraction": "Taking away with pictures | Taking away from 5", "Measurement": "Big, long, heavy and full", "Word problems": "Picture stories" }],
+        english: ["sh, ch, th, tricky words and instructions", { "Letter sounds": "sh, ch, th and wh", "Spelling": "Tricky words in sentences | The missing letter", "Capitals and punctuation": "Starting and ending a sentence", "Writing different texts": "Parts of a story" }],
+        hass: ["Special places and caring for them", { "Community": "Places we go", "Land and environment": "Looking after places" }],
+        science: ["Materials", { "Materials and change": "What is it made of? | Waterproof, floating and magnets" }],
+        tech: ["Staying safe online", { "Digital technologies": "Asking a grown-up online", "Design and technologies": "Making and building" }],
+        health: ["Safety and athletics", { "Being healthy and safe": "Keeping safe", "Movement and sport": "Moving and playing fair" }],
+        arts: ["Sculpture and texture", { "Visual arts": "Kinds of lines" }],
+        languages: ["Italian animals, colours and counting", { "Italian": "Animals with pictures | Colours with pictures | Counting to 5 | First words" }],
+      },
+      4: {
+        maths: ["Counting back, 3D shapes, capacity and data", { "Counting": "Counting on and back | The number before or after", "Shapes and angles": "3D shapes around us", "Measurement": "Big, long, heavy and full", "Chance and data": "Reading picture graphs" }],
+        english: ["Information reports and tricky words", { "Spelling": "Tricky words in sentences | Reading three-letter words", "Letter sounds": "sh, ch, th and wh", "Capitals and punctuation": "Starting and ending a sentence", "Word types": "Describing words" }],
+        hass: ["Maps, globes and Australia", { "Maps and directions": "Maps and globes", "Places in Australia": "Our country and state" }],
+        science: ["Push, pull and how things move", { "Forces and energy": "Push, pull, roll and slide", "Living things": "Animals and how they move" }],
+        health: ["Staying healthy", { "Being healthy and safe": "Clean hands, teeth and body | Everyday food and sometimes food", "Movement and sport": "Moving and playing fair" }],
+        languages: ["Italian colours and counting", { "Italian": "Colours with pictures | Counting to 5 | First words" }],
+      } } },
     { name: "Years 1 and 2", years: [1, 2], terms: {
       1: {
         maths: ["Counting, patterns and facts to 10", { "Place value and rounding": "Tens and ones | Comparing numbers | Numbers in words", "Number patterns": "Skip counting by 2, 5 and 10 | Counting backwards | Missing numbers | Repeating patterns", "Addition": "Adding to 10 | Pairs that make 10", "Subtraction": "Taking away from 10" }],

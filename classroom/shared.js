@@ -46,8 +46,8 @@
 
   // A student's own plan ({ maths: { year: 2, focus: ["Addition"] } }) laid over the session's settings. Subjects the teacher has off stay off.
   function personal(st, who) {
-    const plan = (who && who.plan) || {}, year = (who && who.year) || st.year, out = Object.assign({}, st, { year, years: {}, focus: Object.assign({}, st.focus) });
-    for (const s of Object.keys(SUBJECTS)) { const p = plan[s] || {}; out.years[s] = p.year || year; if (p.focus && p.focus.length) out.focus[s] = p.focus; }
+    const plan = (who && who.plan) || {}, year = (who && who.year) ?? st.year, out = Object.assign({}, st, { year, years: {}, focus: Object.assign({}, st.focus) });
+    for (const s of Object.keys(SUBJECTS)) { const p = plan[s] || {}; out.years[s] = p.year ?? year; if (p.focus && p.focus.length) out.focus[s] = p.focus; }
     return out;
   }
 
@@ -71,6 +71,7 @@
     return (row && row[gen]) || (subject === "maths" ? "Measurement" : "Mixed questions");
   }
   const TIPS = {
+    "Counting": "Count real things every day, touching each one once. Stop and ask how many, what comes next and what comes before.",
     [A]: "Use a number line or MAB blocks to practise making ten and splitting numbers into tens and ones.",
     [S]: "Link each subtraction to an addition fact, then count up to find the difference.",
     [M]: "Build one times table at a time with arrays, starting from the 2s, 5s and 10s they already know.",
@@ -132,9 +133,15 @@
   // a specific skill ("Multiplication: 7 times table") uses its topic's tip
   const tip = (skill) => { const t = String(skill).split(": ")[0]; return TIPS[t] || (window.CKBank && CKBank.find("languages", t) ? TIPS["Languages"] : TIPS["Mixed questions"]); };
 
-  /* ---------- year levels: the question engine has two levels for each school year ---------- */
-  const yearOf = (lv) => Math.max(1, Math.min(6, Math.ceil(Math.floor(lv) / 2)));
-  const yearText = (lv) => (lv >= 12 ? "End of Year 6 or above" : (Math.floor(lv) % 2 ? "Early Year " : "Late Year ") + yearOf(lv));
+  /* ---------- year levels: the question engine has two levels for each school year. Year 1 is levels 1 and 2, up to Year 6 at 11 and 12.
+     Pre-primary is year 0, at levels -1 and 0. So a year or a level can be 0: check with ?? or == null, never with || ---------- */
+  const yearOf = (lv) => Math.max(0, Math.min(6, Math.ceil(Math.floor(lv) / 2)));
+  const yearName = (y) => (y ? "Year " + y : "Pre-primary");
+  const yearsText = (ys) => { // [3, 4] is "Years 3 and 4", and [0, 1] is "Pre-primary and Year 1"
+    const l = ys.filter((y) => y), rest = l.length ? `Year${l.length > 1 ? "s" : ""} ${l.length < 2 ? l[0] : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`}` : "";
+    return ys.includes(0) ? yearName(0) + (rest && " and " + rest) : rest;
+  };
+  const yearText = (lv) => (lv >= 12 ? "End of Year 6 or above" : (Math.floor(lv) % 2 ? "Early " : "Late ") + yearName(yearOf(lv)));
 
   /* ---------- helpers ---------- */
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -160,5 +167,5 @@
     } finally { clearTimeout(t); }
   }
 
-  window.CK = { SUBJECTS, CORE, GAMES, gameById, gameName, gameSubjects, fits, suggest, playable, personal, skillOf, tip, yearOf, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
+  window.CK = { SUBJECTS, CORE, GAMES, gameById, gameName, gameSubjects, fits, suggest, playable, personal, skillOf, tip, yearOf, yearName, yearsText, yearText, esc, demo, params, script, call, useClient: (c) => (client = c) };
 })();
