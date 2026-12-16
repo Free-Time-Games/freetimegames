@@ -888,9 +888,10 @@ const MISSIONS = [
 
 /* ---------- save ---------- */
 const KEY = "ftg.bcb.v1";
+const SEASON = 2; // raise this to give every player a fresh start the next time they open the game (settings are kept)
 function fresh() {
   return {
-    v: 1, lv12: true, parts: true, coins: 0, best: 0, runs: 0, total: 0, right: 0, lands: [],
+    v: 1, season: SEASON, lv12: true, parts: true, coins: 0, best: 0, runs: 0, total: 0, right: 0, lands: [],
     ups: Object.fromEntries(UPG.map((u) => [u.id, 0])),
     own: { cart: ["billy"], paint: ["red"], rider: ["roo"], hat: ["none", "helmet"], trail: ["none"], flag: ["none"], wheel: ["pram"], wing: ["none"], boost: ["rocket"], gadget: ["none"] },
     eq: { cart: "billy", paint: "red", rider: "roo", hat: "helmet", trail: "none", flag: "none", wheel: "pram", wing: "none", boost: "rocket", gadget: "none" },
@@ -898,7 +899,7 @@ function fresh() {
     set: { areas: Object.fromEntries(Object.keys(AREAS).map((a) => [a, true])), start: START_LV, read: false, sound: true, music: true }
   };
 }
-let S = fresh();
+let S = fresh(), freshStart = false;
 (function load() {
   const d = store.get(KEY); if (!d || d.v !== 1) return;
   const f = fresh(), def = fresh(); // def stays untouched, so new slots get their defaults
@@ -913,6 +914,7 @@ let S = fresh();
     if (old.length) S.eq.wing = old[old.length - 1];
     delete S.ups.wings; S.parts = true;
   }
+  if (d.season !== SEASON) { const keep = S.set; S = fresh(); S.set = keep; freshStart = d.runs > 0; }
 })();
 function save() { store.set(KEY, S); }
 const uv = (id) => UP[id].v[Math.min(S.ups[id] || 0, UP[id].v.length - 1)];
@@ -3255,7 +3257,7 @@ const kit = FTGKit.create({
   slug: "billy-cart-blast", title: "Billy Cart Blast", kind: "race", multiplayer: false, rank: "high",
   blurb: "Answer questions to power your push, then blast your billy cart off the ramp! Flip, fly and stick the landing. The questions get harder as you get smarter.",
   howTo: "<p><b>Power up:</b> answer 3 questions before each run. Every right answer pushes harder, and quick right answers give bonus power. Wrong answers mean a weak push.</p><p><b>In the air:</b> hold <b>←</b> to backflip and <b>→</b> to front flip. Hold <b>↑</b> for a Superman (let go before you land!). Press <b>Space</b> for your booster once you've bought a fuel tank, and <b>↓</b> to use your gadget.</p><p><b>Landing:</b> line the cart up with the ground. The dotted guide turns <b style='color:#22c06b'>green</b> for a perfect landing.</p><p><b>No refills:</b> your fuel, flaps, boings and gadgets have to last the whole run, so save them for when you need them. The counters show what is left.</p><p><b>Shop:</b> spend coins on push power, bigger ramps, fuel, more questions and heaps of carts, paint, riders and hats.</p><p><b>Parts change how your cart works:</b> swap pram wheels for skis, monster tyres, bounce pads, tank treads or hover pads. Add wings to glide (some flap when you press <b>↓</b>), boosters like jet engines, fireworks and fizzy soda, and gadgets like a parachute, pogo stick, balloons, an anvil or an airbag.</p><p><b>Beat your record:</b> a big YOUR RECORD sign marks your best distance. Fly past it for confetti!</p><p><b>Go further:</b> the cart bounces, tips and rolls like the real thing. Go far enough and you reach new lands: the Outback, the beach, the snowy mountains, even the Moon!</p><p><b>The wild lands:</b> past Candy Land the hills get huge and sharp: Thunder Peaks, Dino Canyon, Volcano Valley and more. Drive into a twister, geyser or lava burst for a giant launch!</p><p><b>Uncharted lands:</b> past 10 km the game invents new lands for ever, different every run. Tap <b>End run</b> to stop and keep your coins.</p><p>Your brain level (1 to 12) for each subject starts at 3 and adapts to you, across Maths, English, Science, HASS and more.</p>",
-  onSolo() { showGarage(); },
+  onSolo() { showGarage(); save(); if (freshStart) { freshStart = false; toast("🏁 Big update! Everyone starts fresh. Good luck!"); } },
   onLeaveGame() { SCR.forEach((s) => $(s).classList.remove("on")); $("hud").classList.remove("on"); document.body.classList.remove("flying"); phase = "garage"; music(false); rocketSound(false); hush(); }
 });
 buildWorld(7); updateCam(0, true); requestAnimationFrame(frame);
