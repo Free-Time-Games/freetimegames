@@ -102,7 +102,7 @@ function fall(msg, bird) {
   if (resq) return;
   const q = H.ask(3); resq = { q, msg, bird, t0: performance.now(), done: false };
   keys.L = keys.R = 0; touches.clear();
-  $("rqk").textContent = `🌏 Save the roo! · HASS level ${H.level()}`;
+  $("rqk").textContent = `${H.icon} Save the roo! · ${H.subject} level ${H.level()}`;
   $("rqq").textContent = q.q;
   const box = $("rqo"); box.innerHTML = "";
   q.opts.forEach((o, i) => {
@@ -122,12 +122,12 @@ function answerRescue(i) {
   if (ok) {
     saves.ok++; SND.ok();
     $("rqq").textContent = "✔ " + q.full;
-    $("rqw").textContent = "Saved! Here comes a cloud." + (res.up ? ` 🌏 HASS level ${res.after}!` : "");
+    $("rqw").textContent = "Saved! Here comes a cloud." + (res.up ? ` ${H.icon} ${H.subject} level ${res.after}!` : "");
     setTimeout(rescueRoo, 1000);
   } else {
     SND.no();
     $("rqq").textContent = q.full;
-    $("rqw").textContent = (q.why || "") + (res.down ? ` (HASS level ${res.after} for a bit.)` : "");
+    $("rqw").textContent = (q.why || "") + (res.down ? ` (${H.subject} level ${res.after} for a bit.)` : "");
     $("rq").classList.add("done"); $("rqGo").focus({ preventScroll: true });
   }
 }
@@ -169,6 +169,7 @@ function startRun() {
 function die(msg) {
   alive = false; running = false; SND.tone(520, 0.7, "triangle", 0.1, -420);
   $("overM").textContent = saves.n ? `🌏 Rescue questions: ${saves.ok} of ${saves.n} right · HASS level ${H.level()}` : `🌏 HASS level ${H.level()}`;
+  if (H.mixed) $("overM").textContent = saves.n ? `Rescue questions: ${saves.ok} of ${saves.n} right` : "";
   const m = Math.floor(maxH / 10);
   if (online) {
     raceBest = Math.max(raceBest, m); runsLeft--;

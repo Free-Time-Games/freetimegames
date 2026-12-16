@@ -48,6 +48,7 @@ html,body{height:100%;overflow:hidden}
 .qcard .qq{font:700 clamp(24px,5.4vw,36px)/1.15 var(--ftg-head,Fredoka),sans-serif;color:#1d2147;margin:4px 0 10px}
 .qbtns{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:10px}
 .qbtns button{border:0;border-radius:18px;min-height:62px;font:700 28px var(--ftg-head,Fredoka),sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2);text-shadow:0 2px 0 rgba(0,0,0,.2);position:relative;transition:transform .12s,opacity .2s}
+.qbtns.words{grid-template-columns:1fr 1fr}.qbtns.words button{font-size:19px;line-height:1.15;padding:8px 20px;min-height:54px}.qcard .qq.long{font-size:clamp(19px,4vw,24px)}
 .qbtns button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .qbtns button i{position:absolute;left:8px;top:5px;font:900 11px var(--ftg-body,Nunito),sans-serif;font-style:normal;opacity:.85;text-shadow:none}
 .qbtns button.ok{background:#22c06b!important;transform:scale(1.06)}
@@ -117,6 +118,7 @@ const LANDMARKS = [
 ];
 const lmText = (l) => `${l[1]} (${l[0]} m)`;
 const M = FTGMaths.create();
+if (M.mixed) document.querySelector(".stat.lv").style.display = "none"; // a classroom mixes subjects, each with its own level
 
 /* ---------- sound: tiny synth blips, no files ---------- */
 const SND = (() => {
@@ -389,7 +391,7 @@ function towerQ() {
   return null;
 }
 function makeQ(nOpt) {
-  const tq = Math.random() < 0.3 ? towerQ() : null;
+  const tq = !M.mixed && Math.random() < 0.3 ? towerQ() : null; // in a classroom every question is one the teacher chose
   if (!tq) return M.ask(nOpt);
   const wr = [...new Set(tq.w)].filter((w) => w !== tq.a).slice(0, nOpt - 1);
   for (let i = wr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wr[i], wr[j]] = [wr[j], wr[i]]; }
@@ -401,8 +403,9 @@ function askQ() {
   qOpen = true; qT0 = performance.now();
   const nOpt = M.level() <= 2 ? 3 : 4;
   qObj = makeQ(nOpt);
-  $("qk").textContent = `🏗️ CRANE QUESTION · MATHS LEVEL ${M.level()}`;
-  $("qq").textContent = qObj.q.includes("?") ? qObj.q : qObj.q + " = ?";
+  $("qk").textContent = `🏗️ CRANE QUESTION · ${M.subject.toUpperCase()} LEVEL ${M.level()}`;
+  $("qq").textContent = qObj.q.includes("?") ? qObj.q : qObj.q + " = ?"; $("qq").classList.toggle("long", qObj.q.length > 48);
+  $("qbtns").classList.toggle("words", qObj.opts.some((o) => o.length > 7));
   $("qbtns").style.setProperty("--n", qObj.opts.length);
   $("qbtns").innerHTML = qObj.opts.map((o, i) => `<button data-i="${i}" style="background:${BTN_COLS[i]}"><i>${i + 1}</i>${o}</button>`).join("");
   $("qbtns").querySelectorAll("button").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); answerQ(+b.dataset.i); }));
@@ -420,12 +423,12 @@ function answerQ(i) {
   if (ok) {
     right++; SND.ok();
     $("qq").textContent = "✔ " + qObj.full;
-    $("qfoot").className = "qfoot ok"; $("qfoot").textContent = (res.fast ? "Speedy! " : "Correct! ") + "Here comes a golden block." + (res.up ? ` 🧠 Maths level ${res.after}!` : "");
+    $("qfoot").className = "qfoot ok"; $("qfoot").textContent = (res.fast ? "Speedy! " : "Correct! ") + "Here comes a golden block." + (res.up ? ` ${M.icon} ${M.subject} level ${res.after}!` : "");
     setTimeout(() => { closeQ(); goldBlock(); }, 1000);
   } else {
     SND.no();
     $("qq").textContent = qObj.full;
-    $("qfoot").className = "qfoot no"; $("qfoot").textContent = (qObj.why || "") + (res.down ? ` (Maths level ${res.after} for a bit.)` : "");
+    $("qfoot").className = "qfoot no"; $("qfoot").textContent = (qObj.why || "") + (res.down ? ` (${M.subject} level ${res.after} for a bit.)` : "");
     $("qcard").classList.add("done"); $("qgo").focus({ preventScroll: true });
   }
   hudUpdate();
@@ -474,7 +477,7 @@ function fail() {
 }
 function showOver(h) {
   const lv = M.level();
-  $("overS").innerHTML = `<div><b>${h} m</b>tower</div><div><b>${right}/${asked}</b>answers right</div><div><b>${golds}</b>golden blocks</div><div><b>${lv}${lv > lvStart ? " ⬆" : lv < lvStart ? " ⬇" : ""}</b>maths level</div>`;
+  $("overS").innerHTML = `<div><b>${h} m</b>tower</div><div><b>${right}/${asked}</b>answers right</div><div><b>${golds}</b>golden blocks</div>${M.mixed ? "" : `<div><b>${lv}${lv > lvStart ? " ⬆" : lv < lvStart ? " ⬇" : ""}</b>maths level</div>`}`;
   $("over").classList.add("on");
 }
 

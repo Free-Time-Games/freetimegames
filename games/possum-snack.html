@@ -301,10 +301,11 @@ const nextHat = () => HATS.find((x) => nuts < x[0]);
 $("nuts").textContent = nuts;
 let snQ = null, snT0 = 0, winsSinceSnack = 0;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-function jarText() { const n = nextHat(); return `🌰 ${nuts} gumnut${nuts === 1 ? "" : "s"}` + (n ? ` · ${n[0] - nuts} more for ${n[2]}` : " · Pip has every hat!") + ` · English level ${M.level()}`; }
+function jarText() { const n = nextHat(); return `🌰 ${nuts} gumnut${nuts === 1 ? "" : "s"}` + (n ? ` · ${n[0] - nuts} more for ${n[2]}` : " · Pip has every hat!") + (M.mixed ? "" : ` · English level ${M.level()}`); }
 function askSnack() {
   snQ = M.ask(3); snT0 = performance.now();
   const el = $("snack"); el.classList.remove("done"); el.style.display = "";
+  if (M.mixed) el.querySelector(".sk").textContent = `🍃 PIP'S ${M.subject.toUpperCase()} SNACK · RIGHT ANSWER = A GUMNUT`;
   $("snQ").textContent = snQ.q; $("snW").textContent = ""; $("snJ").textContent = jarText();
   $("snO").innerHTML = snQ.opts.map((o, i) => `<button type="button" data-i="${i}">${esc(o)}</button>`).join("");
   $("snO").querySelectorAll("button").forEach((b) => (b.onclick = () => answerSnack(+b.dataset.i)));

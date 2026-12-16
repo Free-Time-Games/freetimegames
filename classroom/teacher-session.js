@@ -4,14 +4,16 @@
 
   /* ---------- the settings form (used to start a session and to change one) ---------- */
   const LIMITS = [[10, "10 min"], [15, "15 min"], [20, "20 min"], [30, "30 min"], [45, "45 min"], [0, "No limit"]];
-  const BREAKS = [[3, "Every 3 min"], [5, "Every 5 min"], [10, "Every 10 min"], [0, "No question breaks"]];
+
   const defaults = (c) => {
-    const st = Object.assign({ subjects: CK.CORE.slice(), focus: {}, mode: "adaptive", year: c.year, games: CK.GAMES.map((g) => g.id), breaks: 5, mins: 20 }, c.last_settings || {});
-    if (c.last_settings && !c.last_settings.focus) st.games = CK.GAMES.map((g) => g.id); // saved before there were areas and these games
+    const st = Object.assign({ subjects: CK.CORE.slice(), focus: {}, mode: "adaptive", year: c.year, mins: 20 }, c.last_settings || {});
+    if (!st.games || "breaks" in st) st.games = CK.suggest(st); // a first session, or choices saved while strategy games were still on by default
     return st;
   };
-  const KINDS = [["learn", "Learning games", "Made for learning. Answering well is how you do well."], ["action", "Action games with questions", "Fast games that stop at set points to ask a question."], ["break", "Strategy and fun games", "These don't ask questions themselves, so Camp Kanga stops the game for 3 quick questions every so often."]];
-  function settingsForm(el, st, withTime) {
+  const KINDS = [["learn", "Learning games", "Made for learning. Answering well is how you do well."], ["action", "Action games with questions", "Fast games that stop at set points to ask a question."], ["fun", "Strategy and problem solving games", "No questions in these, so they're off unless you turn them on."]];
+  // start is only given when starting a session: { year, last (their choices from last time), templates }
+  function settingsForm(el, st, start) {
+    const withTime = !!start;
     st.focus = Object.assign({}, st.focus);
     const opt = (k, val, label, on, cls = "") => `<button type="button" class="opt ${cls}" data-k="${k}" data-v="${val}" aria-pressed="${on}">${label}</button>`;
     const tile = (g) => {
@@ -19,36 +21,69 @@
       return `<button type="button" data-k="game" data-v="${g.id}" aria-pressed="${!why && st.games.includes(g.id)}" ${why ? "disabled" : ""}><img src="../games/thumbs/${g.id}.jpg" alt="" loading="lazy"><b>${esc(g.name)}</b><small>${why || (!g.questions ? "" : subs.length > 2 ? "All your subjects" : subs.map((s) => SUBJECTS[s]).join(", "))}</small></button>`;
     };
     const areas = (s) => `<div class="focusrow"><b>${SUBJECTS[s]}</b><div class="chips">${st.focus[s] && st.focus[s].length ? CKT.chips(s, st.focus[s]) : `<span class="every">Everything in ${SUBJECTS[s]}</span>`}</div><button type="button" class="btn ghost sm" data-k="pick" data-v="${s}">${st.focus[s] && st.focus[s].length ? "Change areas" : "Choose areas"}</button></div>`;
+    // school planning: choosing a term fills in the areas below, which can then be changed. Nothing extra is saved; a term shows as chosen while the areas match it
+    const same = (a, b) => a.length === b.length && a.every((k) => b.includes(k)), planned = (s, t) => CKPlan.areas(s, st.year, [t]);
+    const termOn = () => CKPlan.TERMS.find((t) => st.subjects.some((s) => planned(s, t).length) && st.subjects.every((s) => same(st.focus[s] || [], planned(s, t))));
+    const useTerm = (t) => st.subjects.forEach((s) => (st.focus[s] = t ? planned(s, t) : []));
+    const planning = () => { const on = termOn(), any = st.subjects.some((s) => (st.focus[s] || []).length); return `<h3 style="margin:22px 0 4px">Use our school planning</h3><p class="hint" style="margin:0 0 12px">Tap a term to practise what ${CKPlan.band(st.year).name} are taught in it. You can still change any area below.</p><div class="opts">${CKPlan.TERMS.map((t) => opt("term", t, `Term ${t}${t === CKPlan.now() ? " (now)" : ""}<small>${esc(st.subjects.map((s) => CKPlan.about(s, st.year, t)).filter(Boolean).slice(0, 3).join(". "))}</small>`, on === t, "wide")).join("")}${opt("term", 0, "Everything<small>Not tied to a term</small>", !any, "wide")}</div>`; };
+    // quick starts: one tap sets up a subject, or brings back a template the teacher has saved
+    const only = (s) => st.subjects.length === 1 && st.subjects[0] === s;
+    const about = (t) => { const s = t.settings, n = s.subjects.length; return [n > 2 ? `${n} subjects` : s.subjects.map((x) => SUBJECTS[x]).join(" and "), s.term ? `Term ${s.term} planning` : Object.values(s.focus || {}).some((f) => f.length) ? "chosen areas" : "", s.year ? `Year ${s.year}` : "", s.mins ? `${s.mins} min` : "no time limit"].filter(Boolean).join(", "); };
+    const quick = () => `<section class="step"><h2>Quick start</h2><p class="hint" style="margin:0 0 12px">Tap a subject and the right games turn on by themselves.</p><div class="opts">${Object.entries(SUBJECTS).map(([k, n]) => opt("quick", k, n, only(k))).join("")}</div>
+        <div class="rowhead" style="margin:24px 0 10px"><h3>My templates</h3><button type="button" class="btn ghost sm" data-k="tsave">Save these choices as a template</button></div>
+        ${start.templates.length ? `<div class="opts">${start.templates.map((t) => `<span class="tpl">${opt("tpl", t.id, `${esc(t.name)}<small>${esc(about(t))}</small>`, start.using === t.id)}<button type="button" class="link" data-k="tdel" data-v="${t.id}" aria-label="Delete ${esc(t.name)}">Delete</button></span>`).join("")}</div>` : `<p class="hint" style="margin:0">Set up a session the way you like it, then save it here. Next time it's one tap, with any class.</p>`}</section>`;
+    function template(t) {
+      const s = t.settings; Object.assign(st, { subjects: s.subjects.slice(), focus: Object.assign({}, s.focus), mode: s.mode, year: s.year || start.year, games: s.games.slice(), mins: s.mins });
+      if (s.term) useTerm(s.term); // the term's areas for this class's year level
+    }
+    async function saveTemplate() {
+      const d = dialog(`<h2>Save as a template</h2><form><div class="field"><label for="tn">Name</label><input type="text" id="tn" maxlength="40" required placeholder="Maths session"><small>Saves the subjects, areas, games and time. A template uses each class's own year level${st.year === start.year ? "" : `, but this one stays on Year ${st.year} because you changed it`}.</small></div><div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save template</button></div></form>`), f = d.querySelector("#tn");
+      f.value = only(st.subjects[0]) ? SUBJECTS[st.subjects[0]] + " session" : ""; f.select();
+      d.querySelector("form").onsubmit = async (e) => {
+        e.preventDefault(); const name = f.value.trim(); if (!name) return;
+        const old = start.templates.find((t) => t.name.toLowerCase() === name.toLowerCase()); if (old && !(await sure(`Replace ${old.name}?`, "You already have a template with this name. This puts your new choices in its place.", "Replace"))) return;
+        const s = Object.assign(clean(st), { mins: st.mins, term: termOn() || 0, year: st.year === start.year ? null : st.year });
+        if (!(await done(() => call("t_template_save", { p_name: name, p_settings: s })))) return;
+        start.templates = (await attempt(() => call("t_templates"))) || start.templates; start.using = (start.templates.find((t) => t.name.toLowerCase() === name.toLowerCase()) || {}).id; d.close(); toast("Template saved"); draw();
+      };
+    }
     const draw = () => {
-      el.innerHTML = `<section class="step"><h2>What will they practise?</h2><div class="opts">${Object.entries(SUBJECTS).map(([k, n]) => opt("subject", k, n, st.subjects.includes(k))).join("")}</div>
+      el.innerHTML = `${withTime ? quick() : ""}<section class="step"><h2>What will they practise?</h2><div class="opts">${Object.entries(SUBJECTS).map(([k, n]) => opt("subject", k, n, st.subjects.includes(k))).join("")}</div>${planning()}
           <p class="hint" style="margin:16px 0 4px">Leave a subject on everything, or choose exact areas such as the 7 times table or silent letters.</p>${Object.keys(SUBJECTS).filter((s) => st.subjects.includes(s)).map(areas).join("")}</section>
         <section class="step"><h2>What level?</h2><div class="opts" style="margin-bottom:14px">${YEARS.map((y) => opt("year", y, `Year ${y}`, st.year === y)).join("")}</div>
           <div class="opts">${opt("mode", "adaptive", `Adjust to each student<small>New students start at Year ${st.year}. Questions get harder or easier until each student is getting about 4 in 5 right.</small>`, st.mode === "adaptive", "wide")}${opt("mode", "locked", `Stay on Year ${st.year}<small>Every question is Year ${st.year} level, no matter how they go.</small>`, st.mode === "locked", "wide")}</div><p class="hint">Students with their own year level or areas keep them. ${withTime ? "Set those on the class's Edit page." : "Tap a student's name in the list to change theirs."}</p></section>
         ${withTime ? `<section class="step"><h2>How long?</h2><div class="opts">${LIMITS.map(([m, l]) => opt("mins", m, l, st.mins === m)).join("")}</div><p class="hint">Games close by themselves when the time is up. You can add time or finish early.</p></section>` : ""}
         <section class="step"><div class="rowhead"><h2>Which games?</h2><span class="btns"><button class="link" type="button" data-k="all" data-v="1">Turn all on</button><button class="link" type="button" data-k="all" data-v="">Turn all off</button></span></div>
-          ${KINDS.map(([kind, name, text]) => { const l = CK.GAMES.filter((g) => g.kind === kind), on = l.filter((g) => CK.playable(g, st)).length; return `<div class="kind"><div class="rowhead"><h3>${name} <small>${on} of ${l.length} on</small></h3><button class="link" type="button" data-k="kind" data-v="${kind}">${on ? "Turn these off" : "Turn these on"}</button></div><p class="hint">${text}</p>${kind === "break" ? `<div class="opts" style="margin:12px 0">${BREAKS.map(([m, t]) => opt("breaks", m, t, st.breaks === m)).join("")}</div>` : ""}<div class="pickgames">${l.map(tile).join("")}</div></div>`; }).join("")}</section>`;
+          ${KINDS.map(([kind, name, text]) => { const l = CK.GAMES.filter((g) => g.kind === kind), on = l.filter((g) => CK.playable(g, st)).length; return `<div class="kind"><div class="rowhead"><h3>${name} <small>${on} of ${l.length} on</small></h3><button class="link" type="button" data-k="kind" data-v="${kind}">${on ? "Turn these off" : "Turn these on"}</button></div><p class="hint">${text}</p><div class="pickgames">${l.map(tile).join("")}</div></div>`; }).join("")}</section>`;
     };
     el.onclick = async (e) => {
       const r = e.target.closest("[data-rm]"); if (r) { st.focus[r.dataset.sub] = st.focus[r.dataset.sub].filter((k) => k !== r.dataset.rm); return draw(); }
       const b = e.target.closest("[data-k]"); if (!b || b.disabled) return;
       const k = b.dataset.k, x = b.dataset.v, flip = (a) => (a.includes(x) ? a.filter((y) => y !== x) : a.concat(x));
-      if (k === "subject") { const n = flip(st.subjects); if (!n.length) return toast("Keep at least one subject on"); st.subjects = n; }
+      const term = termOn(), was = { subjects: st.subjects, games: st.games }; // a chosen term stays chosen when the subjects or the year change
+      if (k === "tsave") return saveTemplate();
+      if (k === "tdel") { const t = start.templates.find((y) => y.id === x); if ((await sure(`Delete ${t.name}?`, "This only removes the template. Classes and results stay as they are.", "Delete template", true)) && (await done(() => call("t_template_delete", { p_id: x })))) { start.templates = start.templates.filter((y) => y !== t); draw(); } return; }
+      if (start) start.using = k === "tpl" ? x : null;
+      if (k === "quick") { st.subjects = [x]; if (term) useTerm(term); st.games = CK.suggest(st); }
+      else if (k === "tpl") template(start.templates.find((y) => y.id === x));
+      else if (k === "subject") { const n = flip(st.subjects); if (!n.length) return toast("Keep at least one subject on"); st.subjects = n; if (term) useTerm(term); st.games = CK.suggest(st, was); }
+      else if (k === "term") useTerm(+x);
       else if (k === "pick") { const l = await CKT.pickAreas(x, st.focus[x], st.year); if (!l) return; st.focus[x] = l; }
       else if (k === "game") st.games = flip(st.games);
       else if (k === "all") st.games = x ? CK.GAMES.map((g) => g.id) : [];
       else if (k === "kind") { const ids = CK.GAMES.filter((g) => g.kind === x).map((g) => g.id), any = CK.GAMES.some((g) => g.kind === x && CK.playable(g, st)); st.games = st.games.filter((g) => !ids.includes(g)).concat(any ? [] : ids); }
-      else st[k] = k === "mode" ? x : +x;
+      else { st[k] = k === "mode" ? x : +x; if (k === "year" && term) useTerm(term); }
       draw(); const again = el.querySelector(`[data-k="${k}"][data-v="${x}"]`); if (again) again.focus({ preventScroll: true });
     };
     draw();
   }
-  const clean = (st) => ({ subjects: st.subjects, focus: Object.fromEntries(st.subjects.filter((s) => st.focus[s] && st.focus[s].length).map((s) => [s, st.focus[s]])), mode: st.mode, year: st.year, games: st.games, breaks: st.breaks });
+  const clean = (st) => ({ subjects: st.subjects, focus: Object.fromEntries(st.subjects.filter((s) => st.focus[s] && st.focus[s].length).map((s) => [s, st.focus[s]])), mode: st.mode, year: st.year, games: st.games });
   const anyGame = (st) => CK.GAMES.some((g) => CK.playable(g, st)) || (toast("Turn on at least one game"), false);
 
   pages.start = async (still, id) => {
-    const c = await call("t_class", { p_id: id }), st = defaults(c); if (!still()) return;
+    const [c, templates] = await Promise.all([call("t_class", { p_id: id }), call("t_templates")]), st = defaults(c); if (!still()) return;
     app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><div class="titlebar"><div><h1>Start a session with ${esc(c.name)}</h1><p class="lead">${c.last_settings ? "These are your choices from last time." : "Everything is ready to go."} Change anything you like, or just press start.</p></div><button class="btn leaf" type="button" data-go>Start session</button></div><div id="sf"></div><button class="btn leaf" type="button" data-go>Start session</button>`;
-    settingsForm($("sf"), st, true);
+    settingsForm($("sf"), st, { year: c.year, templates });
     app.querySelectorAll("[data-go]").forEach((b) => (b.onclick = async () => {
       if (!anyGame(st)) return; b.disabled = true;
       const sid = await attempt(() => call("t_start", { p_class: id, p_settings: clean(st), p_mins: st.mins })); b.disabled = false; if (sid) go("#/live/" + sid);
@@ -63,6 +98,7 @@
   function doing(s) { // [what to show, whether to dim the row]
     if (s.kicked) return [`<span class="pill bad">Removed</span>`, 1];
     if (!s.joined) return [quiet("Not here yet"), 1];
+    if (s.free) return [quiet("Left"), 1];
     if (s.ago > 20) return [`<span class="pill warn">Disconnected</span>`, 1];
     if (L.paused || s.paused) return [`<span class="pill">Paused</span> ${s.game ? esc(CK.gameName(s.game)) : ""}`];
     if (s.away) return [`<span class="pill warn">On another tab</span>`];
@@ -83,7 +119,7 @@
       ${CK.demo ? `<p class="note">Try it as a student: <a class="link" href="${esc(url)}" target="_blank">open the student page in a new tab</a> and pick a name that isn't taken. The other students are pretend.</p>` : ""}
       <div class="counts" id="ct"></div>
       <div class="tablewrap"><table><thead><tr><th>Student</th><th>Doing now</th><th>Question level</th><th class="num">Answered</th><th class="num">Right</th><th>Latest answers</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-      <p class="hint">Tap a student to see their questions and answers as they happen.</p>`;
+      <p class="hint">Tap a student to see their questions and answers as they happen. A name stays locked to one device. If a student has to swap devices, press <b>Unlock name</b>.</p>`;
     let busy = false, misses = 0, was = "";
     const act = async (f) => { await attempt(f); await refresh(); }, set = (p) => act(() => call("t_session_set", { p_id: id, p }));
 
@@ -96,7 +132,7 @@
       if (a === "end" && (await sure("End the session?", "Every student's game will close and the code will stop working. Their results are already saved.", "End session", true)) && (await done(() => call("t_session_set", { p_id: id, p: { end: true } })))) go(report);
       if (a === "settings") {
         const st = Object.assign({ focus: {} }, L.settings), d = dialog(`<h2>Change games and questions</h2><p class="lead">Changes reach students within a few seconds.</p><div id="lf"></div><div class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ls">Save changes</button></div>`);
-        d.style.width = "min(980px,96vw)"; settingsForm(d.querySelector("#lf"), st, false);
+        d.style.width = "min(980px,96vw)"; settingsForm(d.querySelector("#lf"), st);
         d.querySelector("#ls").onclick = async () => { if (!anyGame(st)) return; d.close(); await set({ settings: clean(st) }); toast("Changes sent to students"); };
       }
     };
@@ -114,7 +150,7 @@
     }
     function row(s) {
       const [d, dim] = doing(s), hard = s.recent.slice(0, 4).filter((a) => !a.ok).length >= 3;
-      const acts = !s.joined ? "" : s.kicked ? `<button class="btn ghost sm" type="button" data-p="allow">Let back in</button>` : `<button class="btn ghost sm" type="button" data-p="${s.paused ? "resume" : "pause"}">${s.paused ? "Let play" : "Pause"}</button><button class="btn ghost sm" type="button" data-p="remove">Remove</button>`;
+      const acts = !s.joined || (s.free && !s.kicked) ? "" : !s.kicked && s.ago > 20 ? `<button class="btn ghost sm" type="button" data-p="unlock" title="Lets this student pick their name again on another device">Unlock name</button>` : s.kicked ? `<button class="btn ghost sm" type="button" data-p="allow">Let back in</button>` : `<button class="btn ghost sm" type="button" data-p="${s.paused ? "resume" : "pause"}">${s.paused ? "Let play" : "Pause"}</button><button class="btn ghost sm" type="button" data-p="remove">Remove</button>`;
       return `<tr class="click ${dim ? "dim" : ""}" data-id="${s.id}"><td><button class="name" type="button">${esc(s.name)}</button></td><td>${d}</td><td>${esc(levelText(s.lv))}${CKT.planText(s).length ? ` <span class="pill" title="${esc(CKT.planText(s).join("; "))}">Own plan</span>` : ""}</td>
         <td class="num">${s.n || ""}</td><td class="num">${s.n ? Math.round((s.ok / s.n) * 100) + "%" : ""}</td><td><span class="ticks">${s.recent.slice(0, 5).map(tick).join("")}</span>${hard ? ` <span class="pill warn">Finding it hard</span>` : ""}</td>
         <td class="num"><span class="btns" role="group" aria-label="${esc(s.name)}" style="flex-wrap:nowrap;justify-content:flex-end">${acts}</span></td></tr>`;

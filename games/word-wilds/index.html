@@ -6753,8 +6753,8 @@ function showTitle() {
     <div class="tcast" aria-hidden="true"><div>${creatureSVG(SPECIES.commakit)}</div><div class="lead">${creatureSVG(SPECIES.letterpup)}</div><div>${creatureSVG(SPECIES.verbit)}</div></div>
     <div class="tcard">
       <p class="tagline">Explore the Wilds, answer English questions to make friends with word creatures, and fill your Word Book.</p>
-      ${me ? `<button class="tplay" data-act="pickProfile" data-arg="${esc(me.id)}">▶ Continue as ${esc(me.name)}</button>
-      <div class="trow"><button class="tbtn2" data-act="play">👥 Switch player</button><button class="tbtn2 thaven" data-act="haven"><svg class="minisle" viewBox="-24 -24 48 54" aria-hidden="true"><ellipse cy="9" rx="21" ry="19" fill="#875D3C"/><circle r="20" fill="#A0714B" cy="4"/><circle r="20" fill="#8CD35F"/><path d="M0 0L0-20A20 20 0 0 1 17.3-10Z" fill="#F4D899"/><path d="M0 0L17.3-10A20 20 0 0 1 17.3 10Z" fill="#3F9A55"/><path d="M0 0L17.3 10A20 20 0 0 1 0 20Z" fill="#E8604C"/><path d="M0 0L-17.3 10A20 20 0 0 1-17.3-10Z" fill="#F0B86A"/><circle r="7" fill="#FFD86B"/></svg><span>Wildhaven<small>3D island</small></span></button></div>`
+      ${me ? `<button class="tplay" data-act="pickProfile" data-arg="${esc(me.id)}">▶ Continue as ${esc(window.CKG ? CKG.name : me.name)}</button>
+      <div class="trow">${window.CKG ? "" : `<button class="tbtn2" data-act="play">👥 Switch player</button>`}<button class="tbtn2 thaven" data-act="haven"><svg class="minisle" viewBox="-24 -24 48 54" aria-hidden="true"><ellipse cy="9" rx="21" ry="19" fill="#875D3C"/><circle r="20" fill="#A0714B" cy="4"/><circle r="20" fill="#8CD35F"/><path d="M0 0L0-20A20 20 0 0 1 17.3-10Z" fill="#F4D899"/><path d="M0 0L17.3-10A20 20 0 0 1 17.3 10Z" fill="#3F9A55"/><path d="M0 0L17.3 10A20 20 0 0 1 0 20Z" fill="#E8604C"/><path d="M0 0L-17.3 10A20 20 0 0 1-17.3-10Z" fill="#F0B86A"/><circle r="7" fill="#FFD86B"/></svg><span>Wildhaven<small>3D island</small></span></button></div>`
       : `<button class="tplay" data-act="play">▶ Play</button>`}
       <button class="tlink" data-act="how">How to play</button>
     </div>
@@ -9337,11 +9337,20 @@ function savedPing() {
   save = store.get(PKEY("save"), null); prog = store.get(PKEY("progress"), null) || freshProg();
 })();
 
+/* Camp Kanga Classroom: one player for each student, under the name on their class list */
+const classPlayer = () => profiles().find(p => p.id === activeId()) || profiles()[0];
+if (window.CKG && CKG.name && classPlayer()) {
+  const me = classPlayer();
+  if (me.name !== CKG.name) setProfiles(profiles().map(p => p.id === me.id ? Object.assign(p, { name: CKG.name }) : p));
+  if (activeId() !== me.id) store.set("activeProfile", me.id);
+}
+
 function trainerPreview(colour, size = 64) {
   const c = trainerCanvas("down", 0, colour, 3);
   return `<img class="tprev" src="${c.toDataURL()}" width="${size}" height="${size * 1.25}" alt="">`;
 }
 function showProfiles() {
+  if (window.CKG) return classPlayer() ? selectProfile(classPlayer().id) : showNewProfile();
   app.dataset.screen = "profiles"; setMusic("town");
   const list = profiles();
   app.innerHTML = `<h2 class="center">Who’s playing?</h2>
@@ -9354,17 +9363,17 @@ function showProfiles() {
 let NEWP = { colour: "blue" };
 function showNewProfile() {
   app.dataset.screen = "newprofile";
-  app.innerHTML = `<h2 class="center">New player</h2>
-    <div class="panel"><h3>What’s your name?</h3>
+  app.innerHTML = `<h2 class="center">${window.CKG ? `Hi ${esc(CKG.name)}!` : "New player"}</h2>
+    ${window.CKG ? "" : `<div class="panel"><h3>What’s your name?</h3>
       <input id="pname" class="tinput" maxlength="14" autocomplete="off" placeholder="Type your first name" aria-label="Your name">
-      <p class="hint">Just your first name is perfect.</p></div>
+      <p class="hint">Just your first name is perfect.</p></div>`}
     <div class="panel"><h3>Choose your colour</h3><div class="colours">${Object.keys(TRAINER_COLOURS).map(c => `<button class="cswatch ${c === NEWP.colour ? "on" : ""}" data-act="pickColour" data-arg="${c}" aria-label="${c}" aria-pressed="${c === NEWP.colour}">${trainerPreview(c, 48)}</button>`).join("")}</div></div>
-    <div class="row" style="justify-content:center"><button class="btn" data-act="createProfile">Let’s go!</button><button class="btn ghost" data-act="profiles">Back</button></div>
+    <div class="row" style="justify-content:center"><button class="btn" data-act="createProfile">Let’s go!</button><button class="btn ghost" data-act="${window.CKG ? "title" : "profiles"}">Back</button></div>
     <p class="tip" id="perr" aria-live="polite"></p>`;
   setTimeout(() => { const i = document.getElementById("pname"); if (i) i.focus(); }, 50);
 }
 function createProfile() {
-  const name = (document.getElementById("pname").value || "").trim().replace(/\s+/g, " ").slice(0, 14);
+  const name = window.CKG ? CKG.name : (document.getElementById("pname").value || "").trim().replace(/\s+/g, " ").slice(0, 14);
   if (!name) { document.getElementById("perr").textContent = "Please type your name first."; return; }
   const id = "p" + Date.now().toString(36) + rnd(99);
   setProfiles(profiles().concat({ id, name, colour: NEWP.colour }));
@@ -9411,6 +9420,8 @@ async function showSaveMenu() {
   clearInterval(zoneTimer);
   app.dataset.screen = "savemenu"; persist();
   const p = profiles().find(x => x.id === activeId()) || {};
+  // in the classroom the game is saved with the student, so there are no codes to copy and no players to swap
+  if (window.CKG) { app.innerHTML = topbar("explore") + `<h2 class="center">💾 Save</h2><div class="panel savepanel"><div class="saveok">✅</div><div><b>Your game saves by itself, ${esc(p.name || save.name)}.</b><p class="hint">It will be here next time, on any device you use to join your class.</p></div></div>${navbar("map")}`; return; }
   app.innerHTML = topbar("explore") + `<h2 class="center">💾 Save</h2>
     <div class="panel savepanel"><div class="saveok">✅</div><div><b>Your game saves by itself on this device.</b><p class="hint">Playing as ${esc(p.name || save.name || "Explorer")}. You can carry on next time from “Who’s playing?”.</p></div></div>
     <div class="panel"><h3>🔑 Save code</h3><p class="hint">Want to play on a different device? Copy this code and keep it somewhere safe, like your class page or an email to your teacher. Then choose “Load a save code” on the other device.</p>
@@ -9514,7 +9525,7 @@ Object.assign(ACT, {
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "joincode") joinRoom(e.target.value); });
 Object.assign(ACT, {
   play: () => showProfiles(), profiles: () => showProfiles(), pickProfile: id => selectProfile(id), newProfile: () => { NEWP = { colour: "blue" }; showNewProfile(); },
-  pickColour: (c) => { const nm = document.getElementById("pname").value; NEWP.colour = c; showNewProfile(); document.getElementById("pname").value = nm; },
+  pickColour: (c) => { const el = document.getElementById("pname"), nm = el && el.value; NEWP.colour = c; showNewProfile(); if (el) document.getElementById("pname").value = nm; },
   createProfile, saveMenu: () => showSaveMenu(), copyCode, dlSave, loadCode: () => showLoadCode(), checkCode, importCode: t => importCode(t), delProfile
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "pname") createProfile(); });

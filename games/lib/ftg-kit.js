@@ -94,7 +94,15 @@
   function create(cfg) {
     cfg = Object.assign({ kind: "race", maxPlayers: cfg.kind === "versus" ? 2 : 30, rank: "high", hostOptions: [] }, cfg);
     // Camp Kanga Classroom: the teacher is in charge, so no online rooms and no choosing your own level or subjects
-    try { if (window.parent !== window && window.parent.CKClass) { cfg.multiplayer = false; cfg.extraButtons = (cfg.extraButtons || []).filter((b) => !/level|subjects/i.test(b.label)); } } catch (e) {}
+    // and the questions can be from any subject, so the title screen doesn't name one
+    try {
+      if (window.parent !== window && window.parent.CKClass) {
+        cfg.multiplayer = false; cfg.extraButtons = (cfg.extraButtons || []).filter((b) => !/level|subjects/i.test(b.label));
+        const any = (s) => s && s.replace(/\ban? (English|HASS|maths) question/gi, "a question"), T = cfg.theme;
+        cfg.howTo = any(cfg.howTo);
+        if (T) cfg.theme = Object.assign({}, T, { learn: T.learn && Object.assign({}, T.learn, { text: any(T.learn.text) }), chips: () => ((typeof T.chips === "function" ? T.chips() : T.chips) || []).filter((c) => !/^(Maths|English|HASS) level$/i.test(c[1])) });
+      }
+    } catch (e) {}
     const me = rid();
     const kit = { online: false, isHost: false, me, players: [], opts: {}, seed: 0, started: false, cfg };
     let bus = null, code = "", progress = {}, startAt = 0, myDone = false, hostId = null, timer = null, endAt = 0;

@@ -61,8 +61,12 @@ create table if not exists public.players (
   secs int not null default 0,                     -- seconds spent playing
   joined_at timestamptz not null default now(),
   seen_at timestamptz not null default now(),
+  device text,                                     -- which device has this name: it stays locked to that device for the session
+  free boolean not null default false,             -- they left, or the teacher unlocked the name, so any device can take it
   primary key (session_id, student_id)
 );
+alter table public.players add column if not exists device text;
+alter table public.players add column if not exists free boolean not null default false;
 create index if not exists players_student on public.players (student_id);
 create table if not exists public.answers (
   id bigint generated always as identity primary key,
@@ -78,6 +82,23 @@ create table if not exists public.answers (
 );
 create index if not exists answers_class on public.answers (class_id, at);
 create index if not exists answers_student on public.answers (student_id, at);
+-- each student's progress in the games (coins, levels, best scores), so it follows them to any device. k and v are what a game would keep in the browser.
+create table if not exists public.saves (
+  student_id uuid not null references public.students (id) on delete cascade,
+  k text not null check (char_length(k) between 1 and 120),
+  v text not null check (char_length(v) <= 400000),
+  at timestamptz not null default now(),
+  primary key (student_id, k)
+);
+-- a teacher's own session templates, such as "Maths session"
+create table if not exists public.templates (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 40),
+  settings jsonb not null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists templates_name on public.templates (owner, lower(name));
 create table if not exists public.code_misses (ip text not null, at timestamptz not null default now());
 create index if not exists code_misses_ip on public.code_misses (ip, at);
 
@@ -88,7 +109,9 @@ alter table public.sessions    enable row level security;
 alter table public.players     enable row level security;
 alter table public.answers     enable row level security;
 alter table public.code_misses enable row level security;
-revoke all on public.staff, public.classes, public.students, public.sessions, public.players, public.answers, public.code_misses from anon, authenticated;
+alter table public.saves       enable row level security;
+alter table public.templates   enable row level security;
+revoke all on public.staff, public.classes, public.students, public.sessions, public.players, public.answers, public.code_misses, public.saves, public.templates from anon, authenticated;
 
 -- ---------- helpers (not callable from a browser) ----------
 create schema if not exists private;
@@ -213,6 +236,33 @@ begin
   delete from public.students where id = p_id;
 end $$;
 
+-- ---------- teacher: session templates (each teacher only ever sees their own) ----------
+create or replace function public.t_templates() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.need_staff();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'settings', settings) order by lower(name)) from public.templates where owner = auth.uid()), '[]'::jsonb);
+end $$;
+
+-- Saving with a name they already use replaces that template
+create or replace function public.t_template_save(p_name text, p_settings jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.need_staff();
+  if jsonb_typeof(p_settings) is distinct from 'object' or pg_column_size(p_settings) > 8000 then raise exception 'Those settings are too big'; end if;
+  if (select count(*) from public.templates where owner = auth.uid() and lower(name) <> lower(trim(p_name))) >= 30 then
+    raise exception 'You can keep up to 30 templates. Delete one first.'; end if;
+  insert into public.templates (owner, name, settings) values (auth.uid(), trim(p_name), p_settings)
+    on conflict (owner, lower(name)) do update set name = excluded.name, settings = excluded.settings;
+end $$;
+
+create or replace function public.t_template_delete(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.need_staff();
+  delete from public.templates where id = p_id and owner = auth.uid();
+end $$;
+
 -- ---------- teacher: running a session ----------
 create or replace function public.t_start(p_class uuid, p_settings jsonb, p_mins int) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -261,7 +311,8 @@ begin
   update public.players set
     paused = case p_action when 'pause' then true when 'resume' then false else paused end,
     kicked = case p_action when 'remove' then true when 'allow' then false else kicked end,
-    token  = case when p_action in ('remove', 'allow') then gen_random_uuid() else token end,
+    free   = case when p_action in ('allow', 'unlock') then true when p_action = 'remove' then false else free end,
+    token  = case when p_action in ('remove', 'allow', 'unlock') then gen_random_uuid() else token end,
     seen_at = case when p_action = 'allow' then now() - interval '1 hour' else seen_at end
   where session_id = p_session and student_id = p_student;
 end $$;
@@ -277,7 +328,7 @@ begin
     'class', (select name from public.classes where id = s.class_id), 'year', (select year from public.classes where id = s.class_id),
     'students', coalesce((select jsonb_agg(jsonb_build_object(
         'id', st.id, 'name', st.name, 'year', st.year, 'plan', st.plan, 'joined', p.joined_at is not null,
-        'ago', extract(epoch from now() - p.seen_at)::int, 'game', p.game, 'paused', coalesce(p.paused, false), 'kicked', coalesce(p.kicked, false), 'away', coalesce(p.away, false), 'secs', coalesce(p.secs, 0),
+        'ago', extract(epoch from now() - p.seen_at)::int, 'game', p.game, 'paused', coalesce(p.paused, false), 'kicked', coalesce(p.kicked, false), 'free', coalesce(p.free, false), 'away', coalesce(p.away, false), 'secs', coalesce(p.secs, 0),
         'n', coalesce(a.n, 0), 'ok', coalesce(a.ok, 0), 'lv', coalesce(a.lv, '{}'::jsonb),
         'recent', coalesce(r.recent, '[]'::jsonb)) order by lower(st.name))
       from public.students st
@@ -328,8 +379,16 @@ language sql stable set search_path = '' as $$
   from (select nullif(current_setting('request.headers', true), '')::jsonb h) x;
 $$;
 
+-- Is this name locked for this device? (A row with no device tag comes from an older copy of the student page, which only held a name while it was open.)
+create or replace function private.locked(p public.players, p_device text) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce(p.kicked or (not p.free and case when p.device is null then p.seen_at > now() - interval '20 seconds' else p.device is distinct from left(p_device, 60) end), false);
+$$;
+
 -- Look up a code. Wrong guesses are limited so nobody can hunt for a live code.
-create or replace function public.s_find(p_code text) returns jsonb
+-- p_device is a random tag the device made for itself. A name is locked to the device that took it until they leave or the teacher unlocks it.
+drop function if exists public.s_find(text);
+create or replace function public.s_find(p_code text, p_device text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s public.sessions; me text := coalesce(private.ip(), 'unknown');
 begin
@@ -343,11 +402,12 @@ begin
   end if;
   return jsonb_build_object('class', (select name from public.classes where id = s.class_id),
     'students', coalesce((select jsonb_agg(jsonb_build_object('id', st.id, 'name', st.name,
-        'taken', coalesce(p.kicked or p.seen_at > now() - interval '20 seconds', false)) order by lower(st.name))
+        'taken', private.locked(p, p_device)) order by lower(st.name))
       from public.students st left join public.players p on p.student_id = st.id and p.session_id = s.id where st.class_id = s.class_id), '[]'::jsonb));
 end $$;
 
-create or replace function public.s_join(p_code text, p_student uuid) returns jsonb
+drop function if exists public.s_join(text, uuid);
+create or replace function public.s_join(p_code text, p_student uuid, p_device text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s public.sessions; p public.players; st public.students; t uuid;
 begin
@@ -356,10 +416,14 @@ begin
   if s.id is null or st.id is null then return jsonb_build_object('error', 'That session isn''t open any more.'); end if;
   select * into p from public.players where session_id = s.id and student_id = p_student for update;
   if p.kicked then return jsonb_build_object('error', 'Your teacher has closed this name for now. Please talk to your teacher.'); end if;
-  if p.seen_at > now() - interval '20 seconds' then return jsonb_build_object('error', 'Someone is already playing as ' || st.name || '. If that''s your name, tell your teacher.'); end if;
-  insert into public.players (session_id, student_id) values (s.id, p_student)
-    on conflict (session_id, student_id) do update set token = gen_random_uuid(), seen_at = now(), game = null, away = false
+  if private.locked(p, p_device) then return jsonb_build_object('error', 'Someone is already playing as ' || st.name || '. If that''s your name, tell your teacher.'); end if;
+  -- one device, one student: a name this device had before is free again
+  update public.players set free = true, token = gen_random_uuid() where session_id = s.id and student_id <> p_student and device = left(p_device, 60);
+  insert into public.players (session_id, student_id, device) values (s.id, p_student, left(p_device, 60))
+    on conflict (session_id, student_id) do update set token = gen_random_uuid(), seen_at = now(), game = null, away = false, free = false, device = excluded.device
+      where not private.locked(players, excluded.device) -- if two devices ask at the same moment, only the first gets the name
     returning token into t;
+  if t is null then return jsonb_build_object('error', 'Someone is already playing as ' || st.name || '. If that''s your name, tell your teacher.'); end if;
   return jsonb_build_object('token', t, 'name', st.name);
 end $$;
 
@@ -406,8 +470,35 @@ end $$;
 
 create or replace function public.s_leave(p_token uuid) returns void
 language sql security definer set search_path = '' as $$
-  update public.players set seen_at = now() - interval '1 hour', game = null, token = gen_random_uuid() where token = p_token;
+  update public.players set seen_at = now() - interval '1 hour', game = null, free = true, token = gen_random_uuid() where token = p_token;
 $$;
+
+-- The student's saved game progress. A token still works for a few minutes after the session ends, so the last save isn't lost.
+create or replace function private.saver(p_token uuid) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select p.student_id from public.players p join public.sessions s on s.id = p.session_id
+    where p.token = p_token and not p.kicked and s.started_at > now() - interval '11 hours'
+      and coalesce(s.ended_at, s.ends_at, now()) > now() - interval '5 minutes' and coalesce(s.ends_at, now()) > now() - interval '5 minutes';
+$$;
+create or replace function public.s_saves(p_token uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from public.saves where student_id = private.saver(p_token);
+$$;
+
+-- p: { key: "new value", or null to delete it }. Gives false when there's nothing to save to, or it's far bigger than any game needs.
+create or replace function public.s_save(p_token uuid, p jsonb) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare st uuid := private.saver(p_token);
+begin
+  if st is null or jsonb_typeof(p) is distinct from 'object' then return false; end if;
+  if exists (select 1 from jsonb_each_text(p) e where char_length(e.key) not between 1 and 120 or char_length(e.value) > 400000) then return false; end if;
+  if (select count(*) + coalesce(sum(char_length(v)), 0) / 10000 from public.saves where student_id = st and not p ? k)
+     + (select count(*) + coalesce(sum(char_length(e.value)), 0) / 10000 from jsonb_each_text(p) e where e.value is not null) > 300 then return false; end if;
+  delete from public.saves where student_id = st and k in (select e.key from jsonb_each_text(p) e where e.value is null);
+  insert into public.saves (student_id, k, v) select st, e.key, e.value from jsonb_each_text(p) e where e.value is not null
+    on conflict (student_id, k) do update set v = excluded.v, at = now();
+  return true;
+end $$;
 
 -- ---------- who can call what ----------
 revoke all on schema private from public, anon, authenticated;

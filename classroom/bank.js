@@ -1,5 +1,5 @@
 /* Every topic and skill a teacher can choose, and how a question is picked from them.
-   Load after shared.js, games/lib/ftg-maths.js, ftg-english.js, ftg-hass.js, bank-more.js, bank-maths.js and bank-english.js.
+   Load after shared.js, games/lib/ftg-maths.js, ftg-english.js, ftg-hass.js and the other bank files.
 
    A choice is saved as a key: "Multiplication" is the whole topic, "Multiplication: 7 times table" is one skill in it.
    A skill asked outside its levels (a Year 1 student given the 7 times table) uses the closest level it has.
@@ -64,9 +64,11 @@ window.CKBank = (function () {
 
   /* ---------- the tree ---------- */
   const make = (o) => Object.entries(o).map(([name, skills]) => ({ name, skills: skills.map(([n, lo, hi, go]) => ({ name: n, lo, hi, go })) }));
+  for (const t in CKB.hass) HASS[t] = (HASS[t] || []).concat(CKB.hass[t]);
   const TREE = { maths: make(CKB.maths), english: make(CKB.english), hass: make(HASS) };
-  for (const s of ["science", "tech", "health", "arts"]) TREE[s] = Object.keys(loose[s]).sort().map((name) => ({ name, skills: [] }));
-  TREE.languages = ["Noongar", ...Object.keys(VOCAB)].map((name) => ({ name, skills: [], extra: VOCAB[name] && vocab(name) }));
+  for (const s of ["science", "tech", "health", "arts"]) TREE[s] = make(Object.assign(Object.fromEntries(Object.keys(loose[s]).sort().map((t) => [t, []])), CKB[s]));
+  TREE.languages = make(Object.fromEntries(["Noongar", ...Object.keys(VOCAB)].map((t) => [t, CKB.languages[t] || []])));
+  TREE.languages.forEach((t) => { if (VOCAB[t.name]) t.extra = vocab(t.name); });
 
   // which of the games' own question makers (games/lib) belong to each topic, worked out once by trying them
   const owned = {};

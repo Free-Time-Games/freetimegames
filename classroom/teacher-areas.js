@@ -11,25 +11,29 @@
   // resolves to the new list of keys ([] means everything), or null if they cancel
   const pickAreas = (subject, start, year = 4, who = "") => new Promise((res) => {
     let keys = (start || []).filter((k) => CKBank.find(subject, k)), out = null, find = "", samples = false; const open = new Set(keys.filter((k) => k.includes(": ")).map((k) => k.split(": ")[0]));
-    const name = SUBJECTS[subject], tree = CKBank.TREE[subject];
+    const name = SUBJECTS[subject], tree = CKBank.TREE[subject], terms = CKPlan.TERMS.filter((t) => CKPlan.areas(subject, year, [t]).length); let term = 0; // the school planning term being shown, 0 is all
+    const inTerms = (k) => { const l = CKPlan.termsOf(subject, year, k); return l.length ? `<em>${l.length === 1 ? "Term" : "Terms"} ${l.join(", ").replace(/, (\d)$/, " and $1")}</em>` : ""; };
     const d = dialog(`<h2>${who ? `${esc(who)}: ` : ""}Which parts of ${name}?</h2><p class="lead" style="margin-bottom:14px">Tap a whole topic, or open it and pick exact skills. Pick as many as you like.</p>
       <input type="text" id="af" placeholder="Find a topic or skill, such as ${{ maths: "7 times table", english: "silent letters" }[subject] || tree[0].name.toLowerCase()}" aria-label="Find a topic or skill" autocomplete="off">
-      <div id="as"></div><div class="areas" id="al"></div>
+      ${terms.length ? `<div class="termrow"><span>School planning for Year ${year}</span><div class="opts" id="at"></div></div>` : ""}<div id="as"></div><div class="areas" id="al"></div>
       <div class="pickbar"><p id="ap" role="status"></p><span class="btns"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="ok">Done</button></span></div>`);
     d.classList.add("wide"); const q = (s) => d.querySelector(s);
     const has = (t, s) => keys.includes(s ? `${t.name}: ${s.name}` : t.name);
     function draw() {
       const words = find.toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((w) => w && !["the", "and", "of", "to"].includes(w)).map((w) => w.replace(/(tables|table|s)$/, (m) => (m === "s" ? "" : "table")));
       const hit = (t) => words.every((w) => t.toLowerCase().includes(w));
+      const plan = term ? CKPlan.areas(subject, year, [term]) : null, left = plan ? plan.filter((k) => !keys.includes(k)) : [];
+      if (q("#at")) q("#at").innerHTML = [0, ...terms].map((t) => `<button type="button" class="opt" data-f="${t}" aria-pressed="${t === term}">${t ? `Term ${t}${t === CKPlan.now() ? " (now)" : ""}` : "Show everything"}</button>`).join("") + (term ? `<p class="hint">${esc(CKPlan.about(subject, year, term))}. <button type="button" class="link" data-all>${left.length ? `Pick all of Term ${term}` : `Unpick Term ${term}`}</button></p>` : "");
       const rows = tree.map((t) => {
-        const all = hit(t.name), sk = words.length && !all ? t.skills.filter((s) => hit(t.name + " " + s.name)) : t.skills; if (words.length && !all && !sk.length) return "";
-        const on = has(t), some = t.skills.filter((s) => has(t, s)).length, show = t.skills.length && (open.has(t.name) || (words.length && !all));
+        const inPlan = (s) => !plan || plan.includes(t.name) || plan.includes(`${t.name}: ${s.name}`); if (plan && !plan.includes(t.name) && !t.skills.some(inPlan)) return "";
+        const all = hit(t.name), sk = (words.length && !all ? t.skills.filter((s) => hit(t.name + " " + s.name)) : t.skills).filter(inPlan); if (words.length && !all && !sk.length) return "";
+        const on = has(t), some = t.skills.filter((s) => has(t, s)).length, show = t.skills.length && (plan || open.has(t.name) || (words.length && !all));
         return `<div class="area ${on || some ? "on" : ""}"><div class="arow"><button type="button" class="opt" data-t="${esc(t.name)}" aria-pressed="${on}">${esc(t.name)}${on ? `<small>The whole topic</small>` : some ? `<small>${plural(some, "skill")} chosen</small>` : ""}</button>
-          ${t.skills.length && !words.length ? `<button type="button" class="link" data-o="${esc(t.name)}" aria-expanded="${!!show}">${show ? "Hide skills" : `Pick from ${plural(t.skills.length, "skill")}`}</button>` : ""}</div>
-          ${show ? `<div class="opts skills">${sk.map((s) => `<button type="button" class="opt" data-s="${esc(t.name + ": " + s.name)}" aria-pressed="${has(t, s)}">${esc(s.name)}<small>${span(s)}</small></button>`).join("")}</div>` : ""}</div>`;
+          ${t.skills.length && !words.length && !plan ? `<button type="button" class="link" data-o="${esc(t.name)}" aria-expanded="${!!show}">${show ? "Hide skills" : `Pick from ${plural(t.skills.length, "skill")}`}</button>` : ""}</div>
+          ${show ? `<div class="opts skills">${sk.map((s) => `<button type="button" class="opt" data-s="${esc(t.name + ": " + s.name)}" aria-pressed="${has(t, s)}">${esc(s.name)}<small>${span(s)}${plan ? "" : inTerms(`${t.name}: ${s.name}`)}</small></button>`).join("")}</div>` : ""}</div>`;
       }).join("");
       q("#al").innerHTML = rows || `<p class="note">Nothing matches "${esc(find)}". Try one word, such as "fractions".</p>`;
-      q("#ap").innerHTML = keys.length ? `<b>Only:</b> ${esc(areaText(keys))} <button type="button" class="link" id="ac">Clear</button> <button type="button" class="link" id="asb">${samples ? "Hide" : "See"} sample questions</button>` : `<b>Everything in ${name}</b>, until you pick something.`;
+      q("#ap").innerHTML = keys.length ? `<b>${keys.length > 4 ? `${keys.length} areas:` : "Only:"}</b> ${esc(areaText(keys.length > 4 ? keys.slice(0, 3) : keys))}${keys.length > 4 ? ` and ${keys.length - 3} more.` : ""} <button type="button" class="link" id="ac">Clear</button> <button type="button" class="link" id="asb">${samples ? "Hide" : "See"} sample questions</button>` : `<b>Everything in ${name}</b>, until you pick something.`;
       if (q("#ac")) { q("#ac").onclick = () => { keys = []; samples = false; draw(); }; q("#asb").onclick = () => { samples = !samples; draw(); if (samples) q("#as").scrollIntoView({ block: "center" }); }; }
       q("#as").innerHTML = samples && keys.length ? samplesHTML(subject, keys, year) : "";
     }
@@ -39,6 +43,11 @@
       if (o) keep(`[data-o="${CSS.escape(o)}"]`, () => (open.has(o) ? open.delete(o) : open.add(o)));
       if (t) keep(`[data-t="${CSS.escape(t)}"]`, () => { const on = keys.includes(t); keys = keys.filter((k) => k !== t && !k.startsWith(t + ": ")); if (!on) keys.push(t); });
       if (s) keep(`[data-s="${CSS.escape(s)}"]`, () => { const topic = s.split(": ")[0]; keys = keys.includes(s) ? keys.filter((k) => k !== s) : keys.filter((k) => k !== topic).concat(s); open.add(topic); });
+    };
+    if (q("#at")) q("#at").onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.f) return keep(`[data-f="${b.dataset.f}"]`, () => (term = +b.dataset.f));
+      keep("[data-all]", () => { const l = CKPlan.areas(subject, year, [term]), all = l.every((k) => keys.includes(k)), topics = l.map((k) => k.split(": ")[0]); keys = keys.filter((k) => !l.includes(k) && !topics.includes(k)).concat(all ? [] : l); });
     };
     q("#af").oninput = (e) => { find = e.target.value; draw(); };
     q("#af").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
@@ -51,7 +60,8 @@
   }
 
   /* ---------- a row for each subject: its areas, with a button to choose them (used by the session form and the student dialog) ---------- */
-  const chips = (subject, keys) => (keys && keys.length ? keys.map((k) => `<button type="button" class="chip" data-rm="${esc(k)}" data-sub="${subject}" aria-label="Remove ${esc(short(k))}">${esc(short(k))}${k.includes(": ") ? "" : ` <small>whole topic</small>`}<i aria-hidden="true">×</i></button>`).join("") : "");
+  const FEW = 6; // a whole term can be a long list, so the rest are one tap away
+  const chips = (subject, keys) => (keys && keys.length ? keys.slice(0, keys.length > FEW + 1 ? FEW : keys.length).map((k) => `<button type="button" class="chip" data-rm="${esc(k)}" data-sub="${subject}" aria-label="Remove ${esc(short(k))}">${esc(short(k))}${k.includes(": ") ? "" : ` <small>whole topic</small>`}<i aria-hidden="true">×</i></button>`).join("") + (keys.length > FEW + 1 ? `<button type="button" class="link" data-k="pick" data-v="${subject}" data-pick="${subject}">and ${keys.length - FEW} more</button>` : "") : "");
 
   /* ---------- what's different about a student, in a few words ---------- */
   const clean = (plan) => { const o = {}; for (const s of SUBS) { const p = (plan || {})[s] || {}, r = {}; if (p.year) r.year = p.year; if (p.focus && p.focus.length) r.focus = p.focus; if (Object.keys(r).length) o[s] = r; } return o; };

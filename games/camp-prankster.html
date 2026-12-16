@@ -2854,7 +2854,7 @@ function wireWardrobe(root) {
   draw();
 }
 function openWardrobe(after) {
-  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🎩 Wardrobe</h2>${wardrobeHTML()}<p class="sub" style="margin-top:12px">Online, you'll get this colour if nobody else has it.</p><div class="row2"><button class="btn gold big">Done</button></div>`;
+  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>🎩 Wardrobe</h2>${wardrobeHTML()}${window.CKG ? "" : `<p class="sub" style="margin-top:12px">Online, you'll get this colour if nobody else has it.</p>`}<div class="row2"><button class="btn gold big">Done</button></div>`;
   wireWardrobe($("setupCard")); $("setupOv").classList.remove("hide");
   const close = () => { $("setupOv").classList.add("hide"); if (typeof after === "function") after(); };
   $("setupCard").querySelector(".xbtn").onclick = close; $("setupCard").querySelector(".btn.gold").onclick = close;
@@ -2902,7 +2902,8 @@ function openSoloRules() {
 function resetToTitle() { S.phase = "title"; H = null; S.players.clear(); S.meeting = null; closeAllPanels(); showHUD(false); hideCine(); $("meet").classList.add("hide"); }
 function startSolo(o) {
   S.online = false; S.isHost = true; S.me = "me"; S.hostId = "me"; S.net = "solo";
-  hostSetup([{ id: "me", name: store.get("ftg.name") || "You" }], Object.assign({}, STANDARD_RULES, o));
+  // in Camp Kanga Classroom everyone plays under the name on the class list
+  hostSetup([{ id: "me", name: (window.CKG && CKG.name) || store.get("ftg.name") || "You" }], Object.assign({}, STANDARD_RULES, o));
 }
 function startOnline(ctx) {
   S.online = true; S.isHost = ctx.isHost; S.me = ctx.me; S.hostId = ctx.players[0].id; S.net = kit.net || "peerjs";
@@ -3007,7 +3008,7 @@ const THEME = (() => {
     logo: [["#ffd8a8", "#ff9a3c", "#d9480f"], ["#d0f0c0", "#69c56b", "#2b8a3e"], ["#fff3bf", "#ffd43b", "#e67700"]],
     art,
     learn: { icon: "🔎", title: "Find the clues", text: "Do brain chores (maths, spelling, directions), look for evidence and talk it over at the campfire before everyone votes." },
-    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["👥", "Players", "4–12 online, or bots"], ["🎂", "Years", "2–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Drag to move" : "WASD or arrows"]]; }
+    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["👥", "Players", window.CKG ? "You and camp bots" : "4–12 online, or bots"], ["🎂", "Years", "2–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Drag to move" : "WASD or arrows"]]; }
   };
 })();
 /* /THEME-JS */
