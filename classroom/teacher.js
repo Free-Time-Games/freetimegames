@@ -7,6 +7,8 @@ window.CKT = (function () {
   const time = (t) => new Date(t).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
   const mins = (s) => (s < 60 ? `${Math.round(s)} sec` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} hours`);
   const YEARS = [1, 2, 3, 4, 5, 6], pages = {}, onLeave = [];
+  const listed = (a, and = "and") => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} ${and} ${a[a.length - 1]}`);
+  const yearsText = (ys) => `Year${ys.length > 1 ? "s" : ""} ${listed(ys)}`; // [3, 4] is "Years 3 and 4"
   let client = null, user = null, view = 0;
 
   let toastT = 0;
@@ -80,5 +82,5 @@ window.CKT = (function () {
     }
   }
 
-  return { $, app, go, plural, day, time, mins, YEARS, pages, onLeave, toast, attempt, done, dialog, sure, route, boot };
+  return { $, app, go, plural, day, time, mins, YEARS, listed, yearsText, pages, onLeave, toast, attempt, done, dialog, sure, route, boot };
 })();
