@@ -10,12 +10,14 @@
 --
 -- To let a teacher in: create their login in Authentication > Users, then run
 --   insert into public.staff (email, name) values ('their.email@school', 'Their Name');
+-- Add new_password = true to that line to have them choose their own password the first time they sign in.
 
 -- ---------- tables ----------
 create table if not exists public.staff (
   email text primary key check (email = lower(email)),
   name  text not null default ''
 );
+alter table public.staff add column if not exists new_password boolean not null default false; -- a login made for them: they choose their own password when they first sign in
 create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users (id),
@@ -130,6 +132,7 @@ create or replace function private.need_staff() returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not private.is_staff() then raise exception 'This login is not on the staff list yet' using errcode = '42501'; end if;
+  if (select new_password from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))) then raise exception 'Choose your own password first. Sign out and sign in again.' using errcode = '42501'; end if;
 end $$;
 -- A class can be opened by the teacher who made it, or by any staff member once it's shared
 create or replace function private.need_class(p uuid) returns void
@@ -170,7 +173,13 @@ $$;
 create or replace function public.t_me() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('staff', private.is_staff(),
-    'name', (select name from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))));
+    'name', (select name from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))),
+    'new_password', coalesce((select new_password from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))), false));
+$$;
+-- called once the teacher has chosen their own password
+create or replace function public.t_password_done() returns boolean
+language sql security definer set search_path = '' as $$
+  update public.staff set new_password = false where email = lower(coalesce(auth.jwt() ->> 'email', '')) returning true;
 $$;
 
 create or replace function public.t_classes() returns jsonb
@@ -179,6 +188,7 @@ begin
   perform private.need_staff();
   return coalesce((select jsonb_agg(x order by x ->> 'name') from (
     select jsonb_build_object('id', c.id, 'name', c.name, 'year', c.year, 'years', coalesce(c.years, array[c.year]), 'shared', c.shared, 'mine', c.owner = auth.uid(),
+      'teacher', (select st.name from auth.users u join public.staff st on st.email = lower(u.email) where u.id = c.owner),
       'students', (select count(*) from public.students s where s.class_id = c.id),
       'last', (select max(started_at) from public.sessions s where s.class_id = c.id or c.id = any(s.class_ids)),
       'live', l.id, 'open', coalesce(l.open, true), 'with', case when l.open then private.names(array_remove(l.class_ids, c.id)) end) x

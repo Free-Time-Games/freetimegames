@@ -2,14 +2,20 @@
 (function () {
   const { esc, call } = CK, { $, app, go, plural, day, YEARS, listed, yearName, yearsText, pages, toast, attempt, done, sure, route } = CKT;
 
+  // each teacher sees their own classes. "Show all classes" adds everyone else's, and stays on until the tab is closed
+  const SHOWALL = "ckc.allclasses", keep = (on) => { try { on ? sessionStorage.setItem(SHOWALL, "1") : sessionStorage.removeItem(SHOWALL); } catch (e) {} };
+  const showAll = () => { try { return sessionStorage.getItem(SHOWALL) === "1"; } catch (e) { return false; } };
   pages.home = async (still) => {
-    const list = await call("t_classes"); if (!still()) return;
+    const every = await call("t_classes"); if (!still()) return;
+    const others = every.some((c) => !c.mine), all = others && showAll(), list = all ? every : every.filter((c) => c.mine);
     const ready = (c) => c.students && !c.live;
-    app.innerHTML = `<div class="titlebar"><div><h1>My classes</h1><p class="lead">Start a session to give students a code. They can only play while it's running.</p></div><div class="btns">${list.filter(ready).length > 1 ? `<button class="btn ghost sm" type="button" id="multi">Select multiple classes</button>` : ""}<a class="btn" href="#/edit/new">Add a class</a></div></div>` +
+    app.innerHTML = `<div class="titlebar"><div><h1>My classes</h1><p class="lead">Start a session to give students a code. They can only play while it's running.</p></div><div class="btns">${others ? `<label class="check showall"><input type="checkbox" id="all" ${all ? "checked" : ""}><span>Show all classes</span></label>` : ""}${list.filter(ready).length > 1 ? `<button class="btn ghost sm" type="button" id="multi">Select multiple classes</button>` : ""}<a class="btn" href="#/edit/new">Add a class</a></div></div>` +
       (list.length ? `<div class="cards">${list.map((c) => `<section class="card ${c.live ? "live" : ""}"><div class="rowhead"><h2>${esc(c.name)}</h2>${c.live ? `<span class="pill live">Running now</span>` : ""}</div>
-        <p>${yearsText(c.years)}, ${plural(c.students, "student")}${c.mine ? "" : ", shared with you"}</p>${c.with ? `<p>Together with ${esc(c.with)}</p>` : ""}<p>${c.last ? `Last session ${day(c.last)}` : "No sessions yet"}</p>
+        <p>${yearsText(c.years)}, ${plural(c.students, "student")}</p>${c.mine ? "" : `<p>${c.teacher ? "Teacher: " + esc(c.teacher) : "Another teacher's class"}</p>`}${c.with ? `<p>Together with ${esc(c.with)}</p>` : ""}<p>${c.last ? `Last session ${day(c.last)}` : "No sessions yet"}</p>
         <div class="btns">${c.live ? (c.open === false ? `<p>Another teacher is running a session with this class.</p>` : `<a class="btn leaf" href="#/live/${c.live}">Open session</a>`) : c.students ? `<a class="btn" href="#/start/${c.id}">Start session</a>` : `<a class="btn" href="#/edit/${c.id}">Add students</a>`}${!c.live && c.students ? `<button class="btn ghost sm" type="button" data-quick="${c.id}" title="Every subject and every game, with questions at each student's own level">Quick start</button>` : ""}<a class="btn ghost sm" href="#/report/${c.id}">Reports</a><a class="btn ghost sm" href="#/edit/${c.id}">Edit</a></div></section>`).join("")}</div>`
+      : others ? `<div class="empty"><h2>You don't have a class of your own</h2><p>Tick <b>Show all classes</b> to see every class in the school, or add a class of your own.</p><a class="btn" href="#/edit/new">Add a class</a></div>`
       : `<div class="empty"><h2>Add your first class</h2><p>Type or paste your students' names once. After that, starting a session takes a few seconds.</p><a class="btn" href="#/edit/new">Add a class</a></div>`);
+    if ($("all")) $("all").onchange = (e) => { keep(e.target.checked); route(); };
     if ($("multi")) $("multi").onclick = () => choose(list, ready);
     app.querySelectorAll("[data-quick]").forEach((b) => (b.onclick = async () => { b.disabled = true; const id = await attempt(() => CKT.quickStart(b.dataset.quick)); b.disabled = false; if (id) go("#/live/" + id); }));
   };
@@ -46,7 +52,7 @@
   const addNames = async (id, groups) => { for (const g of groups) await call("t_students_add", { p_class: id, p_names: g.names, p_year: g.year }); };
 
   pages.edit = async (still, id) => {
-    const isNew = id === "new", c = isNew ? { name: "", years: [], shared: false, mine: true, students: [] } : await call("t_class", { p_id: id }); if (!still()) return;
+    const isNew = id === "new", c = isNew ? { name: "", years: [], shared: true, mine: true, students: [] } : await call("t_class", { p_id: id }); if (!still()) return;
     let ys = c.years.slice(); const split = c.years.length > 1;
     const details = `<form class="step form" id="cf"><div class="field"><label for="cn">Class name</label><input type="text" id="cn" maxlength="60" required placeholder="Room 12" value="${esc(c.name)}"></div>
       <div class="field"><span class="lab">Year levels</span><div class="opts" id="yr">${yearBtns(ys)}</div><small>Tap every year level in this class. For a Year 3 and 4 room, tap both.</small><p class="err" id="yerr" role="alert"></p></div>

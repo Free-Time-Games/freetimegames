@@ -28,16 +28,16 @@
   for (const [cid, c] of Object.entries(SAMPLE)) c.kids.forEach((k, i) => (profile[cid + "-" + i] = { cid, lv: { maths: [k[1], k[2]], english: [k[3], k[4]], hass: [k[5], k[6]] }, hard: k[7] || [], year: k[8] || (cid === "c1" ? (OLDER.includes(k[0]) ? 4 : 3) : cid === "c3" ? (PREP.includes(k[0]) ? 0 : 1) : null), rush: !!k[9] }));
 
   function fresh() {
-    const D = { ver: 2, classes: [], students: [], sessions: [], players: [], answers: [], bots: {}, saves: {}, templates: [], next: 1 };
+    const D = { ver: 3, classes: [], students: [], sessions: [], players: [], answers: [], bots: {}, saves: {}, templates: [], next: 1 };
     // two made-up session templates, so there's something to tap
     D.templates.push({ id: "t1", name: "Monday times tables", settings: { subjects: ["maths"], focus: { maths: ["Multiplication"] }, mode: "adaptive", year: null, games: CK.suggest({ subjects: ["maths"] }), mins: 15, term: 0 } }, { id: "t2", name: "Literacy block", settings: { subjects: ["english"], focus: { english: ["Spelling", "Word types"] }, mode: "adaptive", year: null, games: CK.suggest({ subjects: ["english"] }), mins: 20, term: 0 } });
     for (const [cid, c] of Object.entries(SAMPLE)) {
-      D.classes.push({ id: cid, name: c.name, year: c.year, years: c.years, shared: cid === "c1", last_settings: null });
+      D.classes.push({ id: cid, name: c.name, year: c.year, years: c.years, shared: cid !== "c3", last_settings: null });
       c.kids.forEach((k, i) => { const p = profile[cid + "-" + i]; D.students.push({ id: cid + "-" + i, class_id: cid, name: k[0], year: p.year, plan: (cid === "c1" && PLANS[k[0]]) || {}, levels: Object.fromEntries(Object.entries(p.lv).map(([s, v]) => [s, { rate: v[0] + v[1], n: 90 }])) }); });
     }
     return D;
   }
-  const load = () => { try { const D = JSON.parse(localStorage.getItem(KEY)); return D && D.ver === 2 ? D : fresh(); } /* a demo from an older version starts again */ catch (e) { return fresh(); } };
+  const load = () => { try { const D = JSON.parse(localStorage.getItem(KEY)); return D && D.ver === 3 ? D : fresh(); } /* a demo from an older version starts again */ catch (e) { return fresh(); } };
   const save = (D) => localStorage.setItem(KEY, JSON.stringify(D));
   const uid = (D, p) => p + D.next++ + Math.random().toString(36).slice(2, 6);
 
@@ -118,9 +118,9 @@
 
   const F = {
     t_me: () => ({ staff: true, name: "Demo teacher" }),
-    t_classes: (D) => D.classes.map((c) => ({ id: c.id, name: c.name, year: c.year, years: c.years, shared: c.shared, mine: true, students: D.students.filter((s) => s.class_id === c.id).length,
+    t_classes: (D) => D.classes.map((c) => ({ id: c.id, name: c.name, year: c.year, years: c.years, shared: c.shared, mine: c.id !== "c2", teacher: c.id === "c2" ? "Alex M (sample)" : "", students: D.students.filter((s) => s.class_id === c.id).length,
       last: [...history().sessions, ...D.sessions].filter((s) => inSes(s, c.id)).map((s) => s.started).sort((a, b) => b - a).map(iso)[0] || null, open: true, ...((s) => ({ live: s ? s.id : null, with: s && s.class_ids ? names(classesIn(D, s).filter((x) => x !== c)) : null }))(D.sessions.find((s) => inSes(s, c.id) && live(s))) })).sort(byName),
-    t_class: (D, { p_id }) => { const c = D.classes.find((x) => x.id === p_id) || fail("That class was not found"); return Object.assign({ mine: true }, c, { students: D.students.filter((s) => s.class_id === p_id).map(({ id, name, year, plan }) => ({ id, name, year, plan: plan || {} })).sort(byName) }); },
+    t_class: (D, { p_id }) => { const c = D.classes.find((x) => x.id === p_id) || fail("That class was not found"); return Object.assign({ mine: c.id !== "c2" }, c, { students: D.students.filter((s) => s.class_id === p_id).map(({ id, name, year, plan }) => ({ id, name, year, plan: plan || {} })).sort(byName) }); },
     t_class_save: (D, a) => { let c = D.classes.find((x) => x.id === a.p_id); if (!c) D.classes.push((c = { id: uid(D, "c"), last_settings: null })); const was = c.years || [], years = (a.p_years || [a.p_year]).slice().sort(); if (was.length === 1 && years.length > 1) D.students.forEach((s) => s.class_id === c.id && s.year == null && years.includes(was[0]) && (s.year = was[0])); if (was.length > 1 && years.length === 1) D.students.forEach((s) => s.class_id === c.id && s.year === years[0] && (s.year = null)); Object.assign(c, { name: a.p_name.trim(), year: years[0], years, shared: a.p_shared }); return c.id; },
     t_class_delete: (D, { p_id }) => { D.sessions.forEach((s) => { if (s.class_ids && s.class_ids.length > 1 && inSes(s, p_id)) { s.class_ids = s.class_ids.filter((x) => x !== p_id); s.class_id = s.class_ids[0]; } }); for (const k of ["students", "sessions", "answers"]) D[k] = D[k].filter((x) => x.class_id !== p_id); D.classes = D.classes.filter((c) => c.id !== p_id); },
     t_students_add: (D, { p_class, p_names, p_year }) => { for (let n of p_names) { n = n.trim().slice(0, 40); if (n && !D.students.some((s) => s.class_id === p_class && s.name.toLowerCase() === n.toLowerCase())) D.students.push({ id: uid(D, "s"), class_id: p_class, name: n, year: p_year ?? null, plan: {}, levels: {} }); } },

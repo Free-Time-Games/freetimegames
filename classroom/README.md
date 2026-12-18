@@ -20,6 +20,11 @@ It sits beside the public site and isn't linked from it.
 
 The demo only works within one browser. To join from a real iPad, use a staff login.
 
+## My classes
+
+- Each teacher sees their own classes. **Show all classes** adds every class other staff have shared, with the teacher's name on each. It starts off unticked, and stays as it was until that browser tab is closed.
+- New classes are shared with other staff unless the teacher unticks **Let other staff use this class**.
+
 ## Starting a session quickly
 
 - **Quick start** on a class card opens a session straight away: every subject, every game, each student at their own level, with no time limit (the teacher ends it). It does not replace the choices saved from the last normal session.
@@ -58,7 +63,8 @@ The database is its own Supabase project, "Camp Kanga Classroom", in Sydney. It 
 
 1. In that project, open **Authentication > Users > Add user**. Enter their email and a password, and tick **Auto Confirm User**.
 2. Open **SQL Editor** and run this with their details (email in lower case):
-   `insert into public.staff (email, name) values ('their.email@example.com', 'Their Name');`
+   `insert into public.staff (email, name, new_password) values ('their.email@example.com', 'Their Name', true);`
+   With `new_password` set to true, they choose their own password the first time they sign in, and can't do anything else until they have.
 3. Once only: under **Authentication > Sign In / Providers**, turn off **Allow new users to sign up**.
 
 To take access away: `delete from public.staff where email = 'their.email@example.com';`
