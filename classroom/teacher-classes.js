@@ -2,11 +2,13 @@
 (function () {
   const { esc, call } = CK, { $, app, go, plural, day, YEARS, listed, yearName, yearsText, pages, toast, attempt, done, sure, route } = CKT;
 
-  // each teacher sees their own classes. "Show all classes" adds everyone else's, and stays on until the tab is closed
-  const SHOWALL = "ckc.allclasses", keep = (on) => { try { on ? sessionStorage.setItem(SHOWALL, "1") : sessionStorage.removeItem(SHOWALL); } catch (e) {} };
-  const showAll = () => { try { return sessionStorage.getItem(SHOWALL) === "1"; } catch (e) { return false; } };
+  // each class teacher sees their own classes, and "Show all classes" adds everyone else's. Specialists (all_classes) start with every class showing.
+  // A change stays until the tab is closed
+  const SHOWALL = "ckc.allclasses", keep = (on) => { try { sessionStorage.setItem(SHOWALL, on ? "1" : "0"); } catch (e) {} };
+  const showAll = () => { try { const v = sessionStorage.getItem(SHOWALL); if (v) return v === "1"; } catch (e) {} return !!CKT.me().all_classes; };
+  const byYear = (a, b) => (a.years || [a.year])[0] - (b.years || [b.year])[0] || a.name.localeCompare(b.name, undefined, { numeric: true });
   pages.home = async (still) => {
-    const every = await call("t_classes"); if (!still()) return;
+    const every = (await call("t_classes")).sort(byYear); if (!still()) return;
     const others = every.some((c) => !c.mine), all = others && showAll(), list = all ? every : every.filter((c) => c.mine);
     const ready = (c) => c.students && !c.live;
     app.innerHTML = `<div class="titlebar"><div><h1>My classes</h1><p class="lead">Start a session to give students a code. They can only play while it's running.</p></div><div class="btns">${others ? `<label class="check showall"><input type="checkbox" id="all" ${all ? "checked" : ""}><span>Show all classes</span></label>` : ""}${list.filter(ready).length > 1 ? `<button class="btn ghost sm" type="button" id="multi">Select multiple classes</button>` : ""}<a class="btn" href="#/edit/new">Add a class</a></div></div>` +

@@ -18,6 +18,7 @@ create table if not exists public.staff (
   name  text not null default ''
 );
 alter table public.staff add column if not exists new_password boolean not null default false; -- a login made for them: they choose their own password when they first sign in
+alter table public.staff add column if not exists all_classes boolean not null default false; -- specialists: My classes starts with every shared class showing
 create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users (id),
@@ -174,7 +175,8 @@ create or replace function public.t_me() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('staff', private.is_staff(),
     'name', (select name from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))),
-    'new_password', coalesce((select new_password from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))), false));
+    'new_password', coalesce((select new_password from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))), false),
+    'all_classes', coalesce((select all_classes from public.staff where email = lower(coalesce(auth.jwt() ->> 'email', ''))), false));
 $$;
 -- called once the teacher has chosen their own password
 create or replace function public.t_password_done() returns boolean

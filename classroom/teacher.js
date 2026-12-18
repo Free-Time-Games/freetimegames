@@ -103,5 +103,6 @@ window.CKT = (function () {
     }
   }
 
-  return { $, app, go, plural, day, time, mins, YEARS, listed, yearName, yearsText, pages, onLeave, toast, attempt, done, dialog, sure, route, boot };
+  const me = () => user || {}; // who is signed in: { name, all_classes, ... }
+  return { $, app, go, plural, day, time, mins, YEARS, listed, yearName, yearsText, pages, onLeave, toast, attempt, done, dialog, sure, route, boot, me };
 })();

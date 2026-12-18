@@ -22,7 +22,7 @@ The demo only works within one browser. To join from a real iPad, use a staff lo
 
 ## My classes
 
-- Each teacher sees their own classes. **Show all classes** adds every class other staff have shared, with the teacher's name on each. It starts off unticked, and stays as it was until that browser tab is closed.
+- Each teacher sees their own classes. **Show all classes** adds every class other staff have shared, with the teacher's name on each. It starts off unticked, and stays as it was until that browser tab is closed. For specialists (`staff.all_classes` true) it starts ticked. Classes are listed in year level order.
 - New classes are shared with other staff unless the teacher unticks **Let other staff use this class**.
 
 ## Starting a session quickly
