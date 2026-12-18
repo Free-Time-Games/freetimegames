@@ -292,7 +292,8 @@ function travelTo(stone) {
 function onStep(tile) {
   { const [x, z] = I.xz(tile); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const j = I.idx(x + dx, z + dz), s = st.items[j]; if (s && s.id === "storystone" && !(st.stones || {})[s.key]) wakeStone(j); } }
   const net = ui.host ? ui.host.net : ui.visit ? ui.visit.net : null;
-  if (net && performance.now() - lastPos > VISIT.posEveryMs / 2) { lastPos = performance.now(); net.send("pos", { tile }); }
+  // each message counts once for every player in the room, against a monthly limit
+  if (net && performance.now() - lastPos > VISIT.posEveryMs) { lastPos = performance.now(); net.send("pos", { tile }); }
   funStep(tile);
   if (I.LINKS.has(tile) && !world.walking) toast(I.isSky(tile) ? "☁️ Whoosh! Welcome to the Skyreach Isles!" : "🌬️ Back down to the island!");
 }

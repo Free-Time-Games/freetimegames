@@ -8833,13 +8833,13 @@ async function joinRoom(code) {
     ch.on("broadcast", { event: "p" }, msg => onPos(msg.payload || {}));
     const timer = setTimeout(() => { if (NET.status === "joining") { NET.status = "error"; leaveRoom(true); netMsg("Couldn’t connect. Check the internet connection, then try again."); } }, 12000);
     ch.subscribe(async st => {
-      if (st === "SUBSCRIBED" && NET.ch === ch) { clearTimeout(timer); NET.status = "on"; await ch.track(meInfo()); clearInterval(NET.hb); NET.hb = setInterval(() => netPos(true), 3000); netPos(true); showRoom(); }
+      if (st === "SUBSCRIBED" && NET.ch === ch) { clearTimeout(timer); NET.status = "on"; await ch.track(meInfo()); clearInterval(NET.hb); NET.hb = setInterval(() => netPos(true), 10000); netPos(true); showRoom(); }
       else if ((st === "CHANNEL_ERROR" || st === "TIMED_OUT") && NET.ch === ch) { clearTimeout(timer); NET.status = "error"; leaveRoom(true); netMsg("Couldn’t connect to the room. Ask your teacher to check the online settings."); }
     });
   } catch (e) { NET.status = "error"; netMsg("Online play couldn’t load. Check the internet connection, then try again."); }
 }
 async function leaveRoom(quiet) {
-  const ch = NET.ch; NET.ch = null; NET.code = null; NET.peers = []; NET.trade = null; NET.pvp = null; NET.others = {}; NET.lastPos = null; clearInterval(NET.hb);
+  const ch = NET.ch; NET.ch = null; NET.code = null; NET.peers = []; NET.trade = null; NET.pvp = null; NET.others = {}; NET.lastPos = null; clearInterval(NET.hb); clearTimeout(NET.posT); NET.posT = 0;
   if (NET.status !== "error") NET.status = "off";
   if (ch) { try { await ch.untrack(); } catch (e) {} try { NET.sb && NET.sb.removeChannel(ch); } catch (e) {} }
   if (!quiet) showOnline();
@@ -9038,6 +9038,9 @@ function pvpDone() { closeModal(); NET.pvp = null; afterBattle(netBack); }
 NET.others = {};
 const OTHER_FRAMES = {};
 function otherFrame(dir, f, colour) { const k = dir + f + colour; return OTHER_FRAMES[k] || (OTHER_FRAMES[k] = trainerCanvas(dir, f, colour)); }
+// Every message counts once for each player in the room, against a monthly limit, so positions go at most 3 times a second.
+// Other players' devices walk the character smoothly between updates
+const POS_EVERY = 340;
 function netPos(force) {
   if (!NET.ch || NET.status !== "on" || !save) return;
   const inWorld = app.dataset.screen === "world" && !!W;
@@ -9046,7 +9049,9 @@ function netPos(force) {
     x: W ? W.x : 26, y: W ? W.y : 57, dir: W ? W.dir : "down", run: !!(W && W.running), m: CUR_MAP };
   const key = [p.x, p.y, p.dir, p.status, p.buddy].join();
   if (!force && key === NET.lastPos) return;
-  NET.lastPos = key;
+  const wait = POS_EVERY - (performance.now() - (NET.posAt || 0));
+  if (!force && wait > 0) { if (!NET.posT) NET.posT = setTimeout(() => { NET.posT = 0; netPos(); }, wait); return; } // the latest position goes when it's time
+  NET.lastPos = key; NET.posAt = performance.now();
   try { NET.ch.send({ type: "broadcast", event: "p", payload: p }); } catch (e) {}
 }
 function onPos(p) {
@@ -9058,14 +9063,15 @@ function onPos(p) {
   const o = o0 || (NET.others[p.pid] = { pid: p.pid, fx: tx, fy: ty, x: tx, y: ty, bx: tx, by: ty - 1, bfx: tx, bfy: ty - 1 });
   if (tx !== o.x || ty !== o.y) { o.bx = o.x; o.by = o.y; }
   o.x = tx; o.y = ty; o.m = p.m === "high" || p.m === "uni" ? p.m : "school";
-  if (Math.abs(tx - o.fx) + Math.abs(ty - o.fy) > 2) { o.fx = tx; o.fy = ty; o.bx = tx; o.by = ty - 1; o.bfx = o.bx; o.bfy = o.by; }
+  if (Math.abs(tx - o.fx) + Math.abs(ty - o.fy) > 7) { o.fx = tx; o.fy = ty; o.bx = tx; o.by = ty - 1; o.bfx = o.bx; o.bfy = o.by; }
   o.name = String(p.name || "Explorer").slice(0, 14); o.colour = TRAINER_COLOURS[p.colour] ? p.colour : "blue";
   o.buddy = SPECIES[p.buddy] ? p.buddy : null; o.dir = DIRS[p.dir] ? p.dir : "down"; o.run = !!p.run;
   o.status = p.status === "world" ? "world" : p.status === "battle" ? "battle" : "busy";
 }
 function updateOthers(dt) {
   for (const o of Object.values(NET.others)) {
-    const sp = dt / (o.run ? RUN_MS : STEP_MS), mv = (a, b) => Math.abs(b - a) <= sp ? b : a + Math.sign(b - a) * sp;
+    const far = Math.abs(o.x - o.fx) + Math.abs(o.y - o.fy) > 1.5; // a little faster to catch up, as positions come a few steps at a time
+    const sp = dt / (o.run ? RUN_MS : STEP_MS) * (far ? 1.5 : 1), mv = (a, b) => Math.abs(b - a) <= sp ? b : a + Math.sign(b - a) * sp;
     o.moving = o.fx !== o.x || o.fy !== o.y;
     o.fx = mv(o.fx, o.x); o.fy = mv(o.fy, o.y); o.bfx = mv(o.bfx, o.bx); o.bfy = mv(o.bfy, o.by);
     if (o.moving) o.anim = (o.anim || 0) + dt;

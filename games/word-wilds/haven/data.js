@@ -200,7 +200,7 @@ export const REQUESTS = [
 ];
 
 // Visiting a friend’s island
-export const VISIT = { codeLength: 4, posEveryMs: 250, maxVisitors: 6, gift: 5, chestReward: 10, chestEveryMs: 5 * 60_000 };
+export const VISIT = { codeLength: 4, posEveryMs: 400, maxVisitors: 6, gift: 5, chestReward: 10, chestEveryMs: 5 * 60_000 };
 
 // ---------- the fun stuff: fishing, rafts, daily surprises, dress-up ----------
 // Word fishing: words to fish for when the question bank has no spelling word handy
