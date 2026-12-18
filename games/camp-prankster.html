@@ -691,11 +691,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const cv = $("cv"), ctx = cv.getContext("2d");
 let MAPCV = null, kit = null;
 const RADIUS = 0.3, REPORT_RANGE = 3, USE_RANGE = 1.35;
-/* Among Us-style rules. "1x" is scaled to our campers' size: a camper is about 0.8 tiles wide.
-   Speed is set faster than a straight copy (4.3 tiles a second at 1x) because the camp map is big.
-   Among Us at 1x moves about 3.5 body-widths a second and a crewmate at 1x vision sees about
+/* Party game rules. "1x" is scaled to our campers' size: a camper is about 0.8 tiles wide.
+   Speed is set fast (4.3 tiles a second at 1x) because the camp map is big.
+   At 1x a camper moves about 3.5 body-widths a second and at 1x vision a camper sees about
    4.5 character-heights. Vision is set a little wider than that (6 tiles at 1x) so young players
-   aren't stuck in a tiny circle at the standard 0.5x. Snooze distances keep Among Us's short / medium / long kill ratios (1 : 1.8 : 2.5). */
+   aren't stuck in a tiny circle at the standard 0.5x. Snooze distances keep short / medium / long ratios of (1 : 1.8 : 2.5). */
 const SPEED_1X = 4.3, VISION_1X = 6, SNOOZE_DIST = { s: 1.1, m: 1.8, l: 2.5 };
 const STANDARD_RULES = { speed: 1, cvis: 0.5, pvis: 1.5, kd: "s", cd: 22.5, talk: 15, vote: 120, bells: 1, bellcd: 15, chores: 5, confirm: 0, anon: 0 };
 const rule = (k) => (S.opts[k] ?? STANDARD_RULES[k]);
@@ -2816,7 +2816,7 @@ function showEnd(d) {
   showCine("end", d, 0);
   try { const mine = (d.roles && d.roles[S.me]) || S.myRole, won = (mine === "prankster") === (d.win === "pranksters"); kit.track("camp_end", { label: `${mine} ${won ? "won" : "lost"} · ${d.why}`, value: Math.round((now() - (S.startedAt || now())) / 60) }); } catch (e) {}
   $("cineRoles").innerHTML = [...S.players.values()].filter((p) => !p.gone).map((p) => `<span class="${d.roles[p.id] === "prankster" ? "p" : ""}"><b style="color:${p.col}">●</b> ${esc(p.name)}${d.roles[p.id] === "prankster" ? " 🎭 Prankster" : ""}</span>`).join("");
-  // Like Among Us: after the result screen everyone goes back to the lobby (online) or camp setup (solo).
+  // After the result screen everyone goes back to the lobby (online) or camp setup (solo).
   // Nobody is dropped straight into another round.
   const bt = $("cineBtns"); bt.innerHTML = "";
   const gid = S.gid, endAt = now() + END_TO_LOBBY;
@@ -2889,7 +2889,7 @@ function openSoloSetup() {
 }
 function openSoloRules() {
   const o = soloOpts(), keys = ["speed", "cvis", "pvis", "kd", "cd", "chores", "talk", "vote"];
-  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>⚙️ Game rules</h2><p class="sub">These start on the settings most Among Us YouTube groups play with.</p>
+  $("setupCard").innerHTML = `<button class="xbtn" aria-label="Close">✕</button><h2>⚙️ Game rules</h2><p class="sub">These start on settings that suit most groups. Change them to make the game easier or harder.</p>
     <div class="grid2">${RULE_OPTIONS.filter((r) => keys.includes(r.key)).map((r) => seg(r.key, r.label, r.choices, o[r.key])).join("")}</div>
     <div class="row2" style="margin-top:14px"><button class="btn ghost" data-a="std">↺ Standard settings</button><button class="btn gold big" data-a="done">Done</button></div>`;
   const card = $("setupCard"); wireSegs(card, o);
@@ -2971,7 +2971,7 @@ setInterval(() => {
   while (dt > 0) { const step = Math.min(0.05, dt); hostTick(step); dt -= step; }
 }, 50);
 
-/* ---------- game rules (Among Us-style lobby settings) ---------- */
+/* ---------- game rules (lobby settings) ---------- */
 const RULE_OPTIONS = [
   { key: "speed", label: "Player speed", value: 1, choices: [[0.75, "0.75x"], [1, "1x"], [1.25, "1.25x"], [1.5, "1.5x"]] },
   { key: "cvis", label: "Camper vision", value: 0.5, choices: [[0.5, "0.5x"], [0.75, "0.75x"], [1, "1x"], [1.5, "1.5x"]] },

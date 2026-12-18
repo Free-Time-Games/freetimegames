@@ -2,7 +2,7 @@ Camp Kanga is a free website of browser learning games for primary students, mad
 
 ## Content fundamentals
 
-- **Voice: two teachers talking to kids.** Warm, plain, a little cheeky. Short sentences. Say what a game is about and what you learn by playing it, in that order: "Explore the school, befriend 151 creatures by answering English questions, take on gym leaders and teachers, and finish the story."
+- **Voice: two teachers talking to kids.** Warm, plain, a little cheeky. Short sentences. Say what a game is about and what you learn by playing it, in that order: "Explore the school, befriend word creatures by answering English questions, take on your teachers in their class arenas, and finish the story."
 - **Australian English and Aussie bush flavour.** Colour, favourite, maths. Game and section names lean on local animals and places: Bobtail Burrows, Gumnut Guard, Cockatoo Catapult, Galah Glide, Wombat Crossing, Outback Ute.
 - **Sentence case everywhere.** Headings, buttons, chips, badges: "Board and card games", "Play Word Wilds", "2-player online". No title case, no full stops on headings, no exclamation marks, no emoji.
 - **Headings name the feeling; blurbs say what's inside.** "Fling, swing and slice" / "Physics games where every throw and swing counts." "Big adventures" / "3D worlds to explore, for when you've got a whole lesson."

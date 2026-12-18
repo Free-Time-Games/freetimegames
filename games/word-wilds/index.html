@@ -5155,7 +5155,7 @@ function onRightAnswer(area) {
 function checkGymUnlocks() {
   for (const z of unlockedZones()) {
     const key = "gymopen-" + z;
-    if (!save.claimed[key] && gymReady(z)) { save.claimed[key] = true; persist(); setTimeout(() => toast(`🏟️ ${LEADERS[z].name}’s gym is open!`), 900); }
+    if (!save.claimed[key] && gymReady(z)) { save.claimed[key] = true; persist(); setTimeout(() => toast(`🏟️ ${LEADERS[z].name}’s arena is open!`), 900); }
   }
 }
 
@@ -5187,7 +5187,7 @@ function dlgNext() {
 function introStory(done) {
   dialogue(["Hoo-hoo! Welcome to the Word Wilds! I’m Professor Quill, the school librarian.",
     "Our school grounds are full of wild word creatures, and they love clever English.",
-    "Every class has a gym, and the gym leaders are your teachers!",
+    "Every class has an arena, and your teachers are the arena leaders!",
     "Win a badge from every class, and Principal Mr Mac will battle you to become School Champion.",
     "Jumbled letter blocks block some paths. Each badge you win clears the next one.",
     "And lately… letters keep disappearing from the signs around school. Strange. Keep your eyes open!",
@@ -5202,7 +5202,7 @@ function nextGoalText() {
   if (allBadges()) return save.story.champion ? (save.mythic && save.mythic.sports ? (hsReady() ? (save.hs ? "🚌 Catch the bus at the School Gate to visit Wordsworth High." : "🚌 You’re ready for high school! Catch the bus at the School Gate.") : "🌟 Befriend every legendary creature, then catch the bus at the School Gate to Wordsworth High!") : "🏅 You’re the School Champion! Mr P is waiting for you in the Sports Shed in the Specialist Wing.") : "You have every badge! Principal Mr Mac is waiting in his office.";
   const z = open.find(t => !save.badges[t]) || r.find(t => !save.badges[t]);
   if (!z) return "Explore and fill your Word Book!";
-  return gymReady(z) ? `Challenge ${LEADERS[z].name} at the ${AREA[z].cls} gym in ${ZONE[z].name}!` : `Explore ${ZONE[z].name}: make friends with creatures and answer questions there.`;
+  return gymReady(z) ? `Challenge ${LEADERS[z].name} at the ${AREA[z].cls} arena in ${ZONE[z].name}!` : `Explore ${ZONE[z].name}: make friends with creatures and answer questions there.`;
 }
 
 /* ---------- quests ---------- */
@@ -5290,12 +5290,12 @@ function bagHTML() {
     <div class="panel"><h3>Items</h3><div class="items">
       <div class="item"><span>🫐</span><b>Word Berry</b><small>x${save.items.berry}</small></div>
       <div class="item"><span>📒</span><b>Golden Book</b><small>x${save.items.book}</small></div></div>
-      <p class="hint">Use items when you meet a wild creature or in a gym battle.</p></div>
+      <p class="hint">Use items when you meet a wild creature or in an arena battle.</p></div>
     <div class="panel"><h3>Egg nest (${save.eggs.length}/${MAX_EGGS})</h3>
       ${save.eggs.length ? `<div class="nest">${save.eggs.map(e => { const ready = e.have >= e.need; return `<div class="eggslot ${ready ? "ready" : ""}">${eggSVG(e.type, Math.min(3, Math.floor(e.have / e.need * 3)))}
         <small>${e.type === "mystery" ? "Mystery" : TYPE_INFO[e.type].name} egg</small>
         ${ready ? `<button class="btn" data-act="hatch" data-arg="${e.id}">Hatch!</button>` : `<div class="xpbar"><i style="width:${Math.round(e.have / e.need * 100)}%"></i></div><small>${e.need - e.have} right answers to go</small>`}</div>`; }).join("")}</div>`
-        : `<p class="hint">No eggs yet. Win them from quests and gyms, or buy one in the shop.</p>`}</div>
+        : `<p class="hint">No eggs yet. Win them from quests and arenas, or buy one in the shop.</p>`}</div>
     <div class="panel"><h3>Badges</h3><div class="badgecase">${ROUTE_ALL.map(t => `<div class="bslot" title="${LEADERS[t].badge}">${badgeSVG(t, !!save.badges[t])}<small>${save.badges[t] ? LEADERS[t].badge : "???"}</small></div>`).join("")}
       <div class="bslot">${save.story.champion ? `<div class="trophy">🏆</div><small>Champion!</small>` : `<div class="trophy locked">🏆</div><small>???</small>`}</div></div></div>`;
 }
@@ -5340,7 +5340,7 @@ const myFighters = ids => ids.filter(id => save.team[id] && SPECIES[id] && hpOf(
 
 function prepareGym(z) {
   const champion = z === "champion";
-  if (!champion && !gymReady(z) && !save.badges[z]) { toast("Finish this place’s first two quests to open the gym!"); return; }
+  if (!champion && !gymReady(z) && !save.badges[z]) { toast("Finish this place’s first two quests to open the arena!"); return; }
   const foeType = champion || AREA[z].topics.length > 1 ? null : AREA[z].topics[0];
   const mine = Object.keys(save.team).map(id => SPECIES[id]).filter(Boolean);
   const p = party();
@@ -5612,7 +5612,7 @@ const TRAINER_LIST = [["Jack", "Spelling Fan"], ["Ruby", "Story Writer"], ["Leo"
 const TR_INTRO = ["Hey! You walked right into my spot. Let’s battle!", "I’ve been training all lunchtime. Ready?", "My creatures know their stuff. Do yours?", "Stop right there! It’s battle time!", "I bet my team can beat yours!", "Ooh, a new challenger! Let’s go!"];
 const TR_WIN = ["Yes! I won! Keep practising!", "Ha! My team was too strong this time.", "Better luck next time!"];
 const TR_LOSE = ["Wow, you’re really good!", "Oh no, I lost! Your answers were brilliant.", "Amazing! I need to practise more.", "You beat me fair and square!"];
-const TR_AFTER = ["That was a great battle. Have you tried the gym yet?", "I’m off to the Library to practise.", "Your team looks really strong now!", "My creatures are having a little rest."];
+const TR_AFTER = ["That was a great battle. Have you tried the arena yet?", "I’m off to the Library to practise.", "Your team looks really strong now!", "My creatures are having a little rest."];
 const LOOK_SKIN = ["#F7D6BF", "#F1C27D", "#E0AC69", "#C68642", "#8D5524", "#FFDBAC"], LOOK_HAIR = ["#2B2B2B", "#5A3A1A", "#8B4513", "#D9A400", "#B0263A", "#1E1E1E"];
 const LOOK_STYLE = ["short", "bun", "long", "curly", "spiky"], LOOK_OUT = [["#E84B5F", "#FFE0E0"], ["#2EC4B6", "#D7FFF8"], ["#5B8FF0", "#E3EDFF"], ["#F28B30", "#FFE3B0"], ["#9B5DE5", "#EBDDFF"], ["#3E9B4E", "#D9F2C9"]];
 function addTrainers() {
@@ -6060,13 +6060,13 @@ function buildWorld() {
   const kid = (x, y, name, look, lines) => NPCS.push({ x, y, name, look, lines, dir: "down", kind: "person" });
   NPCS.push({ x: 21, y: 57, name: "Professor Quill", look: null, lines: ["prof"], dir: "down", kind: "prof" });
   kid(12, 55, "Ava", { skin: "#F1C27D", hair: "#5A3A1A", hairStyle: "bun", outfit: "#FF8FA3", outfit2: "#FFE0E0" }, ["Wild creatures hide in the tall grass. Walk through it and see what jumps out!", "Answer their questions to fill their hearts and make friends."]);
-  kid(38, 55, "Theo", { skin: "#8D5524", hair: "#2B2B2B", hairStyle: "short", outfit: "#2EC4B6", outfit2: "#D7FFF8", hat: "beanie" }, ["Some types are strong against others.", "When you choose your gym team, look for the 💥 Strong tag!"]);
+  kid(38, 55, "Theo", { skin: "#8D5524", hair: "#2B2B2B", hairStyle: "short", outfit: "#2EC4B6", outfit2: "#D7FFF8", hat: "beanie" }, ["Some types are strong against others.", "When you choose your arena team, look for the 💥 Strong tag!"]);
   kid(11, 35, "Mo", { skin: "#FFDBAC", hair: "#D9A400", hairStyle: "spiky", outfit: "#F28B30", outfit2: "#FFE3B0" }, ["Every right answer helps your buddy grow.", "When its experience bar is full, it evolves!"]);
   kid(23, 44, "Lily", { skin: "#C68642", hair: "#B0263A", hairStyle: "long", outfit: "#9B5DE5", outfit2: "#EBDDFF" }, ["Hold B to run. Zoom!", "Sparkly spots hide treasure, and they move every day."]);
   kid(40, 40, "Sam", { skin: "#F7C9A3", hair: "#8B4513", hairStyle: "curly", outfit: "#5B8FF0", outfit2: "#E3EDFF" }, ["A Golden Book makes a wild creature like you straight away.", "Save one for a rare creature!"]);
   kid(12, 19, "Kai", { skin: "#8D5524", hair: "#2B2B2B", hairStyle: "spiky", outfit: "#E84B5F", outfit2: "#FFE0E0" }, ["Eggs hatch when you answer lots of questions right.", "You can buy Mystery Eggs in the Library!"]);
   kid(39, 19, "Zara", { skin: "#E0AC69", hair: "#1E1E1E", hairStyle: "bun", outfit: "#2EC4B6", outfit2: "#D7FFF8" }, ["Turn round and press A to talk to your buddy.", "It loves to know you care!"]);
-  kid(11, 6, "Noah", { skin: "#FFDBAC", hair: "#D9A400", hairStyle: "short", outfit: "#B0263A", outfit2: "#2B2B3A" }, ["The Year 5 and 6 gyms ask tricky questions from lots of topics.", "Bring your strongest team!"]);
+  kid(11, 6, "Noah", { skin: "#FFDBAC", hair: "#D9A400", hairStyle: "short", outfit: "#B0263A", outfit2: "#2B2B3A" }, ["The Year 5 and 6 arenas ask tricky questions from lots of topics.", "Bring your strongest team!"]);
   kid(38, 6, "Mia", { skin: "#F1C27D", hair: "#5A3A1A", hairStyle: "long", outfit: "#8B5A2B", outfit2: "#F2D59B" }, ["Principal Mr Mac has a legendary creature on his team!", "I wonder if anyone can beat him…"]);
   for (const b of BUILDINGS.filter(b => b.kind === "gym")) NPCS.push({ x: b.x + 1, y: b.y + b.h, name: LEADERS[b.id].name, look: LEADERS[b.id].look, lines: ["gym:" + b.id], dir: "down", kind: "leader" });
   addWing(); addPlaygrounds(); addSchoolBus(); addClassCup(); addTrainers(); addNurses();
@@ -6574,7 +6574,7 @@ function gymDoor(z) {
     const needF = Math.max(0, 2 - q[0].prog), needR = Math.max(0, 8 - q[1].prog), parts = [];
     if (needF) parts.push(`make friends with ${needF} more creature${needF === 1 ? "" : "s"} here`);
     if (needR) parts.push(`answer ${needR} more question${needR === 1 ? "" : "s"} right in the tall grass here`);
-    return dialogue([`Hello! I’m ${L.name}, and this is the ${AREA[z].cls} gym. I only battle explorers who know ${ZONE[z].name} well.`, `First, ${parts.join(", and ")}. Then come back and find me!`], z);
+    return dialogue([`Hello! I’m ${L.name}, and this is the ${AREA[z].cls} arena. I only battle explorers who know ${ZONE[z].name} well.`, `First, ${parts.join(", and ")}. Then come back and find me!`], z);
   }
   dialogue([L.hello.split(".")[0] + "! Are you ready to battle?"], z, () => prepareGym(z));
 }
@@ -6668,7 +6668,7 @@ function showTeam() {
   const p = party(); persist();
   const all = Object.keys(save.team).filter(id => SPECIES[id]).sort((a, b) => lvOf(b) - lvOf(a) || SPECIES[a].name.localeCompare(SPECIES[b].name));
   app.innerHTML = topbar("explore") + `<h2 class="center">💛 Your team</h2>
-    <p class="center hint">Your team battles trainers, gyms and friends. The first one is your buddy and follows you around.</p>
+    <p class="center hint">Your team battles trainers, arenas and friends. The first one is your buddy and follows you around.</p>
     <div class="teamslots">${[0, 1, 2].map(i => {
       const id = p[i];
       if (!id) return `<button class="tslot empty ${TEAMSEL === i ? "sel" : ""}" data-act="teamSlot" data-arg="${i}"><span>＋</span><small>Empty</small></button>`;
@@ -6764,7 +6764,7 @@ function showHow() {
   showModal(`<div class="qcard" role="dialog" aria-modal="true"><h2>How to play</h2>
     <p>🕹️ Walk with the pad, hold B to run, and press A to talk or read signs.</p>
     <p>🌿 Walk through tall grass to meet wild creatures. Answer questions to fill their hearts and make friends.</p>
-    <p>⚔️ Your team of 3 battles trainers, gyms and friends. Every right answer is an attack. Mega moves ask trickier questions but hit much harder.</p>
+    <p>⚔️ Your team of 3 battles trainers, arenas and friends. Every right answer is an attack. Mega moves ask trickier questions but hit much harder.</p>
     <p>💥 Some types are strong against others. Look for the Strong tag when you pick a team.</p>
     <p>⭐ Creatures gain experience, level up and evolve. Choose your best three in 💛 Team.</p>
     <p>👀 Trainers around the school will spot you if you walk in front of them!</p>
@@ -6905,8 +6905,8 @@ function enterZone(id) {
 function gymPanel(z) {
   if (z === "custom" || !LEADERS[z]) return "";
   const L = LEADERS[z], q = zoneQuests(z), badge = save.badges[z], ready = gymReady(z);
-  return `<div class="gympanel ${ready ? "open" : ""}"><div class="glp">${personSVG(L.look)}</div><div class="gli"><b>🏟️ ${L.name}’s gym</b>
-    ${badge ? `<small>You won the ${L.badge}! You can battle again for fun.</small>` : ready ? `<small>The gym is open. Are you ready?</small>`
+  return `<div class="gympanel ${ready ? "open" : ""}"><div class="glp">${personSVG(L.look)}</div><div class="gli"><b>🏟️ ${L.name}’s arena</b>
+    ${badge ? `<small>You won the ${L.badge}! You can battle again for fun.</small>` : ready ? `<small>The arena is open. Are you ready?</small>`
       : `<small>To open it: make friends with ${q[0].prog}/2 creatures here, and answer ${q[1].prog}/8 questions right.</small>`}</div>
     <button class="btn ${ready ? "" : "ghost"}" data-act="gym" data-arg="${z}" ${ready ? "" : "disabled"}>${badge ? "Rematch" : "Battle!"}</button></div>`;
 }
@@ -7154,10 +7154,10 @@ function progressPanel() {
 function showSettings() {
   app.dataset.screen = "settings";
   app.innerHTML = `<h2>Teacher settings</h2>
-    <div class="panel"><h3>Question topics</h3><p class="hint">Each class gym asks about its topic. Karaks mix spelling and punctuation, and Wombats mix everything, both at a harder level. Untick a topic to switch it off.</p>
+    <div class="panel"><h3>Question topics</h3><p class="hint">Each class arena asks about its topic. Karaks mix spelling and punctuation, and Wombats mix everything, both at a harder level. Untick a topic to switch it off.</p>
       ${Object.entries(CATS).map(([k, v]) => `<label class="opt"><input type="checkbox" name="cat" value="${k}" ${settings.cats[k] ? "checked" : ""}> ${TYPE_ICON[k]} ${v} <span class="hint">(${AREA_LIST.filter(a => a.topics.length === 1 && a.topics[0] === k).map(a => `${a.cls}, ${a.teacher}`).join("; ")})</span></label>`).join("")}</div>
     <div class="panel"><h3>Story mode</h3>
-      <label class="opt"><input type="checkbox" id="story" ${settings.story !== false ? "checked" : ""}> Open places one at a time as pupils win gym badges</label>
+      <label class="opt"><input type="checkbox" id="story" ${settings.story !== false ? "checked" : ""}> Open places one at a time as pupils win arena badges</label>
       <p class="hint">Untick to open every place straight away.</p></div>
     <div class="panel"><h3>Sound and time of day</h3>
       <label class="opt"><input type="checkbox" id="soundOpt" ${AUDIO.on ? "checked" : ""}> Music and sound effects (pupils can also mute with 🔊 on the game screen)</label>
@@ -7212,7 +7212,7 @@ const ACT = {
   title: () => { clearInterval(zoneTimer); showTitle(); }, how: showHow, settings: showSettings, saveSettings, play,
   close: closeModal, read: speakQ, answer: a => answer(+a), qcontinue: qContinue,
   pickStarter, closeToMap: () => { closeModal(); const f = ZONE[route()[0]];
-    dialogue([`${SPECIES[save.buddy].name}! What a great choice.`, `Let’s start at ${f.name}, home of ${LEADERS[f.id].name}’s ${AREA[f.id].cls}. Make friends with two creatures there and answer eight questions right.`, `Then you can challenge ${LEADERS[f.id].name} at the ${AREA[f.id].cls} gym! Check your 📜 Quests if you forget what to do.`, "Use the arrow pad to walk and the A button to talk. Walk into tall grass to find creatures!"], "prof", showWorld); },
+    dialogue([`${SPECIES[save.buddy].name}! What a great choice.`, `Let’s start at ${f.name}, home of ${LEADERS[f.id].name}’s ${AREA[f.id].cls}. Make friends with two creatures there and answer eight questions right.`, `Then you can challenge ${LEADERS[f.id].name} at the ${AREA[f.id].cls} arena! Check your 📜 Quests if you forget what to do.`, "Use the arrow pad to walk and the A button to talk. Walk into tall grass to find creatures!"], "prof", showWorld); },
   explore: () => showWorld(), sound: soundToggle, townmap: () => showMap(), mapInfo: z => travelInfo(z === "lab" || z === "custom" ? "gate" : z === "fortress" ? "office" : z),
   travelInfo: z => travelInfo(z), travelGo: z => travelGo(z),
   spTile, spSlot, spChip, spUnchip, spClear, spCheck, spWord, sayWord: () => qState && qState.q.say && sayText(qState.q.say),
