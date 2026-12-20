@@ -130,7 +130,7 @@
       if (r.term) {
         term = r.term(); if (term < 1) return null;
         subjects = Object.keys(SUBJECTS).filter((s) => years.some((y) => CKPlan.areas(s, y, [term]).length)); if (!subjects.length) return null;
-        about = `Term ${term} planning for ${bands}: ` + subjects.slice(0, 2).map((s) => CKPlan.about(s, years[0], term)).filter(Boolean).join(", ").toLowerCase();
+        about = `Term ${term} planning for ${bands}: ` + subjects.slice(0, 2).map((s) => CKPlan.about(s, years[0], term)).filter(Boolean).map((a) => (/^[A-Z][a-z]/.test(a) && !/^(Italian|Noongar|First Nations|Australia)/.test(a) ? a[0].toLowerCase() + a.slice(1) : a)).join(", ");
       } else {
         subjects = [];
         for (const [s, l] of Object.entries(r.areas)) {
