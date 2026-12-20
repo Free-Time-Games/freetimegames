@@ -214,13 +214,13 @@
   }
 
   pages.live = async (still, id) => {
-    L = await call("t_live", { p_id: id }); if (!still()) return;
+    L = await call("t_live", { p_id: id }); if (!still()) return; L.at = Date.now(); // when the time left was read, so the board can count down between checks
     const over = () => (many() ? finished(id) : go(`#/report/${L.class_id}/session/${id}`)), close = () => (many() ? CKT.route() : over()); if (!L.live) return over();
     const url = studentURL(L.code);
     app.innerHTML = `<a class="crumb" href="#/">Back to my classes</a><h1 style="margin-bottom:16px">${esc(L.class)}</h1>
       <section class="livebar"><button class="qr" type="button" data-a="board" aria-label="Show the code on the board">${CKQR(url)}</button>
         <div><div class="at">${esc(placeName())}</div><div class="code">${codeText(L.code)}</div><div class="timeleft" id="tl"></div></div>
-        <div class="btns"><button class="btn" type="button" id="pa"></button><button class="btn ghost sm" type="button" data-a="board">Show code on board</button><button class="btn ghost sm" type="button" data-a="settings">Change games and questions</button><button class="btn ghost sm" type="button" data-a="time" id="t5">Add 5 minutes</button><button class="btn danger sm" type="button" data-a="end">End session</button></div></section>
+        <div class="btns"><button class="btn" type="button" id="pa"></button><button class="btn ghost sm" type="button" data-a="board">Show code on board</button><button class="btn ghost sm" type="button" data-a="copy">Copy link</button><button class="btn ghost sm" type="button" data-a="settings">Change games and questions</button><button class="btn ghost sm" type="button" data-a="time" id="t5">Add 5 minutes</button><button class="btn danger sm" type="button" data-a="end">End session</button></div></section>
       ${CK.demo ? `<p class="note">Try it as a student: <a class="link" href="${esc(url)}" target="_blank">open the student page in a new tab</a> and pick a name that isn't taken. The other students are pretend.</p>` : ""}
       <div class="counts" id="ct"></div>
       <div class="tablewrap"><table><thead><tr><th>Student</th><th>Doing now</th><th>Question level</th><th class="num">Answered</th><th class="num">Right</th><th>Latest answers</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -233,6 +233,7 @@
       if (b.id === "pa") return set({ paused: !L.paused });
       const a = b.dataset.a;
       if (a === "board") board(url);
+      if (a === "copy") copyLink(url);
       if (a === "time") { await set({ add_mins: 5 }); toast("5 minutes added"); }
       if (a === "end" && (await sure("End the session?", "Every student's game will close and the code will stop working. Their results are already saved.", "End session", true)) && (await done(() => call("t_session_set", { p_id: id, p: { end: true } })))) close();
       if (a === "settings") {
@@ -244,13 +245,13 @@
     $("tb").onclick = (e) => {
       const b = e.target.closest("[data-p]"), r = e.target.closest("[data-id]"); if (!r) return;
       if (b) return act(() => call("t_player_set", { p_session: id, p_student: r.dataset.id, p_action: b.dataset.p }));
-      openId = r.dataset.id; drawDrawer(); drawer.querySelector("button").focus();
+      openId = r.dataset.id; drawDrawer(); loadSkills(); drawer.querySelector("button").focus();
     };
     async function refresh() {
       if (busy || !still()) return; busy = true;
       try {
         const n = await call("t_live", { p_id: id }); if (!still()) return;
-        misses = 0; L = n; L.refresh = refresh; if (!n.live) { toast("The session has finished"); return close(); } draw();
+        misses = 0; L = n; L.at = Date.now(); L.refresh = refresh; if (!n.live) { toast("The session has finished"); return close(); } draw();
       } catch (e) { if (++misses === 3) toast("Connection trouble. Still trying."); } finally { busy = false; }
     }
     function row(s) {
@@ -272,28 +273,65 @@
         was = html; $("tb").innerHTML = html;
         const r1 = r0 && [...$("tb").children].find((r) => r.dataset.id === r0.dataset.id), b = r1 && r1.querySelectorAll("button")[k]; if (b) b.focus({ preventScroll: true });
       }
-      if (openId) drawDrawer();
+      if (openId) { drawDrawer(); loadSkills(); }
       const bn = document.querySelector(".board .here"); if (bn) bn.textContent = `${on.length} of ${L.students.length} here`;
     }
     L.refresh = refresh; draw(); const poll = setInterval(refresh, 2500);
-    onLeave.push(() => { clearInterval(poll); closeDrawer(); document.querySelectorAll(".board").forEach((b) => b.shut()); });
+    const sec = setInterval(() => { const t = leftNow(); if (t != null && $("tl")) $("tl").textContent = t >= 60 ? `${Math.ceil(t / 60)} min left` : `${t} seconds left`; }, 1000); // counts down between checks
+    onLeave.push(() => { clearInterval(poll); clearInterval(sec); closeDrawer(); document.querySelectorAll(".board").forEach((b) => b.shut()); });
   };
+
+  // the link students can open to join, for sending in Teams or an email
+  async function copyLink(url) {
+    try { await navigator.clipboard.writeText(url); toast("Link copied. Paste it into Teams, an email or the class page."); }
+    catch (e) { dialog(`<h2>Link to join</h2><p class="lead">Copy this link and send it to the class.</p><input type="text" readonly value="${esc(url)}" onfocus="this.select()"><div class="btns"><button class="btn" type="button" data-close>Done</button></div>`).querySelector("input").focus(); }
+  }
+  // the time left, counted down every second between checks with the database
+  const leftNow = () => (L.left == null ? null : Math.max(0, L.left - Math.floor((Date.now() - (L.at || Date.now())) / 1000)));
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   function board(url) {
     const b = document.createElement("div"); b.className = "board"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Join code for the board");
-    b.innerHTML = `<div><h1>Join Camp Kanga</h1><p>Scan the square, or go to <b class="ro">${esc(placeName())}</b> and type</p><div class="big">${codeText(L.code)}</div><p class="here"></p></div><div class="qr">${CKQR(url)}</div><button class="btn ghost close" type="button">Close</button>`;
-    const key = (e) => e.key === "Escape" && b.shut(), fs = () => !document.fullscreenElement && b.shut();
-    b.shut = () => { b.remove(); removeEventListener("keydown", key); document.removeEventListener("fullscreenchange", fs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
-    b.querySelector(".close").onclick = b.shut; addEventListener("keydown", key); document.body.appendChild(b); b.querySelector(".close").focus();
+    b.innerHTML = `<div><h1>Join Camp Kanga</h1><p>Scan the square, or go to <b class="ro">${esc(placeName())}</b> and type</p><div class="big">${codeText(L.code)}</div><p class="here"></p><p class="bleft" hidden></p>
+      <div class="blink"><span>Or send this link:</span><input type="text" readonly value="${esc(url)}" aria-label="Link to join" onfocus="this.select()"><button class="btn ghost sm" type="button" data-copy>Copy link</button></div></div>
+      <div class="qr">${CKQR(url)}</div><button class="btn ghost close" type="button">Close</button>`;
+    const tick = () => { const t = leftNow(), e = b.querySelector(".bleft"); e.hidden = t == null; if (t != null) { e.innerHTML = `<b>${clock(t)}</b> left${L.paused ? " · Paused" : ""}`; e.classList.toggle("soon", t < 120); } };
+    const key = (e) => e.key === "Escape" && b.shut(), fs = () => !document.fullscreenElement && b.shut(), timer = setInterval(tick, 1000);
+    b.shut = () => { clearInterval(timer); b.remove(); removeEventListener("keydown", key); document.removeEventListener("fullscreenchange", fs); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+    b.querySelector(".close").onclick = b.shut; b.querySelector("[data-copy]").onclick = () => copyLink(url); addEventListener("keydown", key); document.body.appendChild(b); tick(); b.querySelector(".close").focus();
     if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => document.addEventListener("fullscreenchange", fs)).catch(() => {});
+  }
+
+  /* ---------- one student, beside the live list: a quick overview, with their full results one tap away ---------- */
+  const SK = {}; // student id -> what they've answered this session, skill by skill
+  async function loadSkills() {
+    const sid = openId; if (!sid || !L) return;
+    try { SK[sid] = await call("t_live_student", { p_session: L.id, p_student: sid }); } catch (e) { return; }
+    if (openId === sid) drawDrawer();
   }
   function closeDrawer() { openId = null; drawer.hidden = true; drawer.innerHTML = ""; drawer.dataset.h = ""; }
   function drawDrawer() {
     const s = L.students.find((x) => x.id === openId); if (!s) return closeDrawer();
-    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div><p>${doing(s)[0]}</p><p>${s.n ? `${s.ok} of ${s.n} right${s.secs >= 60 ? `, ${mins(Math.floor(s.secs / 60) * 60)} playing` : ""}` : "No questions answered yet"}</p><p>${Object.entries(s.lv).map(([k, l]) => `${SUBJECTS[k]}: ${CK.yearText(l)}`).join("<br>")}</p><p>${CKT.planText(s, yearsOf(s)).length ? `<b>Own plan:</b> ${esc(CKT.planText(s, yearsOf(s)).join("; "))}` : yearsOf(s).length > 1 && s.year != null ? `${yearName(s.year)}, same areas as the class` : "Same level and areas as the class"}</p><button class="btn ghost sm" type="button" id="dp">Change level or areas</button><h3 style="margin:18px 0 10px">Latest questions</h3>${s.recent.map(CKT.qcard).join("") || `<p class="note">Their answers will show up here.</p>`}<a class="link" href="#/report/${s.class_id || L.class_id}/student/${s.id}">See all their results</a>`;
+    const l = SK[s.id] || [], name = (x) => esc(x.skill ? x.skill.split(": ").pop() : SUBJECTS[x.subject]), pct = (x) => x.ok / x.n;
+    const good = l.filter((x) => x.n >= 2 && pct(x) >= 0.8).sort((a, b) => b.n - a.n).slice(0, 4), hard = l.filter((x) => x.n >= 2 && pct(x) < 0.6).sort((a, b) => pct(a) - pct(b)).slice(0, 4);
+    const list = (xs) => xs.map((x) => `<span class="chip">${name(x)} <small>${x.ok} of ${x.n}</small></span>`).join("");
+    const plan = CKT.planText(s, yearsOf(s)), lv = Object.entries(s.lv), open = !!drawer.querySelector("details[open]");
+    const tile = (big, small) => `<div><b>${big}</b><span>${small}</span></div>`;
+    const html = `<div class="rowhead"><h2>${esc(s.name)}</h2><button class="btn ghost sm" type="button" id="dx">Close</button></div>
+      <p class="dnow">${doing(s)[0]}</p>
+      <div class="dstats">${tile(s.n, s.n === 1 ? "question" : "questions")}${tile(s.n ? Math.round((s.ok / s.n) * 100) + "%" : "-", "right")}${s.secs >= 60 ? tile(Math.floor(s.secs / 60), "min playing") : tile("&lt;1", "min playing")}</div>
+      ${s.recent.length ? `<p class="dticks"><span>Latest answers</span> ${s.recent.slice(0, 8).reverse().map(tick).join("")}</p>` : ""}
+      <h3>Question level now</h3><p>${lv.length ? lv.map(([k, v]) => `${SUBJECTS[k]}: <b>${esc(CK.yearText(v))}</b>`).join("<br>") : `<span class="muted">Shows once they answer a question.</span>`}</p>
+      ${good.length ? `<h3>Going well</h3><div class="chips good">${list(good)}</div>` : ""}${hard.length ? `<h3>Finding it tricky</h3><div class="chips hard">${list(hard)}</div>` : ""}
+      ${!good.length && !hard.length && s.n ? `<p class="muted">After a few more answers, this shows what's going well and what's tricky.</p>` : ""}
+      <p class="dplan">${plan.length ? `<b>Own plan:</b> ${esc(plan.join("; "))}` : yearsOf(s).length > 1 && s.year != null ? `${yearName(s.year)}, same areas as the class` : "Same level and areas as the class"}</p>
+      <div class="btns"><a class="btn sm" href="#/report/${s.class_id || L.class_id}/student/${s.id}" target="_blank" rel="noopener">See all their results</a><button class="btn ghost sm" type="button" id="dp">Change level or areas</button></div>
+      <p class="hint">All their results opens in a new tab, so this session stays open here.</p>
+      ${s.recent.length ? `<details class="dq"${open ? " open" : ""}><summary>Their latest questions</summary>${s.recent.map(CKT.qcard).join("")}</details>` : `<p class="note">Their answers will show up here as they play.</p>`}`;
     if (drawer.dataset.h === html) return;
     const top = drawer.scrollTop, had = drawer.contains(document.activeElement);
     drawer.dataset.h = html; drawer.innerHTML = html; drawer.hidden = false; drawer.scrollTop = top; $("dx").onclick = closeDrawer; $("dp").onclick = () => CKT.editStudents([L.students.find((x) => x.id === openId)], { live: true, year: many() && L.settings.span ? yearsOf(s)[0] : L.settings.year, years: yearsOf(s), after: () => L.refresh && L.refresh() }); if (had) $("dx").focus({ preventScroll: true });
+    const d = drawer.querySelector("details"); if (d) d.ontoggle = () => (drawer.dataset.h = ""); // so its open or closed state is kept on the next redraw
   }
   addEventListener("keydown", (e) => e.key === "Escape" && openId && !document.querySelector("dialog,.board") && closeDrawer());
 })();

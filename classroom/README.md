@@ -11,11 +11,11 @@ It sits beside the public site and isn't linked from it.
 
 ## Showing it to the admin team (about 5 minutes)
 
-1. Open `classroom/teacher.html?demo` and press **Start session** on Room 12, then **Start session** again.
+1. Open `classroom/teacher.html?demo` and press **Start session** on Room 12. Tap a template such as **Number facts**, then press **Start session** in the bar at the bottom. **Show code on board** shows the code, the time counting down and a link to send. **Copy link** copies it for Teams or an email.
 2. Pretend students join by themselves. Press **open the student page in a new tab** and pick a name.
 3. Play Word Wilds or Digit Derby. Put the two windows side by side and press **Pause everyone**.
 4. Press **Change games and questions**, then **Choose areas** next to Maths. Type "7 times", pick the 7 times table and save. The student's next question changes.
-5. Tap a student to see each question, the answer they chose and how long it took. **Change level or areas** gives that student their own plan.
+5. Tap a student for a quick overview: questions answered, how many right, time playing, their question level, and what's going well or tricky this session. **See all their results** opens their full report in a new tab, and **Their latest questions** shows each question and answer. **Change level or areas** gives that student their own plan.
 6. Press **End session**, then set Session to **All sessions** to show a whole term. Press **Students** and step through the subject tabs.
 
 The demo only works within one browser. To join from a real iPad, use a staff login.

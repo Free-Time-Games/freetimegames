@@ -207,3 +207,13 @@ summary{cursor:pointer}summary h2{display:inline;margin:0!important}details[open
 .gobar p{margin:0;flex:1 1 320px}.gobar p b{display:block;font:600 19px var(--display)}.gobar p span{color:#c6cbef;font-weight:700}.gobar .btn{font-size:20px;padding:14px 30px}
 details.more{border:1px dashed rgba(238,240,255,.25);border-radius:22px;padding:18px 24px;margin-bottom:18px}details.more>summary span{display:block;color:var(--muted);font-weight:700;margin-top:4px}details.more[open]>summary{margin-bottom:18px}
 @media (max-width:600px){.gobar{flex-wrap:nowrap;padding:10px 10px 10px 16px;bottom:8px}.gobar p{flex:1 1 auto}.gobar p b{font-size:17px}.gobar p span{display:none}.gobar .btn{font-size:17px;padding:11px 16px;white-space:nowrap}.tcards{grid-template-columns:1fr 1fr;gap:10px}.tcard{min-height:0;padding:12px}.tcard b{font-size:16.5px}.tcard small{font-size:13.5px}details.more{padding:14px 16px}}
+/* the board: time left and the link to send */
+.board .bleft{margin-top:1.4vh;font:600 clamp(22px,2.6vw,40px) var(--display);color:var(--text)}.board .bleft b{color:var(--gold);font-size:1.25em}.board .bleft.soon b{color:#ff8c7a}
+.board .blink{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:3vh;max-width:min(760px,90vw)}.board .blink span{color:#c6cbef;font-weight:700;font-size:17px}.board .blink input{flex:1 1 280px;min-height:42px;font-size:15px}
+/* one student beside the live list */
+#drawer h3{margin:18px 0 8px;font-size:17px}#drawer .dnow{margin:4px 0 14px}#drawer .muted{color:var(--muted)}
+.dstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dstats>div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.dstats b{display:block;font:600 28px/1.1 var(--display)}.dstats span{color:#c6cbef;font-weight:700;font-size:14px}
+.dticks{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:14px 0 0}.dticks>span{color:var(--muted);font-weight:700;margin-right:6px}
+#drawer .chips .chip{cursor:default}#drawer .chips small{opacity:.75;margin-left:4px}.chips.good .chip{border-color:rgba(95,208,104,.6)}.chips.hard .chip{border-color:rgba(255,140,122,.7)}
+#drawer .dplan{margin:18px 0 12px;color:#c6cbef}#drawer .hint{margin:8px 0 0}
+.dq{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.dq>summary{font-weight:800;color:var(--gold)}.dq[open]>summary{margin-bottom:12px}

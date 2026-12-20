@@ -398,6 +398,18 @@ begin
       where st.class_id = any(private.ids(s))), '[]'::jsonb));
 end $$;
 
+-- one student in a live session: what they've answered so far, skill by skill (for the overview beside the live list)
+create or replace function public.t_live_student(p_session uuid, p_student uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare s public.sessions;
+begin
+  s := private.need_session(p_session);
+  if not exists (select 1 from public.students where id = p_student and class_id = any(private.ids(s))) then raise exception 'That student is not in this session'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('subject', subject, 'skill', skill, 'n', n, 'ok', ok, 'ms', ms) order by n desc) from (
+    select subject, skill, count(*) n, count(*) filter (where ok) ok, avg(ms)::int ms from public.answers
+    where session_id = s.id and student_id = p_student group by subject, skill) x), '[]'::jsonb);
+end $$;
+
 -- ---------- teacher: reports ----------
 create or replace function public.t_report(p_class uuid, p_from timestamptz, p_to timestamptz, p_session uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
