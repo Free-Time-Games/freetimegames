@@ -289,3 +289,7 @@ When you get a new Word Wilds `index.html`, make the same three changes before u
 ## Dig Down Under
 
 A 3D digging adventure in `games/dig-down-under/`. `README.txt` in that folder says what each file does. Prices, facts, creatures and jobs are in `data.js`; ranks, skills, diggers, treasures and camp buildings are in `data2.js`. It uses the shared adaptive questions, and the teacher's questions in Camp Kanga Classroom.
+
+## Comet Keys
+
+A 3D rocket racing game in `games/comet-keys/` where typing is the only control. `README.txt` in that folder says what each file does. The texts players type are in `text.js`; ships, places and medals are in `data.js`; everything else in the shop is in `goods.js`. Nothing in the shop makes a player faster, and the game adjusts its bots and texts to each player. Friend races use the shared game codes in `games/lib/ftg-kit.js`, and are turned off inside Camp Kanga Classroom.

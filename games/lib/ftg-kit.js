@@ -162,6 +162,7 @@
     function hideTitle() { onMain = false; title.classList.add("hide"); menuBtn.style.display = ""; }
 
     function showTitle() {
+      if (cfg.onTitle) { unseed(); hideBoard(); onMain = false; title.classList.add("hide"); menuBtn.style.display = "none"; return cfg.onTitle(); } // a game with its own front screen (Comet Keys)
       unseed(); hideBoard();
       const T = cfg.theme || {}, chips = typeof T.chips === "function" ? T.chips() : T.chips;
       screen(`<div class="ftg-logo" aria-label="${esc(cfg.title)}">${logoHTML(cfg.title)}</div>
@@ -238,7 +239,7 @@
       const optsHTML = cfg.hostOptions.slice(0, nMain).map((o) => `<div><label class="ftg-label">${esc(o.label)}</label><div class="seg" data-opt="${o.key}">${o.choices.map(([v, l]) => `<button class="btn" data-v="${esc(v)}" aria-pressed="${String(kit.opts[o.key]) === String(v)}">${esc(l)}</button>`).join("")}</div></div>`).join("");
       const keepName = $("#ftg-name") ? $("#ftg-name").value : kit.players[0].name;
       screen(`<div class="ftg-card ftg-lobby"><div class="ftg-lcol"><h2>Your game code</h2>
-        <p>Friends tap <b>Join a game</b> and type:</p>
+        <p>Friends tap <b>${esc(cfg.joinWords || "Join a game")}</b> and type:</p>
         <div class="ftg-code">${code}</div>
         <div class="ftg-players">${shown.map((p) => `<span class="${p.id === me ? "me" : ""}">${esc(p.name)}${p.id === me ? " (host)" : ""}</span>`).join("")}${kit.players.length > PMAX ? `<span>+${kit.players.length - PMAX} more</span>` : ""}</div>
         <p class="ftg-status">${kit.players.length < need ? "Waiting for players to join…" : `${kit.players.length} player${kit.players.length > 1 ? "s" : ""} ready${cfg.kind === "versus" ? "" : ` (up to ${cfg.maxPlayers})`}`}</p></div>
@@ -440,7 +441,7 @@
     kit.hostId = () => hostId;
     kit.toLobby = () => { if (!kit.isHost || !bus) return; kit.started = false; bus.send({ k: "lobby" }); cfg.onLobby && cfg.onLobby(); renderLobby(); };
     kit.toast = toast;
-    kit.showTitle = showTitle;
+    kit.showTitle = showTitle; kit.host = () => hostScreen(); kit.join = () => joinScreen(); kit.leaveGame = () => { cfg.onLeaveGame && cfg.onLeaveGame(); leave(); showTitle(); };
     kit.refreshTitle = () => { if (onMain && !title.classList.contains("hide")) showTitle(); };
     kit.nameOf = (id) => (kit.players.find((p) => p.id === id) || {}).name || "Player";
     kit.logoHTML = logoHTML;

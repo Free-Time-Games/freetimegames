@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../lib/ftg-pause.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Comet Keys</title>
+<link rel="stylesheet" href="../lib/ftg-ui.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Comet Keys game"></canvas>
+<p id="no3d">Comet Keys needs 3D graphics, and this browser has them turned off. Try another browser or computer.</p>
+<div id="tags" aria-hidden="true"></div>
+<main id="ui"></main>
+<section id="race" hidden>
+  <div id="strip" aria-hidden="true"></div>
+  <ol id="stand" aria-label="Race positions"></ol>
+  <div id="rtop"><button class="ib" id="bMenu" aria-label="Menu"></button><div id="where"></div></div>
+  <div id="count" aria-live="assertive"></div>
+  <div id="flash" aria-live="polite"></div>
+  <div id="panel">
+    <div id="gauges"><div class="gz"><b id="gW">0</b><span>words a minute</span></div><div id="warp"><button id="bWarp"><span>Warp</span><kbd>Enter</kbd></button><div id="wdots"></div><div id="wbar"><i></i></div></div><div class="gz"><b id="gA">100%</b><span>accuracy</span></div></div>
+    <div id="txt"><div id="line"></div></div>
+    <div id="caps">Caps Lock is on</div>
+    <div id="tapme">Tap here to open your keyboard</div><div id="kb" aria-hidden="true"></div>
+  </div>
+</section>
+<input id="typer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type here to race" tabindex="-1">
+<div id="sheet"></div>
+<div id="toasts" role="status"></div>
+
+<script src="../lib/net-config.js"></script>
+<script src="../lib/ftg-kit.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="text.js"></script>
+<script src="data.js"></script>
+<script src="goods.js"></script>
+<script src="engine.js"></script>
+<script src="extras.js"></script>
+<script src="ships.js"></script>
+<script src="ships2.js"></script>
+<script src="worlds.js"></script>
+<script src="worlds2.js"></script>
+<script src="audio.js"></script>
+<script src="progress.js"></script>
+<script src="race.js"></script>
+<script src="hangar.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
