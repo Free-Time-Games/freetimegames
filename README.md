@@ -285,3 +285,7 @@ All of them have a cream "sticker" edge so they stand out on the dark site. The 
 Wildhaven, the 3D island, lives inside the Word Wilds folder: `games/word-wilds/haven.html` plus the `haven/` folder. It loads Word Wilds' `index.html` in a hidden frame to borrow its creatures, questions and players, so the two must stay together. `games/word-wilds-3d.html` only gives it its own card on the home page and opens it.
 
 When you get a new Word Wilds `index.html`, make the same three changes before uploading, or ask Claude to do it: swap the Google Fonts lines for `<link rel="stylesheet" href="../lib/game-fonts.css">`, change the supabase-js CDN address to `../lib/supabase.min.js` (also in `haven/net.js`), and copy the two Camp Kanga scripts (the "page fitter" and "back to Wildhaven") from the end of the old file. Keep `online-config.js` as it is.
+
+## Dig Down Under
+
+A 3D digging adventure in `games/dig-down-under/`. `README.txt` in that folder says what each file does. Prices, facts, creatures and jobs are in `data.js`; ranks, skills, diggers, treasures and camp buildings are in `data2.js`. It uses the shared adaptive questions, and the teacher's questions in Camp Kanga Classroom.
