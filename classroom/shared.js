@@ -22,7 +22,7 @@
   // Strategy and problem solving: no questions from the teacher, and off unless a teacher turns them on
   const FUN_GAMES = [
     ["match-up", "Match Up"], ["camp-prankster", "Camp Prankster"], ["chess", "Chess"], ["checkers", "Checkers"], ["four-in-a-row", "Four in a Row"], ["double-up", "Double Up"], ["mini-sudoku", "Mini Sudoku"],
-    ["solitaire", "Solitaire"], ["code-hop", "Code Hop"], ["binary-bulbs", "Binary Bulbs"],
+    ["solitaire", "Solitaire"], ["code-hop", "Code Hop"], ["binary-bulbs", "Binary Bulbs"], ["comet-keys", "Comet Keys", [], {}, "comet-keys/index.html"],
   ];
   const GAMES = LEARN_GAMES.map(game("learn")).concat(ACTION_GAMES.map(game("action")), FUN_GAMES.map(game("fun")));
   const gameById = Object.fromEntries(GAMES.map((g) => [g.id, g]));
