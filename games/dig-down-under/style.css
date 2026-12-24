@@ -14,7 +14,7 @@ body{display:block;background:#8fd0f5}
 .ib:active{transform:translateY(3px);box-shadow:0 1px 0 #c9cde6}.ib:disabled{opacity:.35;cursor:default}.ib.big{width:60px;height:60px}
 .tr{position:relative;overflow:hidden;border-radius:99px;background:rgba(20,10,30,.55)}
 .tr i{position:absolute;inset:0;transform-origin:0 50%;border-radius:inherit}
-body:has(#sheet.on) .ftg-menu-btn,body:has(#quiz.on) .ftg-menu-btn,body.digging .ftg-menu-btn{display:none!important}
+body:has(#talk.on) .ftg-menu-btn,body:has(#sheet.on) .ftg-menu-btn,body:has(#quiz.on) .ftg-menu-btn,body.digging .ftg-menu-btn{display:none!important}
 
 /* ---------- while digging ---------- */
 #hud{transition:opacity .25s}#hud.off{opacity:0;visibility:hidden}
