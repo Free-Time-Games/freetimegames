@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../lib/ftg-pause.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dig Down Under</title>
+<link rel="stylesheet" href="../lib/ftg-ui.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Dig Down Under game"></canvas>
+<div id="flash"></div>
+<div id="floats" aria-hidden="true"></div>
+<div id="arrows" aria-hidden="true"></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+
+<div id="hud" class="scr">
+  <div class="hl"><div class="pill" id="hCoins"><i class="coin"></i><b id="hCoinN">0</b></div><div id="hPow"></div></div>
+  <div class="hc"><div id="hBar"><svg viewBox="0 0 24 24" width="24" height="24" fill="#5a3500"><path d="M13.5 2 5 13.5h5.5L9 22l9-12h-6z"/></svg><div class="tr"><i id="hFuel"></i><b id="hFuelN"></b></div></div><div class="xp"><b>Level <span id="hLv">1</span></b><div class="tr"><i id="hXp"></i></div></div></div>
+  <div class="hr"><div class="pill dep"><b id="hDepth">0 m</b><span id="hLayer"></span></div><button id="bPause" class="ib" aria-label="Pause"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button></div>
+  <div id="hBoss"><b id="hBossN"></b><div class="tr"><i id="hBossF"></i></div></div>
+  <div id="hCombo"><b id="hComboN">0</b><span>combo</span><em id="hComboX">x1</em><div class="tr"><i id="hComboT"></i></div></div>
+  <button id="bTurbo" aria-label="Turbo"><span>Turbo</span><div id="hTurbo"></div></button>
+</div>
+<div id="banner" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+
+<div id="camp" class="scr">
+  <div class="ctop"><button class="pill rk1" id="cRank"></button><span class="pill"><i class="gemi"></i><b id="cBag">0</b></span><span class="pill"><i class="coin"></i><b id="cCoin">0</b></span><button class="btn ghost" id="bSet">Settings</button></div>
+  <div class="cleft"><div id="cTip"></div><div id="cJobs"></div></div>
+  <div class="cbot">
+    <div class="cbtns"><button class="tile" id="bShop">Workshop</button><button class="tile" id="bRigs">Garage</button><button class="tile" id="bSkill">Skills</button><button class="tile" id="bHall">Museum</button><button class="tile" id="bRel">Treasures</button><button class="tile" id="bBuild">Build</button><button class="tile" id="bPaint">Paint shed</button><button class="tile" id="bBook">Rock book</button></div>
+    <div class="cgo"><button class="ib" id="cPrev" aria-label="Start higher up"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button><div id="cLayer"></div><button class="ib" id="cNext" aria-label="Start deeper down"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button><button class="btn ghost" id="bCh"></button><button class="btn gold" id="bDig">Start digging</button><button class="btn pink" id="bDay">Daily dig</button></div>
+  </div>
+</div>
+
+<div id="hall" class="scr">
+  <div class="ctop"><span class="pill" id="hCount"></span><button class="btn ghost" id="hBack">Base camp</button></div>
+  <button class="ib big" id="hPrev" aria-label="Previous creature"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5-7 7 7 7"/></svg></button>
+  <button class="ib big" id="hNext" aria-label="Next creature"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>
+  <div id="hInfo"></div>
+</div>
+<div id="white"></div>
+<div id="sheet" class="scr dim"></div>
+<div id="cards" class="scr dim"></div>
+<div id="talk" class="scr"></div>
+<div id="quiz" class="scr"></div>
+
+<script src="../lib/net-config.js"></script>
+<script src="../lib/ftg-kit.js"></script>
+<script src="../lib/ftg-perf.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/ftg-maths.js"></script>
+<script src="../lib/ftg-english.js"></script>
+<script src="../lib/ftg-hass.js"></script>
+<script src="science-bank.js"></script>
+<script src="data.js"></script>
+<script src="questions.js"></script>
+<script src="models.js"></script>
+<script src="rigs.js"></script>
+<script src="terrain.js"></script>
+<script src="wild.js"></script>
+<script src="treasure.js"></script>
+<script src="data2.js"></script>
+<script src="game.js"></script>
+<script src="extras.js"></script>
+<script src="camp2.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
