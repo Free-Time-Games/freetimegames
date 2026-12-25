@@ -293,3 +293,7 @@ A 3D digging adventure in `games/dig-down-under/`. `README.txt` in that folder s
 ## Comet Keys
 
 A 3D rocket racing game in `games/comet-keys/` where typing is the only control. `README.txt` in that folder says what each file does. The texts players type are in `text.js`; ships, places and medals are in `data.js`; everything else in the shop is in `goods.js`. Nothing in the shop makes a player faster, and the game adjusts its bots and texts to each player. Friend races use the shared game codes in `games/lib/ftg-kit.js`, and are turned off inside Camp Kanga Classroom.
+
+## Splatypus
+
+A first person paint game in `games/splatypus/`. `README.txt` in that folder says what each file does. The splat cards are in `cards.js`, the blasters are in `blasters.js`, the arenas are in `maps.js` and `maps2.js`, and the four games are in `splat.js`, `turf.js` and `sprint.js`. It uses the shared adaptive questions, and the teacher's questions in Camp Kanga Classroom.

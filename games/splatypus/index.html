@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../lib/ftg-pause.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Splatypus</title>
+<link rel="stylesheet" href="../lib/game-fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Splatypus game"></canvas>
+<div id="load"><i></i><b>Mixing the paint</b></div>
+
+<div id="hud" hidden>
+  <div id="dirs" aria-hidden="true"></div>
+  <div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><svg viewBox="0 0 60 60"><path d="M8 8l12 12M52 8L40 20M8 52l12-12M52 52L40 40"/></svg><u></u></div>
+  <div id="hTL"><div id="hScore">0</div><div id="hCombo"><b></b><span><i></i></span></div></div>
+  <div id="hTC"><div id="hWave"></div><div id="hBar"><i></i><b></b></div><div id="hBoss"><b></b><span><i></i><u></u></span></div></div>
+  <button id="bPause" class="ib" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="hQ" aria-live="polite"><em></em><b></b><span><i></i></span></div>
+  <div id="hMid" aria-live="polite"></div>
+  <div id="hFeed" aria-hidden="true"></div>
+  <div id="hTip" aria-live="polite"></div>
+  <div id="hUse"></div>
+  <div id="hBL"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg><span><i></i><u></u></span><b id="hHp"></b></div>
+  <div id="hBR"><div id="hBombs"></div><div id="hGun"><b></b><small></small></div><div id="hSup"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle id="supArc" cx="32" cy="32" r="27"/><path d="M32 15l5 10.5 11.5 1.5-8.5 8 2.2 11.400L32 41l-10.2 5.400L24 35l-8.5-8L27 25.500z"/></svg><kbd>Q</kbd></div></div>
+</div>
+
+<div id="pads" hidden>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <button id="tFire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6.5 8 6.5 11.500a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3z"/></svg></button>
+  <button id="tJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 14l7-8 7 8M5 20l7-8 7 8"/></svg></button>
+  <button id="tSlide" aria-label="Slide"><svg viewBox="0 0 24 24"><path d="M5 10l7 8 7-8M5 4l7 8 7-8"/></svg></button>
+  <button id="tBomb" aria-label="Paint bomb"><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7"/><path d="M15 8l3-3M18 5l2 1"/></svg></button>
+  <button id="tSwap" aria-label="Swap blaster"><svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></button>
+  <button id="tSuper" aria-label="Super splat"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 6 6.3.700-4.7 4.3 1.3 6.300L12 17l-5.6 3.300L7.7 14 3 9.7 9.3 9z"/></svg></button>
+</div>
+
+<div id="scr"></div>
+
+<script src="../lib/net-config.js"></script>
+<script src="../lib/ftg-kit.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../lib/ftg-maths.js"></script>
+<script src="../lib/ftg-english.js"></script>
+<script src="../lib/ftg-hass.js"></script>
+<script src="science-bank.js"></script>
+<script src="core.js"></script>
+<script src="gfx.js"></script>
+<script src="shapes.js"></script>
+<script src="world.js"></script>
+<script src="kit.js"></script>
+<script src="maps.js"></script><script src="maps2.js"></script>
+<script src="fx.js"></script>
+<script src="audio.js"></script>
+<script src="blasters.js"></script>
+<script src="player.js"></script>
+<script src="critters.js"></script>
+<script src="ai.js"></script>
+<script src="bosses.js"></script>
+<script src="questions.js"></script>
+<script src="cards.js"></script>
+<script src="hud.js"></script>
+<script src="game.js"></script>
+<script src="splat.js"></script>
+<script src="turf.js"></script>
+<script src="sprint.js"></script>
+<script src="menu.js"></script>
+<script src="ui.js"></script>
+<script>boot();</script>
+</body>
+</html>
