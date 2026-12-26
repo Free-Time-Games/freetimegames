@@ -13,67 +13,32 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="arcade, flying, one button, reflexes, maths, number facts, adaptive">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/ftg-maths.js"></script>
 <script src="lib/ftg-sfx.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
-body{background:radial-gradient(circle at 50% 20%,#ffe3c8,#f6b39a 70%,#e88a7a)!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
-.hud .name{-webkit-text-stroke-color:#a8455f!important;text-shadow:0 4px 0 #a8455f!important}
 .wrap{position:fixed;inset:0;display:grid;place-items:center;padding:70px 10px 10px}
 canvas{display:block;border-radius:26px;box-shadow:0 0 0 10px #fff4e6,0 14px 0 10px #e8c8b0,0 34px 50px rgba(120,40,50,.35);touch-action:none;cursor:pointer}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 /* THEME-CSS */
-.tt-galah{--tt-bg:linear-gradient(#ffb3c7 0%,#ffd0a8 45%,#fff0c0 100%);--tt-panel:rgba(150,40,90,.88);--tt-learn-sh:#c2306e;--tt-chip-sh:#c2306e;--tt-accent:#ff9ec4;--tt-learn-head:#c2306e}
-.tt-galah .scene{position:absolute;inset:0;width:100%;height:100%}
-.tt-galah .gl{animation:glBob 2.4s ease-in-out infinite}
-@keyframes glBob{0%,100%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(0,-34px) rotate(4deg)}}
-.tt-galah .wing{transform-box:fill-box;transform-origin:20% 30%;animation:glFlap .5s ease-in-out infinite alternate}
-@keyframes glFlap{to{transform:rotate(-38deg)}}
-.tt-galah .par{animation:glPar 26s linear infinite}
-.tt-galah .par2{animation-duration:48s}
-@keyframes glPar{to{transform:translateX(-1600px)}}
-.tt-galah .ftg-blurb{border:3px solid rgba(255,255,255,.4)}
-/* type: hand-lettered Patrick Hand headings, galah pink and plum */
-:root{--ftg-head:"Patrick Hand";--ftg-logo-w:400;--ftg-logo-ink:#7a1f4a}
-html{font-synthesis-weight:none}
-.tt-galah{--tt-chip-ink:#7a1f4a}
-.tt-galah .ftg-learn b{font-size:22px}.tt-galah .ftg-chip b{font-size:21px}
-.btn{font-size:19px}.btn.big{font-size:24px}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;font-weight:400;color:#ffd0e4;-webkit-text-stroke-color:#7a1f4a!important;text-shadow:0 4px 0 #7a1f4a!important}
-.stat b{color:#c2306e;font-size:22px}.card-box h2{color:#c2306e;font-weight:400}
-/* the question card, shown while the game waits */
-.rq{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:20;width:min(420px,92vw);max-height:92vh;overflow:auto;background:#fff4e6;border:5px solid #c2306e;border-radius:26px;box-shadow:0 14px 0 rgba(122,31,74,.35),0 30px 50px rgba(120,40,50,.35);padding:16px 18px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;color:#1d2147;box-sizing:border-box}
-.rq.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
-.rqk{font-family:var(--ftg-head),sans-serif;font-size:22px;line-height:1.2;color:#c2306e}
-.rqd{display:flex;justify-content:center;gap:8px;margin:8px 0 10px}
-.rqd i{width:30px;height:30px;border-radius:50%;border:3px solid #e8c8b0;background:#fff;font:800 16px/24px var(--ftg-body),sans-serif;color:#8a6a78;box-sizing:border-box}
-.rqd i.now{border-color:#c2306e;color:#c2306e}.rqd i.ok{background:#2f9e44;border-color:#2f9e44;color:#fff}.rqd i.no{background:#d9363e;border-color:#d9363e;color:#fff}
-.rqq{font:800 21px/1.3 var(--ftg-body),sans-serif;margin-bottom:12px}
-.rqo{display:grid;gap:9px}
-.rqo button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;font:800 18px/1.25 var(--ftg-body),sans-serif;color:#fff;border:0;border-radius:16px;padding:10px 12px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.28)}
-.rqo button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
-.rqo button i{font-style:normal;background:rgba(0,0,0,.25);border-radius:9px;min-width:26px;text-align:center;padding:2px 0;flex:none}
-.rqo button.ok{background:#2f9e44!important}.rqo button.no{background:#d9363e!important}.rqo button.dim{opacity:.35}
-.rqw{font:700 15px/1.35 var(--ftg-body),sans-serif;color:#6b5060;margin-top:11px}
-#rqGo{display:none;margin:12px auto 0}.rq.done #rqGo{display:inline-flex}
-:root{--ftg-display:"Pacifico"}.tt-galah .ftg-logo{letter-spacing:-.01em}.tt-galah .ftg-learn b{font-size:20px}
+canvas{border-radius:28px!important;box-shadow:0 0 0 7px #fff1e2,0 0 0 9px rgba(120,40,50,.25),0 34px 60px rgba(60,10,30,.55)!important}
+#rqGo{display:none;margin:14px auto 0}.rq.done #rqGo{display:inline-flex}
 /* /THEME-CSS */
 </style>
 </head>
 <body>
 <div class="hud">
   <div class="name">Galah Glide</div>
-  <button class="btn ghost" id="snd" type="button" aria-label="Sound on or off" style="padding:8px 14px">🔊</button>
   <div class="stat"><b id="score">0</b><span>TREES</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>FLIGHT</span></div>
 </div>
 <div class="wrap"><canvas id="cv" aria-label="Galah Glide game"></canvas></div>
 <div class="rq" id="rq" role="dialog" aria-live="polite" aria-label="Questions to carry on"><div class="rqk" id="rqk"></div><div class="rqd" id="rqd"></div><div class="rqq" id="rqq"></div><div class="rqo" id="rqo"></div><div class="rqw" id="rqw"></div><button class="btn gold" id="rqGo" type="button">OK</button></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Bonk!</h2><p id="overP"></p><p id="overM" style="font-weight:800;color:#a8455f;margin:-4px 0 14px"></p><div class="row"><button class="btn ghost" id="overLv" type="button">🧠 Maths level</button><button class="btn gold big" id="again">Fly again</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">Bonk!</h2><p id="overP"></p><p id="overM" style="margin:-4px 0 16px"></p><div class="row"><button class="btn ghost" id="overLv" type="button">Maths level</button><button class="btn gold big" id="again">Fly again</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
@@ -93,8 +58,8 @@ $("best").textContent = best;
 
 
 const M = FTGMaths.create(), SND = FTGSfx("ftg.galah.mute");
-$("snd").textContent = SND.muted ? "🔇" : "🔊";
-$("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
+const ART = FTGKit.art("art/galah-glide/", ["sky", "far", "mid", "near", "ground", "bird", "trunk", "crown", "cloud1", "cloud2"]), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let pops = [], bump = 0;
 const QCOL = ["#d8503f", "#0f8392", "#7a4be0"], NEED = 3;
 let asked = { n: 0, ok: 0 }, gold = [], hoverY = 300, rescue = null;
 function addTree(x) {
@@ -110,11 +75,11 @@ function startRun() {
 }
 function flap() {
   if (!running || !alive) return;
-  waiting = false; bird.vy = -470; bird.flap = 1; SND.tone(480, 0.08, "triangle", 0.05, 260);
+  waiting = false; bird.vy = -470; bird.flap = 1; SND.noise(0.09, 0.09, 900); SND.tone(480, 0.08, "triangle", 0.05, 260); if (!calm) for (let i = 0; i < 2; i++) feathers.push({ x: BX - 12, y: bird.y + 8, vx: -60 - Math.random() * 60, vy: 20 + Math.random() * 40, r: Math.random() * 6, life: 0.45 });
 }
 /* ---------- a bonk: everything stops and 3 questions come up. All right: carry on from the same tree. One wrong: the flight is over ---------- */
 function bonk() {
-  alive = false; SND.noise(0.25, 0.18, 700); SND.tone(300, 0.4, "triangle", 0.08, -220);
+  alive = false; bump = 0; SND.noise(0.25, 0.18, 700); SND.tone(300, 0.4, "triangle", 0.08, -220);
   for (let i = 0; i < 10; i++) feathers.push({ x: BX, y: bird.y, vx: (Math.random() - 0.5) * 200, vy: -Math.random() * 200, r: Math.random() * 6, life: 1 });
   const r = (rescue = { i: 0, dots: [], q: null });
   setTimeout(() => { if (rescue === r) askNext(); }, 600);
@@ -158,7 +123,7 @@ function carryOn() {
 $("rqGo").onclick = () => { if (rescue && rescue.done) { closeRescue(); die(); } };
 function die() {
   alive = false; running = false;
-  $("overM").textContent = `🧠 Questions: ${asked.ok} of ${asked.n} right${M.mixed ? "" : ` · Maths level ${M.level()}`}`;
+  $("overM").textContent = `Questions: ${asked.ok} of ${asked.n} right${M.mixed ? "" : ` · Maths level ${M.level()}`}`;
   if (online) {
     raceBest = Math.max(raceBest, score); runsLeft--;
     kit.progress({ score: raceBest, pct: Math.min(1, raceBest / 50), text: String(raceBest) });
@@ -167,7 +132,7 @@ function die() {
     hud(); return;
   }
   window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: score, label: "trees" });
-  const nb = score > best; if (nb) { best = score; try { localStorage.setItem("ftg.galah.best", best); } catch (e) {} $("best").textContent = best; }
+  const nb = score > best; if (nb) { if (score > 2) FTGKit.confetti(); best = score; try { localStorage.setItem("ftg.galah.best", best); } catch (e) {} $("best").textContent = best; }
   setTimeout(() => { $("overT").textContent = nb ? "New best!" : "Bonk!"; $("overP").textContent = `You flew past ${score} tree${score === 1 ? "" : "s"}.`; $("again").textContent = "Fly again"; $("over").classList.add("on"); }, 500);
 }
 function hud() {
@@ -186,7 +151,7 @@ function step(dt) {
   for (const t of trees) {
     t.x -= speed * dt;
 
-    if (!t.passed && t.x + 30 < BX) { t.passed = true; score++; SND.tone(1050, 0.06, "sine", 0.04); hud(); if (online) kit.progress({ score: Math.max(raceBest, score), pct: Math.min(1, Math.max(raceBest, score) / 50), text: String(Math.max(raceBest, score)) }); }
+    if (!t.passed && t.x + 30 < BX) { t.passed = true; score++; SND.tone(880, 0.07, "triangle", 0.07); SND.tone(1320, 0.12, "triangle", 0.06, 0, 0.06); bump = 1; hud(); if (online) kit.progress({ score: Math.max(raceBest, score), pct: Math.min(1, Math.max(raceBest, score) / 50), text: String(Math.max(raceBest, score)) }); }
     if (!t.passed && BX + 16 > t.x - 32 && (bird.y - 14 < t.top || bird.y + 14 > t.bot)) return bonk();
   }
   if (trees[0].x < -80) { trees.shift(); addTree(trees[trees.length - 1].x + 240); }
@@ -194,74 +159,46 @@ function step(dt) {
   if (bird.y < -40) bird.y = -40;
 }
 
-/* ---------- drawing ---------- */
-const INK = "#1d2147";
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-// paper-craft sunset: layered cut-paper hills with soft shadows
-function paper(col, fn, sh = 6) { ctx.save(); ctx.shadowColor = "rgba(90,30,40,.28)"; ctx.shadowBlur = sh * 2; ctx.shadowOffsetY = sh; ctx.fillStyle = col; ctx.beginPath(); fn(); ctx.fill(); ctx.restore(); }
-function layer(col, base, amp, f, speed, s, sh) {
-  const off = s * speed;
-  paper(col, () => { ctx.moveTo(-10, VH); for (let x = -10; x <= W + 10; x += 10) { const wx = x + off; ctx.lineTo(x, base - Math.abs(Math.sin(wx / f)) * amp - Math.sin(wx / (f * 0.37)) * amp * 0.25); } ctx.lineTo(W + 10, VH); ctx.closePath(); }, sh);
+/* ---------- drawing: strips made in the art studio, each 12 metres wide and scrolling at its own speed ---------- */
+function strip(im, w, h, bottom, shift) { for (let x = -(((shift % w) + w) % w); x < W; x += w) ctx.drawImage(im, x, bottom - h, w + 0.6, h); }
+function haze(a) { const g = ctx.createLinearGradient(0, GROUND - 260, 0, GROUND); g.addColorStop(0, `rgba(255,206,160,${a * 0.6})`); g.addColorStop(1, `rgba(255,214,170,${a})`); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 280, W, 280); }
+function gum(x, y, up) { // one gum trunk; the studio picture repeats up or down
+  const w = 47, h = w * 6; ctx.save(); ctx.translate(x, y); if (up) ctx.scale(1, -1);
+  for (let d = 0; d < 620; d += h - 1) ctx.drawImage(ART.trunk, -w / 2, d, w, h); ctx.restore();
 }
 function draw() {
-  const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, "#ff7a6b"); g.addColorStop(0.45, "#ffb37a"); g.addColorStop(1, "#ffe3b8");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, VH);
-  const s = scroll || 0;
-  // paper sun with rings
-  for (const [r, col] of [[110, "rgba(255,240,200,.25)"], [80, "rgba(255,240,200,.35)"], [56, "#fff1c8"]]) paper(col, () => ctx.arc(W * 0.7, 190, r, 0, 7), r === 56 ? 5 : 0);
-  // drifting paper clouds
-  for (let i = 0; i < 4; i++) { const x = ((i * 150 - s * 0.12) % (W + 200) + W + 200) % (W + 200) - 100, y = 80 + (i * 61) % 150; paper("#fff4e6", () => { ctx.ellipse(x, y, 46, 14, 0, 0, 7); ctx.ellipse(x + 22, y - 10, 26, 13, 0, 0, 7); }, 4); }
-  layer("#f28a6b", GROUND - 150, 70, 120, 0.15, s, 6);
-  layer("#d9606e", GROUND - 90, 60, 90, 0.3, s, 7);
-  layer("#a8455f", GROUND - 40, 40, 70, 0.5, s, 8);
-  // trees: cut-paper gum trees
+  const s = scroll || 0, now = performance.now() / 1000; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, VH); ctx.clip();
+  ctx.drawImage(ART.sky, 0, 0, W, VH);
+  for (let i = 0; i < 5; i++) { const z = 0.5 + (i % 3) * 0.28, w = 170 * z, x = (((i * 173 - s * 0.07 * z - now * 3 * z) % (W + 260)) + W + 260) % (W + 260) - 190; ctx.globalAlpha = 0.55 + z * 0.4; ctx.drawImage(i % 2 ? ART.cloud1 : ART.cloud2, x, 60 + (i * 67) % 210, w, w * 200 / 420); } ctx.globalAlpha = 1;
+  strip(ART.far, 560, 205, GROUND - 78, s * 0.12);
+  haze(0.2);
+  strip(ART.mid, 640, 213, GROUND - 26, s * 0.3); haze(0.42);
+  strip(ART.near, 600, 160, GROUND + 22, s * 0.62);
+  // the gums: cream trunks with a leafy top around each gap
   for (const t of trees || []) {
-
-    paper("#f6ead6", () => ctx.roundRect(t.x - 18, t.bot + 20, 36, GROUND - t.bot, 8), 5);
-    ctx.fillStyle = "rgba(168,120,90,.35)"; rr(t.x - 6, t.bot + 30, 5, GROUND - t.bot - 30, 3); ctx.fill(); rr(t.x + 6, t.bot + 60, 4, GROUND - t.bot - 70, 2); ctx.fill();
-    crown(t.x, t.bot + 10, 1);
-    paper("#8a4a3a", () => ctx.roundRect(t.x - 16, -10, 32, t.top - 8, 8), 5);
-    crown(t.x, t.top - 12, -1);
+    if (t.x < -90 || t.x > W + 90) continue; const w = 108, h = 54;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, t.bot + 6, W, GROUND - t.bot - 2); ctx.clip(); gum(t.x, t.bot + 8); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, Math.max(0, t.top - 6)); ctx.clip(); gum(t.x, t.top - 8, true); ctx.restore();
+    ctx.drawImage(ART.crown, t.x - w / 2, t.bot - 9, w, h); ctx.save(); ctx.translate(t.x, t.top + 9); ctx.scale(-1, 1); ctx.drawImage(ART.crown, -w / 2, -h, w, h); ctx.restore();
   }
-  // ground strip
-  paper("#6b2f4f", () => ctx.rect(-10, GROUND, W + 20, VH - GROUND + 10), 8);
-  ctx.fillStyle = "#7d3a5c"; for (let x = -((s) % 34); x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, GROUND + 2); ctx.lineTo(x + 17, GROUND - 14); ctx.lineTo(x + 34, GROUND + 2); ctx.fill(); }
-  if (!bird) return;
-  for (const f of feathers) { f.x += f.vx / 60; f.y += f.vy / 60; f.vy += 8; f.life -= 1 / 60; ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = "#ff8fb8"; ctx.beginPath(); ctx.ellipse(f.x, f.y, 6, 3, f.r, 0, 7); ctx.fill(); }
-  for (const p of gold) { p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 6; p.life -= 1 / 60; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = "#ffd36b"; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); }
-  gold = gold.filter((p) => p.life > 0);
-  ctx.globalAlpha = 1;
-  drawGalah();
+  strip(ART.ground, 700, 87.5, GROUND + 58, s);
+  if (bird) {
+    for (const f of feathers) { f.x += f.vx / 60; f.y += f.vy / 60; f.vy += 3; f.vx *= 0.98; f.life -= 1 / 60; if (f.life <= 0) continue; ctx.save(); ctx.globalAlpha = Math.min(1, f.life * 2.4); ctx.translate(f.x, f.y); ctx.rotate(f.r + Math.sin(f.life * 9) * 0.7); ctx.fillStyle = f.r > 3 ? "#ff9cba" : "#c9cddb"; ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(7, 0); ctx.stroke(); ctx.restore(); }
+    feathers = feathers.filter((f) => f.life > 0);
+    ctx.globalCompositeOperation = "lighter"; for (const p of gold) { p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 6; p.life -= 1 / 60; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = "#ffc04a"; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); } ctx.globalCompositeOperation = "source-over";
+    gold = gold.filter((p) => p.life > 0); ctx.globalAlpha = 1; drawGalah();
+  }
+  const v = ctx.createRadialGradient(W / 2, VH * 0.45, VH * 0.35, W / 2, VH * 0.45, VH * 0.75); v.addColorStop(0, "rgba(80,10,50,0)"); v.addColorStop(1, "rgba(80,10,50,.34)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, VH);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   if (waiting && running) {
-    ctx.fillStyle = "rgba(107,47,79,.85)"; rr(W / 2 - 110, GROUND + 12, 220, 46, 23); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "700 20px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Tap or Space to flap!", W / 2, GROUND + 36);
+    const k = calm ? 0 : Math.sin(now * 4) * 3; ctx.fillStyle = "rgba(16,20,48,.82)"; ctx.beginPath(); ctx.roundRect(W / 2 - 118, GROUND + 8 + k, 236, 46, 23); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "600 20px Fredoka, sans-serif"; ctx.fillText("Tap or Space to flap", W / 2, GROUND + 32 + k);
   }
-  if (running || !alive) { ctx.font = "700 64px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 10; ctx.strokeStyle = "#a8455f"; ctx.strokeText(score, W / 2, 90); ctx.fillStyle = "#fff4e6"; ctx.fillText(score, W / 2, 90); }
-}
-function crown(x, y, dir) {
-  paper("#2f6b5a", () => ctx.ellipse(x, y, 42, 20, 0, 0, 7), 6);
-  paper("#3f8a6e", () => ctx.ellipse(x - 8, y - 4 * dir, 28, 12, 0, 0, 7), 3);
-  paper("#5fae7e", () => ctx.ellipse(x + 10, y - 7 * dir, 14, 6, 0, 0, 7), 2);
-  ctx.fillStyle = "#ffd36b"; for (const k of [-24, 4, 26]) { ctx.beginPath(); ctx.arc(x + k, y + 8 * dir, 3, 0, 7); ctx.fill(); }
-}
-function drawGalah() {
-  ctx.save(); ctx.translate(BX, bird.y); ctx.rotate(bird.rot);
-  ctx.shadowColor = "rgba(90,30,40,.3)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
-  ctx.lineWidth = 2; ctx.strokeStyle = "#7a3a4a";
-  // tail
-  ctx.fillStyle = "#9aa3b8"; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-32, -6); ctx.lineTo(-32, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // body: pink belly, grey back
-  ctx.fillStyle = "#b8bfd0"; ctx.beginPath(); ctx.ellipse(0, 0, 22, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#ff7fae"; ctx.beginPath(); ctx.ellipse(6, 5, 15, 11, 0.2, 0, Math.PI * 2); ctx.fill();
-  // head with pale crest
-  ctx.fillStyle = "#ff7fae"; ctx.beginPath(); ctx.arc(16, -9, 11, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#ffd6e6"; ctx.beginPath(); ctx.ellipse(12, -20, 7, 4, -0.5, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(20, -11, 4, 0, 7); ctx.fill(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(21, -11, 2, 0, 7); ctx.fill();
-  ctx.fillStyle = "#f1e6d0"; ctx.beginPath(); ctx.moveTo(25, -8); ctx.quadraticCurveTo(34, -5, 26, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // wing
-  const w = bird.flap > 0 ? -12 * bird.flap : Math.sin(performance.now() / 90) * 4;
-  ctx.fillStyle = "#9aa3b8"; ctx.beginPath(); ctx.ellipse(-4, -2 + w * 0.4, 13, 7, -0.4 + w * 0.05, 0, 7); ctx.fill(); ctx.stroke();
+  if (running || !alive) { bump = Math.max(0, bump - 0.05); ctx.save(); ctx.translate(W / 2, 74); const z = 1 + (calm ? 0 : Math.sin(bump * Math.PI) * 0.35); ctx.scale(z, z); ctx.font = "700 68px Fredoka, sans-serif"; ctx.lineWidth = 12; ctx.strokeStyle = "rgba(122,26,66,.92)"; ctx.strokeText(score, 0, 4); ctx.strokeText(score, 0, 0); ctx.fillStyle = bump > 0 ? "#ffe27a" : "#fff"; ctx.fillText(score, 0, 0); ctx.restore(); }
   ctx.restore();
+}
+function drawGalah() { // four wing poses on the sheet: up, half up, level, down
+  const now = performance.now(), A = [0, 1, 2, 3, 2, 1], k = bird.flap > 0 ? A[Math.floor((1 - bird.flap) * 9) % 6] : bird.vy > 260 ? 0 : A[Math.floor(now / 70) % 6], z = 98, q = ART.bird.width / 4;
+  ctx.save(); ctx.translate(BX, bird.y); ctx.rotate(bird.rot * 0.85); ctx.drawImage(ART.bird, k * q, 0, q, ART.bird.height, -z * 0.52, -z * 0.5, z, z); ctx.restore();
 }
 let last = performance.now();
 function frame(t) { const dt = Math.min(0.033, (t - last) / 1000); last = t; if (running && alive) step(dt); draw(); requestAnimationFrame(frame); }
@@ -281,36 +218,19 @@ $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 $("overLv").onclick = () => FTGMaths.panel(M);
 
 /* THEME-JS */
-// title screen: a paper-craft sunset with scrolling hills and gums, and a galah flapping towards a gap
-const THEME = (() => {
-  const hills = (y, amp, c, n) => { let d = `M0 900 L0 ${y}`; for (let i = 0; i <= n * 2; i++) d += ` Q${i * 1600 / n + 1600 / n / 2} ${y - (i % 2 ? amp : -amp * 0.3)} ${(i + 1) * 1600 / n} ${y}`; return `<path d="${d} L3200 900Z" fill="${c}" stroke="rgba(0,0,0,.08)" stroke-width="6"/>`; };
-  const gum = (x, h) => `<g><rect x="${x - 9}" y="${820 - h}" width="18" height="${h}" rx="8" fill="#f2e6d8" stroke="#8a6a58" stroke-width="5"/>${[[-50, -10, 60], [40, -30, 54], [-10, -60, 66]].map(([dx, dy, r]) => `<circle cx="${x + dx}" cy="${820 - h + dy}" r="${r}" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/>`).join("")}</g>`;
-  const gums = [180, 560, 900, 1300, 1780, 2160, 2500, 2900].map((x, i) => gum(x, 160 + ((i * 53) % 90))).join("");
-  const gate = `<g transform="translate(1240 0)"><rect x="-40" y="0" width="80" height="250" fill="#a86b3c" stroke="#1d2147" stroke-width="6"/><rect x="-40" y="520" width="80" height="400" fill="#a86b3c" stroke="#1d2147" stroke-width="6"/>
-    <ellipse cx="0" cy="250" rx="96" ry="38" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/><ellipse cx="0" cy="520" rx="96" ry="38" fill="#7cc47a" stroke="#3f8a4a" stroke-width="6"/></g>`;
-  const galah = `<g transform="translate(190 330) scale(.85)"><g class="gl"><ellipse cx="0" cy="0" rx="74" ry="52" fill="#ff7fae" stroke="#1d2147" stroke-width="7"/><path d="M-60 -10 Q-130 -30 -120 20 Q-90 10 -64 16Z" fill="#b8bfd8" stroke="#1d2147" stroke-width="6"/>
-    <circle cx="52" cy="-30" r="44" fill="#ff7fae" stroke="#1d2147" stroke-width="7"/><path d="M30 -66 Q40 -96 64 -70 Q70 -92 86 -64" fill="#ffd0e4" stroke="#1d2147" stroke-width="6"/>
-    <circle cx="64" cy="-38" r="8" fill="#1d2147"/><circle cx="67" cy="-41" r="3" fill="#fff"/><path d="M90 -30 Q114 -24 92 -8Z" fill="#f2e6d8" stroke="#1d2147" stroke-width="5"/>
-    <path class="wing" d="M-20 -14 Q-40 -110 40 -70 Q30 -30 10 -10Z" fill="#c8ccdf" stroke="#1d2147" stroke-width="6"/></g></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="1100" cy="330" r="150" fill="#fff6d0"/><circle cx="1100" cy="330" r="220" fill="#fff6d0" opacity=".35"/>
-    <g class="par par2">${hills(640, 90, "#f4a6c0", 4)}</g><g class="par">${hills(720, 60, "#e98bb0", 6)}${gums}</g>
-    <rect x="0" y="830" width="1600" height="70" fill="#c2306e"/>${gate}${galah}</svg>`;
-  return {
-    cls: "tt-galah",
-    logo: [["#ffd0e4", "#ff7fae", "#d84a80"], ["#ffffff", "#e8ecf8", "#b8bfd8"], ["#fff07a", "#ffc93c", "#f08c00"]],
-    art,
-    learn: { icon: "🧠", title: "Bonk? Have another go", text: "Hit a tree and the game stops to ask 3 questions. Get all 3 right to carry on from the same spot!" },
-    chips: () => [["🧠", "Maths level", M.level()], ["🌳", "Best flight", `${best || 0} tree${best === 1 ? "" : "s"}`], [matchMedia("(pointer:coarse)").matches ? "👆" : "⌨️", "Controls", matchMedia("(pointer:coarse)").matches ? "Tap to flap" : "Space or click"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/galah-glide/key.webp", logo3d: "art/galah-glide/logo.webp", motes: "#fff0c8",
+  learn: { icon: "🧠", title: "Bonk? Have another go", text: "Hit a tree and the game stops to ask 3 questions. Get all 3 right to carry on from the same spot!" },
+  chips: () => [["🧠", "Maths level", M.level()], ["🌳", "Best flight", `${best || 0} tree${best === 1 ? "" : "s"}`], [matchMedia("(pointer:coarse)").matches ? "👆" : "⌨️", "Controls", matchMedia("(pointer:coarse)").matches ? "Tap to flap" : "Space or click"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "galah-glide", title: "Galah Glide", kind: "race", multiplayer: false, rank: "high",
   blurb: "Tap to flap! Steer a cheeky galah through the gaps between the gum trees. One button, endless fun.",
   howTo: "<p>Tap the screen, or press <b>Space</b>, to flap. Let go to drop.</p><p>Fly through the gaps between the gum trees. Each tree you pass is a point. It gets faster as you go!</p><p><b>🧠 If you bonk:</b> the game stops and asks <b>3 questions</b>. Tap the answer or press <b>1 2 3</b>. Get all 3 right and you carry on from the same tree with your score. Get one wrong and you'll see the right answer, then start again. The questions get harder or easier to match you.</p>",
-  extraButtons: [{ label: "🧠 Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => kit.refreshTitle()) }],
+  extraButtons: [{ label: "Maths level", cls: "ghost", onClick: () => FTGMaths.panel(M, () => kit.refreshTitle()) }],
   hostOptions: [{ key: "runs", label: "Flights each", value: 3, choices: [[1, "1 flight"], [3, "3 flights"], [5, "5 flights"]] }],
   onSolo() { online = false; seed = (Math.random() * 1e9) | 0; startRun(); },
   onStart(ctx) { online = true; seed = ctx.seed; runsTotal = runsLeft = ctx.opts.runs; raceBest = 0; startRun(); },

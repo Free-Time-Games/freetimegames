@@ -13,44 +13,46 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="classic, card game, patience, klondike, 1 player, class race">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 body{overflow-x:hidden}
-.table{position:relative;width:min(96vw,980px);flex:1;min-height:min(540px,calc(100vh - 90px));margin:6px auto 24px;touch-action:none;
-  background:radial-gradient(circle at 50% 25%,#43c477,#279552 75%);border-radius:28px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.12),0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3)}
-.slot{position:absolute;border-radius:10px;border:3px dashed rgba(255,255,255,.45);display:grid;place-items:center;color:rgba(255,255,255,.55);font:700 28px var(--ftg-head,Fredoka),sans-serif}
-.slot.stock{cursor:pointer;border-style:solid}
-.card{position:absolute;border-radius:9px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.25);cursor:pointer;
-  transition:left .18s ease,top .18s ease,transform .18s;font-family:var(--ftg-head,Fredoka),var(--ftg-body,Nunito),sans-serif;color:#1d2147;overflow:hidden;will-change:left,top}
-.card.red{color:#e2363b}
-.card .tl{position:absolute;left:7%;top:4%;font-weight:700;line-height:.95;text-align:center;font-size:calc(var(--cw) * .25)}
-.card .tl i{display:block;font-style:normal;font-size:.85em;font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif}
-.card .mid{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw) * .5);font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif;padding-top:18%}
-.card .mid.face{font-family:var(--ftg-head,Fredoka),sans-serif;font-weight:700;font-size:calc(var(--cw) * .48)}
-.card.down{background:linear-gradient(135deg,#2a3470,#1b2250);cursor:default}
-.card.down::after{content:"";position:absolute;inset:7%;border-radius:6px;border:2px solid rgba(255,201,60,.55);
-  background:repeating-linear-gradient(45deg,rgba(255,201,60,.12) 0 6px,transparent 6px 12px)}
-.card.down>*{display:none}
-.card.drag{transition:none;box-shadow:0 16px 30px rgba(0,0,0,.45);transform:scale(1.04)}
-.card.hint{box-shadow:0 0 0 3px #ffc93c,0 3px 8px rgba(0,0,0,.25)}
+.table{position:relative;width:min(97vw,1080px);flex:1;min-height:min(540px,calc(100vh - 90px));box-sizing:border-box;margin:6px auto 20px;touch-action:none;border:12px solid transparent;border-radius:30px;
+  background:url(art/solitaire/felt.webp) center/cover padding-box,linear-gradient(175deg,#a0612f,#6b3a18 45%,#40200c) border-box;box-shadow:0 26px 50px rgba(2,12,8,.6),inset 0 0 0 2px rgba(0,0,0,.35),inset 0 10px 26px rgba(0,20,8,.6)}
+.slot{position:absolute;border-radius:calc(var(--cw) * .08);box-shadow:inset 0 0 0 2px rgba(214,255,224,.3),inset 0 4px 14px rgba(0,20,8,.4);background:rgba(0,30,14,.18);display:grid;place-items:center;color:rgba(214,255,224,.4);font:700 calc(var(--cw) * .4) Fredoka,sans-serif}
+.slot svg{width:46%;fill:currentColor}
+.slot.stock{cursor:pointer}
+.card{position:absolute;border-radius:calc(var(--cw) * .08);background:linear-gradient(165deg,#fffefb,#f6f0e2);box-shadow:inset 0 0 0 1px rgba(70,50,20,.2),0 1px 1px rgba(0,0,0,.35),0 4px 9px rgba(0,20,8,.36);cursor:pointer;
+  transition:left .24s cubic-bezier(.2,.9,.3,1),top .24s cubic-bezier(.2,.9,.3,1),transform .18s,box-shadow .18s;font-family:Fredoka,sans-serif;color:#1b2140;overflow:hidden;will-change:left,top}
+.card.red{color:#d3222f}
+.card svg{fill:currentColor;display:block}
+.card .tl{position:absolute;left:5.5%;top:3%;width:19%;font-weight:600;line-height:.95;text-align:center;font-size:calc(var(--cw) * .235);letter-spacing:-.06em}
+.card .tl svg{width:88%;margin:6% auto 0}
+.card .tl.br{left:auto;top:auto;right:5.5%;bottom:3%;transform:rotate(180deg)}
+.card .pip{position:absolute;width:19%;transform:translate(-50%,-50%)}.card .pip.dn{transform:translate(-50%,-50%) rotate(180deg)}
+.card .ace{position:absolute;left:21%;right:21%;top:50%;transform:translateY(-50%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 calc(var(--cw) * .012) #d9b65a,0 0 0 calc(var(--cw) * .035) #fffdf6,0 0 0 calc(var(--cw) * .045) #d9b65a}
+.card .ace svg{width:64%}
+.card .court{position:absolute;inset:9% 25%;border-radius:calc(var(--cw) * .05);overflow:hidden;box-shadow:inset 0 0 0 calc(var(--cw) * .014) #d9b65a;background:radial-gradient(circle at 50% 40%,#fff3cf,#b9c8ee)}
+.card.red .court{background:radial-gradient(circle at 50% 40%,#fff3cf,#f3b3a4)}
+.card .court::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 calc(var(--cw) * .014) #d9b65a}
+.card .court i{position:absolute;left:-42%;right:-42%;bottom:0;aspect-ratio:360/330;background:url(art/solitaire/k.webp) center bottom/100% 100% no-repeat}
+.card.q .court i{background-image:url(art/solitaire/q.webp)}.card.j .court i{background-image:url(art/solitaire/j.webp)}
+.card .court svg{position:absolute;left:50%;top:7%;width:30%;transform:translateX(-50%)}
+.small .card .pip,.small .card .br{display:none}.small .card .tl{width:34%;font-size:calc(var(--cw) * .36)}.small .card .court{inset:36% 14% 8%}.small .card .court svg{display:none}.small .card .court i{left:-10%;right:-10%}
+.small .card .big{display:block}.card .big{display:none;position:absolute;left:30%;right:14%;bottom:12%}
+.card.down{background:url(art/solitaire/back.webp) center/100% 100%;cursor:default}
+.card.down>*{display:none!important}
+.card.drag{transition:none;box-shadow:0 22px 34px rgba(0,12,4,.55);transform:scale(1.05) rotate(1deg)}
+.card.fly{transition:none}
+@media (hover:hover){.card:not(.down):not(.drag):hover{filter:brightness(1.03);box-shadow:inset 0 0 0 1px rgba(70,50,20,.2),0 0 0 2px rgba(255,225,140,.75),0 6px 12px rgba(0,20,8,.4)}}
+.card.hint{box-shadow:0 0 0 4px #ffc93c,0 0 26px #ffc93c;animation:hint .7s ease-in-out infinite alternate}
+@keyframes hint{to{transform:translateY(-5px)}}
 .card.flash{animation:flash .5s}
 @keyframes flash{50%{box-shadow:0 0 0 4px #ff5a5f}}
 /* THEME-CSS */
-.tt-sol{--tt-bg:radial-gradient(ellipse at 50% 40%,#2fa36b 0,#16683f 60%,#0b3d24 100%);--tt-panel:rgba(8,40,24,.9);--tt-learn-sh:#0b3d24;--tt-chip-sh:#0b3d24;--tt-accent:#ffd23c;--tt-learn-head:#16683f;--tt-chip-ink:#0b3d24}
-.tt-sol .card{position:absolute;width:12vh;height:17vh;border-radius:12px;background:#fffdf6;border:4px solid #0b3d24;box-shadow:0 6px 0 rgba(0,0,0,.3);font:400 4.4vh/1 "Abril Fatface",serif;padding:.6vh .8vh;box-sizing:border-box}
-.tt-sol .card i{position:absolute;right:1vh;bottom:.6vh;font-style:normal;font-size:7vh}
-.tt-sol .card.r{color:#d32f2f}.tt-sol .card.k{color:#1d2147}
-.tt-sol .card.bk{background:repeating-linear-gradient(45deg,#c62828 0 8px,#e53935 8px 16px)}
-.tt-sol .fan .card{transform-origin:50% 140%;animation:slFan 4s ease-in-out infinite}
-@keyframes slFan{0%,100%{transform:rotate(calc(var(--r) * .4))}50%{transform:rotate(var(--r))}}
-.tt-sol .bounce{animation:slBounce 2.6s cubic-bezier(.3,0,.7,1) infinite}
-@keyframes slBounce{0%{transform:translate(0,0)}25%{transform:translate(-3vw,22vh)}50%{transform:translate(-6vw,6vh)}75%{transform:translate(-9vw,24vh)}100%{transform:translate(-12vw,12vh);opacity:0}}
-:root{--ftg-display:"Abril Fatface";--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-ink:#0b3d24}
-.tt-sol .ftg-logo{font-size:clamp(56px,11vw,128px);letter-spacing:.01em}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#fffdf6;-webkit-text-stroke-color:#0b3d24;text-shadow:0 4px 0 #0b3d24}
-.stat b,.card-box h2{color:#16683f}
-@media (max-width:700px){.tt-sol .card{opacity:.35}}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -71,6 +73,14 @@ body{overflow-x:hidden}
 <div class="overlay" id="over"><div class="card-box"><h2>You did it!</h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Deal again</button></div></div></div>
 <script>
 (() => {
+const SND = FTGSfx("ftg.solitaire.mute");
+const PATHS = {
+  "♠": "M50 4c6 16 42 36 42 60 0 14-10 22-22 22-8 0-14-4-17-10 1 10 5 18 13 21H34c8-3 12-11 13-21-3 6-9 10-17 10C18 86 8 78 8 64 8 40 44 20 50 4Z", "♥": "M50 90C20 64 6 48 6 29 6 12 18 4 30 4c10 0 17 6 20 14 3-8 10-14 20-14 12 0 24 8 24 25 0 19-14 35-44 61Z",
+  "♦": "M50 2c8 16 22 34 38 48-16 14-30 32-38 48-8-16-22-34-38-48C28 36 42 18 50 2Z", "♣": "M50 5a21 21 0 0 1 15 36 21 21 0 1 1-12 34c1 11 5 19 13 22H34c8-3 12-11 13-22a21 21 0 1 1-12-34A21 21 0 0 1 50 5Z" };
+const suitPic = (s, cls = "", at = "") => `<svg class="${cls}" ${at && `style="${at}"`} viewBox="0 0 100 100" aria-hidden="true"><path d="${PATHS[s]}"/></svg>`;
+// where the suit marks sit on each number card: [across %, down %]
+const PIPS = (() => { const L = 34, M = 50, R = 66, c4 = [[L, 18], [R, 18], [L, 82], [R, 82]], c6 = c4.concat([[L, 50], [R, 50]]), c8 = c4.concat([[L, 39.4], [R, 39.4], [L, 60.6], [R, 60.6]]);
+  return { 2: [[M, 18], [M, 82]], 3: [[M, 18], [M, 50], [M, 82]], 4: c4, 5: c4.concat([[M, 50]]), 6: c6, 7: c6.concat([[M, 34]]), 8: c6.concat([[M, 34], [M, 66]]), 9: c8.concat([[M, 50]]), 10: c8.concat([[M, 28.7], [M, 71.3]]) }; })();
 const SUITS = [["♠", 0], ["♥", 1], ["♦", 1], ["♣", 0]]; // symbol, red?
 const RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const table = document.getElementById("table");
@@ -113,7 +123,7 @@ function doMove(loc, dest) {
   const arr = srcArr(loc), stack = arr.splice(loc.idx);
   (dest.to === "found" ? S.found[dest.pile] : S.tab[dest.pile]).push(...stack);
   if (loc.from === "tab" && arr.length && !top(arr).up) top(arr).up = true;
-  moves++; layout(); report(); checkWin();
+  moves++; layout(); report(); dest.to === "found" ? (SND.tone(420 + stack[0].r * 46, 0.18, "triangle", 0.13), SND.noise(0.04, 0.1, 2600)) : SND.noise(0.06, 0.16, 2200); checkWin();
 }
 function bestDest(loc) {
   const arr = srcArr(loc), card = arr[loc.idx], single = loc.idx === arr.length - 1;
@@ -129,7 +139,7 @@ function drawStock() {
   save(); tick();
   if (!S.stock.length) { S.stock = S.waste.reverse().map((c) => ((c.up = false), c)); S.waste = []; }
   else for (let i = 0; i < drawN && S.stock.length; i++) { const c = S.stock.pop(); c.up = true; S.waste.push(c); }
-  moves++; layout();
+  moves++; layout(); SND.noise(0.08, 0.14, 3200);
 }
 let online = false, kit;
 const fcount = () => S.found.reduce((a, f) => a + f.length, 0);
@@ -139,8 +149,15 @@ function checkWin() {
     clearInterval(timer);
     if (online) return kit.finish({ score: 52, text: document.getElementById("time").textContent });
     document.getElementById("overP").textContent = `All 52 cards sorted in ${moves} moves and ${document.getElementById("time").textContent}.`;
-    setTimeout(() => document.getElementById("over").classList.add("on"), 500);
+    setTimeout(cascade, 400); setTimeout(() => document.getElementById("over").classList.add("on"), 3600);
   }
+}
+// a win sends every card bouncing off the table
+function cascade() {
+  SND.win(); FTGKit.confetti(); if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const fl = table.clientHeight - H, list = [];
+  for (let r = 12; r >= 0; r--) for (let f = 0; f < 4; f++) { const c = S.found[f][r], el = els[c.id]; el.classList.add("fly"); list.push({ el, x: parseFloat(el.style.left), y: parseFloat(el.style.top), vx: (Math.random() < 0.7 ? -1 : 1) * (2 + Math.random() * 6), vy: -Math.random() * 7, t: list.length * 3 }); }
+  let n = 0; const game = S, step = () => { if (S !== game) return; n++; for (const c of list) { if (n < c.t) continue; c.vy += 0.55; c.x += c.vx; c.y += c.vy; if (c.y > fl) { c.y = fl; c.vy *= -0.82; } c.el.style.left = c.x + "px"; c.el.style.top = c.y + "px"; c.el.style.zIndex = 900 + c.t; } if (n < 420) requestAnimationFrame(step); }; step();
 }
 function canAutoFinish() { return !S.stock.length && !S.waste.length && S.tab.every((p) => p.every((c) => c.up)); }
 function autoFinish() {
@@ -154,16 +171,16 @@ function autoFinish() {
 /* ---------- drawing ---------- */
 function build() {
   table.innerHTML = ""; els = {};
-  const mk = (cls, txt) => { const d = document.createElement("div"); d.className = "slot " + cls; d.textContent = txt || ""; table.appendChild(d); return d; };
-  geo.stockSlot = mk("stock", "↻"); geo.wasteSlot = mk("");
-  geo.fSlots = [0, 1, 2, 3].map((i) => mk("", SUITS[i][0] + "︎"));
+  const mk = (cls, txt) => { const d = document.createElement("div"); d.className = "slot " + cls; d.innerHTML = txt || ""; table.appendChild(d); return d; };
+  geo.stockSlot = mk("stock", `<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500"/></svg>`); geo.wasteSlot = mk("");
+  geo.fSlots = [0, 1, 2, 3].map((i) => mk("", suitPic(SUITS[i][0])));
   geo.tSlots = [0, 1, 2, 3, 4, 5, 6].map(() => mk("", "K"));
   geo.stockSlot.onclick = drawStock;
   for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) {
     const id = s * 13 + r, d = document.createElement("div");
-    d.className = "card" + (SUITS[s][1] ? " red" : ""); d.dataset.id = id;
-    const sym = SUITS[s][0] + "︎";
-    d.innerHTML = `<div class="tl">${RANKS[r]}<i>${sym}</i></div><div class="mid ${r > 10 ? "face" : ""}">${r > 10 ? RANKS[r] : sym}</div>`;
+    d.className = "card" + (SUITS[s][1] ? " red" : "") + (r > 10 ? " " + RANKS[r].toLowerCase() : ""); d.dataset.id = id;
+    const sym = SUITS[s][0], corner = RANKS[r] + suitPic(sym);
+    d.innerHTML = `<div class="tl">${corner}</div>` + (r === 1 ? `<div class="ace">${suitPic(sym)}</div>` : r > 10 ? `<div class="court"><i></i>${suitPic(sym)}</div>` : PIPS[r].map(([x, y]) => suitPic(sym, y > 50 ? "pip dn" : "pip", `left:${x}%;top:${y}%`)).join("") + suitPic(sym, "big")) + `<div class="tl br">${corner}</div>`;
     table.appendChild(d); els[id] = d;
   }
 }
@@ -171,7 +188,7 @@ function layout() {
   const tw = table.clientWidth, th = Math.max(table.clientHeight, 480);
   const gap = Math.max(6, tw * 0.014);
   W = Math.min((tw - gap * 8) / 7, 120, Math.max(38, (innerHeight - 110) / 4.6)); H = W * 1.4; // fit short screens too
-  table.style.setProperty("--cw", W + "px");
+  table.style.setProperty("--cw", W + "px"); table.classList.toggle("small", W < 66);
   const x = (i) => gap + i * (W + gap) + (tw - (7 * W + 8 * gap)) / 2 + gap / 2;
   const topY = 4, tabY = topY + H + gap * 2;
   const place = (el, l, t, z) => { el.style.left = l + "px"; el.style.top = t + "px"; el.style.width = W + "px"; el.style.height = H + "px"; if (z !== undefined) el.style.zIndex = z; };
@@ -221,7 +238,7 @@ table.addEventListener("pointerup", (e) => {
   const d = drag; drag = null;
   d.stack.forEach((c) => els[c.id].classList.remove("drag"));
   if (!d.moved) { const dest = bestDest(d.loc); if (dest) doMove(d.loc, dest); else { els[d.stack[0].id].classList.add("flash"); setTimeout(() => els[d.stack[0].id].classList.remove("flash"), 500); } return; }
-  const r = table.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const r = table.getBoundingClientRect(), px = e.clientX - r.left - table.clientLeft, py = e.clientY - r.top - table.clientTop;
   const col = Math.max(0, Math.min(6, Math.floor((px - geo.x(0) + geo.gap / 2) / (W + geo.gap))));
   let dest = null;
   if (py < geo.tabY - geo.gap / 2) { if (col >= 3) dest = { to: "found", pile: col - 3 }; }
@@ -255,23 +272,16 @@ document.getElementById("draw").addEventListener("click", (e) => {
 });
 addEventListener("resize", () => layout());
 /* THEME-JS */
-// title screen: green felt, a fanned hand of cards, a column counting down and a winning card bouncing away
-const THEME = (() => {
-  const c = (t, s, red, extra = "") => `<div class="card ${red ? "r" : "k"}" ${extra}>${t}<i>${s}</i></div>`;
-  const fan = [["A", "♠", 0], ["K", "♥", 1], ["Q", "♣", 0], ["J", "♦", 1]].map(([t, s, r], i) => c(t, s, r, `style="left:${4 + i * 2.2}vw;top:16vh;--r:${(i - 1.5) * 14}deg"`)).join("");
-  const col = [["K", "♠", 0], ["Q", "♥", 1], ["J", "♠", 0], ["10", "♦", 1], ["9", "♣", 0]].map(([t, s, r], i) => c(t, s, r, `style="right:5vw;top:${12 + i * 7}vh"`)).join("");
-  const art = `<div class="fan">${fan}</div>${col}<div class="card bk" style="left:3vw;bottom:8vh"></div><div class="card bk" style="left:4vw;bottom:9vh"></div><div class="bounce" style="position:absolute;right:20vw;top:10vh">${c("A", "♥", 1, 'style="position:relative"')}</div>`;
-  return {
-    cls: "tt-sol",
-    logo: [["#fffdf6", "#f1e6c8", "#c8b27a"], ["#ffcdd2", "#e53935", "#8e1b1b"]],
-    art,
-    learn: { icon: "🂡", title: "Ace up to King", text: "Count down in alternating colours, then build each suit from Ace up to King. Sorting, sequencing and a bit of patience." },
-    chips: () => [["🃏", "Goal", "Ace → King"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "2–6"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/solitaire/key.webp", logo3d: "art/solitaire/logo.webp", motes: "#ffe9a8",
+  learn: { icon: "🂡", title: "Ace up to King", text: "Count down in alternating colours, then build each suit from Ace up to King. Sorting, sequencing and a bit of patience." },
+  chips: () => [["🃏", "Goal", "Ace → King"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "2–6"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,
+  snd: SND,
   slug: "solitaire", title: "Solitaire", kind: "race", rank: "high",
   blurb: "Build each suit from Ace up to King. Play on your own, or race your whole class on the exact same deal!",
   howTo: "<p>Move cards onto the bottom piles going <b>down in number</b> and swapping between red and black. Only a King can go in an empty space.</p><p>Build each suit from <b>Ace to King</b> in the four spots at the top. Tap the deck when you're stuck.</p><p><b>Class race:</b> everyone gets the same deal. Most cards sorted when time runs out wins.</p>",

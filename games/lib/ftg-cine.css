@@ -1,0 +1,87 @@
+/* Camp Kanga second-edition look for the big 3D games with their own menus (Bush Bash, Gumnut Guard).
+   Dark glass panels and gold buttons to match ftg-ui2.css. Load it after the game's own styles.
+   #title takes its picture from --key and the logo is an <img class="logoart">. */
+:root{--ink:#eef0ff;--ink2:#aab3e0;--card:#1a2250;--night:#0f1530;--raised:#263069;--glass:rgba(13,18,42,.78);--gl:inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.16);--sh:0 30px 80px rgba(3,5,18,.6),0 0 0 1px rgba(238,240,255,.1);--sm:0 8px 22px rgba(3,5,18,.38)}
+html,body{background:#0f1530}
+:focus-visible{outline:3px solid #ffc93c;outline-offset:3px}
+.loading{background:#0f1530;color:#eef0ff}
+.dim{background:radial-gradient(circle at 50% 40%,rgba(9,13,34,.5),rgba(4,6,20,.82));backdrop-filter:blur(7px)}
+.card{background:linear-gradient(180deg,#232d66,#161d44);border-radius:28px;box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.18)}
+.card h2{letter-spacing:-.02em;color:#fff}
+.stepk{color:#ffc93c;text-transform:none;letter-spacing:0;font-size:15px}
+.btn{font-weight:600;color:#eef0ff;background:rgba(255,255,255,.1);box-shadow:var(--gl),var(--sm)}
+.btn:hover{filter:none;background:rgba(255,255,255,.17)}.btn:active{transform:translateY(2px);box-shadow:var(--gl)}
+.btn.ghost,.btn.pink{color:#eef0ff;background:rgba(255,255,255,.1);box-shadow:var(--gl),var(--sm)}
+.btn.ghost:hover,.btn.pink:hover{background:rgba(255,255,255,.17)}.btn.ghost:active,.btn.pink:active{transform:translateY(2px);box-shadow:var(--gl)}
+.btn.gold{color:#2a1d00;background:linear-gradient(180deg,#ffdf7a,#ffc93c 46%,#ffb81f);box-shadow:0 5px 0 #d99a00,0 14px 30px rgba(255,201,60,.24),inset 0 1px 0 rgba(255,255,255,.65)}
+.btn.gold:hover{background:linear-gradient(180deg,#ffe797,#ffd253 46%,#ffc23a)}.btn.gold:active{transform:translateY(4px);box-shadow:0 1px 0 #d99a00}
+.btn.big.off,.btn:disabled{background:rgba(255,255,255,.08);color:#8d96c8;box-shadow:var(--gl)}
+.icobtn,.pill,.mgtime{background:var(--glass);color:#fff;box-shadow:var(--gl),var(--sm)}
+.icobtn:hover{background:rgba(48,60,122,.9)}.icobtn:active{box-shadow:var(--gl)}
+.icobtn.on{background:#ffc93c;color:#2a1d00}
+
+/* ---------- title ---------- */
+#title{align-items:flex-start;justify-content:center;gap:22px;padding:34px clamp(22px,6vw,96px);background:linear-gradient(90deg,rgba(6,9,28,.62),rgba(6,9,28,.28) 40%,transparent 62%),#0f1530 var(--key) 62% center/cover no-repeat}
+#title .logo{display:block;filter:none;animation:cineIn .7s cubic-bezier(.2,.8,.2,1) both}
+.logoart{display:block;width:auto;height:auto;max-width:min(520px,44vw);max-height:38vh;filter:drop-shadow(0 18px 30px rgba(3,5,18,.5))}
+#title .blurb{max-width:430px;text-align:left;font-size:18px;line-height:1.5;color:#fff;background:none;padding:0;border-radius:0;backdrop-filter:none;text-shadow:0 2px 10px rgba(3,5,18,.85),0 0 3px rgba(3,5,18,.6);text-wrap:pretty;animation:cineIn .7s .1s cubic-bezier(.2,.8,.2,1) both}
+#title .tbtns{flex-direction:column;align-items:stretch;gap:12px;margin:0;width:min(330px,84vw);animation:cineIn .7s .2s cubic-bezier(.2,.8,.2,1) both}
+#title .tbtns .btn{justify-content:flex-start;min-width:0;min-height:54px;padding:14px 22px;background-color:rgba(13,18,42,.72)}
+#title .tbtns .btn.gold{min-height:66px;font-size:24px}
+@keyframes cineIn{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  #title{align-items:center;justify-content:flex-end;gap:14px;padding:20px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,9,28,.35),transparent 26%,transparent 42%,rgba(6,9,28,.9) 74%),#0f1530 var(--key) 74% center/cover no-repeat}
+  #title .logo{margin-bottom:auto}.logoart{max-width:min(400px,82vw);max-height:30vh}
+  #title .blurb{text-align:center;font-size:16px}
+}
+@media (max-height:520px){#title{gap:10px;padding-top:14px;padding-bottom:14px;justify-content:center}#title .logo{margin-bottom:0}.logoart{max-width:38vw;max-height:40vh}#title .blurb{display:none}#title .tbtns .btn{min-height:44px;padding:8px 18px;font-size:17px}#title .tbtns .btn.gold{min-height:50px;font-size:20px}}
+
+/* ---------- choices, chips and forms ---------- */
+.seg{background:rgba(5,8,28,.45)}.seg button{color:#c6cbef}.seg button.on{background:#eef0ff;color:#0f1530;box-shadow:0 3px 10px rgba(3,5,18,.35)}
+.chip{background:rgba(255,255,255,.07);color:#eef0ff;border-width:2px}
+select,.opts select,.slot select,input[type=text],.slot input{background:rgba(5,8,28,.45)!important;color:#eef0ff!important;border:2px solid rgba(238,240,255,.18)!important}
+select option{background:#1a2250;color:#eef0ff}input::placeholder{color:#9aa3d4}
+kbd{background:rgba(255,255,255,.12);border-color:rgba(238,240,255,.25);color:#fff}
+.rec{color:#2a1d00}
+.ans,.qb{background:rgba(255,255,255,.07);border-color:rgba(238,240,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.ans:hover:not(:disabled),.qb:hover:not(:disabled){background:rgba(255,255,255,.14);border-color:rgba(255,201,60,.7)}
+.ans.ok,.qb.ok,#mg .ans.ok{background:#1c6b3a;border-color:#3fd07c;box-shadow:none}.ans.no,.qb.no,#mg .ans.no{background:#8a2338;border-color:#ff7286;box-shadow:none}
+.tbar,.bar .tr{background:rgba(5,8,28,.5)}
+.explain{background:rgba(5,8,28,.4);border:2px solid rgba(238,240,255,.14);color:#e3e7ff}.explain.good h3{color:#7be28f}.explain.bad h3{color:#ff9aa9}
+.shopi,.mp,.pk2,.ag,.pr,.gcard,.rstats div,.award{background:rgba(255,255,255,.06);border-color:rgba(238,240,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);color:#eef0ff}
+.shopi:hover:not(:disabled),.mp:hover:not(:disabled),.pk2:hover:not(:disabled),.ag:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,201,60,.7)}
+.shopi.pick,.pk2.on,.mp.on,.pr.first{background:rgba(255,201,60,.16);border-color:#ffc93c}
+.agt{background:rgba(5,8,28,.45);color:#c6cbef}
+.unlock{background:rgba(255,201,60,.14);border-color:#ffc93c}
+
+/* ---------- Bush Bash ---------- */
+.slot .ylab em,.needmsg{color:#ffd98a}
+#toast div{background:var(--glass);box-shadow:var(--gl),var(--sm)}
+.pc{background:var(--glass);box-shadow:var(--gl),var(--sm);border-width:3px;color:#fff}
+.slot{border-width:2px;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 42%,#1a2250),#1a2250 62%)}
+.slot.cpu{border-style:solid;border-color:rgba(238,240,255,.18);background:linear-gradient(180deg,#2b3672,#1a2250 62%)}
+.slot .pk button,.slot .rm,.yrs button,.rd{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.slot .rm:hover{background:#8a2338;color:#fff}.slot .tm{background:rgba(5,8,28,.45);color:#c6cbef}
+.yrs{background:rgba(5,8,28,.4)}.yrs.need{border-color:#ffc93c;background:rgba(255,201,60,.12)}.yrs button:hover{background:rgba(255,255,255,.22)}
+.yrs button.on,.yrs button[aria-pressed=true]{background:#ffc93c;color:#2a1d00}
+.rd{border-color:rgba(238,240,255,.16)}.rd.on{background:rgba(63,208,124,.2);border-color:#3fd07c;color:#d5ffe3}
+.addbtn,.addbtn.human{background:rgba(255,255,255,.05);border:2px dashed rgba(238,240,255,.3);color:#eef0ff}.addbtn:hover{background:rgba(255,255,255,.1);border-color:#ffc93c}
+.mpad .tip,.wp .bigkey,.mpad .bk{color:#1d2147}.wp.ok .bigkey{color:#fff}
+.wp kbd,.mpad kbd,.bz kbd,.kc kbd,.qh .who,.mpad .ps,.mp .th b{color:#1d2147}
+.wp.cpu .bigkey{color:#1d2147}
+
+/* ---------- Gumnut Guard ---------- */
+.bossq{color:#0a6f60}.qlock b{color:#ff9aa9}
+.coach{box-shadow:0 14px 30px rgba(3,5,18,.45),inset 0 0 0 1px rgba(255,255,255,.14)}
+.bank,.tool,.wbox{background:var(--glass);color:#fff;box-shadow:var(--gl),var(--sm)}.bank{border:2px solid #d98a4c}.tool{border:2px solid transparent}
+.tool.sel{background:rgba(255,201,60,.24);border-color:#ffc93c}.tool.power.ready{background:linear-gradient(180deg,#ffe48c,#ffc93c);color:#2a1d00}
+.pkt{border:2px solid rgba(255,255,255,.18);color:#fff;background:linear-gradient(180deg,#3f8a4c,#1d4a34);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--sm)}
+.pkt.sel{border-color:#ffc93c}
+.pips i,.wave,.ihp{background:rgba(255,255,255,.18)}.pips i{border-color:rgba(255,255,255,.4)}
+#quiz{background:rgba(20,27,64,.95);border-width:2px;box-shadow:var(--sh)}
+#quiz.locked .qlock{background:rgba(20,27,64,.97)}
+#info{background:#1a2250;border:2px solid rgba(238,240,255,.25);color:#eef0ff}
+.qr{color:#1d2147}
+.gcard em{background:rgba(255,201,60,.14);color:#ffe9ad}
+.lv{background:rgba(10,14,40,.62);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.lv:hover:not(:disabled){background:rgba(10,14,40,.8);box-shadow:inset 0 0 0 2px #ffc93c}
+@media (prefers-reduced-motion:reduce){#title .logo,#title .blurb,#title .tbtns{animation:none}}

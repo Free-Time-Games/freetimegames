@@ -13,36 +13,34 @@
 <meta name="arcade:author"      content="Mr J">
 <meta name="arcade:tags"        content="multiplication, times tables, number facts, fluency, quick, class race">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
+<script src="lib/ftg-icons.js"></script>
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <style>
-.play{width:min(94vw,640px);display:flex;flex-direction:column;gap:16px;align-items:stretch}
-.qcard{background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center;position:relative;overflow:hidden}
-.timebar{height:12px;border-radius:12px;background:#eef3ff;overflow:hidden;margin-bottom:12px}
-.timebar i{display:block;height:100%;background:linear-gradient(90deg,#22c06b,#ffc93c);border-radius:12px;transition:width 1s linear}
-.q{font:700 clamp(56px,14vw,110px)/1 var(--ftg-head,Fredoka),sans-serif;color:var(--ink);margin:6px 0 2px}
-.q.good{animation:pop .3s}.q.bad{animation:shake .3s;color:#ff5a5f}
+.play{position:relative;width:min(96vw,1060px);flex:1;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,20px);min-height:min(74vh,640px)}
+.qcard{position:relative;width:min(94vw,520px);text-align:center;padding:16px 24px 18px;border-radius:26px;color:#fff;background:linear-gradient(rgba(44,34,120,.94),rgba(20,16,66,.96));box-shadow:0 0 0 2px #0b0a2a,0 0 0 4px #5ae0ff,0 0 44px rgba(90,200,255,.35),0 22px 50px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.2)}
+.timebar{height:12px;border-radius:12px;background:#0b0a2a;overflow:hidden;margin-bottom:10px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+.timebar i{display:block;height:100%;background:linear-gradient(90deg,#ff5ac8,#ffc93c 60%,#5af0c8);border-radius:12px;transition:width 1s linear}
+.q{font:700 clamp(50px,11vw,92px)/1 Fredoka,sans-serif;margin:4px 0;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(120,220,255,.5)}
+.q.good{animation:pop .3s;color:#9ff5c8}.q.bad{animation:shake .3s;color:#ff9aa8}
 @keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
-.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.answers .btn{font-size:clamp(30px,7vw,48px);min-height:clamp(70px,14vw,100px);border-radius:22px}
-.rocket{position:absolute;right:14px;top:10px;font-size:30px}
-.boom{position:absolute;inset:0;pointer-events:none}
-.boom i{position:absolute;width:10px;height:10px;border-radius:50%;animation:fly .6s ease-out forwards}
-@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.answers{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(2px,1vw,14px);width:100%;justify-items:center}
+.answers .rock{position:relative;width:min(23vw,210px,31vh);aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;color:#fff;font:700 clamp(32px,7vmin,62px)/1 Fredoka,sans-serif;text-shadow:0 0 6px #16093a,0 4px 0 #16093a,0 0 22px #16093a;animation:drift 4.4s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-1.3s);touch-action:manipulation}
+.rock::before{content:"";position:absolute;inset:-7%;background:url(art/times-table-blaster/rocks.webp) calc(var(--i)*33.333%) 0/400% 100%;filter:drop-shadow(0 12px 16px rgba(0,0,0,.45));transition:transform .15s,filter .15s}
+.rock span{position:relative}.rock:hover::before{transform:scale(1.07) rotate(5deg);filter:drop-shadow(0 0 18px rgba(120,220,255,.9)) brightness(1.15)}.rock:active::before{transform:scale(.95)}.rock:focus-visible{border-radius:50%}
+.rock small{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);font:700 14px/24px Fredoka,sans-serif;width:24px;height:24px;border-radius:50%;background:rgba(14,10,46,.8);box-shadow:0 0 0 1.5px rgba(255,255,255,.35);text-shadow:none}
+@keyframes drift{from{transform:translateY(-7px) rotate(-3deg)}to{transform:translateY(9px) rotate(3deg)}}
+.ship{width:min(21vh,160px);aspect-ratio:360/640;background:url(art/times-table-blaster/ship.webp) center/contain no-repeat;transform:rotate(var(--a,0deg));transform-origin:50% 45%;transition:transform .12s;filter:drop-shadow(0 0 26px rgba(255,140,60,.45));animation:hover 2.6s ease-in-out infinite alternate}
+@keyframes hover{to{translate:0 -10px}}
+.launch{position:relative;margin:14px 0 18px;text-align:center;z-index:3}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+@media (max-width:640px) and (orientation:portrait){.answers{grid-template-columns:1fr 1fr;gap:6px}.answers .rock{width:min(42vw,20vh)}}
+@media (pointer:coarse){.rock small{display:none}}
+@media (max-height:520px){.launch{margin:8px 0}.ship{position:absolute;bottom:0;right:0;height:26vh;width:auto}.play{min-height:0}.q{font-size:44px}.qcard{padding:8px 20px}.answers .rock{width:min(23vw,40vh)}}
+@media (prefers-reduced-motion:reduce){.rock,.ship{animation:none!important}}
 /* THEME-CSS */
-.tt-blaster{--tt-bg:radial-gradient(circle at 75% 25%,#4a2f99 0,#1a1450 45%,#070720 100%);--tt-panel:rgba(10,8,40,.9);--tt-learn-sh:#2a1d7a;--tt-chip-sh:#2a1d7a;--tt-accent:#ff4fd8;--tt-learn-head:#4a2f99;--tt-chip-ink:#1a1450}
-.tt-blaster .rocket{animation:tbRocket 2.4s ease-in-out infinite}
-@keyframes tbRocket{50%{transform:translate(18px,-26px) rotate(-3deg)}}
-.tt-blaster .flame{transform-box:fill-box;transform-origin:100% 50%;animation:tbFlame .18s ease-in-out infinite alternate}
-@keyframes tbFlame{to{transform:scaleX(1.35)}}
-.tt-blaster .rock{animation:tbRock 9s linear infinite}
-@keyframes tbRock{from{transform:translateX(0) rotate(0)}to{transform:translateX(-1900px) rotate(-360deg)}}
-.tt-blaster .laser{animation:tbLaser 2.2s ease-out infinite}
-@keyframes tbLaser{0%,60%{opacity:0;transform:translateX(0)}65%{opacity:1}100%{opacity:0;transform:translateX(900px)}}
-:root{--ftg-display:"Russo One";--ftg-head:"Lexend";--ftg-logo-ink:#070720}
-.tt-blaster .ftg-logo{font-size:clamp(46px,9vw,110px)}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#7cf2ff;-webkit-text-stroke-color:#070720;text-shadow:0 4px 0 #070720}
-.stat b,.card-box h2{color:#5b2fc8}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -59,15 +57,16 @@
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
 </div>
 <div class="stage"><div class="play">
-  <div class="qcard"><div class="timebar"><i id="tb" style="width:100%"></i></div><div class="q" id="q">Ready?</div><div class="boom" id="boom"></div></div>
+  <div class="qcard"><div class="timebar"><i id="tb" style="width:100%"></i></div><div class="q" id="q">Ready?</div></div>
   <div class="answers" id="answers"></div>
-  <div style="text-align:center"><button class="btn gold big" id="go">Blast off!</button></div>
+  <div class="launch"><button class="btn gold big" id="go">Blast off</button></div>
+  <div class="ship" id="ship" aria-hidden="true"></div>
 </div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold big" id="again">Play again</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
-const COLORS = ["gold", "pink", "", "green"];
 let table = "mix", score = 0, streak = 0, time = 60, timer, answer, playing = false, online = false, kit, best = 0;
 try { best = +localStorage.getItem("ftg.ttb.best") || 0; } catch (e) {}
 $("best").textContent = best;
@@ -81,28 +80,45 @@ const CKG = window.CKG; let ckq, ckt; // Camp Kanga Classroom: the teacher's que
 function next() {
   if (CKG) {
     ckq = CKG.ask(); ckt = performance.now(); answer = +ckq.a; $("q").textContent = ckq.q.replace(/ = \?$/, "");
-    $("answers").innerHTML = ckq.opts.map((n, i) => `<button class="btn ${COLORS[i]}" data-n="${n}">${n}</button>`).join(""); return;
+    showRocks(ckq.opts); return;
   }
   const a = table === "mix" ? 2 + Math.floor(Math.random() * 11) : +table, b = 1 + Math.floor(Math.random() * 12);
   answer = a * b;
   $("q").textContent = Math.random() < 0.5 ? `${a} × ${b}` : `${b} × ${a}`;
   const opts = new Set([answer]);
   while (opts.size < 4) { const w = answer + [a, -a, b, -b, 1, -1, 10, -10][Math.floor(Math.random() * 8)]; if (w > 0) opts.add(w); }
-  $("answers").innerHTML = [...opts].sort(() => Math.random() - 0.5).map((n, i) => `<button class="btn ${COLORS[i]}" data-n="${n}">${n}</button>`).join("");
+  showRocks([...opts].sort(() => Math.random() - 0.5));
 }
 function pick(el) {
   if (!playing) return;
-  const q = $("q");
+  const q = $("q"); shoot(el, +el.dataset.n === answer);
   if (CKG) CKG.answer(ckq, +el.dataset.n === answer, performance.now() - ckt, el.dataset.n);
-  if (+el.dataset.n === answer) { streak++; score += 10 + Math.min(streak, 10) * 2; q.className = "q good"; burst(); }
+  if (+el.dataset.n === answer) { streak++; score += 10 + Math.min(streak, 10) * 2; q.className = "q good"; }
   else { streak = 0; time = Math.max(0, time - 3); q.className = "q bad"; }
   setTimeout(() => (q.className = "q"), 300);
   hud(); next();
   if (online) kit.progress({ score, pct: Math.min(1, score / 600), text: String(score) });
 }
-function burst() {
-  const b = $("boom"), cols = ["#ffc93c", "#ff4fd8", "#3d5afe", "#22c06b"];
-  b.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return `<i style="left:50%;top:55%;background:${cols[i % 4]};--x:${Math.cos(a) * 150}px;--y:${Math.sin(a) * 90}px"></i>`; }).join("");
+function showRocks(o) { $("answers").innerHTML = o.map((n, i) => `<button class="rock" style="--i:${i}" data-n="${n}"><span>${n}</span><small>${i + 1}</small></button>`).join(""); }
+/* the shot: the ship turns, a beam hits the rock you chose, and the right one breaks into pieces */
+const fx = $("fx"), fg = fx.getContext("2d"), CALM = matchMedia("(prefers-reduced-motion:reduce)").matches, rocksImg = new Image(); rocksImg.src = "art/times-table-blaster/rocks.webp";
+let bits = [], beam = null, fxOn = false;
+function shoot(el, ok) {
+  const r = el.getBoundingClientRect(), sh = $("ship").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, sx = sh.left + sh.width / 2, sy = sh.top + sh.height * 0.3, a = Math.atan2(x - sx, sy - y);
+  $("ship").style.setProperty("--a", Math.max(-70, Math.min(70, a * 57.3)) + "deg"); clearTimeout(shoot.t); shoot.t = setTimeout(() => $("ship").style.setProperty("--a", "0deg"), 420);
+  beam = { x, y, sx: sx + Math.sin(a) * sh.width * 0.5, sy: sy - Math.cos(a) * sh.width * 0.2, t: 1, c: ok ? "#7cf2ff" : "#ff7a8a" }; const k = +el.style.getPropertyValue("--i") || 0;
+  if (!CALM) { const n = ok ? 26 : 8; for (let i = 0; i < n; i++) { const b = Math.random() * 6.283, v = (ok ? 260 : 130) * (0.35 + Math.random()); bits.push({ x, y, vx: Math.cos(b) * v, vy: Math.sin(b) * v, s: ok && i < 14 ? r.width * (0.08 + Math.random() * 0.13) : 3 + Math.random() * 6, a: b, w: (Math.random() - 0.5) * 12, t: 1, k: ok && i < 14 ? k : -1, c: ["#ffc93c", "#ff5ac8", "#7cf2ff", "#fff6cc"][i % 4], u: Math.random() * 0.5 + 0.2, v: Math.random() * 0.4 + 0.25 }); } if (ok) bits.push({ ring: 1, x, y, s: r.width * 0.5, t: 1 }); }
+  if (!fxOn) { fxOn = true; fxLast = performance.now(); requestAnimationFrame(fxTick); }
+}
+let fxLast = 0;
+function fxTick(now) {
+  const dt = Math.min(0.05, (now - fxLast) / 1000), d = Math.min(2, devicePixelRatio || 1); fxLast = now; if (fx.width !== Math.round(innerWidth * d)) { fx.width = Math.round(innerWidth * d); fx.height = Math.round(innerHeight * d); } if (fx.height !== Math.round(innerHeight * d)) fx.height = Math.round(innerHeight * d);
+  fg.setTransform(d, 0, 0, d, 0, 0); fg.clearRect(0, 0, innerWidth, innerHeight); fg.lineCap = "round";
+  if (beam) { beam.t -= dt * 5; if (beam.t <= 0) beam = null; else for (const [w, c, o] of [[22, beam.c, 0.3], [11, beam.c, 0.7], [4, "#fff", 1]]) { fg.globalAlpha = o * beam.t; fg.strokeStyle = c; fg.lineWidth = w * beam.t; fg.beginPath(); fg.moveTo(beam.sx, beam.sy); fg.lineTo(beam.x, beam.y); fg.stroke(); } }
+  bits = bits.filter((p) => (p.t -= dt * (p.ring ? 2.6 : 1.35)) > 0);
+  for (const p of bits) { if (p.ring) { fg.globalAlpha = p.t * 0.8; fg.strokeStyle = "#fff2c0"; fg.lineWidth = 12 * p.t; fg.beginPath(); fg.arc(p.x, p.y, p.s * (2.1 - p.t * 1.6), 0, 6.3); fg.stroke(); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; p.a += p.w * dt; fg.globalAlpha = Math.min(1, p.t * 2);
+    if (p.k >= 0 && rocksImg.width) { const c = rocksImg.height; fg.save(); fg.translate(p.x, p.y); fg.rotate(p.a); fg.beginPath(); for (let i = 0; i < 6; i++) fg.lineTo(Math.cos(i * 1.047) * p.s * (i % 2 ? 0.8 : 1), Math.sin(i * 1.047) * p.s * (i % 3 ? 0.75 : 1)); fg.closePath(); fg.clip(); fg.drawImage(rocksImg, (p.k + p.u) * c, p.v * c, c * 0.3, c * 0.3, -p.s, -p.s, p.s * 2, p.s * 2); fg.restore(); } else { fg.fillStyle = p.c; fg.beginPath(); fg.arc(p.x, p.y, p.s * p.t, 0, 6.3); fg.fill(); } }
+  fg.globalAlpha = 1; if (beam || bits.length) requestAnimationFrame(fxTick); else { fxOn = false; fg.clearRect(0, 0, innerWidth, innerHeight); }
 }
 function hud() { $("score").textContent = score; $("streak").textContent = streak; $("tb").style.width = (time / 60) * 100 + "%"; }
 function end() {
@@ -119,24 +135,12 @@ $("again").onclick = () => { $("over").classList.remove("on"); start(); };
 if (CKG) $("table").hidden = true, $("table").style.visibility = "hidden";
 $("table").addEventListener("click", (e) => { const b = e.target.closest(".btn"); if (!b) return; table = b.dataset.t; document.querySelectorAll("#table .btn").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
 /* THEME-JS */
-// title screen: a rocket in deep space blasting times-table asteroids as they drift past
-const THEME = (() => {
-  const stars = Array.from({ length: 70 }, (_, i) => `<circle class="twinkle" cx="${(i * 211) % 1600}" cy="${(i * 97) % 900}" r="${1.3 + (i % 3)}" fill="#fff" style="animation-delay:${-(i % 9) * 0.3}s"/>`).join("");
-  const rock = (y, t, d, s) => `<g transform="translate(1700 ${y})"><g class="rock" style="animation-delay:${d}s;animation-duration:${s}s"><path d="M-70 -20 L-40 -62 L20 -70 L66 -30 L60 34 L10 66 L-50 52 L-76 16Z" fill="#6d5a8c" stroke="#1a1450" stroke-width="7"/><circle cx="-20" cy="-20" r="12" fill="#55456e"/><circle cx="26" cy="22" r="9" fill="#55456e"/><text y="14" text-anchor="middle" font-family="Russo One" font-size="38" fill="#fff" stroke="#1a1450" stroke-width="6" paint-order="stroke">${t}</text></g></g>`;
-  const rocket = `<g transform="translate(250 520)"><g class="rocket"><path class="flame" d="M-120 0 L-60 -26 L-60 26Z" fill="#ffb020"/><path d="M-60 -36 L80 -36 Q150 0 80 36 L-60 36Z" fill="#eceff1" stroke="#070720" stroke-width="7"/><circle cx="40" cy="0" r="18" fill="#7cf2ff" stroke="#070720" stroke-width="6"/>
-    <path d="M-40 -36 L-80 -80 L-10 -36Z M-40 36 L-80 80 L-10 36Z" fill="#ff4fd8" stroke="#070720" stroke-width="6"/></g>
-    <rect class="laser" x="160" y="-5" width="120" height="10" rx="5" fill="#7cf2ff"/></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${stars}<circle cx="1360" cy="190" r="90" fill="#ff8a65" opacity=".85"/><ellipse cx="1360" cy="190" rx="150" ry="26" fill="none" stroke="#ffd0b0" stroke-width="8" opacity=".8"/>
-    ${rock(300, "7 × 8", 0, 9)}${rock(560, "6 × 6", -3, 11)}${rock(780, "9 × 4", -6, 8)}${rocket}</svg>`;
-  const best = () => { try { return +localStorage.getItem("ftg.ttb.best") || 0; } catch (e) { return 0; } };
-  return {
-    cls: "tt-blaster",
-    logo: [["#c8fbff", "#4fe3f0", "#0b8fb0"], ["#ffd0f5", "#ff4fd8", "#b0189a"], ["#fff3b0", "#ffd23c", "#e0a000"]],
-    art,
-    learn: { icon: "⏱️", title: "60 seconds. Go!", text: "Blast through as many times-table questions as you can, from 2× to 12×. Fast and right beats fast and wrong!" },
-    chips: () => [["🏆", "Best score", String(best())], ["⏱️", "Timer", "60 seconds"], ["🎂", "Years", "3–6"]]
-  };
-})();
+const bestOf = () => { try { return +localStorage.getItem("ftg.ttb.best") || 0; } catch (e) { return 0; } };
+const THEME = {
+  key: "art/times-table-blaster/key.webp", bg: "art/times-table-blaster/room.webp", logo3d: "art/times-table-blaster/logo.webp", motes: "#a8d8ff",
+  learn: { icon: "⏱️", title: "60 seconds on the clock", text: "Blast through as many times-table questions as you can, from 2× to 12×. Fast and right beats fast and wrong." },
+  chips: () => [["🏆", "Best score", String(bestOf())], ["⏱️", "Timer", "60 seconds"], ["🎂", "Years", "3–6"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,

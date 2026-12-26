@@ -14,37 +14,26 @@
 <meta name="arcade:tags"        content="slicing, swipe, number sense, multiples, primes, class race">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
-body{background:#8a5530 repeating-linear-gradient(0deg,#8a5530 0 90px,#7d4b29 90px 93px)!important;background-size:auto!important;background-repeat:repeat!important;background-position:0 0!important;background-attachment:fixed!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
-.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
-.hearts{font-size:26px;letter-spacing:2px;filter:drop-shadow(0 3px 0 rgba(29,33,71,.3))}
-.rule{position:fixed;left:50%;top:74px;transform:translateX(-50%) rotate(-1.5deg);z-index:10;background:#2c4a3c;border:8px solid #a8693a;border-radius:10px;padding:10px 26px 12px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 8px 0 rgba(60,30,10,.35),0 16px 30px rgba(40,20,5,.3);text-align:center;pointer-events:none;transition:transform .25s}
+.rule{position:fixed;left:50%;top:74px;transform:translateX(-50%) rotate(-1.5deg);z-index:10;background:radial-gradient(circle at 30% 20%,#35584a,#223c32);border:9px solid #a8693a;border-image:linear-gradient(180deg,#e0a466,#8e5228 55%,#6e3c1a) 1;padding:9px 28px 12px;box-shadow:inset 0 3px 12px rgba(0,0,0,.45),0 14px 26px rgba(30,12,2,.5);text-align:center;pointer-events:none;transition:transform .25s}
 .rule small{display:block;font:700 13px var(--ftg-head,Fredoka),sans-serif;color:rgba(255,255,255,.65);letter-spacing:.08em}
 .rule b{font:600 clamp(24px,4.2vw,36px)/1.1 var(--ftg-head,Fredoka),sans-serif;color:#fffbe8;text-shadow:0 0 1px #fff,1px 1px 0 rgba(255,255,255,.25),-1px 0 0 rgba(255,255,255,.15)}
 .rule.pop{transform:translateX(-50%) rotate(-1.5deg) scale(1.15)}
 .rule .bar2{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}
 .rule .bar2 i{display:block;height:100%;background:#fffbe8;width:100%;opacity:.8}
-.hud .name{-webkit-text-stroke-color:#5a2d12!important;text-shadow:0 4px 0 #5a2d12!important}
 .pick{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .pick .btn{justify-content:center}
 /* THEME-CSS */
-.tt-fruit{--tt-bg:radial-gradient(circle at 50% 35%,#7b4b33 0,#4e2c1c 70%,#2e1a10 100%);--tt-panel:rgba(30,60,20,.9);--tt-learn-sh:#2e7d32;--tt-chip-sh:#2e7d32;--tt-accent:#ff4f7a;--tt-learn-head:#2e7d32;--tt-chip-ink:#1b5e20}
-.tt-fruit .fz{position:absolute;left:0;bottom:-120px;font-size:84px;line-height:1;animation:fcToss 3.4s cubic-bezier(.35,0,.65,1) infinite}
-.tt-fruit .fz b{position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);font:400 34px/1 "Titan One",sans-serif;color:#fff;-webkit-text-stroke:6px #2e1a10;paint-order:stroke fill}
-@keyframes fcToss{0%{transform:translate(var(--x),0) rotate(0)}50%{transform:translate(calc(var(--x) + var(--dx)),-78vh) rotate(200deg)}100%{transform:translate(calc(var(--x) + var(--dx) * 2),0) rotate(400deg)}}
-.tt-fruit .slash{position:absolute;height:10px;width:46vw;border-radius:99px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0;animation:fcSlash 3.4s ease-out infinite}
-@keyframes fcSlash{0%,40%{opacity:0;transform:rotate(-24deg) scaleX(.2)}45%{opacity:.95;transform:rotate(-24deg) scaleX(1)}60%,100%{opacity:0;transform:rotate(-24deg) scaleX(1)}}
-.tt-fruit .grain{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 3px,transparent 3px 90px)}
-:root{--ftg-display:"Titan One";--ftg-logo-ink:#2e1a10}
-.tt-fruit .ftg-logo{font-size:clamp(56px,11vw,130px)}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ff4f7a;-webkit-text-stroke-color:#2e1a10;text-shadow:0 4px 0 #2e1a10}
-.stat b,.card-box h2{color:#2e7d32}
-@media (max-width:700px){.tt-fruit .fz{font-size:60px}}
+body{background-color:#5a2f16!important}
+#cv{background:#8a5530 url(art/fruit-chop/bench.webp) center/cover}
+.hud{align-items:center}
 /* /THEME-CSS */
 </style>
 </head>
@@ -53,7 +42,7 @@ body{background:#8a5530 repeating-linear-gradient(0deg,#8a5530 0 90px,#7d4b29 90
 <div class="hud">
   <div class="name">Fruit Chop</div>
   <div class="stat"><b id="score">0</b><span>SCORE</span></div>
-  <div class="stat"><b class="hearts" id="hearts">❤️❤️❤️</b><span>LIVES</span></div>
+  <div class="stat"><b id="hearts"></b><span>LIVES</span></div>
 </div>
 <div class="rule" id="rule" style="display:none"><small>CHOP ONLY</small><b id="ruleT">even numbers</b><span class="bar2"><i id="ruleBar"></i></span></div>
 <div class="overlay" id="pickBox"><div class="card-box"><h2>Pick your level</h2><p>The rules get trickier as you go up.</p>
@@ -115,24 +104,27 @@ const FRUITS = [
 /* ---------- state ---------- */
 let level = 1, rules, rule, ruleIdx, ruleT, RULE_LEN = 22, items = [], halves = [], parts = [], popups = [], trail = [], score = 0, lives, combo, running = false, online = false, kit, spawnT, t, slowFlash = 0, best = {};
 try { best = JSON.parse(localStorage.getItem("ftg.fruit.best") || "{}"); } catch (e) {}
+const topBest = () => Math.max(0, ...Object.values(best).map(Number).filter((n) => !isNaN(n)));
+const SND = FTGSfx("ftg.fruit.mute"), ART = FTGKit.art("art/fruit-chop/", ["fruit", "toad"]);
+let stains = [], shake = 0;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function start(seed) {
   rng = mulberry(seed ?? (Math.random() * 1e9) | 0);
   rules = shuffle(RULES[level].slice()); ruleIdx = -1; nextRule();
-  items = []; halves = []; parts = []; popups = []; trail = []; score = 0; lives = 3; combo = 0; spawnT = 1; t = 0;
+  items = []; halves = []; parts = []; popups = []; trail = []; stains = []; score = 0; lives = 3; combo = 0; spawnT = 1; t = 0;
   running = true; $("over").classList.remove("on"); $("pickBox").classList.remove("on"); $("rule").style.display = "";
   hud();
 }
 function nextRule() {
   ruleIdx = (ruleIdx + 1) % rules.length; rule = rules[ruleIdx]; ruleT = RULE_LEN;
   $("ruleT").textContent = rule.text;
-  const el = $("rule"); el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 300);
+  SND.ask(); const el = $("rule"); el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 300);
   if (items) items.forEach((f) => { if (!f.toad) f.fade = true; }); // clear the old fruit
 }
 function hud() {
   $("score").textContent = score;
-  $("hearts").textContent = online ? "∞" : "❤️".repeat(Math.max(0, lives)) + "🤍".repeat(Math.max(0, 3 - lives));
+  $("hearts").innerHTML = online ? "∞" : FTGKit.hearts(Math.max(0, lives), 3);
 }
 
 function spawnWave() {
@@ -153,7 +145,7 @@ let down = false, lastP = null;
 function ptr(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; }
 cv.addEventListener("pointerdown", (e) => { down = true; lastP = ptr(e); trail = [lastP]; cutCount = 0; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener("pointermove", (e) => { if (!down || !running) return; const p = ptr(e); cutSeg(lastP, p); lastP = p; trail.push(p); if (trail.length > 14) trail.shift(); });
-const endSwipe = () => { down = false; if (cutCount >= 3) { const bonus = cutCount * 5; score += bonus; popup(lastP.x, lastP.y - 30, `${cutCount} fruit combo! +${bonus}`, "#ff4fd8"); hud(); sendProg(); } cutCount = 0; };
+const endSwipe = () => { down = false; if (cutCount >= 3) { const bonus = cutCount * 5; score += bonus; SND.win(); popup(lastP.x, lastP.y - 30, `${cutCount} fruit combo! +${bonus}`, "#ff4fd8"); hud(); sendProg(); } cutCount = 0; };
 cv.addEventListener("pointerup", endSwipe); cv.addEventListener("pointercancel", endSwipe);
 let cutCount = 0;
 function segHit(a, b, c, r) {
@@ -172,21 +164,21 @@ function cutSeg(a, b) {
 }
 function chop(f, ang) {
   if (f.toad) {
-    burst(f.x, f.y, "#6aa84f", 18); popup(f.x, f.y - R, "Ribbit! Not the toad!", "#ff4f5a"); hurt(); return;
+    burst(f.x, f.y, "#8fae3a", 18); SND.tone(150, 0.3, "sawtooth", 0.12, -60); SND.tone(120, 0.3, "square", 0.05, -40, 0.12); popup(f.x, f.y - R, "Ribbit! Not the toad!", "#ff4f5a"); hurt(); return;
   }
   for (const s of [-1, 1]) halves.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang + s * Math.PI / 2) * 160, vy: f.vy * 0.4 - 80, rot: ang, vr: s * 4, look: f.look, side: s, n: f.n });
-  burst(f.x, f.y, f.look.inner, 14);
+  burst(f.x, f.y, f.look.inner, 20); SND.noise(0.09, 0.26, 2600); SND.noise(0.16, 0.14, 700, 0.03); stains.push({ x: f.x, y: f.y, r: R * (0.9 + Math.random() * 0.5), a: Math.random() * 6.3, col: f.look.inner, life: 5 }); if (stains.length > 14) stains.shift();
   if (f.rule.test(f.n)) {
     combo++; cutCount++;
     const pts = 10 + Math.min(20, (combo - 1) * 2); score += pts;
-    popup(f.x, f.y - R, `+${pts}`, "#1fc47a");
+    SND.tone(520 + Math.min(12, combo) * 55, 0.14, "triangle", 0.12, 120); popup(f.x, f.y - R, `+${pts}`, "#7be87f");
   } else {
     combo = 0; popup(f.x, f.y - R, f.rule.why(f.n), "#ff4f5a"); hurt();
   }
   hud(); sendProg();
 }
 function hurt() {
-  combo = 0; slowFlash = 0.35;
+  combo = 0; slowFlash = 0.35; shake = 0.4; SND.no();
   if (online) { score = Math.max(0, score - 15); popup(W / 2, H / 2, "−15", "#ff4f5a"); hud(); sendProg(); return; }
   lives--; hud();
   if (lives <= 0) gameOver();
@@ -198,7 +190,7 @@ function sendProg() { if (online) kit.progress({ score, pct: Math.min(1, score /
 function gameOver() {
   running = false;
   window.FTGKit && FTGKit.track && FTGKit.track("run_end", { value: score, label: "level " + level });
-  const k = "lv" + level, nb = score > (best[k] || 0);
+  const k = "lv" + level, nb = score > (best[k] || 0); if (nb && score) { FTGKit.confetti(); SND.win(); } else SND.lose();
   if (nb) { best[k] = score; try { localStorage.setItem("ftg.fruit.best", JSON.stringify(best)); } catch (e) {} }
   $("overT").textContent = nb ? "New best!" : "Out of lives!";
   $("overP").textContent = `You scored ${score}. ${nb ? "" : `Your best at this level is ${best[k]}.`}`;
@@ -234,94 +226,64 @@ function update(dt) {
   for (const p of popups) { p.y -= 40 * dt; p.life -= dt; }
   popups = popups.filter((p) => p.life > 0);
   if (slowFlash > 0) slowFlash -= dt;
+  if (shake > 0) shake -= dt;
+  for (const s of stains) s.life -= dt; stains = stains.filter((s) => s.life > 0);
   const now = performance.now(); trail = trail.filter((p) => now - p.t < 140);
 }
 
-// a kitchen bench: wooden boards with a big round chopping block
-let grainCache = null;
-function drawBg() {
-  if (!grainCache || grainCache.w !== W || grainCache.h !== H) {
-    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-    const plank = Math.max(90, Math.round(H / 7)), cols = ["#c98a52", "#bf7f48", "#d3955c", "#c48650"];
-    for (let i = 0, y = 0; y < H; i++, y += plank) {
-      g.fillStyle = cols[i % cols.length]; g.fillRect(0, y, W, plank);
-      g.strokeStyle = "rgba(90,45,18,.18)"; g.lineWidth = 2;
-      for (let k = 0; k < 6; k++) { g.beginPath(); const yy = y + 10 + k * plank / 6; g.moveTo(0, yy); for (let x = 0; x <= W; x += 40) g.lineTo(x, yy + Math.sin(x / 90 + i * 3 + k) * 3); g.stroke(); }
-      for (let k = 0; k < 3; k++) { const kx = ((i * 337 + k * 521) % W), ky = y + plank * (0.3 + 0.2 * k); g.fillStyle = "rgba(90,45,18,.25)"; g.beginPath(); g.ellipse(kx, ky, 14, 6, 0, 0, 7); g.fill(); }
-      g.fillStyle = "rgba(60,25,8,.45)"; g.fillRect(0, y + plank - 3, W, 3);
-    }
-    // chopping board
-    const bx = W / 2, by = H * 0.62, br = Math.min(W, H) * 0.42;
-    g.fillStyle = "rgba(60,25,8,.3)"; g.beginPath(); g.ellipse(bx + 8, by + 14, br, br * 0.62, 0, 0, 7); g.fill();
-    g.fillStyle = "#e8b67a"; g.beginPath(); g.ellipse(bx, by, br, br * 0.62, 0, 0, 7); g.fill();
-    g.strokeStyle = "#a8693a"; g.lineWidth = 6; g.stroke();
-    g.strokeStyle = "rgba(168,105,58,.35)"; g.lineWidth = 2; for (let k = 1; k < 6; k++) { g.beginPath(); g.ellipse(bx, by, br * k / 6, br * 0.62 * k / 6, 0, 0, 7); g.stroke(); }
-    g.strokeStyle = "rgba(120,60,20,.25)"; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const a = k * 0.45, l = br * (0.3 + (k % 4) * 0.12); g.beginPath(); g.moveTo(bx + Math.cos(a) * 20, by + Math.sin(a) * 12); g.lineTo(bx + Math.cos(a) * l, by + Math.sin(a) * l * 0.62); g.stroke(); }
-    grainCache = { w: W, h: H, c };
-  }
-  ctx.drawImage(grainCache.c, 0, 0);
-}
-function cloud(x, y, s) { ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.arc(x + s, y + s * 0.2, s * 0.8, 0, 7); ctx.arc(x - s, y + s * 0.25, s * 0.7, 0, 7); ctx.fill(); }
-function hills(y, col, f, ph) {
-  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, y - Math.sin(x / W * Math.PI * f * 2 + ph) * H * 0.04 - Math.sin(x / W * 13 + ph) * H * 0.01);
-  ctx.lineTo(W, H); ctx.fill();
-}
+/* fruit sheet: whole fruit along the top, cut halves below, in the same order as FRUITS. The fruit is 0.84 of a square wide */
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function sprite(col, row, size, mid) { ctx.drawImage(ART.fruit, col * ART.fruit.width / 6, row * ART.fruit.height / 2, ART.fruit.width / 6, ART.fruit.height / 2, -size / 2, -size * mid, size, size); }
 function drawFruit(f, half) {
-  const L = f.look;
-  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.globalAlpha = f.alpha ?? 1;
-  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
-  if (half) {
-    ctx.beginPath(); ctx.arc(0, 0, R, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath();
-    ctx.fillStyle = L.skin; ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.8, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath(); ctx.fillStyle = L.ring; ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.68, half > 0 ? 0 : Math.PI, half > 0 ? Math.PI : Math.PI * 2); ctx.closePath(); ctx.fillStyle = L.inner; ctx.fill();
-    if (L.dots) { ctx.fillStyle = L.dots; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.ellipse(Math.cos(i * 0.6) * R * 0.45 * (half > 0 ? 1 : -1), half * R * 0.32, 2.5, 4, 0, 0, 7); ctx.fill(); } }
-    ctx.restore(); return;
-  }
-  // shadowed body
-  ctx.fillStyle = "rgba(29,33,71,.18)"; ctx.beginPath(); ctx.arc(3, 6, R, 0, 7); ctx.fill();
-  ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.stroke();
-  if (L.name === "melon") { ctx.strokeStyle = "#1f8a3a"; ctx.lineWidth = 5; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(i * R * 0.32, 0, R * 0.1, R * 0.92, 0, 0, 7); ctx.stroke(); } ctx.strokeStyle = "#1d2147"; }
-  ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.22, R * 0.14, -0.6, 0, 7); ctx.fill();
-  // leaf
-  ctx.fillStyle = "#3fb050"; ctx.beginPath(); ctx.ellipse(R * 0.25, -R * 1.02, R * 0.28, R * 0.12, -0.5, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
-  ctx.restore();
-  // number badge stays upright so it's easy to read
-  ctx.save(); ctx.globalAlpha = f.alpha ?? 1;
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(f.x, f.y, R * 0.62, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#1d2147"; ctx.stroke();
-  ctx.fillStyle = "#1d2147"; ctx.font = `700 ${Math.round(R * (String(f.n).length > 2 ? 0.55 : 0.72))}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(f.n, f.x, f.y + 2);
+  const k = FRUITS.indexOf(f.look), d = R * 2.42;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = f.alpha ?? 1;
+  if (half) { ctx.rotate(f.rot + (half > 0 ? 0 : Math.PI)); sprite(k, 1, d, 0.4); ctx.restore(); return; }
+  // a soft shadow on the bench far below
+  ctx.fillStyle = "rgba(40,14,2,.2)"; ctx.beginPath(); ctx.ellipse(R * 0.5, R * 0.95, R * 0.95, R * 0.8, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.rotate(Math.sin(f.rot) * 0.55); sprite(k, 0, d, 0.56); ctx.restore();
+  // the number sticker stays upright so it's easy to read
+  const r = R * 0.6; ctx.fillStyle = "rgba(40,14,2,.35)"; ctx.beginPath(); ctx.arc(0, R * 0.05, r + 1, 0, 7); ctx.fill();
+  const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#ffeecb"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.lineWidth = Math.max(1.5, R * 0.045); ctx.strokeStyle = "rgba(120,60,20,.28)"; ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, 7); ctx.stroke();
+  ctx.fillStyle = "#2a1408"; ctx.font = `700 ${Math.round(R * (String(f.n).length > 2 ? 0.56 : 0.76))}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(f.n, 0, R * 0.04);
   ctx.restore();
 }
 function drawToad(f) {
-  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(f.rot) * 0.4); ctx.globalAlpha = f.alpha ?? 1;
-  ctx.lineWidth = 4; ctx.strokeStyle = "#1d2147";
-  ctx.fillStyle = "#8a7a3a"; ctx.beginPath(); ctx.ellipse(0, R * 0.1, R, R * 0.8, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#6b5a2a"; for (const [x, y] of [[-0.4, 0.2], [0.3, 0.4], [0.1, -0.1], [-0.1, 0.55], [0.55, 0]]) { ctx.beginPath(); ctx.arc(x * R, y * R, R * 0.09, 0, 7); ctx.fill(); }
-  for (const s of [-1, 1]) { ctx.fillStyle = "#c8b25a"; ctx.beginPath(); ctx.arc(s * R * 0.42, -R * 0.55, R * 0.26, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(s * R * 0.42, -R * 0.55, R * 0.11, 0, 7); ctx.fill(); }
-  ctx.beginPath(); ctx.moveTo(-R * 0.4, R * 0.05); ctx.quadraticCurveTo(0, R * 0.25, R * 0.4, R * 0.05); ctx.stroke();
-  ctx.restore();
-  ctx.save(); ctx.globalAlpha = f.alpha ?? 1; ctx.fillStyle = "#ff4f5a"; ctx.font = `700 ${Math.round(R * 0.5)}px Fredoka`; ctx.textAlign = "center"; ctx.fillText("✖", f.x, f.y + R * 1.25); ctx.restore();
+  const w = R * 2.7, h = w * 26 / 30; ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = f.alpha ?? 1;
+  ctx.fillStyle = "rgba(40,14,2,.2)"; ctx.beginPath(); ctx.ellipse(R * 0.5, R * 0.95, R, R * 0.8, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.rotate(Math.sin(f.rot) * 0.4); ctx.drawImage(ART.toad, -w / 2, -h / 2, w, h); ctx.restore();
+  // a red cross: don't touch
+  ctx.translate(R * 0.86, -R * 0.72); ctx.fillStyle = "#e5303c"; ctx.strokeStyle = "#fff"; ctx.lineWidth = R * 0.09; ctx.beginPath(); ctx.arc(0, 0, R * 0.34, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.lineCap = "round"; ctx.lineWidth = R * 0.13; const q = R * 0.13; ctx.beginPath(); ctx.moveTo(-q, -q); ctx.lineTo(q, q); ctx.moveTo(q, -q); ctx.lineTo(-q, q); ctx.stroke(); ctx.restore();
+}
+function drawStain(s) { // juice left on the board, soaking in
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); ctx.globalAlpha = Math.min(0.42, s.life * 0.16); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(0, 0, s.r * 0.6, 0, 7);
+  for (let i = 0; i < 11; i++) { const a = i * 0.571, q = Math.abs(Math.sin(i * 12.9 + s.a * 7)), d = s.r * (0.55 + q * 0.75), r = s.r * (0.08 + 0.17 * (1 - q)); ctx.moveTo(Math.cos(a) * d + r, Math.sin(a) * d); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, r, 0, 7); }
+  ctx.fill(); ctx.restore();
+}
+// the blade: a tapered streak of light
+function blade(w, col) {
+  ctx.fillStyle = col; ctx.beginPath(); const n = trail.length, L = [], Q = [];
+  for (let i = 0; i < n; i++) { const a = trail[Math.max(0, i - 1)], b = trail[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = w * Math.sin(Math.PI * Math.min(0.94, i / (n - 1 || 1) * 0.8 + 0.02)), nx = -(b.y - a.y) / l * k, ny = (b.x - a.x) / l * k; L.push([trail[i].x + nx, trail[i].y + ny]); Q.unshift([trail[i].x - nx, trail[i].y - ny]); }
+  L.concat(Q).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
 }
 function draw() {
-  drawBg();
+  ctx.clearRect(0, 0, W, H); ctx.save();
+  if (shake > 0 && !calm) ctx.translate(Math.sin(shake * 90) * shake * 22, Math.cos(shake * 71) * shake * 16);
+  for (const s of stains) drawStain(s);
   for (const h of halves) drawFruit(h, h.side);
   if (items) for (const f of items) if (f.delay <= 0) (f.toad ? drawToad : drawFruit)(f);
-  for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  for (const p of parts) { ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.35, p.r * 0.32, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
-  if (trail.length > 1) {
-    for (let pass = 0; pass < 2; pass++) {
-      ctx.strokeStyle = pass ? "#fffbe8" : "rgba(60,25,8,.45)"; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (let i = 1; i < trail.length; i++) { ctx.lineWidth = (pass ? 3 : 7) + (i / trail.length) * (pass ? 7 : 9); ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke(); }
-    }
-  }
+  if (trail.length > 1) { ctx.save(); ctx.globalCompositeOperation = "lighter"; blade(R * 0.42, "rgba(120,190,255,.22)"); blade(R * 0.26, "rgba(190,225,255,.4)"); ctx.restore(); blade(R * 0.13, "#ffffff"); }
+  ctx.lineJoin = "round";
   for (const p of popups) {
-    ctx.globalAlpha = Math.min(1, p.life * 2); ctx.font = `700 ${Math.round(R * 0.55)}px Fredoka, sans-serif`; ctx.textAlign = "center";
-    ctx.lineWidth = 6; ctx.strokeStyle = "#fffbe8"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.text, p.x, p.y);
+    const k = 1.3 - p.life, z = calm ? 1 : k < 0.12 ? 0.5 + k * 5.8 : k < 0.24 ? 1.2 - (k - 0.12) * 1.6 : 1; ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.font = `700 ${Math.round(R * 0.62)}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const half = ctx.measureText(p.text).width / 2 + 14; ctx.translate(Math.max(half, Math.min(W - half, p.x)), p.y); ctx.scale(z, z);
+    ctx.lineWidth = R * 0.2; ctx.strokeStyle = "rgba(42,16,4,.9)"; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col === "#ff4f5a" ? "#ffb3b0" : p.col === "#ff4fd8" ? "#ffd84a" : p.col; ctx.fillText(p.text, 0, 0); ctx.restore();
   }
-  ctx.globalAlpha = 1;
-  if (slowFlash > 0) { ctx.fillStyle = `rgba(200,40,40,${slowFlash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (slowFlash > 0) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.65); g.addColorStop(0, "rgba(220,30,40,0)"); g.addColorStop(1, `rgba(220,30,40,${slowFlash * 1.6})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
 requestAnimationFrame(frame);
 
@@ -331,22 +293,15 @@ $("again").onclick = () => start();
 $("lvl").onclick = () => { $("over").classList.remove("on"); $("pickBox").classList.add("on"); };
 
 /* THEME-JS */
-// title screen: a chopping board with numbered fruit tossed up, a slash, and a cane toad to avoid
-const THEME = (() => {
-  const fr = [["🍉", 12, "8vw", "6vw", 0], ["🍊", 7, "20vw", "-4vw", -0.8], ["🍍", 9, "76vw", "4vw", -1.7], ["🍓", 4, "88vw", "-6vw", -2.5], ["🥝", 15, "4vw", "8vw", -1.2], ["🐸", "", "64vw", "-5vw", -2.1]];
-  const art = `<div class="grain"></div>${fr.map(([e, n, x, dx, d]) => `<div class="fz" style="--x:${x};--dx:${dx};animation-delay:${d}s">${e}${n !== "" ? `<b>${n}</b>` : ""}</div>`).join("")}<div class="slash" style="left:4vw;top:30vh"></div><div class="slash" style="right:2vw;top:22vh;animation-delay:-1.7s"></div>`;
-  const best = () => { try { const b = JSON.parse(localStorage.getItem("ftg.fruit.best") || "{}"); return Math.max(0, ...Object.values(b).map(Number).filter((n) => !isNaN(n))); } catch (e) { return 0; } };
-  return {
-    cls: "tt-fruit",
-    logo: [["#ffc0d0", "#ff4f7a", "#c2185b"], ["#d8f5a0", "#8bc34a", "#33691e"], ["#ffe0a0", "#ffa726", "#e65100"]],
-    art,
-    learn: { icon: "🍉", title: "Chop by the rule", text: "Odd or even, multiples, factors, primes, square numbers: read the rule, then chop only the fruit that matches. Never chop a cane toad!" },
-    chips: () => [["🏆", "Best score", String(best())], ["🎂", "Years", "1–6"], ["👆", "Controls", "Swipe to chop"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/fruit-chop/key.webp", logo3d: "art/fruit-chop/logo.webp", motes: "#ffd68a",
+  learn: { icon: "🍉", title: "Chop by the rule", text: "Odd or even, multiples, factors, primes, square numbers: read the rule, then chop only the fruit that matches. Never chop a cane toad!" },
+  chips: () => [["🏆", "Best score", String(topBest())], ["🎂", "Years", "1–6"], ["👆", "Controls", "Swipe to chop"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "fruit-chop", title: "Fruit Chop", kind: "race", rank: "high",
   blurb: "Swipe to chop the flying fruit, but only the fruit that matches the rule. And whatever you do, don't chop the cane toads!",
   howTo: "<p><b>Swipe</b> with your mouse or finger to chop fruit.</p><p>Check the rule at the top, like <b>even numbers</b> or <b>multiples of 7</b>. Only chop fruit whose number matches it. The rule changes every 22 seconds.</p><p>Chopping the wrong fruit or a <b>cane toad</b> costs a life. Chop 3 or more good fruit in one swipe for a combo bonus.</p><p><b>Class race:</b> everyone gets the same rules. Wrong chops cost 15 points instead of a life, and the top score when time runs out wins.</p>",

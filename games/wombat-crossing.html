@@ -14,18 +14,18 @@
 <meta name="arcade:tags"        content="3D, arcade, hopping, road safety, reflexes, mental maths, spelling, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/ftg-maths.js"></script>
 <script src="lib/ftg-english.js"></script>
 <script src="lib/ftg-sfx.js"></script>
 <script src="lib/three.min.js"></script>
-<script src="lib/ftg-perf.js"></script>
+<script src="lib/ftg-look.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10}
-.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 .pad{position:fixed;right:16px;bottom:16px;display:none;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px);gap:8px;z-index:10}
 .pad .btn{font-size:28px;padding:0;border-radius:20px}
 .pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
@@ -58,12 +58,17 @@ body:has(.ftg-title:not(.hide)) :is(.hud,.tip,.pad,.qbar){visibility:hidden}
 .stats b{display:block;font:700 22px var(--ftg-head,Fredoka),sans-serif;color:#1d2147}
 
 /* THEME-CSS */
-.tt-wombat{--tt-bg:transparent;--tt-panel:rgba(50,30,15,.9);--tt-learn-sh:#4e342e;--tt-chip-sh:#4e342e;--tt-accent:#ffd23c;--tt-learn-head:#5d4037;--tt-chip-ink:#3e2723}
-.tt-wombat .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,45,25,0) 40%,rgba(30,45,25,.32) 100%)}
-:root{--ftg-display:"Sniglet";--ftg-head:"Baloo 2";--ftg-logo-ink:#3e2723}
-.tt-wombat .ftg-logo{font-size:clamp(40px,7.6vw,92px)}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#3e2723;text-shadow:0 4px 0 #3e2723}
-.stat b,.card-box h2{color:#5d4037}
+#c{background:#9fdcff}
+.qbar{background:linear-gradient(180deg,rgba(34,43,96,.94),rgba(17,23,56,.95));box-shadow:var(--glass-line),0 24px 60px rgba(3,5,18,.5);border-radius:26px;padding:14px 22px 18px;max-width:min(620px,94vw);box-sizing:border-box;text-align:center}
+.qbar .qk{font:600 16px/1.2 Fredoka,sans-serif;color:#b4bce6;letter-spacing:0;text-transform:none}
+.qbar .qq{color:#fff;margin:5px 0 4px}.qbar .qq.ok{color:#8ff0a0}.qbar .qq.no{color:#ffb0b4}
+.qopts{gap:12px}.qopts button{min-height:52px;padding:8px 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(0,0,0,.18),0 8px 18px rgba(3,5,18,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.qwhy,.qhint{font:700 16px/1.35 Nunito,sans-serif;color:#cdd3f6;margin-top:10px}
+.qpips i{background:rgba(255,255,255,.16)}.qpips i.on{background:#5fd068}
+.tip{background:var(--glass);color:#fff;box-shadow:var(--glass-line),var(--sh-sm);font:700 17px/1.3 Nunito,sans-serif;padding:11px 20px}
+.pop{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(16,14,44,.8),0 0 22px rgba(16,14,44,.65)}
+.stats div{background:rgba(255,255,255,.08);color:#b4bce6}.stats b{color:#fff}
+.pad .btn{width:auto;height:auto;border-radius:24px}
 /* /THEME-CSS */
 </style>
 </head>
@@ -73,9 +78,8 @@ body:has(.ftg-title:not(.hide)) :is(.hud,.tip,.pad,.qbar){visibility:hidden}
   <div class="name">Wombat Crossing</div>
   <div class="stat"><b id="score">0</b><span>HOPS</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
-  <div class="stat lv"><b id="lv">🧠 3</b><span>LEVEL</span></div>
+  <div class="stat lv"><b id="lv">3</b><span>LEVEL</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs">1/3</b><span>GO</span></div>
-  <button class="btn ghost snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
 <div class="qbar" id="qbar"><div class="qk" id="qk">SAFE ZONE</div><div class="qq" id="qq"></div><div class="qopts" id="qopts"></div><div class="qwhy" id="qwhy"></div><div class="qpips" id="qpips"></div><div class="qhint" id="qhint"></div></div>
 <div class="tip" id="tip">Arrow keys to hop. Look both ways!</div>
@@ -89,29 +93,37 @@ const canvas = $("c");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
-if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
-scene.background = new THREE.Color(0x8fdcff);
+scene.background = FTGLook.sky([[0, "#3f9be8"], [0.55, "#a9dcff"], [1, "#e8f6ff"]]); scene.fog = new THREE.Fog(0xbfe4f8, 19, 34);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa88, 0.85));
-const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-4, 10, 6); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x7f9a58, 0.62));
+const sun = new THREE.DirectionalLight(0xffeccb, 1.75); sun.position.set(-7, 11, 5); scene.add(sun);
+const eye = new THREE.Vector3(), look = FTGLook.init(renderer, scene, camera, { title: true, sun, size: 15, depth: 50, target: () => eye.set(0, 0, camera.position.z - 8.5) });
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 
 const M = (c) => new THREE.MeshLambertMaterial({ color: c });
 const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-const MAT = { grass: M(0x7be07f), grass2: M(0x6fd273), road: M(0x575d7a), dash: M(0xffffff), water: M(0x4cc9f0), water2: M(0x3fb6dd), trunk: M(0x8a5a34), leaf: M(0x3fb050), leaf2: M(0x5fd068), log: M(0xa86b3c), logEnd: M(0xe0b07a), wheel: M(0x1d2147), glass: M(0xd6f3ff), edge: M(0x4aa954) };
-MAT.fence = M(0xc98a52); MAT.post = M(0x8a5a34); MAT.zone = M(0xb6ec6a); MAT.zone2 = M(0xa6e25a);
+const MAT = { grass: M(0x86c94e), grass2: M(0x7bbf47), road: M(0x5d6276), dash: M(0xffffff), water: M(0x4cc9f0), water2: M(0x3fb6dd), trunk: M(0x8a5a34), leaf: M(0x3fb050), leaf2: M(0x5fd068), log: M(0xa86b3c), logEnd: M(0xe0b07a), wheel: M(0x1d2147), glass: M(0xd6f3ff), edge: M(0x4aa954) };
+MAT.fence = M(0xc98a52); MAT.post = M(0x8a5a34); MAT.zone = M(0xc3dc5a); MAT.zone2 = M(0xb7d24f);
+/* textures painted in code: speckled bitumen, mown grass, and water that moves the way its logs do */
+const paintTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const x = new THREE.CanvasTexture(c); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; return x; };
+const speck = (base, cols, n, len) => (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const x = Math.random() * w, y = Math.random() * h; len ? g.fillRect(x, y, 1.6, len * (0.5 + Math.random())) : g.fillRect(x, y, 2, 2); } };
+const topped = (geo, k) => { const u = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / k, p.getZ(i) / k); return geo; };
+const ROAD_TEX = paintTex(256, 256, speck("#f2f2f2", ["#d9d9de", "#ffffff", "#c9c9d2", "#e6e6ea"], 9000)), GRASS_TEX = paintTex(256, 256, speck("#ededed", ["#ffffff", "#d3d8cc", "#e2e6d8", "#c8d2ba"], 5200, 8));
+MAT.road.map = ROAD_TEX; for (const k of ["grass", "grass2", "zone", "zone2"]) MAT[k].map = GRASS_TEX;
+const flowT = { value: 0 }, WATER = [-1, 1].map((dir) => { const m = new THREE.MeshStandardMaterial({ color: 0x2fa8d8, roughness: 0.16, metalness: 0 }); m.onBeforeCompile = (s) => { s.uniforms.fT = flowT; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 fW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nfW = (modelMatrix * vec4(position, 1.0)).xyz;");
+  s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 fW; uniform float fT;").replace("#include <map_fragment>", `vec2 w = vec2(fW.x - fT * ${dir}.0 * 1.1, fW.z * 2.4); float a = sin(w.x * 2.1 + sin(w.y * 1.9 + fT * 0.7) * 1.4) * 0.5 + 0.5, b = sin(w.x * 3.7 - w.y * 2.3 + sin(w.x * 1.3) * 1.7) * 0.5 + 0.5, f = smoothstep(0.80, 0.97, a * 0.62 + b * 0.5); float e = smoothstep(0.36, 0.5, abs(fract(fW.z + 0.5) - 0.5)); diffuseColor.rgb = mix(mix(vec3(0.05, 0.47, 0.70), vec3(0.16, 0.70, 0.85), a), vec3(0.86, 0.98, 1.0), f * 0.75); totalEmissiveRadiance += vec3(0.35, 0.55, 0.6) * f * 0.5;`); }; m.customProgramCacheKey = () => "water" + dir; return m; });
 const SIGN_TEX = (() => { // the "?" sign on each safe-zone fence
   const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
-  g.fillStyle = "#3e2723"; g.beginPath(); g.arc(64, 66, 58, 0, 7); g.fill();
-  g.fillStyle = "#ffd23c"; g.beginPath(); g.arc(64, 62, 56, 0, 7); g.fill();
+  g.fillStyle = "#fff6dc"; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill();
+  g.fillStyle = "#ffc42e"; g.beginPath(); g.arc(64, 64, 53, 0, 7); g.fill();
   g.fillStyle = "#3e2723"; g.font = "700 84px Fredoka, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", 64, 66);
   return new THREE.CanvasTexture(c);
 })();
 const CAR_COLS = [0xf0444b, 0x3d5afe, 0xffc93c, 0xf5f7ff, 0x14b8c8, 0x8b5cf6, 0xff8a3d, 0x2fb573];
 
 /* ---------- models: each vehicle and log is many painted blocks baked into one shape, so it still draws fast ---------- */
-MAT.paint = new THREE.MeshLambertMaterial({ vertexColors: true });
+MAT.paint = new THREE.MeshLambertMaterial({ vertexColors: true }); MAT.car = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0 });
 const at = (g, c, x = 0, y = 0, z = 0) => { g.translate(x, y, z); g.paint = c; return g; };
 const blk = (w, h, d, c, x, y, z) => at(new THREE.BoxGeometry(w, h, d), c, x, y, z);
 const rod = (r, len, axis, c, x, y, z, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, len, seg); axis === "x" ? g.rotateZ(Math.PI / 2) : axis === "z" && g.rotateX(Math.PI / 2); return at(g, c, x, y, z); };
@@ -191,7 +203,7 @@ const CAR_KINDS = ["hatch", "hatch", "sedan", "sedan", "taxi", "fourwd", "ute", 
 const vehicleGeo = {};
 function makeVehicle(kind, col) {
   const key = kind + col; if (!vehicleGeo[key]) vehicleGeo[key] = bake(VEHICLES[kind].parts(CAR_COLS[col]).flat(3));
-  return new THREE.Mesh(vehicleGeo[key], MAT.paint);
+  return new THREE.Mesh(vehicleGeo[key], MAT.car);
 }
 // a fallen gum log: bark ridges, pale cut ends with rings, a knot and a patch of moss
 function logGeo(len, n) {
@@ -204,6 +216,14 @@ function logGeo(len, n) {
 }
 
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+MAT.kerb = M(0xd9d4cc);
+/* trees, bushes and rocks are sculpted models too: each shape loads once and is shared by every copy */
+const PLANT = {}, plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), standIn = bake([blk(0.26, 0.5, 0.26, 0x8a5a34, 0, 0.25, 0), blk(0.8, 0.6, 0.8, 0x4c9a3c, 0, 0.8, 0)]);
+function plantMesh(kind, x, s, turn) { const m = new THREE.Mesh(PLANT[kind] || standIn, plantMat); m.position.x = x; m.scale.set(s, s * (0.92 + (turn % 1) * 0.16), s); m.rotation.y = turn; m.userData.plant = kind; return m; }
+for (const k of ["gum", "round", "wattle", "bush", "rock"]) FTGLook.mesh(`art/3d/${k}.mesh`, (g) => { PLANT[k] = g; g.keep = true; if (world) world.traverse((o) => { if (o.userData.plant === k) o.geometry = g; }); });
+// little tufts of grass and wildflowers, four patterns shared by all the grass rows
+const TUFTS = [0, 1, 2, 3].map((v) => { const L = [], r = mulberry(v + 5); for (let i = 0; i < 34; i++) { const x = r() * 26 - 13, z = r() * 0.86 - 0.43, c = [0x6fae3a, 0x9ad454, 0x5c9c34][i % 3]; for (let k = 0; k < 4; k++) { const g = new THREE.ConeGeometry(0.03, 0.13 + r() * 0.12, 3); g.translate(0, 0.07, 0); g.rotateX((r() - 0.5) * 0.9); g.rotateZ((r() - 0.5) * 0.9); L.push(at(g, c, x + (r() - 0.5) * 0.12, 0, z)); } if (i % 5 === 0) { const f = new THREE.SphereGeometry(0.045, 6, 5); L.push(at(f, [0xffffff, 0xffd84a, 0xff8fc0][i % 3], x, 0.17, z), rod(0.008, 0.16, "y", 0x5c9c34, x, 0.08, z, 4)); } } return bake(L); });
 
 /* ---------- lanes (seeded so everyone in a race gets the same world) ---------- */
 let rng, lanes, genL, chunk, world, hazardRows = 0;
@@ -249,23 +269,21 @@ function treesFor(L, p, bank) {
 }
 function resetWorld(seed) {
   rng = mulberry(seed); lanes = []; genL = 0; chunk = { type: "grass", left: 0 }; hazardRows = 0;
-  if (world) { scene.remove(world); world.traverse((o) => o.geometry && o.geometry.dispose()); }
+  if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry && !o.geometry.keep && !TUFTS.includes(o.geometry) && o.geometry !== standIn) o.geometry.dispose(); }); }
   world = new THREE.Group(); scene.add(world);
+  for (let i = 1; i <= 7; i++) { const g = box(30, 0.3, 1, i % 2 ? MAT.grass : MAT.grass2); topped(g.geometry, 2); g.position.set(0, -0.15, i); world.add(g); const tf = new THREE.Mesh(TUFTS[i % 4], MAT.paint); tf.position.z = i; tf.userData.cast = false; world.add(tf); for (let x = -10; x <= 10; x += 1) { const h = Math.abs(Math.sin(x * 9.7 + i * 51.3) * 4375.8) % 1; if (h < (i > 1 ? 0.3 : 0.1) && (Math.abs(x) > 4 || i > 3)) { const m = plantMesh(["gum", "round", "bush", "wattle"][Math.floor(h * 70) % 4], x, 0.85 + h * 0.4, h * 50); m.position.z = i; world.add(m); } } }
 }
 function ensureLanes(upTo) {
   while (genL <= upTo) {
     const def = laneDef(genL), g = new THREE.Group(); g.position.z = -genL;
     def.items = [];
     if (def.type === "grass") {
-      const g1 = box(30, 0.3, 1, def.zone != null ? (genL % 2 ? MAT.zone : MAT.zone2) : genL % 2 ? MAT.grass : MAT.grass2); g1.position.y = -0.15; g.add(g1);
+      const g1 = box(30, 0.3, 1, def.zone != null ? (genL % 2 ? MAT.zone : MAT.zone2) : genL % 2 ? MAT.grass : MAT.grass2); topped(g1.geometry, 2); g1.position.y = -0.15; g.add(g1);
       for (const x of def.trees) {
-        const tr = new THREE.Group(); tr.position.x = x;
-        const trunk = box(0.3, 0.5, 0.3, MAT.trunk); trunk.position.y = 0.25; tr.add(trunk);
-        const l1 = box(0.8, 0.5, 0.8, MAT.leaf); l1.position.y = 0.7; tr.add(l1);
-        const l2 = box(0.5, 0.35, 0.5, MAT.leaf2); l2.position.y = 1.05; tr.add(l2);
-        g.add(tr);
+        const h = Math.abs(Math.sin(x * 12.9 + genL * 78.2) * 43758.5) % 1; if (h > 0.9 && Math.abs(x) <= HALF) { g.add(plantMesh("rock", x, 1.05, h * 60)); continue; }
+        g.add(plantMesh(h < 0.12 ? "bush" : ["gum", "round", "wattle", "gum", "round"][Math.floor(h * 97) % 5], x, h < 0.12 ? 1.3 : 0.8 + (h * 31 % 1) * 0.22, h * 40));
       }
-      def.block = new Set(def.trees);
+      def.block = new Set(def.trees); const tf = new THREE.Mesh(TUFTS[genL % 4], MAT.paint); tf.userData.cast = false; g.add(tf);
       if (def.gate) { // a wooden fence along the far edge of the safe zone, with a question sign
         const f = new THREE.Group(); f.position.z = -0.5;
         for (const y of [0.28, 0.52]) { const rail = box(HALF * 2 + 1, 0.1, 0.08, MAT.fence); rail.position.y = y; f.add(rail); }
@@ -276,13 +294,13 @@ function ensureLanes(upTo) {
         g.add(f); def.fence = f;
       }
     } else if (def.type === "road") {
-      const r = box(30, 0.2, 1, MAT.road); r.position.y = -0.1; g.add(r);
+      const r = box(30, 0.2, 1, MAT.road); topped(r.geometry, 3); r.position.y = -0.1; g.add(r); for (const [on, z] of [[def.first, 0.5], [def.last, -0.5]]) if (on) { const k = box(30, 0.1, 0.09, MAT.kerb); k.position.set(0, 0.012, z); g.add(k); }
       // a solid line along each outside edge of the road, dashes between lanes
       const l1 = new THREE.Mesh(def.first ? EDGE_LINE : DASH_LINE, MAT.paint); l1.position.z = 0.47; g.add(l1);
       if (def.last) { const l2 = new THREE.Mesh(EDGE_LINE, MAT.paint); l2.position.z = -0.47; g.add(l2); }
       for (const c of def.cars) { const car = makeVehicle(c.kind, c.col); if (def.dir < 0) car.rotation.y = Math.PI; g.add(car); def.items.push(car); }
     } else {
-      const w = box(30, 0.1, 1, genL % 2 ? MAT.water : MAT.water2); w.position.y = -0.14; g.add(w);
+      const w = box(30, 0.1, 1, WATER[def.dir > 0 ? 1 : 0]); w.position.y = -0.16; g.add(w);
       const n = Math.ceil(30 / def.period) + 1, geo = logGeo(def.len, genL);
       for (let i = 0; i < n; i++) { const log = new THREE.Mesh(geo, MAT.paint); g.add(log); def.items.push(log); }
     }
@@ -303,13 +321,15 @@ const wh = box(0.5, 0.36, 0.34, fur); wh.position.set(0, 0.42, -0.42); wom.add(w
 const nose = box(0.24, 0.16, 0.08, dark); nose.position.set(0, 0.38, -0.6); wom.add(nose);
 for (const sx of [-1, 1]) {
   const ear = box(0.12, 0.14, 0.08, dark); ear.position.set(sx * 0.17, 0.66, -0.36); wom.add(ear);
-  const e = box(0.07, 0.07, 0.04, eyeM); e.position.set(sx * 0.12, 0.5, -0.6); wom.add(e);
+  const e = box(0.07, 0.07, 0.04, eyeM);  e.position.set(sx * 0.12, 0.5, -0.6); wom.add(e);
   for (const fz of [-0.25, 0.25]) { const f = box(0.14, 0.12, 0.16, dark); f.position.set(sx * 0.24, 0.06, fz); wom.add(f); }
 }
 const cheek = box(0.42, 0.06, 0.04, pink); cheek.position.set(0, 0.32, -0.6); wom.add(cheek);
-const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.16, depthWrite: false }));
 shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 scene.add(wom);
+// the sculpted, furry wombat takes over as soon as it has loaded; the simple one above stands in until then
+FTGLook.mesh("art/3d/wombat.mesh", (g) => { while (wom.children.length) wom.remove(wom.children[0]); const m = FTGLook.furry(g, { len: 0.075, density: 34, layers: look.level > 1 ? 12 : 6 }); m.scale.setScalar(0.72); m.position.z = 0.06; wom.add(m); look.retag(); });
 
 /* ---------- game state ---------- */
 let bump = 0, p, t, camL, alive, running = false, best = 0, seed = 1, online = false, kit, runsLeft = 1, runsTotal = 1, raceBest = 0, queue = [], started = false, deathAnim = null;
@@ -318,8 +338,6 @@ $("best").textContent = best;
 
 /* ---------- safe-zone questions: maths and English take turns, each with its own adaptive level ---------- */
 const SND = FTGSfx("ftg.wombat.mute");
-$("snd").textContent = SND.muted ? "🔇" : "🔊";
-$("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
 const SUBJ_IDS = ["maths", "english"], SUBJ = Object.fromEntries(SUBJ_IDS.map((id) => [id, FTGMaths.create(id)]));
 const OPT_COLS = ["#ff4fa3", "#f5a300", "#2f9bff"];
 const subjOn = SUBJ_IDS; // always Maths and English, taking turns
@@ -337,7 +355,7 @@ function askQuiz(zone) {
   subjTurn++;
   quiz = { zone, q, id, phase: "ask", t0: performance.now() };
   const start = zone === START_ZONE;
-  $("qk").textContent = `${S.icon} ${S.subject.toUpperCase()} · ${start ? "START FENCE" : "SAFE ZONE"}`;
+  $("qk").textContent = `${S.subject} question · ${start ? "opens the start fence" : "opens this fence"}`;
   $("qpips").style.display = start ? "" : "none"; pips();
   $("qhint").textContent = (start ? `Get ${START_RIGHT} right to open the fence and start` : "Answer to open the fence") + " · press 1 2 3 or tap";
   $("qq").className = "qq"; $("qq").textContent = q.q.includes("?") || id !== "maths" ? q.q : q.q + " = ?";
@@ -356,7 +374,7 @@ function answerQuiz(k) {
   $("qopts").querySelectorAll("button").forEach((b, j) => { b.classList.toggle("ok", j === ci); b.classList.toggle("no", j === k && !ok); b.classList.toggle("dim", j !== ci && j !== k); });
   $("qbar").classList.add("done");
   $("qq").textContent = (ok ? "✔ " : "") + q.full;
-  if (res.up) setTimeout(() => pop(`${S.icon} ${S.subject} level ${res.after}!`, "#9fd0ff"), 600);
+  if (res.up) setTimeout(() => pop(`${S.subject} level ${res.after}!`, "#9fd0ff"), 600);
   const zone = quiz.zone, mine = quiz;
   if (ok && zone === START_ZONE && ++startRight < START_RIGHT) { // the start fence needs a few right answers
     right++; quiz.phase = "next"; SND.ok(); pips();
@@ -427,14 +445,14 @@ function die(how) {
   }, 900);
 }
 function showOver() {
-  const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s0 = lvStart[id] || lv; return `${SUBJ[id].icon} ${lv}${lv > s0 ? "⬆" : lv < s0 ? "⬇" : ""}`; }).join(" ");
+  const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s0 = lvStart[id] || lv; return `${SUBJ[id].subject} ${lv}`; }).join(", ");
   $("overS").innerHTML = `<div><b>${p.maxL}</b>hops</div><div><b>${right}/${asked}</b>answers right</div>${SUBJ.maths.mixed ? "" : `<div><b>${lvs}</b>levels</div>`}`;
   $("over").classList.add("on");
 }
 if (SUBJ.maths.mixed) document.querySelector(".stat.lv").style.display = "none"; // Camp Kanga Classroom: students don't see their level
 function hud() {
   const id = quiz ? quiz.id : nextSubj();
-  $("lv").textContent = SUBJ[id].icon + " " + SUBJ[id].level(); $("lv").parentNode.title = SUBJ[id].subject + " level";
+  $("lv").textContent = SUBJ[id].level(); $("lv").nextElementSibling.textContent = SUBJ[id].subject + " level";
   $("score").textContent = p ? p.maxL : 0;
   $("runsBox").style.display = online ? "" : "none";
   $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
@@ -468,8 +486,10 @@ function frame(now) {
   if (running && !paused()) update(dt);
   else if (!p) idle(dt);
   draw();
+  if (!CALM) flowT.value += dt;
   requestAnimationFrame(frame);
 }
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
 function update(dt) {
   t += dt;
   // move cars and logs
@@ -550,22 +570,16 @@ canvas.addEventListener("pointerup", (e) => {
 $("again").onclick = () => { if (online && runsLeft <= 0) return; startRun(); };
 
 /* THEME-JS */
-// title screen: the real 3D block world shows through behind the menu (cars driving, logs floating, a
-// wombat hopping); the art layer only adds a soft vignette so the menu stays easy to read
-const THEME = (() => {
-  const art = `<div class="vig"></div>`;
-  const best = () => { try { return +localStorage.getItem("ftg.wombat.best") || 0; } catch (e) { return 0; } };
-  return {
-    cls: "tt-wombat",
-    logo: [["#e0c3a8", "#a1887f", "#5d4037"], ["#d8f5a0", "#8bc34a", "#33691e"]],
-    art,
-    learn: { icon: "🚧", title: "Answer to open the fence", text: "Get 3 maths and English questions right to open the first fence and start. There are more fences along the way, with one question each. The questions get easier or harder to suit you." },
-    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Furthest", best() + " rows"], ["📚", "Questions", "Maths & English"], [tc ? "👆" : "⌨️", "Controls", tc ? "Tap or swipe" : "Arrow keys"]]; }
-  };
-})();
+const best0 = () => { try { return +localStorage.getItem("ftg.wombat.best") || 0; } catch (e) { return 0; } };
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/wombat-crossing/key.webp", logo3d: "art/wombat-crossing/logo.webp",
+  learn: { icon: "🚧", title: "Answer to open the fence", text: "Get 3 maths and English questions right to open the first fence and start. There are more fences along the way, with one question each. The questions get easier or harder to suit you." },
+  chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Furthest", best0() + " rows"], ["📚", "Questions", "Maths & English"], [tc ? "👆" : "⌨️", "Controls", tc ? "Tap or swipe" : "Arrow keys"]]; }
+};
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "wombat-crossing", title: "Wombat Crossing", kind: "race", multiplayer: false, rank: "high",
   blurb: "Get 3 questions right to open the first fence, then help a brave wombat hop across busy roads and rivers. Dodge the cars and trucks, ride the logs, and answer a question at each fence to keep going!",
   howTo: "<p>Use the <b>arrow keys</b> (or swipe, or tap to hop forward) to move one square at a time.</p><p><b>To start:</b> get <b>3 questions right</b> to open the first fence.</p><p>Watch out for <b>cars and trucks</b>. Wombats can't swim, so hop onto the <b>logs</b> to cross rivers. Don't let a log carry you off the edge!</p><p><b>Safe zones:</b> every few roads and rivers there's a strip of grass with a <b>fence</b> on the far side. Answer the question (press <b>1 2 3</b> or tap) to open it. Get it wrong and you'll see the right answer, then get another question. The screen waits while you answer.</p><p>Questions take turns between <b>Maths and English</b>. Each has its own level (1 to 12) that changes as you answer, so the questions stay just right for you.</p><p>Don't dawdle on the roads and rivers, or the screen will catch you.</p>",

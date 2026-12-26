@@ -13,16 +13,18 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="addition, subtraction, times tables, arcade, quick, number facts, class race">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 .q{font:700 clamp(26px,5vw,40px)/1 var(--ftg-head,Fredoka),sans-serif;text-align:center;margin:4px 0 8px;min-height:1em}
 .q b{color:var(--gold)}
 .field{position:relative}
-canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3);touch-action:none;background:#ffe7b0}
-.start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(29,33,71,.55);border-radius:22px;text-align:center;padding:20px}
-.start>div{background:#fff;border-radius:26px;padding:22px 26px;box-shadow:var(--sh)}
-.q{background:#fff;border-radius:999px;padding:8px 26px;box-shadow:var(--sh-sm);width:max-content;margin:4px auto 10px!important}
+canvas{display:block;touch-action:none}
+.start{position:absolute;display:grid;place-items:center;text-align:center;padding:20px}
+.start>div{border-radius:26px;padding:22px 26px}
+.q{border-radius:999px;padding:9px 28px;width:max-content;max-width:94vw;margin:4px auto 10px!important}
 .start.hide{display:none}
 .start h2{font:700 34px var(--ftg-head,Fredoka),sans-serif;margin:0 0 6px}
 .start p{color:var(--muted);font-weight:700;margin:0 0 16px}
@@ -32,25 +34,21 @@ canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
 @media (pointer:fine){.pad{display:none}}
 .lives{letter-spacing:2px}
 /* THEME-CSS */
-.tt-snake{--tt-bg:repeating-conic-gradient(#8fd47f 0 25%,#7cc66d 0 50%) 0 0/90px 90px;--tt-panel:rgba(20,70,30,.9);--tt-learn-sh:#1b5e20;--tt-chip-sh:#1b5e20;--tt-accent:#ff5252;--tt-learn-head:#2e7d32;--tt-chip-ink:#1b5e20}
-.tt-snake .sg{animation:nsWig 1.4s ease-in-out infinite}
-@keyframes nsWig{50%{transform:translateY(-22px)}}
-.tt-snake .tongue{transform-box:fill-box;transform-origin:0 50%;animation:nsTongue .6s ease-in-out infinite alternate}
-@keyframes nsTongue{from{transform:scaleX(.3)}to{transform:scaleX(1)}}
-.tt-snake .ap{animation:ftgBob 2.4s ease-in-out infinite}
-:root{--ftg-display:"Boogaloo";--ftg-logo-ink:#0f3d14}
-.tt-snake .ftg-logo{font-size:clamp(60px,12.5vw,146px);letter-spacing:.02em}
-.tt-snake .ftg-learn b{font-size:23px}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#d4ff8a;-webkit-text-stroke-color:#0f3d14;text-shadow:0 4px 0 #0f3d14}
-.stat b,.card-box h2{color:#2e7d32}
+.q{color:#fff;background:var(--glass);box-shadow:var(--glass-line),var(--sh-sm)}
+canvas{border-radius:24px;box-shadow:0 0 0 8px #8a5a30,0 0 0 11px #5c3818,0 34px 60px rgba(4,14,4,.6);background:#5f9e34 url(art/number-snake/field.webp) center/100% 100%}
+.field{padding:11px}.start{inset:11px;background:rgba(6,14,24,.45);border-radius:24px;backdrop-filter:blur(3px)}
+.start>div{color:var(--ink);background:linear-gradient(180deg,#222b60,#161d44);box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.16);animation:uiRise .45s var(--spring) both}
+.start h2{font:700 34px/1.1 Fredoka,sans-serif;color:#fff}.start p{color:#c6cbef}
+.pad .btn svg{width:26px;height:26px}
 /* /THEME-CSS */
+@media (max-height:520px){.start:not(.hide){position:fixed;inset:0;z-index:50;border-radius:0}.start h2{margin:0 0 4px}.start p{margin:0 0 8px}.start .seg{margin-bottom:4px!important}.start>div{max-width:560px;padding:14px 24px}}
 </style>
 </head>
 <body>
 <div class="bar">
   <h1>Number Snake<small>Eat the right answer</small></h1>
   <div class="stat"><b id="score">0</b><span>SCORE</span></div>
-  <div class="stat"><b id="lives" class="lives">♥♥♥</b><span>LIVES</span></div>
+  <div class="stat"><b id="lives"></b><span>LIVES</span></div>
   <div class="stat"><b id="best">0</b><span>BEST</span></div>
 </div>
 <div class="q" id="q" aria-live="polite"></div>
@@ -69,12 +67,14 @@ canvas{display:block;border-radius:22px;box-shadow:0 0 0 4px #1d2147,0 12px 0 4p
       <button class="btn gold" id="go" style="font-size:20px;padding:12px 28px">Start</button>
     </div></div>
   </div>
-  <div class="pad"><button class="btn u" data-k="up" aria-label="Up">▲</button><button class="btn l" data-k="left" aria-label="Left">◀</button><button class="btn d" data-k="down" aria-label="Down">▼</button><button class="btn r" data-k="right" aria-label="Right">▶</button></div>
+  <div class="pad"><button class="btn u" data-k="up" aria-label="Up"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 6 8 11H4Z"/></svg></button><button class="btn l" data-k="left" aria-label="Left"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m6 12 11-8v16Z"/></svg></button><button class="btn d" data-k="down" aria-label="Down"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 18 8-11H4Z"/></svg></button><button class="btn r" data-k="right" aria-label="Right"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 12 7 4v16Z"/></svg></button></div>
 </div>
 <script>
 (() => {
 const COLS = 18, ROWS = 13;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const SND = FTGSfx("ftg.snake.mute"), ART = FTGKit.art("art/number-snake/", ["snake", "apple"]), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let bits = [], stepAt = 0, eatAt = 0, was = null; // was: where each piece stood a step ago, so the snake can glide between squares
 let cell, snake, dir, nextDir, foods, question, answer, score, lives, best = 0, topic = "add", loop, speed, running = false, grow = 0, flash = 0;
 try { best = +localStorage.getItem("ftg.snake.best") || 0; } catch (e) {}
 document.getElementById("best").textContent = best;
@@ -119,65 +119,64 @@ function start() {
   makeQuestion(); hud(); running = true; document.getElementById("start").classList.add("hide");
   clearTimeout(loop); step();
 }
-function hud() { document.getElementById("score").textContent = score; document.getElementById("lives").textContent = "♥".repeat(lives) + "♡".repeat(3 - lives); }
+function hud() { document.getElementById("score").textContent = score; document.getElementById("lives").innerHTML = FTGKit.hearts(lives, 3); }
 function step() {
   if (!running) return;
   dir = nextDir;
   const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
   if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS || snake.some((s, i) => i < snake.length - 1 && s.x === head.x && s.y === head.y)) {
-    lives--; hud(); flash = { c: "#ff5a5f", t: 10 };
+    lives--; hud(); SND.noise(0.2, 0.25, 500); SND.no(); flash = { c: "#ff5a5f", t: 30 };
     if (!lives) return end("Bonk! Out of lives");
     snake = [{ x: 5, y: 6 }, { x: 4, y: 6 }, { x: 3, y: 6 }]; dir = nextDir = { x: 1, y: 0 }; grow = 0;
-    foods = foods.filter((f) => f.y !== 6 || f.x < 3 || f.x > 9);
-    draw(); loop = setTimeout(step, 700); return;
+    foods = foods.filter((f) => f.y !== 6 || f.x < 3 || f.x > 9); was = null;
+    loop = setTimeout(step, 700); return;
   }
-  snake.unshift(head);
+  was = snake.slice(); stepAt = performance.now(); snake.unshift(head);
   const f = foods.find((o) => o.x === head.x && o.y === head.y);
   if (f) {
+    eatAt = performance.now(); munch(f, f.v === answer);
     if (CKG && !ckq.done) { ckq.done = true; CKG.answer(ckq, f.v === answer, performance.now() - ckt, f.v); }
-    if (f.v === answer) { score++; grow += 2; speed = Math.max(85, speed - 5); flash = { c: "#5fd068", t: 8 }; makeQuestion(); if (online) kit.progress({ score, pct: Math.min(1, score / 20), text: String(score) }); }
-    else { lives--; foods = foods.filter((o) => o !== f); flash = { c: "#ff5a5f", t: 8 }; document.getElementById("q").innerHTML = `${asText("?")} &nbsp;<span style="color:#ff5a5f;font-size:.6em">Not ${f.v}!</span>`; if (!lives) { hud(); return end("Out of lives"); } }
+    if (f.v === answer) { score++; grow += 2; speed = Math.max(85, speed - 5); flash = { c: "#8af08f", t: 26 }; makeQuestion(); if (online) kit.progress({ score, pct: Math.min(1, score / 20), text: String(score) }); }
+    else { lives--; foods = foods.filter((o) => o !== f); flash = { c: "#ff5a5f", t: 26 }; document.getElementById("q").innerHTML = `${asText("?")} &nbsp;<span style="color:#ff5a5f;font-size:.6em">Not ${f.v}!</span>`; if (!lives) { hud(); return end("Out of lives"); } }
     hud();
   }
   if (grow > 0) grow--; else snake.pop();
-  draw(); loop = setTimeout(step, speed);
+  loop = setTimeout(step, speed);
 }
 function end(msg) {
-  running = false; draw(); clearTimeout(loop);
+  running = false; clearTimeout(loop);
   if (online) { kit.finish({ score, text: String(score) }); return; }
-  if (score > best) { best = score; try { localStorage.setItem("ftg.snake.best", best); } catch (e) {} document.getElementById("best").textContent = best; }
+  if (score > best) { if (score > 2) { FTGKit.confetti(); SND.win(); } best = score; try { localStorage.setItem("ftg.snake.best", best); } catch (e) {} document.getElementById("best").textContent = best; }
   document.getElementById("stT").textContent = msg;
   document.getElementById("stP").innerHTML = `You answered <b style="color:#ffc93c">${score}</b> correctly. ${answer !== undefined ? `The last one was ${asText(answer)}.` : ""}`;
   document.getElementById("go").textContent = "Play again";
   document.getElementById("start").classList.remove("hide");
 }
+function munch(f, ok) {
+  if (ok) { SND.noise(0.08, 0.22, 1800); SND.ok(); } else SND.no();
+  if (!calm) for (let i = 0; i < 16; i++) { const a = Math.random() * 6.3, v = 1.5 + Math.random() * 4; bits.push({ x: f.x + 0.5, y: f.y + 0.5, u: Math.cos(a) * v, v: Math.sin(a) * v, r: 0.05 + Math.random() * 0.09, k: ok ? ["#fff3d0", "#e8402e", "#7be07f"][i % 3] : ["#fff3d0", "#c81e2a"][i % 2], life: 0.6 }); }
+}
+/* the lawn is a picture behind the canvas, so only the apples and the snake are drawn here */
 function draw() {
   if (!cell) return;
-  const W = cell * COLS, H = cell * ROWS;
-  ctx.fillStyle = "#ffe7b0"; ctx.fillRect(0, 0, W, H);
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if ((x + y) % 2) { ctx.fillStyle = "#ffdc96"; ctx.fillRect(x * cell, y * cell, cell, cell); }
-  if (flash && flash.t > 0) { ctx.strokeStyle = flash.c; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); flash.t--; }
+  const W = cell * COLS, H = cell * ROWS, now = performance.now(); ctx.clearRect(0, 0, W, H);
+  if (flash && flash.t > 0) { ctx.globalAlpha = Math.min(1, flash.t / 14); ctx.strokeStyle = flash.c; ctx.lineWidth = cell * 0.22; ctx.strokeRect(0, 0, W, H); ctx.globalAlpha = 1; flash.t--; }
   if (!snake) return;
+  const shade = (x, y, r) => { ctx.fillStyle = "rgba(14,40,8,.3)"; ctx.beginPath(); ctx.ellipse(x + cell * 0.09, y + cell * 0.13, r, r * 0.9, 0, 0, 7); ctx.fill(); };
   for (const f of foods || []) {
-    const cx = f.x * cell + cell / 2, cy = f.y * cell + cell / 2;
-    ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(cx, cy + cell * 0.06, cell * 0.47, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ff4fd8"; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.44, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.beginPath(); ctx.ellipse(cx - cell * 0.14, cy - cell * 0.18, cell * 0.12, cell * 0.07, -0.5, 0, 7); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = `700 ${cell * (String(f.v).length > 2 ? 0.38 : 0.5)}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(f.v, cx, cy + 1);
+    f.born = f.born || now; const k = calm ? 1 : Math.min(1, (now - f.born) / 260), z = cell * 1.36 * (k < 1 ? k * (1.9 - 0.9 * k) : 1 + Math.sin(now / 420 + f.x * 2) * 0.025), cx = (f.x + 0.5) * cell, cy = (f.y + 0.5) * cell;
+    shade(cx, cy + cell * 0.1, cell * 0.46 * k); ctx.drawImage(ART.apple, cx - z / 2, cy - z * 0.53, z, z);
+    ctx.font = `700 ${cell * (String(f.v).length > 2 ? 0.46 : 0.6)}px Fredoka, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = cell * 0.13; ctx.strokeStyle = "rgba(96,8,14,.92)"; ctx.strokeText(f.v, cx, cy + cell * 0.07); ctx.fillStyle = "#fff"; ctx.fillText(f.v, cx, cy + cell * 0.07);
   }
-  snake.slice().reverse().forEach((s, ri) => {
-    const i = snake.length - 1 - ri, k = 1 - i / (snake.length + 4);
-    ctx.fillStyle = i === 0 ? "#7be07f" : `hsl(${125 + i * 2}, 55%, ${38 + k * 14}%)`;
-    const p = cell * (i === 0 ? 0.04 : 0.1), r = cell * 0.32;
-    ctx.beginPath(); ctx.roundRect(s.x * cell + p, s.y * cell + p, cell - 2 * p, cell - 2 * p, r); ctx.fill();
-  });
-  const h = snake[0], ex = dir.x, ey = dir.y;
-  for (const side of [-1, 1]) {
-    const cx = h.x * cell + cell / 2 + ex * cell * 0.15 + (ey ? side * cell * 0.2 : 0), cy = h.y * cell + cell / 2 + ey * cell * 0.15 + (ex ? side * cell * 0.2 : 0);
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, cell * 0.13, 0, 7); ctx.fill();
-    ctx.fillStyle = "#0f1530"; ctx.beginPath(); ctx.arc(cx + ex * cell * 0.04, cy + ey * cell * 0.04, cell * 0.065, 0, 7); ctx.fill();
-  }
+  // each piece glides from the square it was on to the next one
+  const t = running && was && !calm ? Math.min(1, (now - stepAt) / speed) : 1, P = snake.map((s, i) => { const o = t < 1 && was[i === 0 ? 0 : i - 1] ? (i === 0 ? was[0] : was[i] || was[i - 1]) : s; return { x: (o.x + (s.x - o.x) * t + 0.5) * cell, y: (o.y + (s.y - o.y) * t + 0.5) * cell }; }), q = ART.snake.width / 4;
+  const ball = (x, y, z, k) => ctx.drawImage(ART.snake, k * q, 0, q, ART.snake.height, x - z / 2, y - z / 2, z, z), N = P.length;
+  for (let i = N - 1; i > 0; i--) shade(P[i].x, P[i].y, cell * 0.4 * Math.min(1, 0.5 + (N - i) * 0.16));
+  for (let i = N - 1; i > 0; i--) { const a = P[i], b = P[i - 1], g = (j) => cell * (0.62 + 0.44 * Math.min(1, (N - j) / 4)) * (1 + 0.16 * Math.max(0, 1 - Math.abs((now - eatAt) / 45 - j) / 2)); ball(a.x, a.y, g(i), i % 3 === 0 ? 3 : 2); ball((a.x + b.x) / 2, (a.y + b.y) / 2, g(i - 0.5) * 0.98, 2); }
+  const h = P[0], near = (foods || []).some((f) => Math.abs(f.x - snake[0].x - dir.x) + Math.abs(f.y - snake[0].y - dir.y) < 2), z = cell * 1.7;
+  shade(h.x, h.y, cell * 0.5); ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(Math.atan2(dir.y, dir.x) + Math.PI / 2); ctx.drawImage(ART.snake, (near ? 1 : 0) * q, 0, q, ART.snake.height, -z / 2, -z / 2, z, z); ctx.restore();
+  for (const b of bits) { b.x += b.u / 60; b.y += b.v / 60; b.u *= 0.94; b.v *= 0.94; b.life -= 1 / 60; ctx.globalAlpha = Math.max(0, Math.min(1, b.life * 3)); ctx.fillStyle = b.k; ctx.beginPath(); ctx.arc(b.x * cell, b.y * cell, b.r * cell, 0, 7); ctx.fill(); }
+  bits = bits.filter((b) => b.life > 0); ctx.globalAlpha = 1;
 }
 function turn(k) {
   const d = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[k];
@@ -202,28 +201,18 @@ document.getElementById("topic").addEventListener("click", (e) => { const b = e.
 document.getElementById("go").onclick = start;
 let online = false, kit;
 /* THEME-JS */
-// title screen: a wiggly snake heading for the apple with the right answer
-const THEME = (() => {
-  const segs = Array.from({ length: 9 }, (_, i) => { const x = 120 + i * 58; return `<g transform="translate(${x} 700)"><g class="sg" style="animation-delay:${-i * 0.15}s"><circle r="${36 - i * 0.6}" fill="${i % 2 ? "#43a047" : "#66bb6a"}" stroke="#0f3d14" stroke-width="6"/>${i === 8 ? `<circle cx="10" cy="-12" r="9" fill="#fff"/><circle cx="13" cy="-12" r="5" fill="#0f3d14"/><g transform="translate(34 6)"><path class="tongue" d="M0 0 L26 0 L34 -8 M26 0 L34 8" stroke="#e53935" stroke-width="5" fill="none"/></g>` : ""}</g></g>`; }).reverse().join("");
-  const apple = (x, y, n, d) => `<g transform="translate(${x} ${y})"><g class="ap" style="animation-delay:${d}s"><circle r="52" fill="#ff5252" stroke="#7f1010" stroke-width="6"/><path d="M0 -50 q4 -22 18 -28" stroke="#5d4037" stroke-width="7" fill="none"/><ellipse cx="22" cy="-64" rx="16" ry="8" fill="#43a047"/><text y="18" text-anchor="middle" font-family="Boogaloo" font-size="54" fill="#fff" stroke="#7f1010" stroke-width="6" paint-order="stroke">${n}</text></g></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${segs}
-    <g transform="translate(60 120)"><rect x="-10" y="-60" width="300" height="100" rx="22" fill="#fff" stroke="#0f3d14" stroke-width="6"/><text x="140" y="12" text-anchor="middle" font-family="Boogaloo" font-size="64" fill="#0f3d14">7 + 5 = ?</text></g>
-    ${apple(1490, 360, 12, 0)}${apple(1370, 560, 11, -0.8)}${apple(1500, 760, 75, -1.6)}</svg>`;
-  const best = () => { try { return +localStorage.getItem("ftg.snake.best") || 0; } catch (e) { return 0; } };
-  return {
-    cls: "tt-snake",
-    logo: [["#e6ffb0", "#9ccc65", "#33691e"], ["#ffd0d0", "#ff5252", "#b71c1c"]],
-    art,
-    learn: { icon: "🐍", title: "Gobble the answer", text: "A question pops up: steer to the apple with the right answer. Quick recall of +, − and × facts keeps your snake growing." },
-    chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Best score", String(best())], ["🎂", "Years", "1–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Swipe" : "Arrow keys"]]; }
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/number-snake/key.webp", logo3d: "art/number-snake/logo.webp", motes: "#f4ffb0",
+  learn: { icon: "🐍", title: "Gobble the answer", text: "A question pops up: steer to the apple with the right answer. Quick recall of +, − and × facts keeps your snake growing." },
+  chips: () => { const tc = matchMedia("(pointer:coarse)").matches; return [["🏆", "Best score", String(best)], ["🎂", "Years", "1–6"], [tc ? "👆" : "⌨️", "Controls", tc ? "Swipe" : "Arrow keys"]]; }
+};
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "number-snake", title: "Number Snake", kind: "race", rank: "high",
   blurb: "Steer the snake to gobble the right answer. Play on your own, or race your class to answer the most!",
-  howTo: "<p>A sum appears at the top. Steer the snake with the arrow keys or by swiping, and eat the bubble with the <b>right answer</b>.</p><p>Right answers make you longer and faster. Wrong answers and crashes cost a life. You have 3!</p><p><b>Class race:</b> most correct answers before time runs out wins.</p>",
+  howTo: "<p>A sum appears at the top. Steer the snake with the arrow keys or by swiping, and eat the apple with the <b>right answer</b>.</p><p>Right answers make you longer and faster. Wrong answers and crashes cost a life. You have 3!</p><p><b>Class race:</b> most correct answers before time runs out wins.</p>",
   hostOptions: [
     { key: "topic", label: "Questions", value: "add", choices: [["add", "Adding"], ["sub", "Taking away"], ["mul", "Times tables"], ["mix", "Mix"]] },
     { key: "time", label: "Time limit", value: 120, choices: [[60, "1 min"], [120, "2 min"], [180, "3 min"]] }
@@ -233,7 +222,8 @@ kit = FTGKit.create({
   onTimeUp() { running = false; clearTimeout(loop); kit.finish({ score, text: String(score) }); }
 });
 addEventListener("resize", size);
-snake = null; size();
+snake = null; size(); score = 0; lives = 3; hud();
+(function tick() { requestAnimationFrame(tick); if (document.querySelector(".ftg-title.hide")) draw(); })();
 })();
 </script>
 </body>
