@@ -13,35 +13,29 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="classic, board game, strategy, draughts, 2 player, online multiplayer">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
-.board{--s:min(92vw,calc(100vh - 170px),600px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
-  border-radius:16px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 0 0 13px #1d2147,0 14px 0 6px #1d2147,0 30px 50px rgba(10,30,70,.35)}
-.sq{position:relative;border:0;padding:0;display:grid;place-items:center;background:#fff3d6;cursor:default}
-.sq.d{background:#c98a52;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
-.sq.sel{background:#ffc93c}
-.sq.last{background:#dba062}
-.sq.tgt::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(255,201,60,.85);box-shadow:0 0 0 4px rgba(255,201,60,.3)}
-.pc{width:78%;height:78%;border-radius:50%;pointer-events:none;display:grid;place-items:center;position:relative;transition:transform .15s}
-.pc.r{background:radial-gradient(circle at 35% 30%,#ff8a8d,#e2363b 55%,#a81d22);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 4px 0 #6d1015,0 8px 12px rgba(0,0,0,.35)}
-.pc.w{background:radial-gradient(circle at 35% 30%,#fff,#f3ead6 55%,#cdbf9e);box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 4px 0 #8f8266,0 8px 12px rgba(0,0,0,.35)}
-.pc::before{content:"";position:absolute;inset:16%;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
-.pc.k::after{content:"\265B\FE0E";font-size:calc(var(--s) / 8 * .38);line-height:1;font-family:"Segoe UI Symbol","DejaVu Sans",serif;color:#ffc93c;text-shadow:0 1px 0 #7a4b00,0 0 6px rgba(0,0,0,.35)}
-.pc.can{animation:glow 1.2s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 0 0 4px #ffc93c,0 4px 0 #6d1015,0 8px 12px rgba(0,0,0,.35)}}
-.sq.sel .pc{transform:translateY(-4px) scale(1.06)}
+.board{--s:min(94vw,calc((100vh - 150px) * 1.02),760px);width:var(--s);height:calc(var(--s) * .9787);position:relative;background:url(art/checkers/board.webp) center/100% 100%;filter:drop-shadow(0 26px 30px rgba(3,5,18,.55))}
+.sqs{position:absolute;left:7.447%;top:10.61%;width:85.106%;height:78.78%;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.sq{position:relative;border:0;padding:0;margin:0;background:none;cursor:pointer}
+.sq:focus-visible{outline-offset:-3px;border-radius:4px;z-index:1}
+.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:2%;border-radius:4px;background:rgba(255,201,60,.34);box-shadow:inset 0 0 12px rgba(255,214,110,.75)}
+.sq.sel::before{background:rgba(255,201,60,.62);box-shadow:inset 0 0 16px #ffe9a8,0 0 18px rgba(255,201,60,.6)}
+.pc{position:absolute;pointer-events:none;-webkit-user-drag:none;transition:transform .16s var(--ease)}
+.sq.sel .pc{transform:translateY(-9%)}
+.pc{width:150%;left:-25%;bottom:-16.2%}
+.sq:not(.d){cursor:default}
+.sq.tgt::after{content:"";position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff0b8,#ffc93c 60%,#d99a00);box-shadow:0 2px 6px rgba(0,0,0,.5);transition:.12s}
+.sq.tgt:hover::after{width:50%;height:50%}
+.pc.can{animation:glow 1.1s ease-in-out infinite}
+@keyframes glow{50%{filter:brightness(1.25) drop-shadow(0 0 7px #ffc93c);transform:translateY(-5%)}}
 .score{display:flex;gap:8px}
-@media (max-height:560px){.board{--s:min(92vw,calc(100vh - 96px),600px)}}
+@media (max-height:560px){.board{--s:min(92vw,calc((100vh - 96px) * 1.02),760px)}}
 /* THEME-CSS */
-.tt-checkers{--tt-bg:linear-gradient(rgba(60,10,10,.55),rgba(30,8,8,.75)),repeating-conic-gradient(#c62828 0 25%,#2a1a1a 0 50%) 0 0/140px 140px;--tt-panel:rgba(40,10,10,.9);--tt-learn-sh:#8e1b1b;--tt-chip-sh:#8e1b1b;--tt-accent:#ffd23c;--tt-learn-head:#c62828;--tt-chip-ink:#5a0f0f}
-.tt-checkers .hop{animation:ckHop 2.6s ease-in-out infinite}
-@keyframes ckHop{0%,30%{transform:translate(0,0)}55%{transform:translate(130px,-150px)}80%,100%{transform:translate(260px,0)}}
-.tt-checkers .crown{animation:ftgBob 2s ease-in-out infinite}
-:root{--ftg-head:"Baloo 2";--ftg-logo-w:800;--ftg-logo-ink:#2a0808}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ff5252;-webkit-text-stroke-color:#2a0808;text-shadow:0 4px 0 #2a0808}
-.stat b,.card-box h2{color:#c62828}
-:root{--ftg-display:"Righteous"}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -59,10 +53,11 @@
   <button class="btn gold" id="new">New game</button>
 </div>
 <div class="status" id="status" aria-live="polite"></div>
-<div class="stage"><div class="board" id="board" role="grid" aria-label="Checkers board"></div></div>
+<div class="stage"><div class="board"><div class="sqs" id="squares" role="grid" aria-label="Checkers board"></div></div></div>
 <div class="overlay" id="over"><div class="card-box"><h2 id="overT"></h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Play again</button></div></div></div>
 <script>
 (() => {
+const SND = FTGSfx("ftg.checkers.mute");
 const on = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const side = (p) => (p ? p.toLowerCase() : null);
 const isKing = (p) => p === "R" || p === "W";
@@ -141,7 +136,21 @@ function best(s, d) {
 }
 
 /* ---------- UI ---------- */
-const boardEl = document.getElementById("board");
+const boardEl = document.getElementById("squares");
+const pic = (p) => `art/checkers/${side(p)}${isKing(p) ? "k" : ""}.webp`;
+"rwRW".split("").forEach((p) => (new Image().src = pic(p)));
+/* pieces are pictures made with the art studio; the last move is played as a slide, even if the board is redrawn half way */
+let anim = null;
+const ART = "art/checkers/";
+function cellOf(sq) { return boardEl.querySelector(`[data-sq="${sq}"]`); }
+function animateMove() {
+  if (!anim) return; const a = anim, t = performance.now() - a.t0; if (t > a.ms + 260) { anim = null; return; }
+  const to = cellOf(a.path[a.path.length - 1]), el = to && to.querySelector(".pc"); if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const B = to.getBoundingClientRect(), n = a.path.length - 1, fr = [];
+  a.path.forEach((q, i) => { const A = cellOf(q).getBoundingClientRect(), x = A.left - B.left, y = A.top - B.top; if (i) { const P = cellOf(a.path[i - 1]).getBoundingClientRect(); fr.push({ offset: (i - 0.5) / n, transform: `translate(${(x + P.left - B.left) / 2}px,${(y + P.top - B.top) / 2 - B.height * a.lift}px)`, easing: "ease-in" }); } fr.push({ offset: i / n, transform: `translate(${x}px,${y}px)`, easing: "ease-out" }); });
+  to.style.zIndex = 2; const an = el.animate(fr, { duration: a.ms, fill: "backwards" }); an.currentTime = t; an.onfinish = () => (to.style.zIndex = "");
+  a.gone.forEach(([sq, src]) => { const g = document.createElement("img"); g.className = "pc"; g.src = src; g.alt = ""; cellOf(sq).appendChild(g); const f = g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0, transform: "translateY(-30%) scale(.8)" }], { duration: a.ms + 240, fill: "both" }); f.currentTime = t; f.onfinish = () => g.remove(); });
+}
 let st, hist, mode = 2, sel = -1, partial = [], over = false, thinking = false, last = null;
 let online = false, mySide = "r", flip = false, kit;
 const myTurn = () => (online ? st.turn === mySide : !(mode && st.turn === "w"));
@@ -164,10 +173,10 @@ function draw() {
     const r = sq >> 3, c = sq & 7, p = b[sq], dark = (r + c) % 2;
     const humanTurn = !over && !thinking && myTurn();
     const cls = ["sq", dark ? "d" : "", sq === cur ? "sel" : "", last && last.includes(sq) && sq !== cur ? "last" : "", nexts.has(sq) ? "tgt" : ""].join(" ");
-    h += `<button class="${cls}" data-sq="${sq}" ${dark ? "" : 'tabindex="-1" aria-hidden="true"'}>` +
-      (p ? `<span class="pc ${side(p)} ${isKing(p) ? "k" : ""} ${humanTurn && !partial.length && movable.has(sq) && ms[0].caps.length ? "can" : ""}"></span>` : "") + "</button>";
+    h += `<button class="${cls}" data-sq="${sq}" ${dark ? `aria-label="Row ${r + 1}, column ${c + 1}${p ? (side(p) === "r" ? ", red" : ", cream") + (isKing(p) ? " king" : "") : ""}"` : 'tabindex="-1" aria-hidden="true"'}>` +
+      (p ? `<img class="pc ${humanTurn && !partial.length && movable.has(sq) && ms[0].caps.length ? "can" : ""}" src="${pic(p)}" alt="" draggable="false">` : "") + "</button>";
   }
-  boardEl.innerHTML = h;
+  boardEl.innerHTML = h; animateMove();
   document.getElementById("cr").textContent = st.b.filter((p) => side(p) === "r").length;
   document.getElementById("cw").textContent = st.b.filter((p) => side(p) === "w").length;
   const must = ms.length && ms[0].caps.length;
@@ -181,6 +190,9 @@ function draw() {
 }
 function commit(m, remote) {
   if (online && !remote) kit.send({ path: m.path });
+  const seen = Math.max(0, partial.length - 2), path = partial.length > 2 ? m.path.slice(seen) : m.path; // hops already shown while the player was choosing aren't replayed
+  anim = { path, gone: m.caps.slice(seen).map((x) => [x, pic(st.b[x])]), t0: performance.now(), ms: 280 * (path.length - 1), lift: m.caps.length ? 0.75 : 0.2 };
+  for (let i = 1; i < path.length; i++) setTimeout(() => SND.tock(m.caps.length), 280 * i - 50);
   hist.push({ st, last }); st = apply(st, m); last = m.path; sel = -1; partial = []; draw(); endCheck();
   if (!over && mode && !online && st.turn === "w") { thinking = true; draw(); setTimeout(() => { const cm = best(st, mode); thinking = false; if (cm) commit(cm); }, 350); }
 }
@@ -188,7 +200,7 @@ function endCheck() {
   let t = null, p = "";
   if (!allMoves().length) { const winner = st.turn === "r" ? "Cream" : "Red"; t = `${winner} wins!`; p = online ? (winner[0].toLowerCase() === (mySide === "r" ? "r" : "c") ? "You won. Nice jumping!" : `${winner} wins this time. Rematch?`) : mode ? (winner === "Red" ? "You beat the computer. Nice jumping!" : "The computer got you this time. Have another go?") : `${st.turn === "r" ? "Red" : "Cream"} has no moves left.`; }
   else if (st.quiet >= 80) { t = "It's a draw"; p = "40 moves each with no captures."; }
-  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => document.getElementById("over").classList.add("on"), 400); draw(); }
+  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => { document.getElementById("over").classList.add("on"); if (/Nice jumping|no moves left/.test(p)) { FTGKit.confetti(); SND.win(); } }, 900); draw(); }
 }
 boardEl.addEventListener("click", (e) => {
   const el = e.target.closest(".sq"); if (!el || over || thinking || !myTurn()) return;
@@ -221,23 +233,15 @@ const again = () => { if (!online) return newGame(); if (kit.isHost) kit.restart
 document.getElementById("new").onclick = again;
 document.getElementById("again").onclick = again;
 /* THEME-JS */
-// title screen: a red and black board, a piece double-jumping and a crowned king
-const THEME = (() => {
-  const piece = (x, y, red, king) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="14" rx="66" ry="30" fill="#000" opacity=".35"/><ellipse cx="0" cy="8" rx="62" ry="30" fill="${red ? "#8e1b1b" : "#111"}"/><ellipse cx="0" cy="0" rx="62" ry="30" fill="${red ? "#e53935" : "#333"}" stroke="${red ? "#ff8a80" : "#666"}" stroke-width="5"/><ellipse cx="0" cy="0" rx="40" ry="18" fill="none" stroke="${red ? "#ff8a80" : "#666"}" stroke-width="4"/>
-    ${king ? `<g class="crown"><path d="M-32 -12 L-36 -58 L-14 -36 L0 -70 L14 -36 L36 -58 L32 -12Z" fill="#ffd23c" stroke="#7a4b00" stroke-width="5"/></g>` : ""}</g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    ${piece(180, 760, false)}${piece(320, 820, false)}<g transform="translate(90 640)"><g class="hop">${piece(0, 0, true)}</g></g>
-    ${piece(1300, 780, true, true)}${piece(1460, 700, false)}${piece(1480, 840, true)}</svg>`;
-  return {
-    cls: "tt-checkers",
-    logo: [["#ffcdd2", "#ef5350", "#b71c1c"], ["#eeeeee", "#9e9e9e", "#424242"]],
-    art,
-    learn: { icon: "👑", title: "Think two jumps ahead", text: "Plan your moves, spot the double jumps and get a piece to the far side to crown a king." },
-    chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "1–6"], ["🧠", "Learn", "Planning & patterns"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/checkers/key.webp", logo3d: "art/checkers/logo.webp", motes: "#ffc9a0",
+  learn: { icon: "👑", title: "Think two jumps ahead", text: "Plan your moves, spot the double jumps and get a piece to the far side to crown a king." },
+  chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "1–6"], ["🧠", "Learn", "Planning & patterns"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
+  snd: SND,
   theme: THEME,
   slug: "checkers", title: "Checkers", kind: "versus",
   blurb: "Jump, capture and crown your kings! Play the computer, a friend on this device, or host an online game with a code.",

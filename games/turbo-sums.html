@@ -14,50 +14,52 @@
 <meta name="arcade:tags"        content="racing, times tables, addition, subtraction, division, speed, fluency, class race">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
+<script src="lib/ftg-icons.js"></script>
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <style>
 body{overflow-x:hidden}
-.track{position:relative;width:min(96vw,1000px);border-radius:24px;overflow:hidden;box-shadow:0 0 0 4px #1d2147,0 12px 0 4px #1d2147,0 30px 50px rgba(10,30,70,.3);
-  background:linear-gradient(180deg,#7fd0ff 0%,#bfe8ff 34%,#62c46a 34%,#4aa954 100%)}
-.hills{position:absolute;left:0;right:0;top:12%;height:26%;background:
-  radial-gradient(60% 120% at 15% 100%,#3f9a4b 60%,transparent 61%),radial-gradient(50% 110% at 55% 100%,#4aa954 60%,transparent 61%),radial-gradient(60% 120% at 90% 100%,#3f9a4b 60%,transparent 61%);
-  background-size:100% 100%;opacity:.9}
-.sun{position:absolute;right:8%;top:6%;width:56px;height:56px;border-radius:50%;background:#ffe27a;box-shadow:0 0 40px #ffe27a}
-.lanes{position:relative;padding:calc(min(96vw,1000px) * .12) 0 14px}
-.lane{position:relative;height:clamp(46px,8vw,70px);background:#4a4f6b;border-top:3px solid #5d6383;border-bottom:3px solid #3a3e55}
-.lane::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.65) 0 26px,transparent 26px 52px);background-position:var(--scroll,0) 0}
-.lane.me{background:#545a7e}
-.finish{position:absolute;right:7%;top:0;bottom:0;width:18px;z-index:1;background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/18px 18px}
-.start-line{position:absolute;left:10%;top:0;bottom:0;width:4px;background:rgba(255,255,255,.7);z-index:1}
-.car{position:absolute;top:50%;left:calc(3% + var(--p,0) * 0.80%);transform:translateY(-50%);width:clamp(62px,10vw,96px);z-index:2;transition:left .35s cubic-bezier(.2,.8,.3,1)}
-.car svg{display:block;width:100%;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
-.car .tag{position:absolute;left:0;top:-14px;font:800 11px var(--ftg-body,Nunito),sans-serif;color:#fff;background:rgba(15,21,48,.7);padding:1px 7px;border-radius:999px;white-space:nowrap}
+.menu .box{padding:18px 26px 22px;border-radius:26px;background:linear-gradient(rgba(52,57,127,.96),rgba(24,27,70,.97));box-shadow:0 0 0 2px #0b0d26,0 0 0 4px #d39a2a,0 26px 60px rgba(0,0,0,.5)}.menu .box:has(.count){background:none;box-shadow:none}
+.track:has(.menu:not(.hide)){min-height:min(66vh,430px)}
+.track{position:relative;width:min(97vw,1160px);border-radius:26px;overflow:hidden;background:#8ccaf4;box-shadow:0 0 0 2px #0b0d26,0 0 0 5px #d39a2a,0 26px 60px rgba(5,10,30,.5)}
+.scenery{height:clamp(104px,23vh,230px);background:url(art/turbo-sums/strip.webp) var(--far,0px) 100%/auto 100% repeat-x}
+.lanes{position:relative;background:#5a6078 url(art/turbo-sums/road.webp) var(--road,0px) 0/170px 170px;padding:4px 0 12px;box-shadow:inset 0 10px 18px rgba(0,0,0,.35)}
+.lanes::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,#e63946 0 44px,#fff 44px 88px);background-position:var(--road,0px) 0;box-shadow:inset 0 4px 4px rgba(255,255,255,.35),inset 0 -4px 5px rgba(0,0,0,.3)}
+.lane{position:relative;height:clamp(50px,9.4vh,86px)}
+.lane+.lane::before{content:"";position:absolute;left:0;right:0;top:-2px;height:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 44px,transparent 44px 88px);background-position:var(--road,0px) 0}
+.lane.me{background:linear-gradient(90deg,rgba(255,201,60,.26),rgba(255,201,60,.05) 75%)}
+.finish{position:absolute;right:5%;top:0;bottom:12px;width:32px;z-index:1;background:conic-gradient(#fff 25%,#15172e 0 50%,#fff 0 75%,#15172e 0) 0 0/16px 16px;box-shadow:0 0 18px rgba(0,0,0,.35)}
+.start-line{position:absolute;left:12%;top:0;bottom:12px;width:7px;background:rgba(255,255,255,.75);z-index:1}
+.car{position:absolute;bottom:2px;left:calc(1% + var(--p,0) * 0.79%);height:172%;margin-bottom:-6px;aspect-ratio:400/240;z-index:2;transition:left .45s cubic-bezier(.2,.8,.3,1)}
+.car canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 5px 3px rgba(0,0,0,.4))}.running .car canvas{animation:hum .16s linear infinite alternate}@keyframes hum{to{transform:translateY(-1.5px)}}
+.car .tag{position:absolute;left:97%;bottom:26%;font:600 13px/1.4 Fredoka,sans-serif;color:#fff;background:rgba(13,15,44,.82);padding:1px 10px;border-radius:999px;white-space:nowrap;z-index:2}
+.car.late .tag{left:auto;right:97%}
 .car.me .tag{background:#ffc93c;color:#2a1d00}
-.car .flame{position:absolute;right:96%;top:42%;width:38%;height:30%;border-radius:50% 0 0 50%;background:linear-gradient(90deg,transparent,#ff8a3d,#ffe27a);opacity:0;transform-origin:right;transition:opacity .2s}
-.car.boost .flame{opacity:1;animation:flick .12s infinite alternate}
-@keyframes flick{to{transform:scaleX(1.35)}}
-.car.stall{animation:wobble .4s}
-@keyframes wobble{25%{transform:translateY(-50%) rotate(-6deg)}75%{transform:translateY(-50%) rotate(6deg)}}
-.place{position:absolute;right:2%;top:50%;transform:translateY(-50%);font:700 18px var(--ftg-head,Fredoka),sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);z-index:3}
-.panel{width:min(96vw,1000px);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin:16px auto 0}
-.qbox{background:#fff;box-shadow:var(--sh);border-radius:24px;padding:16px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.car .flame{position:absolute;right:84%;bottom:18%;width:52%;height:26%;border-radius:60% 0 0 60%;background:linear-gradient(90deg,transparent,#ff6a2a 45%,#ffd84a 80%,#fff);filter:blur(1px);opacity:0;transform-origin:right;transition:opacity .2s}
+.car.boost .flame{opacity:1;animation:flick .09s infinite alternate}@keyframes flick{to{transform:scaleX(1.35)}}
+.car.boost canvas{filter:drop-shadow(0 0 14px #ffb52a)!important}
+.car.stall canvas{animation:wobble .4s!important}@keyframes wobble{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.place{position:absolute;right:calc(5% + 42px);top:50%;transform:translateY(-50%);font:700 24px Fredoka,sans-serif;color:#ffd75e;text-shadow:0 2px 0 #1a0a10,0 0 12px rgba(0,0,0,.8);z-index:3}
+.panel{width:min(97vw,1160px);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin:16px auto 0}
+.qbox{background:linear-gradient(#34397f,#1b1e4e);color:#fff;box-shadow:0 0 0 2px #0b0d26,0 0 0 4px #d39a2a,0 18px 40px rgba(0,0,0,.45);border-radius:24px;padding:12px 24px;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
 .qtext{font:700 clamp(36px,7vw,64px)/1 var(--ftg-head,Fredoka),sans-serif;letter-spacing:-.01em;white-space:nowrap}
-.ans{font:700 clamp(36px,7vw,64px)/1 var(--ftg-head,Fredoka),sans-serif;width:4.2ch;padding:6px 12px;border-radius:16px;border:4px solid #c9cde6;background:#f4f6ff;color:#3d5afe;outline:none;text-align:center}
+.ans{font:700 clamp(36px,7vw,64px)/1 var(--ftg-head,Fredoka),sans-serif;width:4.2ch;padding:6px 12px;border-radius:16px;border:3px solid #6a70c8;background:#fffaf0;color:#2b2f7a;outline:none;text-align:center}
 .ans:focus{border-color:var(--gold)}
 .ans.bad{border-color:#ff5a5f;animation:shake .3s}
 .ans.good{border-color:#5fd068}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .streak{display:flex;gap:6px;margin-left:auto}
-.streak i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.12)}
+.streak i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.12)}
 .streak i.on{background:#ff8a3d;box-shadow:0 0 10px #ff8a3d}
 .stats{display:flex;gap:8px}
 .keypad{display:none;grid-template-columns:repeat(3,62px);gap:6px}
 .keypad .btn{font-size:22px;padding:10px 0}
 @media (pointer:coarse){.keypad{display:grid}.panel{grid-template-columns:1fr}}
-.menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(29,33,71,.6);z-index:10;padding:16px;color:#fff}
+.menu{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,15,44,.66);backdrop-filter:blur(4px);z-index:10;padding:16px;color:#fff}
 .menu.hide{display:none}
+@media (max-height:520px){.menu:not(.hide){position:fixed;z-index:50;padding:8px}.menu .box{padding:12px 24px 14px}.menu h2{font-size:30px}.menu p{margin-bottom:8px;font-size:14px}.menu .seg{margin-bottom:6px}.menu .btn.gold{padding:10px 28px!important;font-size:19px!important}}
+@media (max-aspect-ratio:1/1){.panel{margin-bottom:64px}.lane{height:clamp(40px,6.8vh,62px)}}
 .menu .box{text-align:center;max-width:620px}
 .menu h2{font:700 clamp(36px,6vw,56px)/1 var(--ftg-head,Fredoka),sans-serif;margin:0 0 6px}
 .menu p{color:#e6e9ff;font-weight:700;margin:0 0 16px}
@@ -66,18 +68,7 @@ body{overflow-x:hidden}
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 18px}
 .results .stat{min-width:0}
 /* THEME-CSS */
-.tt-turbo{--tt-bg:linear-gradient(#5ab0ff 0%,#bfe3ff 48%,#7cc66d 48.2%,#5aa84e 100%);--tt-panel:rgba(90,10,10,.9);--tt-learn-sh:#8e1b1b;--tt-chip-sh:#8e1b1b;--tt-accent:#ffd23c;--tt-learn-head:#c62828;--tt-chip-ink:#5a0f0f}
-.tt-turbo .car{animation:tsZoom var(--s) linear infinite}
-@keyframes tsZoom{from{transform:translateX(-400px)}to{transform:translateX(2000px)}}
-.tt-turbo .flag{transform-box:fill-box;transform-origin:0 50%;animation:tsFlag .6s ease-in-out infinite alternate}
-@keyframes tsFlag{to{transform:skewY(10deg) scaleX(.85)}}
-.tt-turbo .spd{animation:tsSpd .5s linear infinite}
-@keyframes tsSpd{from{transform:translateX(0);opacity:.9}to{transform:translateX(-120px);opacity:0}}
-:root{--ftg-display:"Racing Sans One";--ftg-logo-ink:#3a0606}
-.tt-turbo .ftg-logo{font-size:clamp(56px,11.5vw,134px);font-style:oblique 6deg}
-.tt-turbo .ftg-learn b{font-size:22px}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#3a0606;text-shadow:0 4px 0 #3a0606}
-.stat b,.card-box h2{color:#c62828}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -92,7 +83,7 @@ body{overflow-x:hidden}
 </div>
 <div class="stage" style="flex-direction:column;justify-content:flex-start">
   <div class="track" id="track">
-    <div class="sun"></div><div class="hills"></div>
+    <div class="scenery" aria-hidden="true"></div>
     <div class="lanes" id="lanes"><div class="start-line"></div><div class="finish"></div></div>
     <div class="menu" id="menu"><div class="box" id="menuBox"></div></div>
   </div>
@@ -127,20 +118,24 @@ try { best = +localStorage.getItem("ftg.turbo.best") || 0; } catch (e) {}
 const $ = (id) => document.getElementById(id);
 $("best").textContent = best;
 
-const carSVG = (c) => `<svg viewBox="0 0 120 56"><path d="M8 38c0-9 6-14 16-15l14-12c3-3 7-4 11-4h24c5 0 9 2 12 6l10 10c11 1 17 5 17 15v4c0 3-2 5-5 5H13c-3 0-5-2-5-5z" fill="${c.body}"/>
-  <path d="M42 13h14v12H30zM61 13h12c3 0 5 1 7 3l8 9H61z" fill="${c.trim}" opacity=".9"/>
-  <rect x="96" y="29" width="12" height="5" rx="2.5" fill="#fff3b0"/><rect x="8" y="30" width="7" height="5" rx="2.5" fill="#ff5a5f"/>
-  <circle cx="32" cy="45" r="10" fill="#1d2147"/><circle cx="32" cy="45" r="4.5" fill="#c7cbe6"/>
-  <circle cx="92" cy="45" r="10" fill="#1d2147"/><circle cx="92" cy="45" r="4.5" fill="#c7cbe6"/></svg>`;
-
+/* the cars are rendered pictures with pure pink paint, recoloured here for each driver */
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches; let roll = 0, now5 = 0;
+const carArt = new Image(); let carWait = []; carArt.onload = () => { carWait.forEach((f) => f()); carWait = []; }; carArt.src = "art/turbo-sums/cars.webp";
+function paintCar(c, r, i) {
+  if (!carArt.naturalWidth) { carWait.push(() => paintCar(c, r, i)); return; }
+  const g = c.getContext("2d", { willReadFrequently: true }), k = i % 8; g.clearRect(0, 0, 400, 240); g.drawImage(carArt, (k % 4) * 400, (k >> 2) * 240, 400, 240, 0, 0, 400, 240);
+  const d = g.getImageData(0, 0, 400, 240), p = d.data, v = parseInt(r.body.slice(1), 16), R = (v >> 16) / 255, G = ((v >> 8) & 255) / 255, B = (v & 255) / 255;
+  for (let q = 0; q < p.length; q += 4) { if (!p[q + 3]) continue; const g1 = p[q + 1], m = Math.min(p[q], p[q + 2]) - g1; if (m < 26) continue; const f = m * 1.1; p[q] = Math.min(255, g1 + f * R); p[q + 1] = Math.min(255, g1 + f * G); p[q + 2] = Math.min(255, g1 + f * B); }
+  g.putImageData(d, 0, 0);
+}
 function buildLanes() {
   const lanes = $("lanes");
   lanes.querySelectorAll(".lane").forEach((l) => l.remove());
   racers.forEach((r, i) => {
     const lane = document.createElement("div");
     lane.className = "lane" + (r.me ? " me" : "");
-    lane.innerHTML = `<div class="car ${r.me ? "me" : ""}" id="car${i}"><span class="flame"></span>${carSVG(r)}<span class="tag">${r.name}</span></div><span class="place" id="pl${i}"></span>`;
-    lanes.appendChild(lane);
+    lane.innerHTML = `<div class="car ${r.me ? "me" : ""}" id="car${i}"><span class="flame"></span><canvas width="400" height="240" aria-hidden="true"></canvas><span class="tag">${r.name}</span></div><span class="place" id="pl${i}"></span>`;
+    lanes.appendChild(lane); paintCar(lane.querySelector("canvas"), r, i);
   });
 }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -157,6 +152,7 @@ function makeQ() {
 }
 function menu(html) { $("menuBox").innerHTML = html; $("menu").classList.remove("hide"); }
 function mainMenu() {
+  $("track").classList.remove("running");
   running = false; cancelAnimationFrame(raf);
   racers = [Object.assign({ me: true, p: 0 }, ME), ...RIVALS.map((r) => Object.assign({ p: 0 }, r))];
   buildLanes(); draw();
@@ -174,7 +170,7 @@ function countdown() {
   const t = setInterval(() => { n--; if (n > 0) $("menuBox").innerHTML = `<div class="count">${n}</div>`; else { clearInterval(t); $("menuBox").innerHTML = `<div class="count" style="color:#5fd068">GO!</div>`; setTimeout(start, 450); } }, 700);
 }
 function start() {
-  $("menu").classList.add("hide");
+  $("menu").classList.add("hide"); $("track").classList.add("running");
   racers.forEach((r) => { r.p = 0; r.done = 0; if (!r.me) { const [lo, hi] = LEVELS[level]; r.rate = 1 / (lo + Math.random() * (hi - lo)); r.next = 0; } });
   answered = 0; correct = 0; streak = 0; finishOrder = []; running = true; startT = performance.now(); lastT = startT;
   q = makeQ(); showQ(); const a = $("ans"); a.disabled = false; a.value = ""; a.focus();
@@ -189,11 +185,11 @@ function tick(t) {
     r.p = Math.min(100, r.p + r.rate * dt * (100 / GOAL) * (0.75 + Math.random() * 0.5));
     if (r.p >= 100 && !r.done) finish(i);
   });
-  document.querySelectorAll(".lane").forEach((l) => l.style.setProperty("--scroll", `${-(t / 8) % 52}px`));
+  if (!CALM) { roll += dt * (90 + racers[0].p * 1.2 + (now5 > t ? 420 : 0)); $("track").style.setProperty("--road", `${-(roll * 2.4) % 14960}px`); $("track").style.setProperty("--far", `${-roll * 0.45}px`); }
   draw(); hud();
   raf = requestAnimationFrame(tick);
 }
-function draw() { racers.forEach((r, i) => { $("car" + i).style.setProperty("--p", r.p); }); }
+function draw() { racers.forEach((r, i) => { $("car" + i).style.setProperty("--p", r.p); $("car" + i).classList.toggle("late", r.p > 68); }); }
 function hud() {
   if (!running && !answered) return;
   const mins = (performance.now() - startT) / 60000;
@@ -218,7 +214,7 @@ function submit() {
   if (+v === q.ans) {
     correct++; streak++;
     me.p = Math.min(100, me.p + 100 / GOAL);
-    if (streak >= 5) { streak = 0; me.p = Math.min(100, me.p + 100 / GOAL); car.classList.add("boost"); setTimeout(() => car.classList.remove("boost"), 900); }
+    if (streak >= 5) { streak = 0; now5 = performance.now() + 900; me.p = Math.min(100, me.p + 100 / GOAL); car.classList.add("boost"); setTimeout(() => car.classList.remove("boost"), 900); }
     a.classList.add("good"); setTimeout(() => a.classList.remove("good"), 150);
     if (online) kit.progress({ score: correct, pct: me.p / 100, text: Math.round(me.p) + "%" });
     if (me.p >= 100) { draw(); finish(0); return; }
@@ -244,6 +240,7 @@ $("keypad").addEventListener("click", (e) => {
   else { ansEl.value += b.textContent; ansEl.dispatchEvent(new Event("input")); }
 });
 function endRace() {
+  $("track").classList.remove("running");
   running = false; cancelAnimationFrame(raf); $("ans").disabled = true;
   const mins = (performance.now() - startT) / 60000, apm = Math.round(correct / mins), acc = Math.round((correct / answered) * 100), place = racers[0].done;
   // place everyone else by distance
@@ -257,26 +254,12 @@ function endRace() {
   setTimeout(() => { $("again").onclick = () => { racers.forEach((r) => (r.p = 0)); document.querySelectorAll(".place").forEach((p) => (p.textContent = "")); draw(); countdown(); }; $("change").onclick = mainMenu; }, 750);
 }
 /* THEME-JS */
-// title screen: a race track with cars zooming past, speed lines and a waving checkered flag
-const THEME = (() => {
-  const check = (w, h, n) => Array.from({ length: n * 2 }, (_, i) => `<rect x="${(i % n) * w}" y="${Math.floor(i / n) * h}" width="${w}" height="${h}" fill="${(i + Math.floor(i / n)) % 2 ? "#1d2147" : "#fff"}"/>`).join("");
-  const car = (y, c, s, d) => `<g transform="translate(0 ${y})"><g class="car" style="--s:${s}s;animation-delay:${d}s"><path d="M-90 0 L-80 -34 L-30 -40 L0 -70 L60 -70 L90 -36 L120 -30 L120 0Z" fill="${c}" stroke="#1d2147" stroke-width="7" stroke-linejoin="round"/><path d="M8 -62 L54 -62 L76 -38 L-4 -38Z" fill="#b3e5fc" stroke="#1d2147" stroke-width="5"/>
-    <text x="-56" y="-10" font-family="Racing Sans One" font-size="30" fill="#fff">${Math.round(s)}</text>${[-50, 80].map((x) => `<circle cx="${x}" cy="4" r="24" fill="#1d2147"/><circle cx="${x}" cy="4" r="9" fill="#cfd8dc"/>`).join("")}
-    ${[-20, 0, 20].map((dy, i) => `<rect class="spd" style="animation-delay:${-i * 0.15}s" x="-200" y="${-30 + dy}" width="80" height="6" rx="3" fill="#fff"/>`).join("")}</g></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <rect y="600" width="1600" height="240" fill="#4a4f63"/><g>${check(40, 20, 40)}</g><rect y="596" width="1600" height="8" fill="#fff"/><rect y="836" width="1600" height="8" fill="#fff"/>
-    <g transform="translate(0 600)">${check(40, 20, 40)}</g><rect y="716" width="1600" height="8" fill="#ffd23c" opacity=".7"/>
-    ${car(690, "#e53935", 3, 0)}${car(810, "#1e88e5", 4, -1.2)}${car(810, "#ffb300", 5, -3.5)}
-    <g transform="translate(1440 160)"><rect x="-6" y="0" width="12" height="400" fill="#455a64" stroke="#1d2147" stroke-width="5"/><g class="flag" transform="translate(6 6)"><g stroke="#1d2147" stroke-width="3">${check(26, 26, 6).replace(/<rect/g, "<rect")}</g></g></g></svg>`;
-  const best = () => { try { return +localStorage.getItem("ftg.turbo.best") || 0; } catch (e) { return 0; } };
-  return {
-    cls: "tt-turbo",
-    logo: [["#fff3b0", "#ffd23c", "#e0a000"], ["#ffcdd2", "#e53935", "#8e1b1b"]],
-    art,
-    learn: { icon: "🏎️", title: "Answer fast, race faster", text: "Every right answer is a burst of speed. Beat the computer racers to the finish, or host a race against your whole class." },
-    chips: () => [["🏆", "Best speed", best() + " answers/min"], ["👥", "Play", "Computer or class race"], ["🎂", "Years", "1–6"]]
-  };
-})();
+const bestOf = () => { try { return +localStorage.getItem("ftg.turbo.best") || 0; } catch (e) { return 0; } };
+const THEME = {
+  key: "art/turbo-sums/key.webp", bg: "art/turbo-sums/room.webp", logo3d: "art/turbo-sums/logo.webp", motes: "#ffe6a8",
+  learn: { icon: "🏁", title: "Answer fast, race faster", text: "Every right answer is a burst of speed. Beat the computer racers to the finish, or host a race against your whole class." },
+  chips: () => [["🏆", "Best speed", bestOf() + " answers/min"], ["👥", "Play", "Computer or class race"], ["🎂", "Years", "1–6"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,

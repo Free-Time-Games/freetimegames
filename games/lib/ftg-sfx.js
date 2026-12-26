@@ -30,6 +30,10 @@ window.FTGSfx = function (muteKey) {
     ok: () => { tone(660, 0.12, "triangle", 0.14); tone(880, 0.12, "triangle", 0.14, 0, 0.09); tone(1320, 0.25, "triangle", 0.12, 0, 0.18); },
     no: () => { tone(260, 0.18, "sawtooth", 0.06, -60); tone(190, 0.3, "sawtooth", 0.06, -60, 0.15); },
     ask: () => { tone(520, 0.1, "sine", 0.1); tone(780, 0.14, "sine", 0.1, 0, 0.1); },
+    // a wooden piece set down on a board, or a harder clack for a capture
+    tock: (hard) => { noise(0.05, hard ? 0.3 : 0.2, 2400); tone(hard ? 210 : 290, 0.09, "triangle", hard ? 0.28 : 0.2, -120); if (hard) { noise(0.07, 0.22, 1500, 0.06); tone(170, 0.12, "triangle", 0.2, -80, 0.06); } },
+    click: () => { noise(0.03, 0.1, 3800); tone(720, 0.05, "sine", 0.06); },
+    whoosh: () => { noise(0.22, 0.12, 1100); tone(300, 0.2, "sine", 0.05, 500); },
     pop: () => tone(240, 0.2, "triangle", 0.12, 500),
     win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.12, 0, i * 0.11)); },
     lose: () => { [392, 330, 262].forEach((f, i) => tone(f, 0.3, "triangle", 0.1, 0, i * 0.16)); },

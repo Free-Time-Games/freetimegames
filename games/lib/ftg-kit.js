@@ -120,12 +120,14 @@
 
     /* ----- screens ----- */
     const title = document.createElement("div");
-    title.className = "ftg-title" + (cfg.theme ? " themed " + (cfg.theme.cls || "") : "");
+    const cine = !!(cfg.theme && cfg.theme.key);
+    if (cine) document.documentElement.style.setProperty("--bg", `url("${new URL(cfg.theme.bg || cfg.theme.key.replace("key.webp", "bg.webp"), location.href)}")`); // second edition menus: a full picture behind a side menu (needs ftg-ui2.css)
+    title.className = "ftg-title" + (cine ? " cine" : cfg.theme ? " themed " + (cfg.theme.cls || "") : "");
     document.body.appendChild(title);
     const track = (ev, data, value) => trackTo(cfg.slug, ev, data, value);
     kit.track = (ev, data) => track(ev, data, data && typeof data.value === "number" ? data.value : undefined);
     const menuBtn = document.createElement("button");
-    menuBtn.className = "btn ghost ftg-menu-btn"; menuBtn.textContent = "☰ Menu"; menuBtn.style.display = "none";
+    menuBtn.className = "btn ghost ftg-menu-btn"; if (cine) menuBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu'; else menuBtn.textContent = "☰ Menu"; menuBtn.style.display = "none";
     menuBtn.onclick = () => openMenu();
     document.body.appendChild(menuBtn);
     /* the Menu button asks first, so a mis-tap never kicks anyone out of a game */
@@ -146,26 +148,62 @@
       m.querySelector('[data-a="stay"]').focus();
     }
     kit.openMenu = openMenu;
+    // games that pass their sounds (cfg.snd) get a mute button in the top bar
+    if (cfg.snd) {
+      const b = document.createElement("button"), ico = () => { b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/>${cfg.snd.muted ? '<path d="m16 9.5 5 5m0-5-5 5"/>' : '<path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'}</svg>`; b.setAttribute("aria-label", cfg.snd.muted ? "Turn sound on" : "Turn sound off"); };
+      b.className = "btn ftg-snd"; b.style.padding = "11px 13px"; b.onclick = () => { cfg.snd.toggle(); ico(); }; ico();
+      const bar = document.querySelector(".bar,.hud"); if (bar) bar.appendChild(b);
+    }
 
-    function screen(html, main) { onMain = !!main; title.classList.remove("hide"); title.innerHTML = (cfg.theme && cfg.theme.art ? `<div class="ftg-art" aria-hidden="true">${cfg.theme.art}</div>` : "") + `<div class="ftg-fit">${html}</div>`; menuBtn.style.display = "none"; fitScreen(); return title; }
+    function screen(html, main) { onMain = !!main; title.classList.remove("hide"); if (cine) { cineScreen(html, main); return title; } title.innerHTML = (cfg.theme && cfg.theme.art ? `<div class="ftg-art" aria-hidden="true">${cfg.theme.art}</div>` : "") + `<div class="ftg-fit">${html}</div>`; menuBtn.style.display = "none"; fitScreen(); return title; }
+    /* second edition: the picture stays put behind every screen, only the menu on top changes */
+    let motes = null;
+    function cineScreen(html, main) {
+      let k = title.querySelector(".ftg-key");
+      if (!k) {
+        k = document.createElement("div"); k.className = "ftg-key"; k.setAttribute("aria-hidden", "true"); title.appendChild(k);
+        if (cfg.theme.live) k.style.background = "none"; else { const im = new Image(); im.alt = ""; im.onload = () => im.classList.add("on"); im.src = cfg.theme.key; k.appendChild(im); }
+        motes = FTGKit.motes(k, cfg.theme.motes || "#ffe9b0");
+      }
+      let f = title.querySelector(".ftg-fit"); if (f) f.remove();
+      f = document.createElement("div"); f.className = "ftg-fit" + (main ? "" : " sub"); f.innerHTML = html; title.appendChild(f);
+      const im = f.querySelector(".ftg-mark"); if (im) im.onload = fitScreen;
+      menuBtn.style.display = "none"; fitScreen();
+    }
     /* never scroll: shrink the whole screen to fit if it is too tall or wide */
     function fitScreen() {
       const f = title.querySelector(".ftg-fit"); if (!f || title.classList.contains("hide")) return;
       f.style.transform = "";
-      const cs = getComputedStyle(title), avH = title.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), avW = title.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const cs = getComputedStyle(title), avH = title.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (cine ? 28 : 0), avW = title.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const sc = Math.min(1, avH / f.offsetHeight, avW / f.offsetWidth);
       if (sc < 0.999) f.style.transform = `scale(${sc})`;
     }
     addEventListener("resize", fitScreen);
     kit.fit = fitScreen;
     let onMain = false;
-    function hideTitle() { onMain = false; title.classList.add("hide"); menuBtn.style.display = ""; }
+    function hideTitle() {
+      onMain = false;
+      if (cine && !title.classList.contains("hide")) { const w = document.createElement("div"); w.className = "ftg-wipe"; document.body.appendChild(w); setTimeout(() => w.remove(), 520); }
+      title.classList.add("hide"); menuBtn.style.display = "";
+    }
 
     function showTitle() {
       if (cfg.onTitle) { unseed(); hideBoard(); onMain = false; title.classList.add("hide"); menuBtn.style.display = "none"; return cfg.onTitle(); } // a game with its own front screen (Comet Keys)
       unseed(); hideBoard();
       const T = cfg.theme || {}, chips = typeof T.chips === "function" ? T.chips() : T.chips;
-      screen(`<div class="ftg-logo" aria-label="${esc(cfg.title)}">${logoHTML(cfg.title)}</div>
+      if (cine) {
+        const clean = (t) => esc(String(t).replace(/^[^\w<]+/u, "")), ex = cfg.extraButtons || [], small = ex.length + (cfg.multiplayer === false ? 0 : 2) + (cfg.howTo ? 1 : 0);
+        screen(`${T.logo3d ? `<img class="ftg-mark" src="${T.logo3d}" alt="${esc(cfg.title)}">` : `<div class="ftg-logo" aria-label="${esc(cfg.title)}">${logoHTML(cfg.title)}</div>`}
+          <p class="ftg-blurb">${esc(cfg.blurb)}</p>
+          <div class="ftg-btns">
+            <button class="btn gold big" data-a="solo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.6c0-1 1.1-1.6 2-1.1l11 7.2c.8.5.8 1.7 0 2.2L9 20.3c-.9.6-2 0-2-1Z"/></svg>Play</button>
+            ${ex.map((b, i) => `<button class="btn ghost big" data-x="${i}">${clean(b.label)}</button>`).join("")}
+            ${cfg.multiplayer === false ? "" : `<button class="btn ghost big" data-a="host">Host a game</button><button class="btn ghost big" data-a="join">Join a game</button>`}
+            ${cfg.howTo ? `<button class="btn ghost big" data-a="how">How to play</button>` : ""}
+          </div>
+          ${chips && chips.length ? `<div class="ftg-facts">${chips.slice(0, 3).map((c) => `<div><b>${esc(c[2])}</b><small>${esc(c[1])}</small></div>`).join("")}</div>` : ""}`, true);
+        if (small % 2) { const l = title.querySelectorAll(".ftg-btns .btn"); l[l.length - 1].classList.add("odd"); }
+      } else screen(`<div class="ftg-logo" aria-label="${esc(cfg.title)}">${logoHTML(cfg.title)}</div>
         <p class="ftg-blurb">${esc(cfg.blurb)}</p>
         ${T.learn ? `<div class="ftg-learn"><span class="ic">${T.learn.icon || "🧠"}</span><div><b>${esc(T.learn.title)}</b><span>${T.learn.text}</span></div></div>` : ""}
         ${chips && chips.length ? `<div class="ftg-chips">${chips.map((c) => `<div class="ftg-chip"><span class="ic">${c[0]}</span><b>${esc(c[2])}</b><small>${esc(c[1])}</small></div>`).join("")}</div>` : ""}
@@ -187,7 +225,7 @@
     function howScreen() {
       track("howto");
       // split the instructions into pages that fit the screen, so nothing ever scrolls
-      screen(`<div class="ftg-card ftg-how" style="text-align:left"><h2>How to play</h2><div class="ftg-howbody">${cfg.howTo}</div>
+      screen(`<div class="ftg-card ftg-how" style="text-align:left"><h2>How to play</h2><div class="ftg-howbody">${cfg.howTo}${cine && cfg.theme.learn ? `<p><b>What you practise.</b> ${cfg.theme.learn.text}</p>` : ""}</div>
         <div class="row"><button class="btn gold" data-a="back">Got it</button></div></div>`);
       const card = title.querySelector(".ftg-how"), body = card.querySelector(".ftg-howbody");
       const kids = [...body.children];
@@ -495,5 +533,37 @@
   function trackTo(slug, ev, data, value) {
     try { const A = (window.parent && window.parent !== window && window.parent.FTGA) || window.FTGA; if (A) A.track(ev, Object.assign({}, data || {}), value, slug); } catch (e) {}
   }
-  window.FTGKit = { create, seedRandom, unseed, fit: queueFit, track: (ev, data, slug) => trackTo(slug || (document.querySelector('meta[name="arcade:title"]') ? location.pathname.split("/").pop().replace(/\.html$/, "") : ""), ev, data, data && data.value) };
+  const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+  /* slow glowing specks that drift over a title picture */
+  function motes(host, color) {
+    const c = document.createElement("canvas"); host.appendChild(c); if (calm()) return c;
+    const x = c.getContext("2d"), dot = document.createElement("canvas"); dot.width = dot.height = 32; const d = dot.getContext("2d"), g = d.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, color); g.addColorStop(0.25, color + "99"); g.addColorStop(1, color + "00"); d.fillStyle = g; d.fillRect(0, 0, 32, 32);
+    const P = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random(), p: Math.random() * 7 })); let last = 0;
+    (function tick(t) {
+      if (!c.isConnected) return; requestAnimationFrame(tick);
+      if (host.parentNode.classList.contains("hide") || t - last < 33) return; last = t;
+      const w = c.clientWidth, h = c.clientHeight; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } x.clearRect(0, 0, w, h);
+      for (const m of P) { m.y -= 0.0007 * m.z; if (m.y < -0.03) { m.y = 1.03; m.x = Math.random(); } x.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t / 1700 + m.p)); const s = 7 + 13 * m.z; x.drawImage(dot, (m.x + Math.sin(t / 3800 + m.p) * 0.02) * w, m.y * h, s, s); }
+    })(0);
+    return c;
+  }
+  /* paper confetti for a win */
+  function confetti(n) {
+    if (calm()) return; const old = document.querySelector(".ftg-confetti"); if (old) old.remove();
+    const c = document.createElement("canvas"); c.className = "ftg-confetti"; document.body.appendChild(c); const w = (c.width = innerWidth), h = (c.height = innerHeight), x = c.getContext("2d"), K = ["#ffc93c", "#ff5a5f", "#2f9bff", "#5fd068", "#c56cf0", "#ffffff"];
+    const P = Array.from({ length: n || 130 }, (_, i) => { const L = i % 2, a = (L ? -2.2 : -0.95) + (Math.random() - 0.5) * 0.8, v = h * (0.9 + Math.random() * 0.75); return { x: L ? w * 1.02 : -w * 0.02, y: h * 0.8, u: Math.cos(a) * v * 0.95, v: Math.sin(a) * v, r: Math.random() * 7, s: 7 + Math.random() * 8, w: 4 + Math.random() * 9, k: K[i % K.length] }; });
+    let t0 = performance.now(), end = t0 + 3600;
+    (function tick(t) { const dt = Math.min(0.04, (t - t0) / 1000); t0 = t; if (t > end || !c.isConnected) return c.remove(); requestAnimationFrame(tick); x.clearRect(0, 0, w, h); x.globalAlpha = Math.min(1, (end - t) / 700);
+      for (const p of P) { p.v += h * 1.25 * Math.max(dt, 0); p.u *= 0.985; p.v *= 0.985; p.x += p.u * dt; p.y += p.v * dt; p.r += p.w * dt; const f = Math.cos(p.r * 1.7); x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.k; x.fillRect(-p.s / 2, -p.s * 0.3 * f, p.s, p.s * 0.6 * f); x.fillStyle = `rgba(0,0,0,${0.22 * (1 - Math.abs(f))})`; x.fillRect(-p.s / 2, -p.s * 0.3 * f, p.s, p.s * 0.6 * f); x.restore(); } })(t0);
+  }
+  /* one to three result stars, as html */
+  const stars = (n) => `<span class="ftg-stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<svg viewBox="0 0 100 100"><path d="M50 7 62.500 35.500 93.500 38.500 70 59 77 90 50 73.500 23 90 30 59 6.500 38.500 37.500 35.500Z" fill="${i <= n ? "#ffc93c" : "#3a4580"}" stroke="${i <= n ? "#d99a00" : "#2a3468"}" stroke-width="7" stroke-linejoin="round"/>${i <= n ? '<path d="M50 17 58.500 39 38 41 22 42Z" fill="#fff" opacity=".45"/>' : ""}</svg>`).join("")}</span>`;
+  /* loads a game's pictures: art("art/slug/", ["a", "b"]) gives { a: Image, b: Image }. One that can't load becomes a blank canvas, so drawing it is always safe */
+  function art(dir, names) {
+    const A = {}; for (const n of names) { const im = (A[n] = new Image()); im.onerror = () => { const c = (A[n] = document.createElement("canvas")); c.width = c.height = 1; }; im.src = `${dir}${n}.webp`; } return A;
+  }
+  /* a row of hearts, as html */
+  const hearts = (n, of) => `<span class="ftg-hearts" role="img" aria-label="${n} of ${of} lives">${Array.from({ length: of }, (_, i) => `<svg viewBox="0 0 24 24"${i < n ? "" : ' class="off"'}><path d="M12 21C5 15.500 2 12 2 7.800 2 4.800 4.300 2.800 7 2.800c2 0 3.900 1.100 5 3 1.100-1.900 3-3 5-3 2.700 0 5 2 5 5C22 12 19 15.500 12 21Z"/>${i < n ? '<path class="shine" d="M5 7.500C5.200 6 6.200 5.300 7.500 5.200"/>' : ""}</svg>`).join("")}</span>`;
+  window.FTGKit = { create, motes, confetti, stars, art, hearts, seedRandom, unseed, fit: queueFit, track: (ev, data, slug) => trackTo(slug || (document.querySelector('meta[name="arcade:title"]') ? location.pathname.split("/").pop().replace(/\.html$/, "") : ""), ev, data, data && data.value) };
 })();

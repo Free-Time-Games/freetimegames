@@ -14,20 +14,20 @@
 <meta name="arcade:tags"        content="3D, runner, arcade, reflexes, mental maths, times tables, spelling, grammar, hass, adaptive">
 <meta name="arcade:featured"    content="true">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <script src="lib/ftg-maths.js"></script>
 <script src="lib/ftg-english.js"></script>
 <script src="lib/ftg-hass.js"></script>
 <script src="lib/three.min.js"></script>
-<script src="lib/ftg-perf.js"></script>
+<script src="lib/ftg-look.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
 body{background:#8fdcff}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
 .hud .stat{pointer-events:auto}
-.hud .name{font:700 28px/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:7px #1d2147;paint-order:stroke fill;text-shadow:0 4px 0 #1d2147;margin-right:auto}
 .hud .stat.lv b{color:#3d5afe}
 .hud .stat.st b{color:#e8772b}
 .hud .snd{pointer-events:auto;width:46px;height:46px;padding:0;border-radius:999px;font-size:20px;min-height:0}
@@ -67,23 +67,24 @@ body{background:#8fdcff}
 .stats div{background:#eef0fb;border-radius:14px;padding:6px 12px;font:800 14px var(--ftg-body,Nunito),sans-serif;color:#4b5078}
 .stats b{display:block;font:700 22px var(--ftg-head,Fredoka),sans-serif;color:#1d2147}
 /* THEME-CSS */
-.tt-tunnel{--tt-bg:radial-gradient(circle at 50% 40%,#fffbe0 0,#aee9ff 12%,#5aa8ff 38%,#3a2f9e 74%,#1a1448 100%);--tt-panel:rgba(30,22,100,.86);--tt-learn-sh:#251c78;--tt-chip-sh:#251c78;--tt-accent:#ffc93c}
-.tt-tunnel .tun{position:absolute;left:50%;top:40%}
-.tt-tunnel .ring{position:absolute;left:-60vmax;top:-60vmax;width:120vmax;height:120vmax;box-sizing:border-box;border-radius:24%;border:3.4vmax dashed var(--c);box-shadow:inset 0 0 0 .7vmax rgba(255,255,255,.28);opacity:0;animation:ttZoom 4.8s cubic-bezier(.6,0,1,.5) var(--d) infinite}
-@keyframes ttZoom{0%{transform:scale(.03) rotate(0deg);opacity:0}14%{opacity:.9}100%{transform:scale(1.3) rotate(42deg);opacity:.9}}
-.tt-tunnel .sym{position:absolute;left:-.3em;top:-.6em;font:700 7vmin/1 var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke:.12em #3a2f9e;paint-order:stroke fill;opacity:0;animation:ttFly 4.8s cubic-bezier(.6,0,1,.5) var(--d) infinite}
-@keyframes ttFly{0%{transform:rotate(var(--a)) translateX(2vmax) rotate(calc(-1 * var(--a))) scale(.15);opacity:0}25%{opacity:1}100%{transform:rotate(var(--a)) translateX(75vmax) rotate(calc(-1 * var(--a))) scale(2.6);opacity:1}}
-.tt-tunnel .glow{position:absolute;left:50%;top:40%;width:34vmin;height:34vmin;margin:-17vmin;border-radius:50%;background:radial-gradient(#fff 0,rgba(255,255,255,.6) 30%,rgba(255,255,255,0) 70%);animation:ttPulse 1.6s ease-in-out infinite}
-@keyframes ttPulse{50%{transform:scale(1.3)}}
-.tt-tunnel .ftg-blurb{border:3px solid rgba(255,255,255,.25)}
-/* type: sporty, slanted Lexend with neon-blue headings */
-:root{--ftg-head:"Lexend";--ftg-body:"Lexend";--ftg-logo-w:800;--ftg-logo-ink:#251c78}
-.tt-tunnel{--tt-learn-head:#5b2fc8;--tt-chip-ink:#3a2f9e}
-.tt-tunnel .ftg-logo{font-style:oblique 10deg;letter-spacing:-.02em}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#9ff5ff;-webkit-text-stroke-color:#251c78;text-shadow:0 4px 0 #251c78}
-.stat b{color:#5b2fc8}.card-box h2{color:#3a2f9e}
-:root{--ftg-display:"Orbitron"}.tt-tunnel .ftg-logo{letter-spacing:.02em;font-size:clamp(46px,9vw,110px)}.hud .name{font-size:24px!important}
+.qcard,.qbar{background:linear-gradient(180deg,rgba(34,43,96,.95),rgba(17,23,56,.96));box-shadow:var(--glass-line),0 24px 60px rgba(3,5,18,.5);border-radius:26px;box-sizing:border-box}
+.qcard{padding:18px 22px 20px}.qbar{padding:14px 22px 18px;max-width:min(620px,94vw);text-align:center}
+.qcard .qk,.qbar .qk{font:600 16px/1.2 Fredoka,sans-serif;color:#b4bce6;letter-spacing:0;text-transform:none}
+.qcard .qq,.qbar .qq{color:#fff}.qbar .qq.ok{color:#8ff0a0}.qbar .qq.no{color:#ffb0b4}
+.qbtns button,.qopts button{min-height:56px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(0,0,0,.18),0 8px 18px rgba(3,5,18,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.qfoot,.qwhy{font:700 16px/1.35 Nunito,sans-serif;color:#cdd3f6}.qfoot.ok{color:#8ff0a0}.qfoot.no{color:#ffb0b4}
+.stats div{background:rgba(255,255,255,.08);color:#b4bce6}.stats b{color:#fff}
+
+body{background:#5fb4f5}
+.qbar .qq{font-size:clamp(24px,4.4vw,34px)}
+.hud .stat b,.hud .stat.lv b,.hud .stat.st b{color:#fff}.hud .stat.shielded{box-shadow:inset 0 0 0 2px #9ff5ee}
+.tip{background:var(--glass);color:#fff;box-shadow:var(--glass-line),var(--sh-sm);font:700 17px/1.3 Nunito,sans-serif;padding:11px 20px}
+.pop,.ready{-webkit-text-stroke:0!important;text-shadow:0 3px 0 rgba(20,16,60,.75),0 0 26px rgba(20,16,60,.6)!important}
+.qdots i{background:rgba(255,255,255,.18)}.qdots i.now{background:#ffc93c}.qdots i.ok{background:#5fd068}.qdots i.no{background:#ff6b70}
+.pad .btn{min-width:84px}
+#tdSubj .srow{display:flex;gap:10px;margin:10px 0}#tdSubj .srow .btn:first-child{flex:1}
 /* /THEME-CSS */
+@media (max-aspect-ratio:1/1){.tip{bottom:78px;white-space:normal;width:max-content;max-width:88vw;text-align:center}}
 </style>
 </head>
 <body>
@@ -95,19 +96,18 @@ body{background:#8fdcff}
   <div class="stat lv"><b id="lv">3</b><span id="lvL">LEVEL</span></div>
   <div class="stat st"><b id="streak">0</b><span>STREAK</span></div>
   <div class="stat" id="runsBox" style="display:none"><b id="runs" class="runs">1/3</b><span>RUN</span></div>
-  <button class="btn ghost snd" id="snd" aria-label="Sound on or off">🔊</button>
 </div>
 <div class="qbar" id="qbar"><div class="qk" id="qk">ISLAND</div><div class="qq" id="qq"></div><div class="qopts" id="qopts"></div><div class="qdots" id="qdots"></div><div class="qwhy" id="qwhy"></div></div>
 <div class="ready" id="ready">Ready</div>
 <div class="tip" id="tip">← → change lane · Space or ↑ jump · 1 2 3 answer on the islands</div>
 <div class="pad" id="pad"><button class="btn ghost" data-k="L" aria-label="Left">◀</button><button class="btn gold" data-k="J" aria-label="Jump">⬆</button><button class="btn ghost" data-k="R" aria-label="Right">▶</button></div>
-<div class="overlay" id="over"><div class="card-box"><h2 id="overT">You fell!</h2><p id="overP"></p><div class="stats" id="overS"></div><div class="row"><button class="btn gold big" id="again">Run again</button><button class="btn ghost" id="overLv">📚 Subjects</button></div></div></div>
+<div class="overlay" id="over"><div class="card-box"><h2 id="overT">You fell!</h2><p id="overP"></p><div class="stats" id="overS"></div><div class="row"><button class="btn gold big" id="again">Run again</button><button class="btn ghost" id="overLv">Subjects</button></div></div></div>
 <script>
 (() => {
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SIDE = 5, COLS = 20, H = 2.5, F = H - 0.1, ROWS = 80;
-const SIDE_COLS = [0xffc93c, 0xff6fae, 0x4cc9f0, 0x7be07f];
+const SIDE_COLS = [0xffb81e, 0xff4f9c, 0x2ab0ee, 0x52c65c];
 const OPT_COLS = ["#ff4fa3", "#f5a300", "#2f9bff"];
 // island questions come from every subject, each with its own adaptive level (shared with the other games)
 const SUBJ_IDS = ["maths", "english", "hass"];
@@ -146,50 +146,45 @@ const SND = (() => {
     get muted() { return muted; }
   };
 })();
-$("snd").textContent = SND.muted ? "🔇" : "🔊";
-$("snd").onclick = (e) => { e.stopPropagation(); $("snd").textContent = SND.toggle() ? "🔇" : "🔊"; $("snd").blur(); };
 
 /* ---------- three.js scene ---------- */
 const canvas = $("c");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 const scene = new THREE.Scene();
-if (window.FTGPerf) FTGPerf.watch(renderer, { scene });
-{ // sky: soft gradient from deep blue to pale horizon
-  const sc = document.createElement("canvas"); sc.width = 2; sc.height = 256;
-  const g = sc.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, "#3fa9ff"); gr.addColorStop(0.55, "#8fdcff"); gr.addColorStop(1, "#e4f7ff");
-  g.fillStyle = gr; g.fillRect(0, 0, 2, 256); scene.background = new THREE.CanvasTexture(sc);
-}
-scene.fog = new THREE.Fog(0xc8eeff, 24, 74);
+scene.background = FTGLook.sky([[0, "#2a78e4"], [0.42, "#7cc6fb"], [0.62, "#d8f0ff"], [1, "#ffd9ee"]], { sun: [0.62, 0.3, 0.3, "rgba(255,246,214,.95)"] });
+scene.fog = new THREE.Fog(0xc4e6fb, 22, 74);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7fb0ff, 0.85));
-const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(3, 6, 4); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xf0f4ff, 0xb9a6d8, 0.8));
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.15); sun.position.set(2.4, 7, 3.6); scene.add(sun);
+const look = FTGLook.init(renderer, scene, camera, { title: true, sun, size: 9, depth: 40, exposure: 0.98, target: () => hero.position });
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-// tiles get a bevelled face from a little canvas texture, tinted by each tile's colour
+// tiles are glazed like bathroom tiles: a soft inner glow, a pale rim and fine speckles, tinted by each tile's colour
 function tileTexture() {
-  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
-  g.fillStyle = "#e9e9e9"; g.fillRect(0, 0, 64, 64);
-  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 64, 7); g.fillRect(0, 0, 7, 64);
-  g.fillStyle = "#b9b9b9"; g.fillRect(0, 57, 64, 7); g.fillRect(57, 0, 7, 64);
-  const r = g.createRadialGradient(26, 26, 4, 32, 32, 34); r.addColorStop(0, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r; g.fillRect(7, 7, 50, 50);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 256, 256); const w = g.createLinearGradient(0, 0, 256, 256); w.addColorStop(0, "#f4f4f4"); w.addColorStop(0.5, "#dcdcdc"); w.addColorStop(1, "#c2c2c2"); g.fillStyle = w; g.beginPath(); g.roundRect ? g.roundRect(26, 26, 204, 204, 26) : g.rect(26, 26, 204, 204); g.fill();
+  const r = g.createRadialGradient(100, 92, 6, 128, 128, 130); r.addColorStop(0, "rgba(255,255,255,.75)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(26, 26, 204, 204);
+  for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? "rgba(255,255,255,.35)" : "rgba(0,0,0,.05)"; g.fillRect(30 + Math.random() * 196, 30 + Math.random() * 196, 2.5, 2.5); }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
-const tileGeo = new THREE.BoxGeometry(0.94, 0.2, 0.94);
-const tileMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: tileTexture() });
+const tileGeo = (() => { // a slab with softly cut edges
+  const s = new THREE.Shape(), k = 0.42; s.moveTo(-k, -k); s.lineTo(k, -k); s.lineTo(k, k); s.lineTo(-k, k); s.lineTo(-k, -k);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }); g.translate(0, 0, -0.05); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 0.94 + 0.5, p.getZ(i) / 0.94 + 0.5); return g;
+})();
+const tileMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tileTexture(), roughness: 0.3, metalness: 0 });
 const tiles = new THREE.InstancedMesh(tileGeo, tileMat, ROWS * COLS);
 tiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-scene.add(tiles);
+tiles.userData.cast = false; scene.add(tiles);
 const tmp = new THREE.Object3D(), col = new THREE.Color();
 for (let i = 0; i < ROWS * COLS; i++) tiles.setColorAt(i, col.set(0xffffff));
 
 // floating clouds for a sense of speed
 const clouds = [];
-const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
 for (let i = 0; i < 30; i++) {
   const g = new THREE.Group();
-  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 0.9, 1), cloudMat); m.position.set(k * 1.0 - 1.5, Math.random() * 0.5 - (k % 3 ? 0 : 0.3), Math.random() * 0.6); m.scale.y = 0.7; g.add(m); }
+  FTGLook.mesh("art/3d/cloud.mesh", (q) => { const m = FTGLook.model(q, { roughness: 1 }); m.scale.setScalar(1.5 + (i % 5) * 0.35); m.userData.cast = false; g.add(m); });
   const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 12;
   g.position.set(Math.cos(a) * r, Math.sin(a) * r, -Math.random() * 90);
   scene.add(g); clouds.push(g);
@@ -211,8 +206,10 @@ for (const sx of [-1, 1]) {
   const foot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffc93c })); foot.scale.set(1, 0.7, 1.3); foot.position.set(sx * 0.15, -0.32, -0.04); hero.add(foot); feet[sx] = foot;
 }
 const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: 0xd9ccff })); tail.position.set(0, -0.08, 0.33); hero.add(tail);
-const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18), new THREE.MeshLambertMaterial({ color: 0x9ff5ee, transparent: true, opacity: 0.3, emissive: 0x2a8f88, depthWrite: false }));
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18), new THREE.MeshLambertMaterial({ color: 0x9ff5ee, transparent: true, opacity: 0.32, emissive: 0x3fb8b0, depthWrite: false }));
 bubble.visible = false; hero.add(bubble);
+// Zip, the sculpted and furry critter, takes over once loaded; the body still squashes and stretches, and the feet still run
+FTGLook.mesh("art/3d/zip.mesh", (q) => { for (const o of hero.children.slice()) if (o !== body && o !== bubble && o !== feet[1] && o !== feet[-1]) hero.remove(o); const m = FTGLook.furry(q, { len: 0.08, density: 36, layers: look.level > 1 ? 14 : 7 }); m.scale.setScalar(0.72); body.geometry = new THREE.BufferGeometry(); body.add(m); look.retag(); });
 scene.add(hero);
 // soft shadow under the runner
 const shadowG = new THREE.Group();
@@ -254,34 +251,23 @@ const L = Array.from({ length: LN }, () => ({ a: Math.random() * 6.3, r: 1.2 + M
 let boostT = 0;
 
 // floating islands: a grassy top on an upside-down rock, with a flag that shows the subject
-const ISLE_COLS = [0x7be07f, 0x9be36f, 0x6fd6a0];
+const ISLE_COLS = [0xffffff, 0xfff4dc, 0xeafff4];
 function makeIsland(i) {
   const g = new THREE.Group(), top = new THREE.Group(); g.add(top);
-  const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
-  const grass = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.42, 0.3, 16), flat(ISLE_COLS[i])); grass.position.y = -0.15; top.add(grass);
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.3, 0.35, 16), flat(0xc98a52)); rim.position.y = -0.47; top.add(rim);
-  const rock = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.1, 9), flat(0xa86a3c)); rock.rotation.x = Math.PI; rock.position.y = -1.7; top.add(rock);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 7), flat(0x8a5530)); tip.rotation.x = Math.PI; tip.position.y = -3.0; top.add(tip);
-  for (let k = 0; k < 4; k++) { // bushes and rocks round the edge, leaving the middle clear to land on
-    const a = k * 1.7 + i * 0.9 + 0.6, b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + (k % 2) * 0.1, 0), flat(k % 2 ? 0x43a047 : 0xb0b6c8));
-    b.position.set(Math.cos(a) * 1.15, 0.1, Math.sin(a) * 1.0); top.add(b);
-  }
+  FTGLook.mesh("art/3d/float.mesh", (q) => { const m = FTGLook.model(q, { roughness: 0.9, color: ISLE_COLS[i] }); m.rotation.y = i * 2.1; top.add(m); look.retag(); });
+  [["gum", -1.05, -0.7, 0.5], ["bush", 1.12, 0.35, 0.5], ["rock", -1.1, 0.55, 0.55], ["wattle", -0.75, -1.05, 0.42]].forEach(([k, x, z, s], n) => FTGLook.mesh(`art/3d/${n ? k : ["gum", "palm", "round"][i]}.mesh`, (q) => { const m = FTGLook.model(q, { roughness: 0.85 }); m.position.set(x, 0, z); m.scale.setScalar(s); m.rotation.y = i * 2 + n; top.add(m); look.retag(); }));
   const pole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.25, 0.06), new THREE.MeshLambertMaterial({ color: 0xffffff })); pole.position.set(1.05, 0.62, -0.5); top.add(pole);
-  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const c = document.createElement("canvas"); c.width = c.height = 256;
   const tex = new THREE.CanvasTexture(c);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   flag.position.set(1.05, 1.45, -0.5); top.add(flag);
   g.visible = false; scene.add(g);
   return { g, top, c, tex, flag, crumble: null };
 }
-function paintFlag(m, icon, n, color) {
-  const g = m.c.getContext("2d"); g.clearRect(0, 0, 128, 128);
-  g.fillStyle = "rgba(29,33,71,.3)"; g.beginPath(); g.arc(66, 68, 56, 0, 7); g.fill();
-  g.fillStyle = color; g.beginPath(); g.arc(64, 62, 56, 0, 7); g.fill();
-  g.lineWidth = 7; g.strokeStyle = "#fff"; g.stroke();
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = "56px sans-serif"; g.fillText(icon, 64, 56);
-  g.font = "700 26px Fredoka, sans-serif"; g.fillStyle = "#fff"; g.lineWidth = 6; g.strokeStyle = "#1d2147"; g.strokeText(n, 64, 100); g.fillText(n, 64, 100);
+function paintFlag(m, name, n, color) { // a coloured badge with the subject and which island this is
+  const g = m.c.getContext("2d"); g.clearRect(0, 0, 256, 256);
+  g.fillStyle = "#ffffff"; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); const w = g.createLinearGradient(0, 20, 0, 240); w.addColorStop(0, "rgba(255,255,255,.35)"); w.addColorStop(1, "rgba(0,0,0,.2)"); g.fillStyle = color; g.beginPath(); g.arc(128, 128, 108, 0, 7); g.fill(); g.fillStyle = w; g.fill();
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.font = "700 92px Fredoka, sans-serif"; g.fillText(n[0], 128, 104); g.font = `700 ${name.length > 6 ? 40 : 46}px Fredoka, sans-serif`; g.fillText(name, 128, 178);
   m.tex.needsUpdate = true;
 }
 const islands = [0, 1, 2].map(makeIsland);
@@ -405,7 +391,7 @@ function die(why) {
   $("again").textContent = "Run again"; showOver();
 }
 function showOver() {
-  const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s = lvStart[id] || lv; return `${SUBJ[id].icon} ${lv}${lv > s ? "⬆" : lv < s ? "⬇" : ""}`; }).join(" ");
+  const lvs = subjList().map((id) => { const lv = SUBJ[id].level(), s = lvStart[id] || lv; return `${SUBJ[id].subject} ${lv}`; }).join(", ");
   $("overS").innerHTML = `<div><b>${score()} m</b>total</div><div><b>${right}/${asked}</b>answers right</div>${SUBJ.maths.mixed ? "" : `<div><b>${lvs}</b>levels</div>`}`;
   setTimeout(() => $("over").classList.add("on"), 650);
 }
@@ -413,9 +399,9 @@ if (SUBJ.maths.mixed) document.querySelector(".stat.lv").style.display = "none";
 function hud() {
   const id = isl && isl.subj ? isl.subj : nextSubj();
   $("dist").textContent = score();
-  $("lv").textContent = SUBJ[id].icon + " " + SUBJ[id].level();
-  $("lvL").textContent = "LEVEL"; $("lvL").parentNode.title = SUBJ[id].subject + " level";
-  $("streak").textContent = (streak ? "🔥" + streak : "0") + (shield ? " 🫧" : "");
+  $("lv").textContent = SUBJ[id].level();
+  $("lvL").textContent = SUBJ[id].subject + " level"; $("lvL").parentNode.title = SUBJ[id].subject + " level";
+  $("streak").textContent = String(streak); document.querySelector(".stat.st").classList.toggle("shielded", shield);
   $("runsBox").style.display = online ? "" : "none";
   $("runs").textContent = `${Math.min(runsTotal, runsTotal - runsLeft + (running ? 1 : 0)) || 1}/${runsTotal}`;
 }
@@ -449,7 +435,7 @@ function planIsle(E) {
   islands.forEach((m, k) => {
     m.g.position.set(p.x, p.y, -(E + ISLE_Z[k])); m.g.rotation.set(0, 0, p.roll); m.g.visible = true;
     m.crumble = null; m.top.position.set(0, 0, 0); m.top.rotation.set(0, 0, 0); m.top.scale.setScalar(1);
-    paintFlag(m, SUBJ[plan.subj[k]].icon, `${k + 1}/3`, SUBJ_COL[plan.subj[k]]);
+    paintFlag(m, SUBJ[plan.subj[k]].subject, `${k + 1}/3`, SUBJ_COL[plan.subj[k]]);
   });
 }
 // the nearest copy of column uu to where you are now (the tunnel wraps round)
@@ -483,7 +469,7 @@ function askIsle() {
   const id = plan.subj[isl.i], S = SUBJ[id], q = S.ask(3);
   subjTurn++;
   Object.assign(isl, { phase: "ask", q, subj: id, t0: performance.now(), sel: -1 });
-  $("qk").textContent = `${S.icon} ${S.subject.toUpperCase()} · ISLAND ${isl.i + 1} OF 3`;
+  $("qk").textContent = `${S.subject} · island ${isl.i + 1} of 3`;
   $("qq").className = "qq"; $("qq").textContent = q.q.includes("?") || id !== "maths" ? q.q : q.q + " = ?";
   $("qopts").innerHTML = q.opts.map((o, i) => `<button data-i="${i}" style="background:${OPT_COLS[i]}"><kbd>${i + 1}</kbd>${o}</button>`).join("");
   $("qopts").querySelectorAll("button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); answerIsle(+b.dataset.i); }));
@@ -505,22 +491,22 @@ function answerIsle(k) {
   asked++;
   $("qopts").querySelectorAll("button").forEach((b, j) => { b.classList.remove("sel"); b.classList.toggle("ok", j === ci); b.classList.toggle("no", j === k && !ok); b.classList.toggle("dim", j !== ci && j !== k); });
   $("qbar").classList.add("done");
-  $("qq").textContent = (ok ? "✔ " : "") + q.full;
+  $("qq").textContent = q.full;
   isl.dots[isl.i] = ok ? "ok" : "no"; drawDots();
-  if (res.up) setTimeout(() => pop(`${S.icon} ${S.subject} level ${res.after}!`, "#9fd0ff", 60), 500);
+  if (res.up) setTimeout(() => pop(`${S.subject} level ${res.after}!`, "#9fd0ff", 60), 500);
   const m = islands[isl.i], sp = surfaceAt(u);
   if (ok) {
     right++; streak++; isl.got++;
     const add = 15 + 5 * Math.min(streak - 1, 5); bonus += add;
-    $("qq").className = "qq ok"; $("qk").textContent = streak > 1 ? `CORRECT! ${streak} IN A ROW` : "CORRECT!";
+    $("qq").className = "qq ok"; $("qk").textContent = streak > 1 ? `Correct! ${streak} in a row` : "Correct!";
     $("qwhy").textContent = "";
     pop(`+${add} m`, "#ffc93c"); SND.ok();
     burst(hero.position.x, hero.position.y, hero.position.z - 0.4, 34, ["#ffc93c", "#ff4fa3", "#4cc9f0", "#7be07f", "#ffffff"], 4.5, -sp.nx, -sp.ny, 1.1);
-    if (streak % 3 === 0 && !shield) { shield = true; setTimeout(() => { pop("🫧 Bubble shield!", "#9ff5ee", 60); SND.shield(); }, 450); }
+    if (streak % 3 === 0 && !shield) { shield = true; setTimeout(() => { pop("Bubble shield!", "#9ff5ee", 60); SND.shield(); }, 450); }
     Object.assign(isl, { phase: "wait", wait: 0.75, after: () => hopTo(isl.i + 1, isl.i === 2 ? 2.4 : 1.9) });
   } else {
     streak = 0;
-    $("qq").className = "qq no"; $("qk").textContent = res.down ? `${S.subject.toUpperCase()} LEVEL ${res.after}: A BIT EASIER FOR A WHILE` : "NOT QUITE. THE ANSWER IS";
+    $("qq").className = "qq no"; $("qk").textContent = res.down ? `${S.subject} level ${res.after}: a bit easier for a while` : "Not quite. The answer is";
     $("qwhy").textContent = q.why || "";
     SND.no(); shake = 0.3; m.crumble = -1.3; // the island cracks and wobbles, then drops
     Object.assign(isl, { phase: "wait", wait: 1.3, after: () => {
@@ -543,7 +529,7 @@ function stepIsle(dt) {
   } else if (s.phase === "fall") {
     vh -= 24 * dt; h += vh * dt;
     if (shield && h < -1.6) { // the bubble catches you and floats you on
-      shield = false; SND.pop(); pop("🫧 Saved!", "#9ff5ee");
+      shield = false; SND.pop(); pop("Saved!", "#9ff5ee");
       const sp = surfaceAt(u); burst(hero.position.x, hero.position.y, hero.position.z, 26, ["#9ff5ee", "#ffffff", "#4cc9f0"], 4, -sp.nx, -sp.ny, 1);
       hopTo(s.i + 1, 3.2); hud();
     } else if (h < -7) {
@@ -624,7 +610,7 @@ function rescue() {
   forceSolid(r, r + 6, [sc - 1, sc, sc + 1]);
   let d = wrapC(sc - wrapC(lane)); if (d > 10) d -= COLS;
   lane += d; u = lane + 0.5; h = 0.1; vh = 9.5; falling = false; grounded = false;
-  SND.pop(); pop("🫧 Saved!", "#9ff5ee");
+  SND.pop(); pop("Saved!", "#9ff5ee");
   const sp = surfaceAt(u);
   burst(sp.x, sp.y, -dist, 30, ["#9ff5ee", "#ffffff", "#4cc9f0"], 4, -sp.nx, -sp.ny, 1);
   hud();
@@ -751,8 +737,8 @@ function subjPanel(onClose) {
   let el = $("tdSubj");
   if (!el) { el = document.createElement("div"); el.id = "tdSubj"; el.className = "overlay"; el.style.zIndex = 6400; document.body.appendChild(el); }
   const draw = () => {
-    el.innerHTML = `<div class="card-box"><h2>📚 Island questions</h2><p>Pick the subjects for the floating islands. Each subject has its own level that adapts as you answer.</p>
-      ${SUBJ_IDS.map((id) => { const S = SUBJ[id], on = subjOn.includes(id); return `<div class="srow"><button class="btn ${on ? "gold" : "ghost"}" data-t="${id}" aria-pressed="${on}">${on ? "✔" : "＋"} ${S.icon} ${S.subject}</button><button class="btn ghost" data-l="${id}">Level ${S.level()}</button></div>`; }).join("")}
+    el.innerHTML = `<div class="card-box"><h2>Island questions</h2><p>Pick the subjects for the floating islands. Each subject has its own level that adapts as you answer.</p>
+      ${SUBJ_IDS.map((id) => { const S = SUBJ[id], on = subjOn.includes(id); return `<div class="srow"><button class="btn ${on ? "gold" : "ghost"}" data-t="${id}" aria-pressed="${on}">${S.subject}: ${on ? "on" : "off"}</button><button class="btn ghost" data-l="${id}">Level ${S.level()}</button></div>`; }).join("")}
       <div class="row" style="margin-top:12px"><button class="btn gold" data-a="close">Done</button></div></div>`;
     el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.t;
@@ -767,24 +753,22 @@ function subjPanel(onClose) {
   draw(); el.classList.add("on");
 }
 
-/* THEME-JS */
-// title screen: flying down a spinning tile tunnel, with numbers, letters and question marks whooshing past
 const TOUCH = matchMedia("(pointer:coarse)").matches;
+/* THEME-JS */
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
 const THEME = {
-  cls: "tt-tunnel",
-  logo: [["#fff07a", "#ffc93c", "#f08c00"], ["#9ff5ff", "#3fd6f0", "#0f8fb8"], ["#ffb0e0", "#ff4fa3", "#c81d77"], ["#d8c8ff", "#8b5cf6", "#5b2fc8"], ["#b8f27a", "#5fd04a", "#239a3c"]],
-  art: `<div class="glow"></div><div class="tun">${["#ff4fa3", "#ffc93c", "#3fd6f0", "#8b5cf6", "#5fd068", "#ff8a3c", "#4a90ff", "#ff6b5a"].map((c, i) => `<i class="ring" style="--c:${c};--d:${-i * 0.6}s"></i>`).join("")}${["+", "A", "?", "×", "b", "7", "?", "½"].map((s, i) => `<b class="sym" style="--a:${i * 45 + 20}deg;--d:${-i * 0.6 - 0.3}s">${s}</b>`).join("")}</div>`,
+  key: "art/tunnel-dash/key.webp", logo3d: "art/tunnel-dash/logo.webp",
   learn: { icon: "🏝️", title: "Island hop questions", text: "Every 300 m the tunnel stops at three floating islands. Answer the question on each to hop across. Get it wrong and the island crumbles under you!" },
-  chips: () => [["📚", "Subjects", subjOn.map((id) => SUBJ[id].icon).join(" ")], ["🏆", "Best run", (best || 0) + " m"], [TOUCH ? "👆" : "⌨️", "Controls", TOUCH ? "Swipe & tap" : "← →  Space"]]
+  chips: () => [["📚", "Subjects", subjOn.map((id) => SUBJ[id].subject).join(", ")], ["🏆", "Best run", (best || 0) + " m"], [TOUCH ? "👆" : "⌨️", "Controls", TOUCH ? "Swipe & tap" : "← →  Space"]]
 };
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "tunnel-dash", title: "Tunnel Dash", kind: "race", multiplayer: false, rank: "high",
   blurb: "Dash through a tunnel in the sky! Jump the gaps, run up the walls as the tunnel spins, and hop across the floating islands by answering maths, English and HASS questions.",
-  howTo: "<p>Use <b>← →</b> (or swipe, or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> (or tap) to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p><b>Island stops:</b> every 300 m the tunnel ends at a gold deck and you leap onto three floating islands. Each island asks a question. Press <b>1 2 3</b> or tap the answer (or use <b>← →</b> and <b>Space</b>). Get it right for <b>bonus metres</b> and hop to the next island; after the third you leap back into the tunnel.</p><p>Get it wrong and the island <b>crumbles</b> and you fall, unless you have a 🫧 <b>bubble shield</b> (3 right in a row), which floats you on to the next island. It also saves you from one fall in the tunnel.</p><p>Questions take turns between <b>Maths, English and HASS</b> (pick them with 📚 Subjects). Each subject has its own level (1 to 12) that changes as you answer, so the questions stay just right for you.</p>",
+  howTo: "<p>Use <b>← →</b> (or swipe, or the buttons) to step one lane left or right, and <b>Space</b> or <b>↑</b> (or tap) to jump.</p><p>When the floor starts to crumble, it's about to drop away. Keep stepping sideways onto a wall and the tunnel <b>rotates</b> so the wall becomes your floor.</p><p><b>Island stops:</b> every 300 m the tunnel ends at a gold deck and you leap onto three floating islands. Each island asks a question. Press <b>1 2 3</b> or tap the answer (or use <b>← →</b> and <b>Space</b>). Get it right for <b>bonus metres</b> and hop to the next island; after the third you leap back into the tunnel.</p><p>Get it wrong and the island <b>crumbles</b> and you fall, unless you have a <b>bubble shield</b> (3 right in a row), which floats you on to the next island. It also saves you from one fall in the tunnel.</p><p>Questions take turns between <b>Maths, English and HASS</b> (pick them with Subjects). Each subject has its own level (1 to 12) that changes as you answer, so the questions stay just right for you.</p>",
   hostOptions: [{ key: "runs", label: "Runs each", value: 3, choices: [[1, "1 run"], [3, "3 runs"], [5, "5 runs"]] }, { key: "subj", label: "Island questions", value: "all", choices: [["all", "All subjects"], ["maths", "Maths"], ["english", "English"], ["hass", "HASS"]] }],
-  extraButtons: [{ label: "📚 Subjects", cls: "ghost", onClick: () => subjPanel(() => { hud(); kit.refreshTitle(); }) }],
+  extraButtons: [{ label: "Subjects", cls: "ghost", onClick: () => subjPanel(() => { hud(); kit.refreshTitle(); }) }],
   onSolo() { online = false; subjRace = null; seed = (Math.random() * 1e9) | 0; startRun(); },
   onStart(ctx) { online = true; seed = ctx.seed; subjRace = SUBJ[ctx.opts.subj] ? [ctx.opts.subj] : SUBJ_IDS.slice(); runsTotal = runsLeft = ctx.opts.runs; bestThisRace = 0; startRun(); },
   onLeaveGame() { running = false; alive = false; clearIsle(); decks = []; $("over").classList.remove("on"); $("ready").style.display = "none"; attract = true; seed = 7; resetLevel(seed); slotRow.fill(-999); u = 2.5; lane = 2; h = 0; dist = 0; falling = false; grounded = true; hero.rotation.set(0, 0, 0); }

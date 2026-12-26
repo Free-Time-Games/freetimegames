@@ -13,8 +13,10 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="driving, physics, maths, number facts, times tables, fractions, 1 player">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <script src="lib/matter.min.js"></script>
 <style>
 html,body{height:100%;overflow:hidden}
@@ -95,7 +97,7 @@ html,body{height:100%;overflow:hidden}
 .item{border:0;border-radius:18px;background:#fff;padding:10px;text-align:left;cursor:pointer;box-shadow:0 4px 0 #eadfcd;color:var(--ink);display:flex;flex-direction:column;gap:6px;font:800 13px/1.3 var(--ftg-body,Nunito),sans-serif}
 .item.sel{outline:4px solid var(--ink)}
 .item h4{margin:0;font:700 18px var(--ftg-head,Fredoka),sans-serif;display:flex;align-items:center;gap:8px}
-.item canvas{width:100%;height:80px;border-radius:12px;background:linear-gradient(180deg,#d8f1ff,#fff7e6)}
+.item canvas{width:100%;height:auto;border-radius:12px;background:linear-gradient(180deg,#d8f1ff,#fff7e6)}
 .price{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font:700 15px var(--ftg-head,Fredoka),sans-serif;background:#ffc93c;border-radius:999px;padding:3px 10px 3px 4px}
 .price .coin{width:18px;height:18px;box-shadow:inset 0 0 0 2px #f2a900}
 .price.owned{background:#d7f5df;color:#11864a;padding:3px 10px}
@@ -175,20 +177,51 @@ html,body{height:100%;overflow:hidden}
   .qbox{width:520px}
 }
 /* THEME-CSS */
-.tt-ute{--tt-bg:linear-gradient(#ffd08a 0%,#ffa54f 45%,#ef6c2b 75%,#b23a12 100%);--tt-panel:rgba(80,24,6,.9);--tt-learn-sh:#8a2b08;--tt-chip-sh:#8a2b08;--tt-accent:#ffd23c;--tt-learn-head:#b23a12;--tt-chip-ink:#6b1f05}
-.tt-ute .road{animation:utRoad .6s linear infinite}
-@keyframes utRoad{to{transform:translateX(-160px)}}
-.tt-ute .ute{animation:utBump .5s ease-in-out infinite alternate}
-@keyframes utBump{to{transform:translateY(-8px) rotate(-1.5deg)}}
-.tt-ute .dust{animation:utDust 1.2s ease-out infinite}
-@keyframes utDust{from{transform:translate(0,0) scale(.4);opacity:.7}to{transform:translate(-160px,-30px) scale(1.4);opacity:0}}
-.tt-ute .needle{transform-box:fill-box;transform-origin:50% 100%;animation:utNeedle 3s ease-in-out infinite}
-@keyframes utNeedle{0%,100%{transform:rotate(-60deg)}50%{transform:rotate(55deg)}}
-:root{--ftg-display:"Rye";--ftg-logo-ink:#4a1503}
-.tt-ute .ftg-logo{font-size:clamp(48px,9.5vw,112px)}
-.tt-ute .ftg-learn b{font-size:18px}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#4a1503;text-shadow:0 4px 0 #4a1503}
-.stat b,.card-box h2{color:#b23a12}
+.gbox,.qbox{background:linear-gradient(180deg,rgba(34,43,96,.97),rgba(17,23,56,.98));color:var(--ink);box-shadow:var(--glass-line),0 40px 90px rgba(3,5,18,.7);border-radius:30px}
+#garage{background:#0f1530 url(art/outback-ute/bg.webp) center/cover}
+#garage::before{background:radial-gradient(90% 80% at 50% 40%,rgba(8,10,30,.25),rgba(8,10,30,.75))}
+.ghead h1{font:700 32px/1 Fredoka,sans-serif;color:#fff;-webkit-text-stroke:0;text-shadow:none}.ghead h1 span{color:#b4bce6}
+.bank{background:rgba(255,201,60,.14);color:var(--gold);box-shadow:inset 0 0 0 1.500px rgba(255,201,60,.5);padding:7px 18px 7px 9px}
+.coin{width:30px;height:30px;background:url(art/outback-ute/coin.webp) center/contain no-repeat;box-shadow:none;border-radius:0}
+.pv{background:#2a3358 url(art/outback-ute/garage.webp) center 62%/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.pv .pvname{background:rgba(10,14,36,.72);color:#fff;padding:5px 13px}
+.pvstats{background:rgba(10,14,36,.72);color:#dfe3ff}
+.bars i,.pips i{background:rgba(255,255,255,.16)}.bars i::after{background:linear-gradient(90deg,#6fc0ff,#8f7bff)}.pips i.on{background:#5fd068}
+.lbl{color:#b4bce6}.lbl.need{color:#ffc93c}
+.chip{min-height:40px;background:rgba(255,255,255,.09);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.chip:not(:disabled):hover,.tab:hover,.item:hover{background:rgba(255,255,255,.17)}
+.chip[aria-pressed="true"]{background:var(--gold);color:#2a1d00;box-shadow:0 3px 0 #d99a00}
+@keyframes nudge{50%{box-shadow:0 0 0 3px rgba(255,201,60,.75)}}
+#stageChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#stageChips .chip{min-height:62px;padding:6px 9px;font-size:14.500px;line-height:1.1;text-align:left;display:flex;align-items:flex-end;background:linear-gradient(transparent 30%,rgba(8,10,30,.82)),var(--pic) center 70%/cover,linear-gradient(var(--sky1),var(--sky2));color:#fff;text-shadow:0 1px 4px #000;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.16)}
+#stageChips .chip[aria-pressed="true"]{box-shadow:0 0 0 3px var(--gold)}
+#stageChips .chip:disabled{filter:grayscale(1) brightness(.55);opacity:1}
+.how div{background:rgba(255,255,255,.06);box-shadow:none;color:#cdd3f6}.how div>b{display:none}.how b{color:#fff}
+.tabs{gap:8px}.tab{min-height:44px;background:rgba(255,255,255,.08);color:#dfe3ff}.tab[aria-selected="true"]{background:#eef0ff;color:#0f1530}
+.item,.upg{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:#dfe3ff}.item h4,.upg h4{color:#fff}
+.item.sel{outline:3px solid var(--gold);outline-offset:-1px}
+.item canvas{background:linear-gradient(180deg,rgba(120,150,255,.24),rgba(10,14,36,.3))}
+.price{background:rgba(255,201,60,.18);color:var(--gold)}.price .coin{width:20px;height:20px;box-shadow:none}.price.owned{background:rgba(95,208,104,.18);color:#8ff0a0}.price.cant{background:rgba(255,255,255,.08);color:#a4acd8}
+.btn.gold .price{background:rgba(42,29,0,.14);color:#2a1d00}
+.upg{grid-template-columns:52px minmax(0,1fr) auto}.upg .ic{width:52px;height:52px;background:url(art/outback-ute/upgrades.webp) calc(var(--i)*100%/7) 0/800% 100%}
+.sw{height:52px;box-shadow:inset 0 14px 16px -8px rgba(255,255,255,.55),inset 0 -12px 16px -6px rgba(0,0,0,.4)}
+.shop{scrollbar-color:rgba(255,255,255,.3) transparent}
+@media (min-height:561px) and (min-aspect-ratio:3/4){.shop{height:556px}.pv{height:216px}}
+@media (max-height:560px){#stageChips{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#stageChips .chip{min-height:46px;font-size:11.500px;padding:4px 6px}.upg{grid-template-columns:40px minmax(0,1fr) auto}.upg .ic{width:40px;height:40px}}
+.gfoot .note{color:#b4bce6}.gfoot .note.good{color:#8ff0a0}.gfoot .note.bad{color:#ff9aa0}
+.meters{background:var(--glass);box-shadow:var(--glass-line),var(--sh-sm);padding:9px 14px;gap:7px;font:800 12px/1 Nunito,sans-serif;color:#dfe3ff}.meters div{grid-template-columns:32px 1fr;font-size:12px}.meters i{background:rgba(255,255,255,.16)}
+.hearts{background:var(--glass);box-shadow:var(--glass-line),var(--sh-sm);border-radius:16px;padding:9px 12px}
+.pedal{border-radius:30px;font:700 20px Fredoka,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(0,0,0,.2),0 10px 24px rgba(3,5,18,.45)}
+.pedal.brake{background:linear-gradient(#ff7a7e,#e0393f);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(0,0,0,.2),0 10px 24px rgba(3,5,18,.45)}.pedal.gas{background:linear-gradient(#7ae083,#2f9e44);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(0,0,0,.2),0 10px 24px rgba(3,5,18,.45)}.pedal.nitro{background:linear-gradient(#a884ff,#6a3fd8);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 0 rgba(0,0,0,.2),0 10px 24px rgba(3,5,18,.45)}
+.refuel{background:linear-gradient(180deg,#ffdf7a,#ffc93c 46%,#ffb81f);color:#2a1d00;box-shadow:0 5px 0 #d99a00,0 14px 30px rgba(3,5,18,.4),inset 0 1px 0 rgba(255,255,255,.65);padding:11px 24px 12px}
+.tip{bottom:auto;height:auto;width:max-content;box-sizing:border-box;background:var(--glass);color:#fff;box-shadow:var(--glass-line),var(--sh-sm);font:700 17px/1.35 Nunito,sans-serif;padding:12px 20px}.tip b{color:var(--gold)}
+.endrun{background:var(--glass);box-shadow:var(--glass-line),var(--sh-sm)}
+.qtag{background:var(--gold);color:#2a1d00}.qtag.rescue{background:#d9363e}
+.qwhy{color:#cdd3f6}.qwhy b{color:#fff}.tank{color:#b4bce6}.tank .cells{background:rgba(5,8,26,.6)}.tank .cells i{background:rgba(255,255,255,.1)}
+.qq{color:#fff}.ans button{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 0 rgba(5,8,26,.55)}.ans button:not(:disabled):hover{background:rgba(255,255,255,.19)}
+.ans button kbd{background:rgba(0,0,0,.35);color:#cdd3f6}.ans button.right{background:#2f9e44;box-shadow:0 5px 0 #1d6a2c}.ans button.wrong{background:#d9363e;box-shadow:0 5px 0 #8e1f26}
+.qfb{color:#dfe3ff}.qfb.good{color:#8ff0a0}.qfb.bad{color:#ffb0b4}.qend{color:#b4bce6;min-height:44px}.qbox .hearts{background:none;box-shadow:none}
+.over .stats div{background:rgba(255,255,255,.07);color:#b4bce6;box-shadow:none}.over .stats b{color:#fff}
 /* /THEME-CSS */
 </style>
 </head>
@@ -200,14 +233,14 @@ html,body{height:100%;overflow:hidden}
   <div class="stat"><b id="best">0 m</b><span>BEST</span></div>
   <div class="stat"><b id="runCoins">0</b><span>COINS</span></div>
   <div class="hearts" id="hearts" aria-label="Lives"></div>
-  <div class="meters" id="meters"><div title="Car health"><span>🔧</span><i><b id="hpBar"></b></i></div><div title="Nitro"><span>🚀</span><i><b id="nitroBar" class="nitro"></b></i></div></div>
+  <div class="meters" id="meters"><div title="Car health"><span>Car</span><i><b id="hpBar"></b></i></div><div title="Nitro"><span>Nitro</span><i><b id="nitroBar" class="nitro"></b></i></div></div>
 </div>
-<button class="pedal nitro" id="nitro" aria-label="Nitro boost">🚀 NITRO</button>
-<button class="pedal brake" id="brake" aria-label="Brake and reverse">BRAKE</button>
-<button class="pedal gas" id="gas" aria-label="Accelerate">GAS</button>
-<button class="refuel" id="refuel" aria-label="Refuel: answer a maths question for a quarter of a tank">⛽ REFUEL<small>+¼ tank per right answer <kbd>R</kbd></small></button>
+<button class="pedal nitro" id="nitro" aria-label="Nitro boost">Nitro</button>
+<button class="pedal brake" id="brake" aria-label="Brake and reverse">Brake</button>
+<button class="pedal gas" id="gas" aria-label="Accelerate">Gas</button>
+<button class="refuel" id="refuel" aria-label="Refuel: answer a maths question for a quarter of a tank">Refuel<small>+¼ tank per right answer <kbd>R</kbd></small></button>
 <div class="tip off" id="tip"></div>
-<button class="endrun" id="endRun" type="button" hidden>🏁 End run &amp; bank my coins</button>
+<button class="endrun" id="endRun" type="button" hidden>End run and bank my coins</button>
 
 <div id="garage" role="dialog" aria-label="Garage"><div class="gbox" id="gbox">
   <div class="ghead"><h1>Outback Ute<span>No fuel cans out here. Your maths keeps the tank full!</span></h1><div class="bank"><i class="coin"></i><b id="bank">0</b></div></div>
@@ -219,22 +252,22 @@ html,body{height:100%;overflow:hidden}
       <div class="lbl">Stage <span style="font-weight:700">(drive 300 m to unlock the next)</span></div>
       <div class="chips" id="stageChips"></div>
       <div class="how">
-        <div><b>⛽</b><span>Press <kbd>R</kbd> or tap <b>REFUEL</b> any time. Each right answer adds <b>¼ tank</b>.</span></div>
-        <div><b>❤️</b><span>You have 3 hearts. A wrong answer loses one. <b>3 wrong</b> ends the run.</span></div>
-        <div><b>🛬</b><span>In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down. Land flat for a <b>Perfect landing</b>: coins and 🚀 nitro!</span></div>
-        <div><b>🔧</b><span>Crash landings damage your car. Run out of 🔧 and you break down. Flipped or broken? Answer one right to get going.</span></div>
+        <div><span>Press <kbd>R</kbd> or tap <b>REFUEL</b> any time. Each right answer adds <b>¼ tank</b>.</span></div>
+        <div><span>You have 3 hearts. A wrong answer loses one. <b>3 wrong</b> ends the run.</span></div>
+        <div><span>In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down. Land flat for a <b>Perfect landing</b>: coins and nitro!</span></div>
+        <div><span>Crash landings damage your car. When the car bar is empty you break down. Flipped or broken? Answer one right to get going.</span></div>
       </div>
     </div>
     <div>
-      <div class="tabs" role="tablist"><button class="tab" data-t="cars" role="tab">🚙 Cars</button><button class="tab" data-t="paint" role="tab">🎨 Paint</button><button class="tab" data-t="driver" role="tab">🦘 Driver</button><button class="tab" data-t="up" role="tab">🔧 Upgrades</button></div>
+      <div class="tabs" role="tablist"><button class="tab" data-t="cars" role="tab">Cars</button><button class="tab" data-t="paint" role="tab">Paint</button><button class="tab" data-t="driver" role="tab">Driver</button><button class="tab" data-t="up" role="tab">Upgrades</button></div>
       <div class="shop" id="shop"></div>
     </div>
   </div>
-  <div class="gfoot"><span class="note" id="gNote">Every 10 m you drive earns a coin. Grab gold coins on the road for more!</span><button class="btn gold big" id="drive">Drive! ▶</button></div>
+  <div class="gfoot"><span class="note" id="gNote">Every 10 m you drive earns a coin. Grab gold coins on the road for more!</span><button class="btn gold big" id="drive">Drive</button></div>
 </div></div>
 
 <div class="overlay" id="quiz" role="dialog" aria-label="Maths question"><div class="qbox" id="qbox">
-  <div class="qtop"><span class="qtag" id="qTag">⛽ Refuel</span><span class="hearts" id="qHearts"></span></div>
+  <div class="qtop"><span class="qtag" id="qTag">Refuel</span><span class="hearts" id="qHearts"></span></div>
   <p class="qwhy" id="qWhy"></p>
   <div class="tank" id="qTank"><span>E</span><span class="cells"><i></i><i></i><i></i><i></i></span><span>F</span></div>
   <div class="qq" id="qQ"></div>
@@ -246,7 +279,7 @@ html,body{height:100%;overflow:hidden}
 
 <div class="overlay over" id="over"><div class="card-box" style="max-width:480px"><h2 id="overT">Run over</h2><p id="overP"></p>
   <div class="stats" id="overStats"></div>
-  <div class="row"><button class="btn gold big" id="again">Drive again</button><button class="btn ghost big" id="toGarage">🔧 Garage</button></div></div></div>
+  <div class="row"><button class="btn gold big" id="again">Drive again</button><button class="btn ghost big" id="toGarage">Garage</button></div></div></div>
 <script>
 (() => {
 /* ===== Maths questions, Years 1 to 6 (Australian Curriculum style) ===== */
@@ -373,14 +406,14 @@ const CARS = [
 const PAINTS = [["Outback Blue", "#3d5afe", 0], ["Sunset Red", "#ff4f5a", 0], ["Gum Green", "#22b573", 0], ["Wattle Gold", "#ffc93c", 40], ["Galah Pink", "#ff6fae", 40], ["Night Purple", "#7c4dff", 40], ["Ochre Orange", "#e8772b", 40], ["Reef Teal", "#14b8c8", 40], ["Snow White", "#eef0f8", 60], ["Road Black", "#2b2f45", 60]];
 const DRIVERS = [["roo", "Kip the Roo", 0], ["koala", "Bree the Koala", 150], ["wombat", "Bruno the Wombat", 150], ["cockatoo", "Sunny the Cockatoo", 150]];
 const UPG = [
-  { id: "engine", name: "Engine", ic: "🔥", desc: "Faster and better at climbing hills." },
-  { id: "tyres", name: "Tyres", ic: "🛞", desc: "More grip on hills, sand and ice." },
-  { id: "susp", name: "Suspension", ic: "🔩", desc: "Softer, safer landings." },
-  { id: "tank", name: "Fuel saver", ic: "⛽", desc: "Each quarter tank lasts longer." },
-  { id: "air", name: "Air control", ic: "🪂", desc: "Tilt faster when you're in the air." },
-  { id: "cage", name: "Roll cage", ic: "🛡️", desc: "Rough landings do less damage." },
-  { id: "nitro", name: "Nitro", ic: "🚀", desc: "Stronger boosts that last longer." },
-  { id: "magnet", name: "Coin magnet", ic: "🧲", desc: "Grab coins from further away." }
+  { id: "engine", name: "Engine", ic: "", desc: "Faster and better at climbing hills." },
+  { id: "tyres", name: "Tyres", ic: "", desc: "More grip on hills, sand and ice." },
+  { id: "susp", name: "Suspension", ic: "", desc: "Softer, safer landings." },
+  { id: "tank", name: "Fuel saver", ic: "", desc: "Each quarter tank lasts longer." },
+  { id: "air", name: "Air control", ic: "", desc: "Tilt faster when you're in the air." },
+  { id: "cage", name: "Roll cage", ic: "", desc: "Rough landings do less damage." },
+  { id: "nitro", name: "Nitro", ic: "", desc: "Stronger boosts that last longer." },
+  { id: "magnet", name: "Coin magnet", ic: "", desc: "Grab coins from further away." }
 ];
 const UPG_COST = [50, 100, 180, 280, 400];
 const SAVE_KEY = "ftg.ute.v2";
@@ -500,7 +533,7 @@ function startRun() {
   $("best").textContent = stageBest(stage) + " m";
   ["over", "quiz"].forEach((id) => $(id).classList.remove("on")); $("garage").classList.remove("on");
   mode = "drive"; hud(); $("refuel").classList.add("on");
-  showTip(save.seenTip < 3 ? "No fuel cans out here! Press <b>R</b> or tap <b>⛽ REFUEL</b> any time and answer a maths question. Every right answer adds <b>¼ tank</b>." : "Press <b>R</b> or tap <b>⛽ REFUEL</b> for a maths question. Right answer = <b>¼ tank</b>.", 7000);
+  showTip(save.seenTip < 3 ? "No fuel cans out here! Press <b>R</b> or tap <b>REFUEL</b> any time and answer a maths question. Every right answer adds <b>¼ tank</b>." : "Press <b>R</b> or tap <b>REFUEL</b> for a maths question. Right answer = <b>¼ tank</b>.", 7000);
   save.seenTip++; persist();
   kit.track("run_start", { label: `Y${save.year} ${ST.name} ${save.car}` });
 }
@@ -510,8 +543,7 @@ const runCoins = () => coins + Math.floor(dist / 10);
 function hud() {
   if (engine) meters();
   $("dist").textContent = dist + " m"; $("runCoins").textContent = runCoins();
-  const hearts = (n) => [0, 1, 2].map((i) => `<span class="${i < n ? "" : "lost"}">❤️</span>`).join("");
-  $("hearts").innerHTML = hearts(lives); $("qHearts").innerHTML = hearts(lives);
+  $("hearts").innerHTML = $("qHearts").innerHTML = FTGKit.hearts(lives, 3);
   $("refuel").classList.toggle("low", fuel < FUEL_MAX * 0.5);
 }
 
@@ -522,6 +554,7 @@ function endRun(why) {
   $("refuel").classList.remove("on"); $("quiz").classList.remove("on"); $("endRun").hidden = true;
   const earned = runCoins(), prevBest = stageBest(stage), nb = dist > prevBest, unlockedNow = prevBest < 300 && dist >= 300 && stage + 1 < STAGES.length;
   save.coins += earned; if (nb) save.bests[stage] = dist; persist();
+  if (nb && dist > 50) setTimeout(() => FTGKit.confetti(), 750);
   kit.track("run_end", { label: `Y${save.year} ${why}`, value: dist });
   setTimeout(() => {
     $("overT").textContent = unlockedNow ? `${STAGES[stage + 1].name} unlocked!` : nb ? "New record!" : { lives: "Out of hearts!", rescue: "Stuck for good!", quit: "Run over" }[why] || "Run over";
@@ -536,7 +569,7 @@ let qState = null;
 const tankCells = (from, to) => { $("qTank").querySelectorAll(".cells i").forEach((c, i) => { const f = Math.max(0, Math.min(1, (from - i * QUARTER) / QUARTER)), t = Math.max(0, Math.min(1, (to - i * QUARTER) / QUARTER)); c.style.setProperty("--f", (Math.max(f, t) * 100) + "%"); c.classList.toggle("add", t > f); }); };
 function openQuiz(kind) {
   if (!alive || mode === "quiz") return;
-  if (kind === "fuel" && fuel >= FUEL_MAX - 0.5) { showTip("Your tank is already full! ⛽", 1800); return; }
+  if (kind === "fuel" && fuel >= FUEL_MAX - 0.5) { showTip("Your tank is already full! ", 1800); return; }
   mode = "quiz"; setKey("gas", false); setKey("brake", false); setKey("nitro", false);
   qState = { kind, done: false };
   $("tip").classList.add("off");
@@ -546,7 +579,7 @@ function openQuiz(kind) {
 function nextQuestion() {
   const k = qState.kind, q = makeQuestion(save.year || 3); qState.q = q; qState.done = false;
   const tag = $("qTag"); tag.className = "qtag" + (k === "fuel" || k === "empty" ? "" : " rescue");
-  tag.textContent = { fuel: "⛽ Refuel", empty: "⛽ Out of fuel!", flip: "🔄 You flipped!", stuck: "🪨 You're stuck!", gorge: "🕳️ Into the gorge!", broken: "🔧 Broken down!" }[k];
+  tag.textContent = { fuel: "Refuel", empty: "Out of fuel!", flip: "You flipped!", stuck: "You're stuck!", gorge: "Into the gorge!", broken: "Broken down!" }[k];
   $("qWhy").innerHTML = k === "fuel" || k === "empty" ? `Get it right to add <b>¼ tank</b>. Get it wrong and you lose a heart.` : `Answer right to ${k === "broken" ? "fix your car" : "get back on your wheels"}. <b>A wrong answer ends your run!</b>`;
   $("qTank").hidden = !(k === "fuel" || k === "empty");
   tankCells(fuel, fuel);
@@ -570,13 +603,13 @@ function answer(c, btn) {
     if (k === "fuel" || k === "empty") {
       const from = fuel; fuel = Math.min(FUEL_MAX, fuel + QUARTER); tankCells(from, fuel);
       const fixed = health < 100; health = Math.min(100, health + 15);
-      fb.className = "qfb good"; fb.textContent = (fuel >= FUEL_MAX ? "Correct! Your tank is full. ⛽" : `Correct! +¼ tank. You now have ${tankWords(fuel)}.`) + (fixed ? " 🔧 A little repair too!" : "");
+      fb.className = "qfb good"; fb.textContent = (fuel >= FUEL_MAX ? "Correct! Your tank is full. " : `Correct! +¼ tank. You now have ${tankWords(fuel)}.`) + (fixed ? " A little repair too!" : "");
       let first;
       if (fuel < FUEL_MAX) first = addBtn("Another question (+¼ tank)", "ghost big", nextQuestion);
-      const go = addBtn("Keep driving ▶", "gold big", closeQuiz); (fuel >= FUEL_MAX ? go : first || go).focus();
+      const go = addBtn("Keep driving", "gold big", closeQuiz); (fuel >= FUEL_MAX ? go : first || go).focus();
     } else {
-      fb.className = "qfb good"; fb.textContent = "Correct! Back on your wheels. 🎉";
-      addBtn("Keep driving ▶", "gold big", () => { rescueCar(); closeQuiz(); }).focus();
+      fb.className = "qfb good"; fb.textContent = "Correct! Back on your wheels. ";
+      addBtn("Keep driving", "gold big", () => { rescueCar(); closeQuiz(); }).focus();
     }
   } else {
     qWrong++; lives--; beep(200, 0.2);
@@ -584,7 +617,7 @@ function answer(c, btn) {
     hud();
     if (k !== "fuel" && k !== "empty") { addBtn("See my score", "gold big", () => endRun("rescue")).focus(); return; }
     if (lives <= 0) { addBtn("See my score", "gold big", () => endRun("lives")).focus(); return; }
-    const t = addBtn("Try another question", "gold big", nextQuestion); addBtn("Keep driving ▶", "ghost big", closeQuiz); t.focus();
+    const t = addBtn("Try another question", "gold big", nextQuestion); addBtn("Keep driving", "ghost big", closeQuiz); t.focus();
   }
   hud(); fitBoxes();
 }
@@ -602,10 +635,21 @@ $("refuel").onclick = () => openQuiz(fuel <= 0 ? "empty" : "fuel");
 
 /* ---------- sound ---------- */
 let AC = null;
-function beep(f, d, delay = 0) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+function beep(f, d, delay = 0) { if (SND.muted) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
 
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0;
+/* how each stage looks: backdrop, sky, what grows there, and the colour of its dust. Plants are [number on the sheet, size]. */
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches, SND = FTGSfx("ftg.ute.mute");
+const LOOKS = [
+  { back: "centre", ground: "outback", shared: true, sky: ["#4f9ad8", "#a9d3e8", "#ffdcae"], sun: "255,214,140", haze: "255,196,140", low: "#b85a30", dust: "214,120,72", cloud: 0.7, plants: [[0, 74], [0, 60], [0, 84], [1, 210], [7, 110], [11, 84], [1, 250], null] },
+  { back: "beach", ground: "beach", shared: true, sky: ["#1f9ae0", "#7ccdf0", "#e8f8ff"], sun: "255,244,200", haze: "210,240,255", low: "#e8cf98", dust: "240,214,150", cloud: 0.95, plants: [[3, 76], [3, 90], [3, 66], [2, 240], [2, 280], null, null] },
+  { back: "snow", ground: "snow", sky: ["#5f8fd8", "#b4d0f4", "#f2f8ff"], sun: "255,250,235", haze: "225,238,255", low: "#e6eefb", dust: "236,244,255", cloud: 0.95, plants: [[4, 170], [4, 220], [4, 250], [5, 86], null, null] },
+  { back: "gorge", ground: "gorge", sky: ["#4fae8a", "#a6dcae", "#f0f8d0"], sun: "255,255,210", haze: "190,235,180", low: "#3a6a34", dust: "150,116,78", cloud: 0.6, plants: [[6, 96], [6, 124], [6, 84], [2, 230], [6, 110], [7, 96]] },
+  { back: "moon", ground: "moon", space: true, sky: ["#04051a", "#12184a", "#3a4088"], sun: "160,200,255", haze: "70,80,160", low: "#8a90ac", dust: "200,206,228", cloud: 0, plants: [[8, 110], [8, 74], null, null, null] },
+  { back: "stunt", ground: "stunt", sky: ["#4a2a8a", "#d8688f", "#ffc98a"], sun: "255,214,150", haze: "255,170,150", low: "#b86a34", dust: "224,150,96", cloud: 0.8, plants: [[9, 150], [10, 84], [9, 170], [10, 96], null] }
+];
+const ART = FTGKit.art("art/outback-ute/", [...LOOKS.map((l) => l.back), "ground-snow", "ground-gorge", "ground-moon", "ground-stunt", "wheels", "drivers", "coin", "sign", "plants", ...CARS.map((c) => "car-" + c.id)]), DIRT = FTGKit.art("art/cockatoo-catapult/", ["ground-outback", "ground-beach"]), SKY = FTGKit.art("art/galah-glide/", ["cloud1", "cloud2"]);
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (mode === "drive" && engine) {
@@ -650,7 +694,7 @@ function tick(dt) {
     wasAir = true; airT += dt; airRot += car.angle - lastAng; lastVy = car.velocity.y;
     if (airT > 0.35 && save.seenAir < 4 && !tick.airTip) { tick.airTip = true; save.seenAir++; persist(); showTip("In the air: <b>→ GAS</b> tips the nose up, <b>← BRAKE</b> tips it down. Match the <b>green line</b> to land flat!", 5000); }
   } else if (wasAir) {
-    wasAir = false;
+    wasAir = false; if (airT > 0.2) for (const w of wheels) burst(w.position.x, w.position.y + c.wr - 4, 5 + Math.min(9, lastVy), LOOKS[stage].dust, 3);
     if (airT > 0.45 && land()) { airT = 0; airRot = 0; lastAng = car.angle; openQuiz("broken"); return; }
     airT = 0; airRot = 0;
   }
@@ -673,10 +717,10 @@ function tick(dt) {
   // stuck: foot on the gas, fuel in the tank, but going nowhere
   stuckT = keys.gas && fuel > 0 && speed < 0.25 ? stuckT + dt : 0;
   if (stuckT > 4) { openQuiz("stuck"); return; }
-  if (fuel > 0 && fuel < QUARTER && performance.now() - lowTipAt > 12000) { lowTipAt = performance.now(); showTip("⛽ Fuel is low! Press <b>R</b> or tap <b>REFUEL</b> and answer a maths question.", 3500); }
+  if (fuel > 0 && fuel < QUARTER && performance.now() - lowTipAt > 12000) { lowTipAt = performance.now(); showTip("Fuel is low! Press <b>R</b> or tap <b>REFUEL</b> and answer a maths question.", 3500); }
   for (const it of items) {
     if (it.got || it.x < car.position.x - 120) continue; if (it.x > car.position.x + 120) break;
-    if (Math.hypot(it.x - car.position.x, itemY(it) - car.position.y) < s.magnet) { it.got = true; coins++; hud(); }
+    if (Math.hypot(it.x - car.position.x, itemY(it) - car.position.y) < s.magnet) { it.got = true; coins++; hud(); beep(1180, 0.05); beep(1760, 0.09, 0.045); burst(it.x, itemY(it), 7, "#ffe27a", 3.4, true); }
   }
 }
 /* judge a landing by how far the car is tilted from the slope it lands on. Returns true if the car broke down. */
@@ -706,7 +750,7 @@ function land() {
     const crash = deg >= 55, dmg = Math.round((crash ? 65 : 15 + (deg - 26) * 1.4) * hit / s.tough);
     health -= dmg; shakeT = crash ? 0.6 : 0.35;
     Body.setVelocity(car, { x: car.velocity.x * (crash ? 0.4 : 0.65), y: car.velocity.y });
-    say(`${crash ? "Crash landing!" : "Rough landing!"} −${dmg} 🔧`, "#ff5a5f");
+    say(`${crash ? "Crash landing!" : "Rough landing!"} −${dmg}`, "#ff5a5f");
     beep(crash ? 120 : 200, crash ? 0.35 : 0.2);
     $("meters").classList.remove("hit"); void $("meters").offsetWidth; $("meters").classList.add("hit");
   }
@@ -720,187 +764,115 @@ function meters() {
   nb.style.width = n + "%"; nb.classList.toggle("full", n >= 100); $("nitro").classList.toggle("empty", n <= 0);
 }
 
-/* ---------- drawing ---------- */
+/* ---------- drawing: backdrops, ground, plants, cars and drivers all come from the art studio ---------- */
 function draw(dt) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, ST.sky[0]); g.addColorStop(0.5, ST.sky[1]); g.addColorStop(1, ST.sky[2]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  if (ST.plant === "crater") { ctx.fillStyle = "#fff"; for (let i = 0; i < 70; i++) { ctx.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(i * 3.1)); ctx.fillRect((i * 137) % W, (i * 71) % (H * 0.6), 2, 2); } ctx.globalAlpha = 1; ctx.fillStyle = "#3d7bd9"; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 40, 0, 7); ctx.fill(); ctx.fillStyle = "#5fd068"; ctx.beginPath(); ctx.ellipse(W * 0.8 - 10, H * 0.2 - 8, 16, 11, 0.5, 0, 7); ctx.fill(); }
-  else { ctx.fillStyle = ST.sun; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 46, 0, 7); ctx.fill(); }
+  const L = LOOKS[stage], g = ctx.createLinearGradient(0, 0, 0, H * 0.8); L.sky.forEach((c, i) => g.addColorStop(i / 2, c)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const now = performance.now() / 1000, sx = W * 0.76, sy = H * 0.2;
+  if (L.space) {
+    ctx.fillStyle = "#fff"; for (let i = 0; i < 90; i++) { ctx.globalAlpha = 0.25 + 0.7 * Math.abs(Math.sin(i * 3.1 + (CALM ? 0 : now * 0.7))); const r = i % 9 ? 1 : 1.9; ctx.beginPath(); ctx.arc((i * 137.3) % W, (i * 71.7) % (H * 0.62), r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    halo(sx, sy, 130, "90,150,255", 0.5); const e = ctx.createRadialGradient(sx - 18, sy - 20, 6, sx, sy, 54); e.addColorStop(0, "#bfe8ff"); e.addColorStop(0.45, "#3f8fe8"); e.addColorStop(0.8, "#17409a"); e.addColorStop(1, "#071238"); ctx.fillStyle = e; ctx.beginPath(); ctx.arc(sx, sy, 50, 0, 7); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(110,200,120,.75)"; for (const [x, y, a, b, r] of [[-14, -14, 20, 11, 0.5], [16, 6, 13, 17, 0.3], [-20, 20, 12, 7, -0.4]]) { ctx.beginPath(); ctx.ellipse(sx + x, sy + y, a, b, r, 0, 7); ctx.fill(); } ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 5; ctx.lineCap = "round"; for (const y of [-24, 2, 24]) { ctx.beginPath(); ctx.ellipse(sx, sy + y, 40, 6, -0.2, 0.4, 2.2); ctx.stroke(); } ctx.restore();
+  } else {
+    halo(sx, sy, Math.max(W, H) * 0.42, L.sun, 0.55); halo(sx, sy, 92, "255,255,245", 1); ctx.fillStyle = "#fffdf0"; ctx.beginPath(); ctx.arc(sx, sy, 40, 0, 7); ctx.fill();
+    ctx.globalAlpha = L.cloud; for (let i = 0; i < 5; i++) { const im = i % 2 ? SKY.cloud1 : SKY.cloud2, w = 210 + i * 46, span = W + 700, x = (((i * 431 - camX * (0.03 + i * 0.008) - now * (CALM ? 0 : 3 + i)) % span) + span) % span - 380; if (im.width > 9) ctx.drawImage(im, x, H * (0.05 + (i * 0.37 % 1) * 0.24), w, w * im.height / im.width); } ctx.globalAlpha = 1;
+  }
+  const bk = ART[L.back]; if (bk.width > 9) { const h = Math.max(300, H * 0.6), w = h * bk.width / bk.height, y = Math.round(H * 0.86 - h + Math.max(-60, Math.min(60, -camY * 0.05))); ctx.fillStyle = L.low; ctx.fillRect(0, y + h - 2, W, H); for (let x = -((camX * 0.18 % w) + w) % w; x < W; x += w) ctx.drawImage(bk, x, y, w + 0.6, h); const z = ctx.createLinearGradient(0, y + h * 0.3, 0, y + h); z.addColorStop(0, `rgba(${L.haze},0)`); z.addColorStop(1, `rgba(${L.haze},.42)`); ctx.fillStyle = z; ctx.fillRect(0, y + h * 0.3, W, H); }
   if (!engine) return;
   const tx = car.position.x + car.velocity.x * 18 + 120, ty = car.position.y - 40;
   camX += (tx - camX) * Math.min(1, dt * 4); camY += (ty - camY) * Math.min(1, dt * 3);
-  ctx.fillStyle = ST.far; ctx.beginPath(); ctx.moveTo(0, H);
-  for (let sx = 0; sx <= W + 40; sx += 40) { const wx = sx + camX * 0.2; ctx.lineTo(sx, H * 0.62 + Math.sin(wx * 0.004) * 30 + (Math.sin(wx * 0.0011) > 0.6 ? -60 : 0)); }
-  ctx.lineTo(W, H); ctx.fill();
   ctx.save(); ctx.translate(W * 0.4, H * 0.58); ctx.scale(Z, Z); ctx.translate(-camX, -camY);
-  if (shakeT > 0) ctx.translate((Math.random() - 0.5) * shakeT * 30, (Math.random() - 0.5) * shakeT * 30);
-  const x0 = camX - W * 0.4 / Z - 80, x1 = camX + W * 0.6 / Z + 80;
-  const bottom = camY + H / Z + 50, xs = [];
-  for (let x = Math.floor(x0 / 20) * 20; x <= x1; x += 20) xs.push(x);
-  const runs = []; let cur = [];
-  for (const x of xs) { if (inGap(x)) { if (cur.length) runs.push(cur); cur = []; const gg = inGap(x); if (!runs.some((r) => r.gap === gg)) runs.push({ gap: gg }); continue; } cur.push(x); }
-  if (cur.length) runs.push(cur);
-  for (const run of runs) {
-    if (run.gap) { const gg = run.gap; ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(gg.x, baseY(gg.x), gg.w, bottom - baseY(gg.x)); continue; }
-    if (run.length < 2) continue;
-    ctx.fillStyle = ST.dirt; ctx.beginPath(); ctx.moveTo(run[0], bottom);
-    for (const x of run) ctx.lineTo(x, groundY(x)); ctx.lineTo(run[run.length - 1], bottom); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 5; ctx.beginPath(); run.forEach((x, i) => (i ? ctx.lineTo(x, groundY(x)) : ctx.moveTo(x, groundY(x)))); ctx.stroke();
-    if (ST.plant === "pine") { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 10; ctx.beginPath(); run.forEach((x, i) => (i ? ctx.lineTo(x, groundY(x) + 6) : ctx.moveTo(x, groundY(x) + 6))); ctx.stroke(); }
-  }
-  ctx.fillStyle = ST.spot; for (let x = Math.floor(x0 / 90) * 90; x <= x1; x += 90) { if (inGap(x + 30)) continue; ctx.beginPath(); ctx.ellipse(x + 30, groundY(x + 30) + 40 + (x % 7) * 6, ST.plant === "crater" ? 22 : 14, ST.plant === "crater" ? 8 : 6, 0, 0, 7); ctx.fill(); }
-  for (let x = Math.floor(x0 / 170) * 170; x <= x1; x += 170) {
-    const px = x + 60; if (inGap(px) || inGap(px + 10)) continue; const gy = groundY(px);
-    if (ST.plant === "spinifex" || ST.plant === "dunegrass") { ctx.fillStyle = ST.plant === "spinifex" ? "#b5b44a" : "#8fbf5a"; ctx.beginPath(); for (let k = -3; k <= 3; k++) { ctx.moveTo(px, gy); ctx.lineTo(px + k * 9, gy - (ST.plant === "spinifex" ? 26 : 36) + Math.abs(k) * 5); ctx.lineTo(px + 4, gy); } ctx.fill(); }
-    if (ST.plant === "pine" && (x / 170) % 2 === 0) { ctx.fillStyle = "#2f6b5a"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(px - 26 + k * 5, gy - 10 - k * 22); ctx.lineTo(px, gy - 50 - k * 22); ctx.lineTo(px + 26 - k * 5, gy - 10 - k * 22); ctx.fill(); } ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(px - 8, gy - 82); ctx.lineTo(px, gy - 96); ctx.lineTo(px + 8, gy - 82); ctx.fill(); }
-    if (ST.plant === "flags") { const fl = ((x / 170) | 0) % 3; if (fl === 0) { ctx.fillStyle = "#1d2147"; ctx.fillRect(px - 2, gy - 70, 4, 70); ctx.fillStyle = ["#ffc93c", "#ff6fae", "#14b8c8"][((x / 510) | 0) % 3]; ctx.beginPath(); ctx.moveTo(px + 2, gy - 70); ctx.lineTo(px + 34, gy - 60); ctx.lineTo(px + 2, gy - 50); ctx.fill(); } else if (fl === 1) { ctx.fillStyle = "#2b2f45"; ctx.strokeStyle = "#555a78"; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(px, gy - 8 - k * 14, 20, 8, 0, 0, 7); ctx.fill(); ctx.stroke(); } } }
-    if (ST.plant === "fern") { ctx.strokeStyle = "#2f9e44"; ctx.lineWidth = 5; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + k * 14, gy - 40, px + k * 26, gy - 30 + Math.abs(k) * 4); ctx.stroke(); } }
-  }
+  if (shakeT > 0 && !CALM) ctx.translate((Math.random() - 0.5) * shakeT * 30, (Math.random() - 0.5) * shakeT * 30);
+  const x0 = camX - W * 0.4 / Z - 80, x1 = camX + W * 0.6 / Z + 80, bottom = camY + H / Z + 50;
+  // plants stand behind the road edge, so the ground is drawn over their feet
+  for (let i = Math.floor((x0 - 120) / 118); i * 118 <= x1 + 120; i++) { const r = hash(i), px = i * 118 + r * 70, q = L.plants[Math.floor(hash(i * 3 + 1) * L.plants.length)]; if (!q || px < 260 && q[1] > 120 || inGap(px - 16) || inGap(px + 16)) continue; const z = q[1] * (0.8 + hash(i * 7) * 0.45); plant(q[0], px, groundY(px) + 5, z, hash(i * 5) > 0.5); }
   for (let m = Math.ceil((x0 - 150) / PX_PER_M / 100) * 100; m * PX_PER_M + 150 <= x1; m += 100) {
-    if (m <= 0) continue; const sx = m * PX_PER_M + 150, sy = groundY(sx);
-    ctx.fillStyle = "#8a5a34"; ctx.fillRect(sx - 4, sy - 70, 8, 70);
-    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(sx - 42, sy - 104, 84, 38, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#1d2147"; ctx.font = "700 22px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", sx, sy - 77);
+    if (m <= 0) continue; const bx = m * PX_PER_M + 150, by = groundY(bx); ctx.drawImage(ART.sign, bx - 50, by - 114, 100, 120);
+    ctx.font = "700 24px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,240,210,.6)"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", bx, by - 84); ctx.fillStyle = "#4a2408"; ctx.fillText(m >= 1000 ? (m / 1000) + " km" : m + " m", bx, by - 85);
   }
-  // ramps get yellow and black stripes so you can see them coming
+  const runs = []; let cur = [];
+  for (let x = Math.floor(x0 / 20) * 20; x <= x1; x += 20) { const gg = inGap(x); if (gg) { if (cur.length) runs.push(cur); cur = []; if (!runs.some((r) => r.gap === gg)) runs.push({ gap: gg }); continue; } cur.push(x); }
+  if (cur.length) runs.push(cur);
+  const [strip, fill] = soil(L);
+  for (const run of runs) if (run.gap) { const gg = run.gap, y = baseY(gg.x) - 6, d = ctx.createLinearGradient(0, y, 0, y + 420); d.addColorStop(0, "rgba(10,6,20,.15)"); d.addColorStop(0.4, "rgba(10,6,20,.72)"); d.addColorStop(1, "rgba(6,4,14,.96)"); ctx.fillStyle = d; ctx.fillRect(gg.x - 24, y, gg.w + 48, bottom - y); }
+  for (const run of runs) {
+    if (run.gap || run.length < 2) continue; const a = run[0], b = run[run.length - 1];
+    const body = (o, style) => { ctx.fillStyle = style; ctx.beginPath(); ctx.moveTo(a, bottom); for (const x of run) ctx.lineTo(x, groundY(x) + o + (o > 60 ? Math.sin(x * 0.011 + o) * 12 : 0)); ctx.lineTo(b, bottom); ctx.closePath(); ctx.fill(); };
+    body(16, fill); body(120, "rgba(20,8,20,.13)"); body(210, "rgba(20,8,20,.16)"); body(320, "rgba(20,8,20,.2)");
+    if (strip) for (let i = 0; i < run.length - 1; i++) { const x = run[i], y = groundY(x), k = (groundY(x + 20) - y) / 20; ctx.save(); ctx.transform(1, k, 0, 1, x, y); ctx.drawImage(strip, ((x % 960) + 960) % 960 * strip.width / 960, 0, 20 * strip.width / 960, strip.height, 0, -19.5, 20.7, 96); ctx.restore(); }
+    for (const [e, s] of [[a, 1], [b, -1]]) if (inGap(e - 21 * s)) { const q = ctx.createLinearGradient(e, 0, e + s * 34, 0); q.addColorStop(0, "rgba(10,4,14,.55)"); q.addColorStop(1, "rgba(10,4,14,0)"); ctx.fillStyle = q; ctx.fillRect(Math.min(e, e + s * 34), groundY(e) + 4, 34, bottom - groundY(e)); }
+  }
+  // ramps: timber frames with a yellow and black deck so you can see them coming
   for (const rp of ramps) {
-    if (rp.x < x0) continue; if (rp.x - 180 > x1) break;
-    ctx.lineWidth = 9; for (let k = 0; k < 6; k++) { const a = rp.x - 180 + k * 30, b = a + 30; ctx.strokeStyle = k % 2 ? "#1d2147" : "#ffc93c"; ctx.beginPath(); ctx.moveTo(a, groundY(a) + 5); ctx.lineTo(b, groundY(Math.min(rp.x, b)) + 5); ctx.stroke(); }
-    ctx.fillStyle = "#8a5a34"; ctx.fillRect(rp.x - 6, groundY(rp.x) + 4, 8, baseY(rp.x) - groundY(rp.x));
+    if (rp.x < x0) continue; if (rp.x - 180 > x1) break; const top = [], P = (x) => groundY(Math.min(rp.x, x)) + 3; for (let k = 0; k <= 12; k++) top.push([rp.x - 180 + k * 15, P(rp.x - 180 + k * 15)]);
+    const w = ctx.createLinearGradient(rp.x - 180, 0, rp.x, 0); w.addColorStop(0, "#8a5528"); w.addColorStop(1, "#c98a4a"); ctx.fillStyle = w; ctx.beginPath(); ctx.moveTo(...top[0]); top.forEach((q) => ctx.lineTo(...q)); ctx.lineTo(rp.x, baseY(rp.x) + 8); ctx.lineTo(rp.x - 180, baseY(rp.x - 180) + 8); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.clip(); for (let k = 0; k < 6; k++) { const x = rp.x - 20 - k * 32; ctx.strokeStyle = "rgba(60,28,8,.55)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, P(x)); ctx.lineTo(x, baseY(x) + 10); ctx.moveTo(x, P(x)); ctx.lineTo(x - 32, baseY(x) + 10); ctx.stroke(); } ctx.restore();
+    ctx.lineCap = "butt"; for (let k = 0; k < 9; k++) { const p0 = rp.x - 180 + k * 20, p1 = p0 + 20.5; ctx.strokeStyle = "rgba(20,10,10,.5)"; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(p0, P(p0) + 3); ctx.lineTo(p1, P(p1) + 3); ctx.stroke(); ctx.strokeStyle = k % 2 ? "#262a40" : "#ffc93c"; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(p0, P(p0)); ctx.lineTo(p1, P(p1)); ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p0, P(p0) - 3.5); ctx.lineTo(p1, P(p1) - 3.5); ctx.stroke(); }
   }
-  for (const it of items) {
-    if (it.x < x0) continue; if (it.x > x1) break; if (it.got) continue;
-    ctx.fillStyle = it.dy ? "#ffe066" : "#ffc93c"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(it.x, itemY(it), 11 * Math.abs(Math.sin(performance.now() / 300 + it.x)), 11, 0, 0, 7); ctx.fill(); ctx.stroke();
-  }
+  for (const it of items) { if (it.x < x0) continue; if (it.x > x1) break; if (it.got) continue; const y = itemY(it) + (CALM ? 0 : Math.sin(now * 3 + it.x) * 2.5), k = CALM ? 1 : 0.22 + 0.78 * Math.abs(Math.cos(now * 2.6 + it.x * 0.01)), z = it.dy ? 38 : 33; halo(it.x, y, z, "255,214,90", 0.32); ctx.save(); ctx.translate(it.x, y); ctx.scale(k, 1); ctx.drawImage(ART.coin, -z / 2, -z / 2, z, z); ctx.restore(); }
   // landing guide: while flying, a line shows the slope you'll land on. Green = lined up.
   if (wasAir && airT > 0.15 && mode === "drive") {
     const lx = car.position.x + car.velocity.x * 12, gy = (xx) => (inGap(xx) ? baseY(xx) : groundY(xx)), ly = gy(lx);
-    const slope = Math.atan2(gy(lx + 30) - gy(lx - 30), 60); let rel = car.angle - slope; rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) * 180 / Math.PI;
-    ctx.save(); ctx.translate(lx, ly - 8); ctx.rotate(slope); ctx.globalAlpha = 0.85;
-    ctx.strokeStyle = rel < 12 ? "#22b573" : rel < 26 ? "#ffc93c" : "#ff5a5f"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.setLineDash([16, 10]);
-    ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(70, 0); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "butt"; ctx.restore();
-    ctx.save(); ctx.translate(car.position.x, car.position.y); ctx.rotate(car.angle); ctx.globalAlpha = 0.5; ctx.strokeStyle = ctx.fillStyle = rel < 12 ? "#22b573" : rel < 26 ? "#ffc93c" : "#ff5a5f"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-80, 34); ctx.lineTo(80, 34); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+    const slope = Math.atan2(gy(lx + 30) - gy(lx - 30), 60); let rel = car.angle - slope; rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) * 180 / Math.PI; const col = rel < 12 ? "#5fe88a" : rel < 26 ? "#ffd23c" : "#ff6a6f";
+    ctx.save(); ctx.lineCap = "round"; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.strokeStyle = col; ctx.save(); ctx.translate(lx, ly - 10); ctx.rotate(slope); ctx.lineWidth = 7; ctx.setLineDash([14, 13]); ctx.beginPath(); ctx.moveTo(-72, 0); ctx.lineTo(72, 0); ctx.stroke(); ctx.restore();
+    ctx.setLineDash([]); ctx.translate(car.position.x, car.position.y); ctx.rotate(car.angle); ctx.globalAlpha = 0.65; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-80, cfgNow.c.h / 2 + 21 + cfgNow.c.wr * 0.7); ctx.lineTo(80, cfgNow.c.h / 2 + 21 + cfgNow.c.wr * 0.7); ctx.stroke(); ctx.restore();
   }
-  const wp = wheels.map((w) => ({ x: w.position.x, y: w.position.y, a: w.angle }));
-  drawCar(ctx, carCfg(), save.paint, save.driver, car.position.x, car.position.y, car.angle, wp, boosting);
-  for (const f of fx) { f.t += dt * 0.7; ctx.globalAlpha = Math.max(0, 1 - f.t); ctx.font = "700 28px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 7; ctx.strokeStyle = "#1d2147"; ctx.strokeText(f.text, f.x, f.y - f.t * 40); ctx.fillStyle = f.color || "#fff"; ctx.fillText(f.text, f.x, f.y - f.t * 40); }
-  ctx.globalAlpha = 1; fx = fx.filter((f) => f.t < 1);
+  if (!inGap(car.position.x)) { const gx = car.position.x, gy = groundY(gx), up = Math.max(0, gy - car.position.y - 40), k = Math.max(0.35, 1 - up / 420); ctx.save(); ctx.translate(gx, gy + 3); ctx.rotate(Math.atan2(groundY(gx + 30) - groundY(gx - 30), 60)); ctx.fillStyle = `rgba(16,6,18,${0.34 * k})`; ctx.beginPath(); ctx.ellipse(0, 0, cfgNow.c.w * 0.62 * k, 8 * k, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  if (mode === "drive" && !CALM) for (const w of wheels) if (!inGap(w.position.x) && w.position.y > groundY(w.position.x) - cfgNow.c.wr - 5 && Math.abs(w.angularVelocity) > 0.09 && Math.random() < 0.5) burst(w.position.x - 8, w.position.y + cfgNow.c.wr - 3, 1, L.dust, 1.6);
+  for (const b of bits) { b.t += dt / b.d; b.x += b.vx * dt * 60; b.y += b.vy * dt * 60; b.vy += (b.s ? 0.16 : -0.015) * ST.grav * dt * 60; const k = 1 - b.t; if (k <= 0) continue; if (b.s) { ctx.fillStyle = b.c; ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(b.x, b.y, 1 + b.r * k * 0.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } else halo(b.x, b.y, b.r * (0.6 + b.t * 1.7), b.c, 0.5 * k); }
+  bits = bits.filter((b) => b.t < 1);
+  drawCar(ctx, carCfg(), save.paint, save.driver, car.position.x, car.position.y, car.angle, wheels.map((w) => ({ x: w.position.x, y: w.position.y, a: w.angle })), boosting);
+  if (boosting && !CALM) burst(car.position.x - Math.cos(car.angle) * 90, car.position.y - Math.sin(car.angle) * 90, 1, "255,190,110", 1.4);
+  for (const f of fx) { f.t += dt * 0.7; const pop = Math.min(1, f.t * 9), y = f.y - f.t * 46; ctx.save(); ctx.translate(f.x, y); ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop); ctx.globalAlpha = Math.max(0, Math.min(1, (1 - f.t) * 2.4)); ctx.font = "700 32px Fredoka, sans-serif"; ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "rgba(16,14,44,.92)"; ctx.strokeText(f.text, 0, 0); ctx.fillStyle = f.color || "#fff"; ctx.fillText(f.text, 0, 0); ctx.restore(); }
+  fx = fx.filter((f) => f.t < 1);
   ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.5, W / 2, H * 0.5, Math.max(W, H) * 0.78); v.addColorStop(0, "rgba(10,6,30,0)"); v.addColorStop(1, "rgba(10,6,30,.42)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   if (mode === "drive" || mode === "quiz") drawDash();
 }
-/* one function draws every car, in the game and in the garage */
-function drawDriver(g, who) {
-  const fur = { roo: "#c98a52", koala: "#9aa3ad", wombat: "#8a6a4a", cockatoo: "#f6f6f6" }[who] || "#c98a52";
-  g.fillStyle = fur; g.strokeStyle = "#1d2147"; g.lineWidth = 4;
-  if (who === "roo") for (const ex of [-1, 7]) { g.beginPath(); g.ellipse(ex, -56, 5, 11, ex < 0 ? -0.3 : 0.3, 0, 7); g.fill(); g.stroke(); }
-  if (who === "koala") for (const ex of [-6, 16]) { g.beginPath(); g.arc(ex, -48, 9, 0, 7); g.fill(); g.stroke(); }
-  if (who === "wombat") for (const ex of [0, 12]) { g.beginPath(); g.arc(ex, -49, 4.5, 0, 7); g.fill(); g.stroke(); }
-  if (who === "cockatoo") { g.fillStyle = "#ffd23f"; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(-2 - k * 4, -52 + k * 2, 4, 11, -0.6 - k * 0.2, 0, 7); g.fill(); g.stroke(); } g.fillStyle = fur; }
-  g.beginPath(); g.ellipse(6, -36, 13, 15, 0, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = "#1d2147"; g.beginPath(); g.arc(12, -39, 2.8, 0, 7); g.fill();
-  if (who === "cockatoo") { g.fillStyle = "#5a5f6b"; g.beginPath(); g.moveTo(17, -36); g.lineTo(26, -31); g.lineTo(16, -28); g.closePath(); g.fill(); }
-  else if (who === "koala") { g.fillStyle = "#2b2b38"; g.beginPath(); g.ellipse(18, -33, 5, 6, 0, 0, 7); g.fill(); }
-  else { g.fillStyle = fur; g.beginPath(); g.ellipse(19, -32, who === "wombat" ? 7 : 8, 6, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1d2147"; g.beginPath(); g.arc(24, -33, 2.5, 0, 7); g.fill(); }
+let bits = [];
+function burst(x, y, n, c, sp, spark) { if (bits.length > 130) return; for (let i = 0; i < n; i++) { const a = spark ? Math.random() * 6.28 : Math.PI + Math.random() * 1.5, v = sp * (0.4 + Math.random() * 0.8); bits.push({ x: x + (Math.random() - 0.5) * 10, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (spark ? 1 : 0.5), r: spark ? 6 : 9 + Math.random() * 10, c, s: !!spark, t: 0, d: 0.5 + Math.random() * 0.5 }); } }
+const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+function halo(x, y, r, c, a) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+function plant(k, x, y, z, flip) { const im = ART.plants, q = im.width / 6; ctx.save(); ctx.translate(x, y); if (flip && k !== 9) ctx.scale(-1, 1); ctx.drawImage(im, k % 6 * q, k < 6 ? 0 : q, q, q, -z / 2, -z * (k < 6 ? 0.96 : 0.94), z, z); ctx.restore(); }
+/* the ground picture is cut into a surface strip that fades out below, and a repeating fill for the depths */
+function soil(L) {
+  if (L.soil) return L.soil; const im = (L.shared ? DIRT : ART)["ground-" + L.ground]; if (im.width < 9 || im.complete === false) return [null, L.low];
+  const w = im.width, h = im.height, s = document.createElement("canvas"); s.width = w; s.height = h; const g = s.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "destination-out"; const f = g.createLinearGradient(0, h * 0.62, 0, h); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, h * 0.62, w, h);
+  const t = document.createElement("canvas"), d = Math.floor(h * 0.6); t.width = 960; t.height = 116; const q = t.getContext("2d"); q.drawImage(im, 0, h - d, w, d, 0, 0, 960, 58.5); q.translate(0, 116); q.scale(1, -1); q.drawImage(im, 0, h - d, w, d, 0, 0, 960, 58.5);
+  return (L.soil = [s, ctx.createPattern(t, "repeat")]);
 }
+/* one function draws every car, in the game and in the garage. Each car is painted by mixing its white and black pictures. */
+const SEATS = { ute: [5, -47], rocket: [5, -47], monster: [6, -53], rally: [-2, -44], buggy: [3, -27], quad: [-5, -40], rover: [6, -31], camper: [47, -25], train: [76, -26] }, painted = {};
+const HEADS = { roo: [0.52, 0.35, 0], koala: [0.5, 0.3, 1], wombat: [0.65, 0.5, 2], cockatoo: [0.55, 0.46, 3] };
+function bodyArt(id, hex) {
+  const key = id + hex; if (painted[key]) return painted[key]; const im = ART["car-" + id]; if (im.width < 9 || im.complete === false) return null;
+  const w = im.width / 2, h = im.height, c = document.createElement("canvas"); c.width = im.width; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const A = g.getImageData(0, 0, w, h), B = g.getImageData(w, 0, w, h), a = A.data, b = B.data, n = parseInt(hex.slice(1), 16), P = [n >> 16, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) a[i + k] = b[i + k] + (a[i + k] - b[i + k]) * P[k];
+  c.width = w; g.putImageData(A, 0, 0); return (painted[key] = c);
+}
+function drawDriver(g, who, x, y, z) { const [hx, hy, k] = HEADS[who] || HEADS.roo, im = ART.drivers, q = im.width / 4; g.drawImage(im, k * q, 0, q, im.height, x - hx * z, y - hy * z, z, z); }
 function drawCar(g, c, paint, who, x, y, angle, wp, flame) {
-  const dark = shade(paint, 0.78), id = c.id, dv = c.drv || [0, 0, false];
-  for (const w of wp) {
-    g.save(); g.translate(w.x, w.y); g.rotate(w.a); const r = c.wr;
-    g.fillStyle = "#1d2147"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-    if (id === "monster") { g.strokeStyle = "#3a3f6a"; g.lineWidth = 4; for (let k = 0; k < 10; k++) { const a = k * 0.628; g.beginPath(); g.moveTo(Math.cos(a) * (r - 6), Math.sin(a) * (r - 6)); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); } }
-    g.fillStyle = id === "rover" ? "#c9d2e6" : "#c9cde6"; g.beginPath(); g.arc(0, 0, r * 0.48, 0, 7); g.fill();
-    g.strokeStyle = "#1d2147"; g.lineWidth = 3; g.beginPath(); g.moveTo(-r * 0.48, 0); g.lineTo(r * 0.48, 0); g.moveTo(0, -r * 0.48); g.lineTo(0, r * 0.48); g.stroke();
-    g.restore();
-  }
-  g.save(); g.translate(x, y); g.rotate(angle); g.lineWidth = 4; g.strokeStyle = "#1d2147";
-  if (flame) { // nitro flame out the back
-    const L = 40 + Math.random() * 30, bx = -c.w / 2 - 4;
-    g.fillStyle = "#ff8a3c"; g.beginPath(); g.moveTo(bx, -12); g.quadraticCurveTo(bx - L, -2, bx - L * 1.2, 0); g.quadraticCurveTo(bx - L, 2, bx, 10); g.fill();
-    g.fillStyle = "#fff3b0"; g.beginPath(); g.moveTo(bx, -6); g.quadraticCurveTo(bx - L * 0.5, 0, bx - L * 0.65, 1); g.quadraticCurveTo(bx - L * 0.5, 2, bx, 6); g.fill();
-  }
-  if (id === "rover") { g.fillStyle = "rgba(190,230,255,.45)"; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.fill(); }
-  const driver = () => { g.save(); g.translate(dv[0], dv[1]); drawDriver(g, who); g.restore(); g.strokeStyle = "#1d2147"; g.lineWidth = 4; };
-  if (!dv[2]) driver();
-  if (id === "ute" || id === "rocket") {
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-14, -30, 46, 26, [10, 14, 0, 0]); g.fill(); g.stroke();
-    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(-6, -25, 32, 14, 5); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-66, -8, 132, 24, 8); g.fill(); g.stroke();
-    g.fillStyle = dark; g.fillRect(-60, -16, 44, 10); g.strokeRect(-60, -16, 44, 10);
-    if (id === "rocket") { // a big rocket strapped in the tray
-      g.fillStyle = "#dfe4f2"; g.beginPath(); g.roundRect(-74, -34, 58, 18, 9); g.fill(); g.stroke();
-      g.fillStyle = "#ff5a5f"; g.beginPath(); g.moveTo(-16, -34); g.quadraticCurveTo(4, -25, -16, -16); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(-70, -34); g.lineTo(-80, -42); g.lineTo(-62, -34); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = paint; g.fillRect(-56, -30, 8, 10);
-    }
-  } else if (id === "quad") {
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-42, -10, 84, 18, [8, 10, 6, 6]); g.fill(); g.stroke();
-    g.fillStyle = dark; g.beginPath(); g.arc(-31, -2, 22, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.stroke(); g.beginPath(); g.arc(31, -2, 22, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.stroke();
-    g.fillStyle = "#2b2f45"; g.beginPath(); g.roundRect(-18, -18, 30, 9, 4); g.fill();
-    g.lineWidth = 5; g.beginPath(); g.moveTo(22, -12); g.lineTo(30, -36); g.lineTo(22, -40); g.stroke(); g.lineWidth = 4;
-  } else if (id === "camper") {
-    g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(-70, -44, 140, 58, [16, 22, 8, 8]); g.fill(); g.stroke();
-    g.fillStyle = paint; g.fillRect(-68, -4, 136, 14); g.beginPath(); g.moveTo(-68, -44 + 16); g.lineTo(-68, -24); g.lineTo(30, -24); g.lineTo(30, -40); g.lineTo(-54, -40); g.closePath(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
-    g.fillStyle = "#d6f3ff"; for (const wx of [-58, -30]) { g.beginPath(); g.roundRect(wx, -36, 22, 16, 4); g.fill(); g.lineWidth = 3; g.stroke(); } g.lineWidth = 4;
-    g.beginPath(); g.roundRect(26, -38, 38, 22, [4, 14, 4, 4]); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
-    g.fillStyle = dark; g.fillRect(-40, -52, 50, 8); g.strokeRect(-40, -52, 50, 8);
-  } else if (id === "train") {
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-104, -40, 140, 46, 6); g.fill(); g.stroke();
-    g.fillStyle = dark; for (let k = 0; k < 4; k++) g.fillRect(-96 + k * 32, -34, 22, 34);
-    g.fillStyle = "#2b2f45"; g.fillRect(-104, 6, 208, 10);
-    g.fillStyle = paint; g.beginPath(); g.roundRect(40, -44, 62, 52, [8, 18, 4, 4]); g.fill(); g.stroke();
-    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(56, -38, 38, 20, [4, 12, 4, 4]); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
-    g.fillStyle = "#9aa3ad"; g.fillRect(44, -66, 7, 26); g.strokeRect(44, -66, 7, 26);
-    g.fillStyle = "#c9cde6"; g.beginPath(); g.roundRect(96, -12, 12, 22, 3); g.fill(); g.stroke();
-  } else if (id === "buggy") {
-    g.strokeStyle = "#1d2147"; g.lineWidth = 6; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
-    g.strokeStyle = paint; g.lineWidth = 3; g.beginPath(); g.moveTo(-32, -6); g.lineTo(-18, -50); g.lineTo(26, -50); g.lineTo(38, -6); g.stroke();
-    g.strokeStyle = "#1d2147"; g.lineWidth = 4; g.fillStyle = paint; g.beginPath(); g.roundRect(-55, -8, 110, 20, [6, 12, 10, 10]); g.fill(); g.stroke();
-    g.fillStyle = dark; g.beginPath(); g.moveTo(30, -8); g.lineTo(55, -4); g.lineTo(55, 4); g.lineTo(30, 4); g.fill();
-  } else if (id === "rally") {
-    g.fillStyle = paint; g.beginPath(); g.moveTo(-62, 13); g.lineTo(-62, -6); g.lineTo(-40, -12); g.lineTo(-20, -32); g.lineTo(28, -32); g.lineTo(48, -10); g.lineTo(62, -6); g.lineTo(62, 13); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = "#d6f3ff"; g.beginPath(); g.moveTo(-16, -27); g.lineTo(26, -27); g.lineTo(40, -12); g.lineTo(-30, -12); g.closePath(); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
-    g.fillStyle = "#fff"; g.fillRect(-62, 0, 124, 6); g.fillStyle = dark; g.beginPath(); g.roundRect(-70, -24, 18, 6, 3); g.fill(); g.stroke(); g.fillRect(-62, -18, 4, 10);
-    g.fillStyle = "#1d2147"; g.font = "700 14px Fredoka"; g.textAlign = "center"; g.fillText("7", 8, 10);
-  } else if (id === "monster") {
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-16, -36, 50, 30, [12, 16, 0, 0]); g.fill(); g.stroke();
-    g.fillStyle = "#d6f3ff"; g.beginPath(); g.roundRect(-8, -31, 36, 16, 5); g.fill(); g.lineWidth = 3; g.stroke(); g.lineWidth = 4;
-    g.fillStyle = paint; g.beginPath(); g.roundRect(-68, -10, 136, 28, 9); g.fill(); g.stroke();
-    g.fillStyle = "#ffc93c"; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-60 + k * 16, 12); g.quadraticCurveTo(-52 + k * 16, -6, -44 + k * 16, 12); g.fill(); }
-    g.fillStyle = "#1d2147"; g.fillRect(-56, 18, 112, 8);
-  } else {
-    g.fillStyle = "#dfe4f2"; g.beginPath(); g.roundRect(-63, -4, 126, 18, 7); g.fill(); g.stroke();
-    g.fillStyle = paint; g.fillRect(-63, 4, 126, 6); g.strokeRect(-63, -4, 126, 18);
-    g.fillStyle = "#3a6fd8"; g.beginPath(); g.roundRect(-58, -14, 40, 8, 2); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(48, -4); g.lineTo(52, -34); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(52, -36, 6, Math.PI * 0.8, Math.PI * 2.2); g.fill(); g.stroke();
-    g.strokeStyle = "rgba(29,33,71,.6)"; g.lineWidth = 3; g.beginPath(); g.arc(6, -30, 24, Math.PI, 0); g.stroke();
-  }
-  if (dv[2]) { // driver sits inside a cab: only show them through the window
-    const win = id === "train" ? [56, -38, 38, 20, [4, 12, 4, 4]] : [26, -38, 38, 22, [4, 14, 4, 4]];
-    g.save(); g.beginPath(); g.roundRect(...win); g.clip(); driver(); g.restore();
-    g.lineWidth = 3; g.strokeStyle = "#1d2147"; g.beginPath(); g.roundRect(...win); g.stroke(); g.lineWidth = 4;
-  }
-  g.fillStyle = "#ffc93c"; g.beginPath(); g.arc(c.w / 2 - 6, 2, 5, 0, 7); g.fill();
-  g.fillStyle = "#ff5a5f"; g.fillRect(-c.w / 2, -2, 6, 8);
+  const id = c.id, body = bodyArt(id, paint), [sx, sy] = SEATS[id], cab = id === "camper" ? [27, -36, 36, 20] : id === "train" ? [57, -38, 34, 21] : null, z = cab ? 56 : id === "quad" ? 70 : 74;
+  const wi = { rally: 0, camper: 0, train: 0, monster: 2, rover: 3 }[id], q = ART.wheels.width / 4, wheel = (w, r) => { g.save(); g.translate(w.x, w.y); g.rotate(w.a); g.drawImage(ART.wheels, (wi === undefined ? 1 : wi) * q, 0, q, ART.wheels.height, -r, -r, r * 2, r * 2); g.restore(); };
+  const over = id === "buggy" || id === "quad" || id === "rover" || id === "train" && 0; if (!over) for (const w of wp) wheel(w, c.wr * 1.04);
+  g.save(); g.translate(x, y); g.rotate(angle);
+  if (flame) { const F = 58 + Math.random() * 34, bx = id === "rocket" ? -82 : -c.w / 2 - 6, by = id === "rocket" ? -23 : 8; g.save(); g.globalCompositeOperation = "lighter"; for (const [l, h, col] of [[1.25, 17, "rgba(255,90,20,.55)"], [0.9, 12, "rgba(255,170,40,.8)"], [0.5, 7, "rgba(255,250,220,.95)"]]) { const f = g.createLinearGradient(bx, 0, bx - F * l, 0); f.addColorStop(0, col); f.addColorStop(1, "rgba(255,80,20,0)"); g.fillStyle = f; g.beginPath(); g.moveTo(bx, by - h * 0.7); g.quadraticCurveTo(bx - F * l * 0.35, by - h * 1.2, bx - F * l, by); g.quadraticCurveTo(bx - F * l * 0.35, by + h * 1.2, bx, by + h * 0.7); g.fill(); } g.restore(); }
+  if (cab) { g.save(); g.fillStyle = "#22304e"; g.fillRect(...cab); g.beginPath(); g.rect(...cab); g.clip(); drawDriver(g, who, sx, sy, z); g.restore(); } else drawDriver(g, who, sx, sy, z);
+  if (body) g.drawImage(body, -130, -84, 260, 140);
+  if (id === "rover") { const d = g.createRadialGradient(-2, -44, 3, 6, -26, 34); d.addColorStop(0, "rgba(255,255,255,.12)"); d.addColorStop(0.8, "rgba(150,210,255,.2)"); d.addColorStop(1, "rgba(220,240,255,.75)"); g.fillStyle = d; g.beginPath(); g.ellipse(6, -10, 31, 45, 0, Math.PI, 0); g.fill(); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.ellipse(6, -10, 24, 37, 0, 3.6, 4.3); g.stroke(); }
   g.restore();
+  if (over) for (const w of wp) wheel(w, c.wr * 1.04);
 }
 function drawDash() {
-  const narrow = W < 760, cx = narrow ? W / 2 - 168 : W / 2 - 196, cy = H - 30, r = H < 500 ? 44 : 54;
-  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(cx, cy, r + 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const narrow = W < 760, cx = narrow ? W / 2 - 168 : W / 2 - 206, cy = H - 30, r = H < 500 ? 46 : 58, f = (fuel || 0) / FUEL_MAX, low = f < 0.25, blink = low && (performance.now() / 300 | 0) % 2;
+  ctx.save(); ctx.fillStyle = "rgba(13,18,42,.84)"; ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, r + 12, Math.PI, 0); ctx.arcTo(cx + r + 12, cy + 16, cx, cy + 16, 14); ctx.arcTo(cx - r - 12, cy + 16, cx - r - 12, cy, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
   // a quarter of the dial per right answer, so the gauge shows exactly what each question is worth
-  for (let q = 0; q < 4; q++) { ctx.strokeStyle = ["#ff5a5f", "#ffc93c", "#5fd068", "#5fd068"][q]; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx, cy, r - 6, Math.PI + q * Math.PI / 4 + 0.03, Math.PI + (q + 1) * Math.PI / 4 - 0.03); ctx.stroke(); }
-  ctx.fillStyle = "#1d2147"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center";
-  [["E", 0], ["¼", 0.25], ["½", 0.5], ["¾", 0.75], ["F", 1]].forEach(([t, k]) => { const a = Math.PI + k * Math.PI; ctx.fillText(t, cx + Math.cos(a) * (r - 22), cy + Math.sin(a) * (r - 22) + 4); });
-  const f = (fuel || 0) / FUEL_MAX, na = Math.PI + f * Math.PI;
-  ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * (r - 4), cy + Math.sin(na) * (r - 4)); ctx.stroke();
-  ctx.fillStyle = "#1d2147"; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
-  const label = f <= 0.005 ? "Empty! Press R" : f < 0.25 ? "Low! Press R" : H < 500 ? "" : tankWords(fuel).replace(/^./, (m) => m.toUpperCase());
-  ctx.font = "700 15px Fredoka, sans-serif"; ctx.fillStyle = f < 0.25 && (performance.now() / 300 | 0) % 2 ? "#ff5a5f" : "#1d2147"; ctx.fillText(label, cx, cy - r - 18);
-  if (narrow) return;
-  const kmh = engine ? Math.round(Math.hypot(car.velocity.x, car.velocity.y) * 60 / PX_PER_M * 3.6) : 0, sx = W / 2 + 196;
-  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#1d2147"; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(sx - 60, cy - 58, 120, 62, 16); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#1d2147"; ctx.font = "700 30px Fredoka, sans-serif"; ctx.fillText(kmh, sx, cy - 20); ctx.font = "800 12px Nunito, sans-serif"; ctx.fillText("km/h", sx, cy - 4);
+  ctx.lineCap = "butt"; for (let q = 0; q < 4; q++) { const a = Math.PI + q * Math.PI / 4 + 0.04, b = Math.PI + (q + 1) * Math.PI / 4 - 0.04, e = Math.PI + f * Math.PI, col = ["#ff5a5f", "#ffc93c", "#5fd068", "#5fd068"][q]; ctx.lineWidth = 10; ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.beginPath(); ctx.arc(cx, cy, r - 3, a, b); ctx.stroke(); if (e > a) { ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(cx, cy, r - 3, a, Math.min(b, e)); ctx.stroke(); ctx.shadowBlur = 0; } }
+  ctx.fillStyle = "#cdd3f6"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center"; [["E", 0.04], ["¼", 0.25], ["½", 0.5], ["¾", 0.75], ["F", 0.96]].forEach(([t, k]) => { const a = Math.PI + k * Math.PI; ctx.fillText(t, cx + Math.cos(a) * (r - 19), cy + Math.sin(a) * (r - 19) + 4); });
+  const na = Math.PI + f * Math.PI; ctx.strokeStyle = "#ff6a4a"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(na) * (r - 13), cy + Math.sin(na) * (r - 13)); ctx.stroke(); ctx.fillStyle = "#eef0ff"; ctx.beginPath(); ctx.arc(cx, cy, 6.500, 0, 7); ctx.fill();
+  const label = f <= 0.005 ? "Empty! Press R" : low ? "Low! Press R" : H < 500 ? "" : tankWords(fuel).replace(/^./, (m) => m.toUpperCase()); ctx.font = "600 16px Fredoka, sans-serif"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(13,18,42,.8)"; ctx.strokeText(label, cx, cy - r - 21); ctx.fillStyle = blink ? "#ff8a8e" : "#fff"; ctx.fillText(label, cx, cy - r - 21);
+  if (!narrow) { const kmh = engine ? Math.round(Math.hypot(car.velocity.x, car.velocity.y) * 60 / PX_PER_M * 3.6) : 0, kx = W / 2 + 206; ctx.fillStyle = "rgba(13,18,42,.84)"; ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(kx - 62, cy - 56, 124, 72, 20); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "700 34px Fredoka, sans-serif"; ctx.fillText(kmh, kx, cy - 14); ctx.fillStyle = "#b4bce6"; ctx.font = "800 13px Nunito, sans-serif"; ctx.fillText("km/h", kx, cy + 5); }
+  ctx.restore();
 }
 requestAnimationFrame(frame);
 
@@ -911,21 +883,21 @@ function drawPreview(now) {
   const c = carCfg(), t = now / 1000;
   pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, pv.width, pv.height);
   pg.setTransform(2.2, 0, 0, 2.2, pv.width / 2, pv.height * 0.6);
-  const by = Math.sin(t * 3) * 1.5, gy = 46;
-  pg.fillStyle = "rgba(0,0,0,.15)"; pg.beginPath(); pg.ellipse(0, gy + 2, 90, 6, 0, 0, 7); pg.fill();
+  const by = CALM ? 0 : Math.sin(t * 3) * 1.2, gy = 58, k = c.id === "train" ? 1.75 : 2.05; pg.setTransform(k, 0, 0, k, pv.width / 2 - (c.id === "train" ? 10 : 46), pv.height * 0.6);
+  pg.fillStyle = "rgba(6,8,24,.5)"; pg.beginPath(); pg.ellipse(0, gy + 1, c.w * 0.66, 9, 0, 0, 7); pg.fill();
   const wy = gy - c.wr;
-  drawCar(pg, c, save.paint, save.driver, 0, wy - c.h / 2 - 11 - (c.wr - 21) * 0.3 + by, Math.sin(t * 1.4) * 0.02, c.wx.map((dx) => ({ x: dx, y: wy, a: t * 4 })));
+  drawCar(pg, c, save.paint, save.driver, 0, wy - c.h / 2 - 11 - (c.wr - 21) * 0.3 + by, CALM ? 0 : Math.sin(t * 1.4) * 0.012, c.wx.map((dx) => ({ x: dx, y: wy, a: CALM ? 0.4 : t * 1.6 })));
   if ($("pvName").textContent !== c.name) $("pvName").textContent = c.name;
 }
 function thumb(c, paint, who) {
-  const cvs = document.createElement("canvas"); cvs.width = 320; cvs.height = 160; const g = cvs.getContext("2d");
-  g.setTransform(1.35, 0, 0, 1.35, 160, 92); const wy = 40 - c.wr;
+  const cvs = document.createElement("canvas"); cvs.width = 360; cvs.height = 190; const g = cvs.getContext("2d");
+  const k = c.id === "train" ? 1.5 : 1.62; g.setTransform(k, 0, 0, k, 180, 112); const wy = 44 - c.wr;
   drawCar(g, c, paint, who, 0, wy - c.h / 2 - 11, 0, c.wx.map((dx) => ({ x: dx, y: wy, a: 0.4 })));
   return cvs;
 }
 const priceTag = (owned, cost, selected) => owned ? `<span class="price owned">${selected ? "✓ Using" : "Owned"}</span>` : `<span class="price ${save.coins < cost ? "cant" : ""}"><i class="coin"></i>${cost}</span>`;
 function buy(cost) { if (save.coins < cost) { showNote(`You need ${cost - save.coins} more coins. Keep driving!`, true); return false; } save.coins -= cost; beep(988, 0.07); beep(1319, 0.14, 0.07); return true; }
-function showNote(t, bad) { const n = $("gNote"); n.textContent = t; n.style.color = bad ? "#c22a36" : "#11864a"; clearTimeout(showNote.t); showNote.t = setTimeout(() => { n.textContent = "Every 10 m you drive earns a coin. Grab gold coins on the road for more!"; n.style.color = ""; }, 3200); }
+function showNote(t, bad) { const n = $("gNote"); n.textContent = t; n.className = "note " + (bad ? "bad" : "good"); clearTimeout(showNote.t); showNote.t = setTimeout(() => { n.textContent = "Every 10 m you drive earns a coin. Grab gold coins on the road for more!"; n.className = "note"; }, 3200); }
 function renderShop() {
   const sh = $("shop"); sh.innerHTML = ""; sh.className = "shop " + { cars: "three", paint: "five", driver: "two", up: "one" }[tab];
   const bar = (v) => `<i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i>`, cc = carCfg();
@@ -955,7 +927,7 @@ function renderShop() {
   }
   if (tab === "up") for (const u of UPG) {
     const lv = save.up[u.id], cost = UPG_COST[lv], row = document.createElement("div"); row.className = "upg";
-    row.innerHTML = `<span class="ic">${u.ic}</span><div><h4>${esc(u.name)}</h4><span class="d">${esc(u.desc)}</span><div class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < lv ? "on" : ""}"></i>`).join("")}</div></div>`;
+    row.innerHTML = `<span class="ic" style="--i:${UPG.indexOf(u)}"></span><div><h4>${esc(u.name)}</h4><span class="d">${esc(u.desc)}</span><div class="pips">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < lv ? "on" : ""}"></i>`).join("")}</div></div>`;
     const b = document.createElement("button"); b.type = "button"; b.className = "btn " + (lv >= 5 ? "ghost" : save.coins >= cost ? "gold" : "ghost");
     b.innerHTML = lv >= 5 ? "Maxed!" : `Upgrade <span class="price" style="margin-left:4px"><i class="coin"></i>${cost}</span>`; b.disabled = lv >= 5;
     b.onclick = () => { if (!buy(cost)) return; save.up[u.id]++; persist(); showNote(`${u.name} upgraded to level ${save.up[u.id]}!`); renderShop(); };
@@ -967,9 +939,9 @@ if (window.CKG) { save.year = save.year || 3; $("years").style.display = $("year
 function renderGarage() {
   $("years").innerHTML = [1, 2, 3, 4, 5, 6].map((y) => `<button class="chip" type="button" aria-pressed="${save.year === y}" data-y="${y}">Year ${y}</button>`).join("");
   $("years").classList.toggle("need", !save.year); $("yearLbl").classList.toggle("need", !save.year);
-  $("yearLbl").textContent = save.year ? "Your maths level" : "Pick your year level first! 👇";
+  $("yearLbl").textContent = save.year ? "Your maths level" : "Pick your year level first";
   $("years").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { save.year = +b.dataset.y; persist(); renderGarage(); }));
-  $("stageChips").innerHTML = STAGES.map((s, i) => `<button class="chip" type="button" data-i="${i}" aria-pressed="${stage === i}" ${unlockedStage(i) ? "" : "disabled"} title="${esc(s.desc)}${stageBest(i) ? " Best " + stageBest(i) + " m" : ""}">${unlockedStage(i) ? "" : "🔒 "}${esc(s.name)}</button>`).join("");
+  $("stageChips").innerHTML = STAGES.map((s, i) => `<button class="chip" type="button" data-i="${i}" aria-pressed="${stage === i}" ${unlockedStage(i) ? "" : "disabled"} style="--pic:url(${new URL(`art/outback-ute/${LOOKS[i].back}.webp`, location.href)});--sky1:${LOOKS[i].sky[0]};--sky2:${LOOKS[i].sky[2]}" title="${esc(s.desc)}${stageBest(i) ? " Best " + stageBest(i) + " m" : ""}">${esc(s.name)}</button>`).join("");
   $("stageChips").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { stage = +b.dataset.i; renderGarage(); }));
   renderShop(); fitBoxes();
 }
@@ -1010,42 +982,35 @@ for (const k of ["gas", "brake", "nitro"]) {
   el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (mode !== "drive") return; el.setPointerCapture(e.pointerId); setKey(k, true); });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => setKey(k, false));
 }
+addEventListener("load", () => { if ($("garage").classList.contains("on")) renderShop(); });
 $("again").onclick = () => startRun();
 $("toGarage").onclick = () => showGarage();
 resize();
 
+/* ---------- engine hum: follows the wheels, and is silent whenever you are not driving ---------- */
+let hum = null;
+setInterval(() => {
+  const on = mode === "drive" && alive && engine && !SND.muted && !document.hidden; if (!on && !hum) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (!hum) { const o = AC.createOscillator(), q = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = "sawtooth"; q.type = "square"; f.type = "lowpass"; f.frequency.value = 320; g.gain.value = 0; o.connect(f); q.connect(f); f.connect(g); g.connect(AC.destination); o.start(); q.start(); hum = { o, q, f, g }; }
+    const t = AC.currentTime, w = on ? Math.abs(wheels[0].angularVelocity) : 0, r = 42 + w * 190 + (boosting ? 40 : 0); hum.o.frequency.setTargetAtTime(r, t, 0.07); hum.q.frequency.setTargetAtTime(r / 2, t, 0.07); hum.f.frequency.setTargetAtTime(240 + w * 1300 + (boosting ? 900 : 0), t, 0.08); hum.g.gain.setTargetAtTime(on ? (keys.gas ? 0.036 : 0.016) + (boosting ? 0.03 : 0) : 0, t, 0.08);
+  } catch (e) {}
+}, 90);
 /* THEME-JS */
-// title screen: sunset over red rock country, a ute bumping along a dirt road, and a fuel gauge filling up
-const THEME = (() => {
-  const ute = `<g transform="translate(330 700)"><g class="ute"><path d="M-150 -20 L-150 -70 L-20 -70 L10 -120 L110 -120 L140 -70 L170 -60 L170 -20Z" fill="#3d5afe" stroke="#1d2147" stroke-width="8" stroke-linejoin="round"/>
-    <path d="M24 -110 L100 -110 L122 -74 L12 -74Z" fill="#b3e5fc" stroke="#1d2147" stroke-width="5"/><rect x="-140" y="-64" width="110" height="10" fill="#1d2147" opacity=".4"/>
-    ${[-90, 110].map((x) => `<circle cx="${x}" cy="-14" r="36" fill="#1d2147"/><circle cx="${x}" cy="-14" r="14" fill="#b0bec5"/>`).join("")}</g>
-    ${[0, -0.4, -0.8].map((d) => `<circle class="dust" cx="-170" cy="-10" r="26" fill="#e0a070" style="animation-delay:${d}s"/>`).join("")}</g>`;
-  const gauge = `<g transform="translate(1380 300)"><circle r="120" fill="#fff8e6" stroke="#4a1503" stroke-width="10"/><path d="M-95 30 A100 100 0 0 1 95 30" fill="none" stroke="#e53935" stroke-width="16" stroke-dasharray="40 400"/><path d="M-95 30 A100 100 0 0 1 95 30" fill="none" stroke="#43a047" stroke-width="16" stroke-dasharray="0 260 80 400"/>
-    <text x="-74" y="70" font-family="Rye" font-size="34" fill="#4a1503">E</text><text x="54" y="70" font-family="Rye" font-size="34" fill="#4a1503">F</text><text y="96" text-anchor="middle" font-size="40">⛽</text>
-    <g class="needle"><rect x="-5" y="-86" width="10" height="90" rx="5" fill="#1d2147"/></g><circle r="14" fill="#1d2147"/></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="800" cy="560" r="200" fill="#fff1b8" opacity=".9"/>
-    <path d="M0 640 L120 640 L150 560 L380 550 L410 640 L1100 640 L1140 520 L1380 510 L1420 640 L1600 640 V900 H0Z" fill="#8a2b08" opacity=".85"/>
-    <rect y="640" width="1600" height="260" fill="#c4521d"/><rect y="720" width="1600" height="110" fill="#a8441a"/>
-    <g class="road">${Array.from({ length: 14 }, (_, i) => `<rect x="${i * 160}" y="770" width="90" height="12" rx="6" fill="#ffd8a8"/>`).join("")}</g>
-    ${[[1180, 700], [1500, 690], [70, 690]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 0 q-20 -40 0 -70 M0 0 q20 -50 6 -84 M0 0 q-40 -20 -50 -50" stroke="#556b2f" stroke-width="8" fill="none" stroke-linecap="round"/></g>`).join("")}
-    ${ute}${gauge}</svg>`;
-  const st = () => { try { const s = JSON.parse(localStorage.getItem("ftg.ute.v2") || "null") || {}; return { coins: s.coins || 0, best: Math.max(0, ...(Array.isArray(s.bests) ? s.bests : Object.values(s.bests || {})).map(Number).filter((n) => !isNaN(n))) }; } catch (e) { return { coins: 0, best: 0 }; } };
-  return {
-    cls: "tt-ute",
-    logo: [["#fff1b8", "#ffc947", "#d98400"], ["#ffc9a8", "#ff7a3c", "#b23a12"]],
-    art,
-    learn: { icon: "⛽", title: "Maths is your fuel", text: "No fuel cans out here: answer maths questions to refuel, from number facts to fractions and percentages. Spend coins on new cars and upgrades." },
-    chips: () => { const s = st(), tc = matchMedia("(pointer:coarse)").matches; return [["🪙", "Coins", String(s.coins)], ["🏆", "Furthest drive", Math.round(s.best) + " m"], [tc ? "👆" : "⌨️", "Controls", tc ? "GAS & BRAKE" : "← → arrows"]]; }
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const st = () => ({ coins: save.coins || 0, best: Math.max(0, ...Object.values(save.bests || {}).map(Number).filter((n) => !isNaN(n))) });
+const THEME = {
+  key: "art/outback-ute/key.webp", logo3d: "art/outback-ute/logo.webp", motes: "#ffcf8a",
+  learn: { icon: "⛽", title: "Maths is your fuel", text: "No fuel cans out here: answer maths questions to refuel, from number facts to fractions and percentages. Spend coins on new cars and upgrades." },
+  chips: () => { const s = st(), tc = matchMedia("(pointer:coarse)").matches; return [["🪙", "Coins", String(s.coins)], ["🏆", "Furthest drive", Math.round(s.best) + " m"], [tc ? "👆" : "⌨️", "Controls", tc ? "GAS & BRAKE" : "← → arrows"]]; }
+};
 /* /THEME-JS */
 kit = FTGKit.create({
-  theme: THEME,
+  theme: THEME, snd: SND,
   slug: "outback-ute", title: "Outback Ute", kind: "race", multiplayer: false, rank: "high",
   blurb: "Drive as far as you can across the outback. No fuel cans out here: answer maths questions to refuel, then spend your coins on new cars and upgrades!",
-  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse. In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down.</p><p><b>Landings:</b> line your wheels up with the ground (the guide line turns green). A <b>Perfect landing</b> earns coins and 🚀 nitro; land flips for even more. Rough and crash landings damage your car 🔧, and if it breaks down you need a right answer to fix it.</p><p><b>Nitro:</b> hold <b>Space</b> or tap <b>🚀 NITRO</b> for a boost.</p><p><b>Refuelling:</b> press <b>R</b> or tap <b>⛽ REFUEL</b> any time. Answer a maths question for your year level. Every right answer adds <b>¼ tank</b>.</p><p>You have <b>3 hearts</b>. A wrong answer loses one, and 3 wrong answers ends the run.</p><p>Flipped or stuck? Answer one question right to get back on your wheels, or the run ends.</p><p>Every 10 m earns a coin. Spend coins in the <b>Garage</b> on new cars, paint, drivers and upgrades.</p>",
+  howTo: "<p>Hold <b>→</b> or <b>GAS</b> to drive and <b>←</b> or <b>BRAKE</b> to slow down or reverse. In the air, <b>GAS</b> tips the nose up and <b>BRAKE</b> tips it down.</p><p><b>Landings:</b> line your wheels up with the ground (the guide line turns green). A <b>Perfect landing</b> earns coins and nitro; land flips for even more. Rough and crash landings damage your car, and if it breaks down you need a right answer to fix it.</p><p><b>Nitro:</b> hold <b>Space</b> or tap <b>NITRO</b> for a boost.</p><p><b>Refuelling:</b> press <b>R</b> or tap <b>REFUEL</b> any time. Answer a maths question for your year level. Every right answer adds <b>¼ tank</b>.</p><p>You have <b>3 hearts</b>. A wrong answer loses one, and 3 wrong answers ends the run.</p><p>Flipped or stuck? Answer one question right to get back on your wheels, or the run ends.</p><p>Every 10 m earns a coin. Spend coins in the <b>Garage</b> on new cars, paint, drivers and upgrades.</p>",
   onSolo() { showGarage(); },
   onLeaveGame() { mode = "menu"; alive = false; $("refuel").classList.remove("on"); ["over", "quiz", "garage"].forEach((id) => $(id).classList.remove("on")); }
 });

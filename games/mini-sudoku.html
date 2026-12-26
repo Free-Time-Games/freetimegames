@@ -13,37 +13,41 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="sudoku, logic, number puzzle, classic, 1 player, class race">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 .wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
-.grid{--n:4;--s:min(92vw,calc(100vh - 300px),540px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
-  background:#fff;border:4px solid #1d2147;border-radius:18px;overflow:hidden;box-shadow:0 12px 0 0 #1d2147,0 30px 50px rgba(10,30,70,.3)}
-.c{min-width:0;min-height:0;border:0;border-right:1px solid #c9cde6;border-bottom:1px solid #c9cde6;background:#fff;color:#3d5afe;cursor:pointer;
-  font:700 calc(var(--s) / var(--n) * .5)/1 var(--ftg-head,Fredoka),sans-serif;display:grid;place-items:center;padding:0}
-.c.given{color:#1d2147;cursor:default;background:#f4f6ff}
-.c.br{border-right:3px solid #1d2147}.c.bb{border-bottom:3px solid #1d2147}
-.c.peer{background:#e6f6ff}.c.same{background:#c7ecff}
-.c.sel{background:#ffc93c;color:#5a3500}
-.c.bad{color:#ff5a5f}.c.sel.bad{color:#b00010}
-.c.pop{animation:pop .3s}
-@keyframes pop{50%{transform:scale(1.15)}}
-.pad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}
-.pad .btn{min-width:52px;font-size:22px;padding:10px 14px}
+.grid{--n:4;--s:min(94vw,calc(100vh - 214px),620px);width:var(--s);height:var(--s);box-sizing:border-box;padding:calc(var(--s) * .056);display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);gap:calc(var(--s) * .006);
+  background:url(art/mini-sudoku/frame.webp) center/100% 100%;filter:drop-shadow(0 22px 24px rgba(4,8,30,.55))}
+.c{--a:#fffaf0;--b:#f0e2c4;min-width:0;min-height:0;border:0;border-radius:14%;cursor:pointer;display:grid;place-items:center;padding:0;
+  background:linear-gradient(170deg,var(--a),var(--b));box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -4px 0 rgba(80,45,15,.2),0 3px 4px rgba(20,8,2,.5);transition:filter .12s,transform .12s}
+.c.alt{--a:#e9f2ff;--b:#c3d6f2}
+.c:hover:not(.given){filter:brightness(1.06);transform:translateY(-1px)}
+.c.given{cursor:default}
+.c.br{margin-right:calc(var(--s) * .009)}.c.bb{margin-bottom:calc(var(--s) * .009)}
+.c.peer{--a:#fff3c9;--b:#f3dca0}.c.alt.peer{--a:#d9e9ff;--b:#a5c6f2}.c.same{--a:#ffe58f;--b:#ffcf52}
+.c.sel{--a:#ffe07c;--b:#ffb92a;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 0 0 3px #fff,0 0 20px rgba(255,201,60,.8);z-index:1}
+.d{width:88%;aspect-ratio:1;background:url(art/mini-sudoku/digits.webp) calc((var(--d) - 1) * 12.5%) 0/900% 300%}
+.c:not(.given) .d,.pad .d{background-position-y:50%}.c.bad .d{background-position-y:100%!important}
+.c.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.c.pop .d{animation:pop .32s var(--spring)}
+@keyframes pop{from{transform:scale(1.9);opacity:0}}
+.c.lit{animation:lit .7s ease-out both;animation-delay:calc(var(--k) * 45ms)}
+@keyframes lit{35%{filter:brightness(1.25) drop-shadow(0 0 10px #ffe07c);transform:translateY(-6px)}}
+.pad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:94vw}
+.pad .btn{position:relative;width:58px;height:58px;padding:0;display:grid;place-items:center;border-radius:16px;background:linear-gradient(170deg,#fffaf0,#e9d9b6)!important;box-shadow:inset 0 2px 0 #fff,0 5px 0 #a98852,0 12px 18px rgba(4,8,30,.4)!important;color:#1b2140!important}
+.pad .btn:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #fff,0 1px 0 #a98852!important}
+.pad .btn .d{width:46px}
+.pad .btn small{position:absolute;right:-5px;top:-6px;min-width:21px;height:21px;border-radius:99px;font:800 12px/21px Nunito,sans-serif;color:#fff;background:#24408f}
 .pad .btn.used{opacity:.35}
-@media (max-height:560px){.grid{--s:min(92vw,calc(100vh - 170px),540px)}}
+.pad .btn svg{width:26px;height:26px}
+@media (max-width:520px){.pad .btn{width:50px;height:50px}.grid{--s:min(96vw,calc(100vh - 290px),620px)}}
+@media (max-height:560px){.wrap{flex-direction:row}.pad{max-width:200px}.pad .btn{width:46px;height:46px}.grid{--s:min(60vw,calc(100vh - 84px),540px)}}
 /* THEME-CSS */
-.tt-sudoku{--tt-bg:linear-gradient(90deg,transparent 0 7vw,#ff8a80 7vw calc(7vw + 3px),transparent calc(7vw + 3px)),repeating-linear-gradient(transparent 0 38px,#c5d8ff 38px 40px),#fffdf4;--tt-panel:rgba(34,58,140,.92);--tt-learn-sh:#2b4fa8;--tt-chip-sh:#2b4fa8;--tt-accent:#ffe066;--tt-learn-head:#2b4fa8;--tt-chip-ink:#1a2f6e;--tt-chip:#fff;--tt-learn:#fff}
-.tt-sudoku .scene text{font-family:"Kalam",sans-serif}
-.tt-sudoku .pen{opacity:0;animation:sdWrite 6s ease-out infinite}
-@keyframes sdWrite{0%,20%{opacity:0;transform:translateY(-10px)}35%,88%{opacity:1;transform:none}100%{opacity:0}}
-.tt-sudoku .pencil{animation:sdPencil 6s ease-in-out infinite}
-@keyframes sdPencil{0%{transform:translate(0,0)}25%{transform:translate(110px,0)}50%{transform:translate(110px,110px)}75%{transform:translate(0,110px)}100%{transform:translate(0,0)}}
-:root{--ftg-display:"Kalam";--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-ink:#1a2f6e}
-.tt-sudoku .ftg-logo{font-size:clamp(58px,12vw,140px)}
-.tt-sudoku .ftg-learn b{font-size:22px}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#fff;-webkit-text-stroke-color:#2b4fa8;text-shadow:0 4px 0 #2b4fa8}
-.stat b,.card-box h2{color:#2b4fa8}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -63,6 +67,7 @@
 <div class="overlay" id="over"><div class="card-box"><h2>Solved!</h2><p id="overP"></p><div class="row"><button class="btn gold" id="again">Next puzzle</button></div></div></div>
 <script>
 (() => {
+const SND = FTGSfx("ftg.mini-sudoku.mute");
 const BOX = { 4: [2, 2], 6: [2, 3], 9: [3, 3] }, KEEP = { 4: 6, 6: 14, 9: 32 };
 let N = 4, sol, grid, given, sel = -1, t0, timer, hints;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -103,30 +108,33 @@ function draw(popI) {
   el.style.setProperty("--n", N);
   const sr = sel >= 0 ? Math.floor(sel / N) : -1, sc = sel % N, sb = sel >= 0 ? boxOf(sel) : -1, sv = sel >= 0 ? grid[sel] : 0;
   let h = "";
+  const digit = (v) => `<i class="d" style="--d:${v}"></i>`, lit = new Set(); // squares of any row, column or box this number has just finished
+  if (popI >= 0 && grid[popI]) for (const g of [(i) => Math.floor(i / N), (i) => i % N, boxOf]) { const m = [...Array(N * N).keys()].filter((i) => g(i) === g(popI)); if (m.every((i) => grid[i] && ok(grid, i, grid[i]))) m.forEach((i) => lit.add(i)); }
+  if (lit.size) setTimeout(SND.ask, 120);
   for (let i = 0; i < N * N; i++) {
     const r = Math.floor(i / N), c = i % N, v = grid[i];
     const cls = ["c", given[i] ? "given" : "", (c + 1) % bw === 0 && c < N - 1 ? "br" : "", (r + 1) % bh === 0 && r < N - 1 ? "bb" : "",
       i === sel ? "sel" : sel >= 0 && (r === sr || c === sc || boxOf(i) === sb) ? "peer" : "", sv && v === sv && i !== sel ? "same" : "",
-      v && !ok(grid, i, v) ? "bad" : "", i === popI ? "pop" : ""].join(" ");
-    h += `<button class="${cls}" data-i="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ", " + v : ", empty"}">${v || ""}</button>`;
+      v && !ok(grid, i, v) ? "bad" : "", i === popI ? "pop" : "", (Math.floor(r / bh) + Math.floor(c / bw)) % 2 ? "alt" : "", lit.has(i) ? "lit" : ""].join(" ");
+    h += `<button class="${cls}" style="--k:${Math.abs(r - Math.floor(popI / N)) + Math.abs(c - popI % N) || 0}" data-i="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ", " + v : ", empty"}">${v ? digit(v) : ""}</button>`;
   }
   el.innerHTML = h;
   const counts = {}; grid.forEach((v) => v && (counts[v] = (counts[v] || 0) + 1));
-  document.getElementById("pad").innerHTML = [...Array(N)].map((_, k) => `<button class="btn ${counts[k + 1] === N ? "used" : ""}" data-v="${k + 1}">${k + 1}</button>`).join("") + `<button class="btn" data-v="0" aria-label="Erase">⌫</button>`;
+  document.getElementById("pad").innerHTML = [...Array(N)].map((_, k) => `<button class="btn ${counts[k + 1] === N ? "used" : ""}" data-v="${k + 1}" aria-label="${k + 1}">${digit(k + 1)}${counts[k + 1] >= N ? "" : `<small>${N - (counts[k + 1] || 0)}</small>`}</button>`).join("") + `<button class="btn" data-v="0" aria-label="Erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5h11a1.500 1.500 0 0 1 1.500 1.500v11A1.500 1.500 0 0 1 20 19H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/></svg></button>`;
 }
 let online = false, kit;
 function put(v) {
   if (sel < 0 || given[sel]) return;
-  grid[sel] = v; draw(sel);
+  grid[sel] = v; draw(sel); v && !ok(grid, sel, v) ? SND.no() : SND.tock();
   if (online) { const empt = given.filter((g) => !g).length, right = grid.filter((x, i) => !given[i] && x === sol[i]).length; kit.progress({ score: right, pct: right / empt, text: Math.round((right / empt) * 100) + "%" }); }
   if (grid.every(Boolean) && grid.every((x, i) => ok(grid, i, x))) {
     clearInterval(timer);
     if (online) return kit.finish({ score: 0, text: document.getElementById("time").textContent });
     document.getElementById("overP").textContent = `You solved the ${N} × ${N} puzzle in ${document.getElementById("time").textContent}${hints ? ` with ${hints} hint${hints > 1 ? "s" : ""}` : ""}.`;
-    setTimeout(() => document.getElementById("over").classList.add("on"), 500);
+    setTimeout(() => { FTGKit.confetti(); SND.win(); }, 500); setTimeout(() => document.getElementById("over").classList.add("on"), 1100);
   }
 }
-document.getElementById("grid").addEventListener("click", (e) => { const b = e.target.closest(".c"); if (!b) return; sel = +b.dataset.i; draw(); });
+document.getElementById("grid").addEventListener("click", (e) => { const b = e.target.closest(".c"); if (!b) return; sel = +b.dataset.i; draw(); SND.click(); });
 document.getElementById("pad").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) put(+b.dataset.v); });
 addEventListener("keydown", (e) => {
   if (!document.querySelector(".ftg-title.hide")) return;
@@ -147,28 +155,16 @@ document.getElementById("size").addEventListener("click", (e) => { const b = e.t
 document.getElementById("new").onclick = newPuzzle; document.getElementById("again").onclick = newPuzzle;
 const showCtl = (v) => ["size", "new", "hint"].forEach((id) => (document.getElementById(id).style.display = v ? "" : "none"));
 /* THEME-JS */
-// title screen: graph paper with two 4 × 4 puzzles being filled in by pencil, one number at a time
-const THEME = (() => {
-  const grid = (ox, oy, given, filled) => { let s = `<rect x="${ox}" y="${oy}" width="440" height="440" rx="10" fill="#fff" stroke="#2b4fa8" stroke-width="8"/>`;
-    for (let i = 1; i < 4; i++) { const w = i === 2 ? 7 : 3; s += `<line x1="${ox + i * 110}" y1="${oy}" x2="${ox + i * 110}" y2="${oy + 440}" stroke="#2b4fa8" stroke-width="${w}"/><line x1="${ox}" y1="${oy + i * 110}" x2="${ox + 440}" y2="${oy + i * 110}" stroke="#2b4fa8" stroke-width="${w}"/>`; }
-    given.forEach((n, i) => { if (n) s += `<text x="${ox + (i % 4) * 110 + 55}" y="${oy + Math.floor(i / 4) * 110 + 80}" text-anchor="middle" font-size="72" font-weight="700" fill="#1a2f6e">${n}</text>`; });
-    filled.forEach(([i, n], k) => { s += `<text class="pen" style="animation-delay:${k * 1.2}s;animation-duration:6s" x="${ox + (i % 4) * 110 + 55}" y="${oy + Math.floor(i / 4) * 110 + 80}" text-anchor="middle" font-size="72" fill="#e53935">${n}</text>`; });
-    return s; };
-  const pencil = `<g transform="translate(1180 420)"><g class="pencil"><g transform="rotate(35)"><rect x="-14" y="-150" width="28" height="130" fill="#ffd23c" stroke="#1a2f6e" stroke-width="5"/><rect x="-14" y="-172" width="28" height="24" fill="#ff8a80" stroke="#1a2f6e" stroke-width="5"/><path d="M-14 -20 L0 14 L14 -20Z" fill="#f5d6a8" stroke="#1a2f6e" stroke-width="5"/></g></g></g>`;
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    ${grid(40, 360, [1, 0, 0, 4, 0, 4, 1, 0, 2, 0, 0, 3, 0, 3, 2, 0], [[1, 2], [2, 3], [4, 3]])}
-    ${grid(1120, 360, [0, 2, 0, 0, 3, 0, 0, 2, 0, 0, 2, 0, 2, 0, 0, 4], [[0, 4], [3, 1], [5, 1]])}${pencil}</svg>`;
-  return {
-    cls: "tt-sudoku",
-    logo: [["#d6e2ff", "#5c85e8", "#2b4fa8"], ["#ffd0cc", "#ff6b5a", "#c62828"]],
-    art,
-    learn: { icon: "✏️", title: "Every number, once", text: "Each row, column and box gets each number once. Use the clues to rule numbers out, then pencil in the only one left." },
-    chips: () => [["📐", "Start with", "4 × 4 grids"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "1–6"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/mini-sudoku/key.webp", logo3d: "art/mini-sudoku/logo.webp", motes: "#bcd8ff",
+  learn: { icon: "✏️", title: "Every number, once", text: "Each row, column and box gets each number once. Use the clues to rule numbers out, then pencil in the only one left." },
+  chips: () => [["📐", "Start with", "4 × 4 grids"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "1–6"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,
+  snd: SND,
   slug: "mini-sudoku", title: "Mini Sudoku", kind: "race", rank: "time",
   blurb: "Fill the grid so every row, column and box has each number once. Start with 4 by 4, or race your class on the same puzzle!",
   howTo: "<p>Tap a square, then tap a number. Every <b>row</b>, every <b>column</b> and every <b>box</b> must have each number exactly once.</p><p>Numbers turn red if they clash. Stuck? Look for a row or box with only one gap left.</p><p><b>Class race:</b> everyone gets the same puzzle. First to solve it wins.</p>",

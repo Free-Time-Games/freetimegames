@@ -13,36 +13,36 @@
 <meta name="arcade:author"      content="Mr J">
 <meta name="arcade:tags"        content="binary, data representation, coding, computers, class race">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
+<script src="lib/ftg-icons.js"></script>
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
 <style>
-.box{width:min(94vw,780px);background:#fff;border-radius:30px;box-shadow:var(--sh);padding:22px 20px 26px;text-align:center}
-.target{font:700 22px var(--ftg-head,Fredoka),sans-serif;margin:0 0 18px}
-.target b{display:inline-block;background:var(--gold);color:#5a3500;border-radius:18px;padding:4px 22px;font-size:2.4em;vertical-align:middle;margin-left:8px;box-shadow:0 5px 0 #d58e12}
-.bulbs{display:flex;gap:clamp(6px,2vw,16px);justify-content:center}
-.bulb{flex:1;max-width:110px;cursor:pointer;border:0;background:none;padding:0;color:var(--ink)}
-.glass{aspect-ratio:3/4;border-radius:50% 50% 40% 40%;background:#e9edfb;border:4px solid #1d2147;display:grid;place-items:center;
-  font:700 clamp(20px,5vw,36px) var(--ftg-head,Fredoka),sans-serif;transition:.2s;color:#8a90b8;box-shadow:inset 0 -8px 0 rgba(29,33,71,.08)}
-.on .glass{background:radial-gradient(circle at 50% 40%,#fffbe0,#ffe27a 55%,#ffb300);color:#5a3500;box-shadow:0 0 36px #ffd84a,inset 0 -8px 0 rgba(160,90,0,.2)}
-.base{height:20px;width:52%;margin:3px auto 0;background:#4b5078;border-radius:4px 4px 8px 8px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
-.bit{margin-top:6px;font:700 28px var(--ftg-head,Fredoka),ui-monospace,monospace}
-.total{margin:18px 0 6px;font-size:20px}
-.msg{min-height:1.8em;font:700 22px var(--ftg-head,Fredoka),sans-serif;color:#13995a}
-.row2{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.box{width:min(96vw,980px);text-align:center;color:#fff;position:relative}
+.lead{margin:0 auto 10px;max-width:640px;font:700 clamp(15px,2vw,18px)/1.4 Nunito,sans-serif;color:#dfe2ff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.target{display:inline-flex;align-items:center;gap:14px;font:600 clamp(19px,3vw,26px) Fredoka,sans-serif;margin:0 auto;padding:8px 12px 8px 26px;border-radius:22px;background:linear-gradient(#34397f,#1b1e4e);box-shadow:0 0 0 2px #0b0d26,0 0 0 5px #d39a2a,0 16px 34px rgba(0,0,0,.45)}
+.target b{min-width:1.7em;background:linear-gradient(#fff6d0,#ffc93c 60%,#f0a01a);color:#3a2200;border-radius:14px;padding:2px 18px;font:700 clamp(42px,8vw,68px)/1.1 Fredoka,sans-serif;box-shadow:0 0 40px rgba(255,190,60,.55),inset 0 -5px 0 rgba(150,80,0,.25)}
+.bulbs{display:flex;gap:clamp(2px,1.2vw,14px);justify-content:center;margin-top:0}
+.bar,.lead,.target{position:relative;z-index:2}
+.bulb{flex:1;max-width:158px;min-width:0;cursor:pointer;border:0;background:none;padding:0;color:#fff;position:relative;touch-action:manipulation}
+.bulb::before{content:"";position:absolute;left:50%;top:-40vh;height:calc(40vh + 8px);width:4px;margin-left:-2px;background:linear-gradient(90deg,#0d0f28,#3a3f70,#0d0f28)}
+.lampy{display:block;transform-origin:50% -120px;animation:sway 5s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.9s)}
+@keyframes sway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg)}}
+.glass{position:relative;display:block;aspect-ratio:1/1.02;margin:0 -24%;transition:filter .2s}
+.glass i{position:absolute;inset:0;background:url(art/binary-bulbs/bulbs.webp) no-repeat;background-size:calc(200% * 1.0) auto;background-position:0 50%}
+.glass i+i{background-position:100% 50%;opacity:0;transition:opacity .12s}.on .glass i+i{opacity:1}
+.glass::before{content:"";position:absolute;left:50%;top:58%;width:210%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);border-radius:50%;background:radial-gradient(circle,rgba(255,216,110,.62),rgba(255,180,60,.22) 38%,transparent 66%);opacity:0;transition:.25s;pointer-events:none;mix-blend-mode:screen}.on .glass::before{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.worth{position:relative;display:block;width:max-content;min-width:52px;margin:2px auto 0;padding:3px 10px;border-radius:12px;font:700 clamp(18px,3.6vw,28px)/1.2 Fredoka,sans-serif;color:#cfd4ff;background:rgba(14,16,44,.82);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}.on .worth{color:#3a2200;background:linear-gradient(#ffe48a,#ffc93c);box-shadow:0 0 22px rgba(255,200,80,.6)}
+.bit{position:relative;display:block;width:clamp(38px,8vw,60px);margin:10px auto 0;border-radius:10px;font:700 clamp(30px,6vw,46px)/1.25 Fredoka,sans-serif;color:#565c92;background:linear-gradient(#fffaf0 0 49%,#d8d0c0 49% 51%,#f4ecdc 51%);box-shadow:0 5px 0 #6a4630,0 10px 18px rgba(0,0,0,.45),0 0 0 3px #8a5632}.on .bit{color:#e0701a;animation:flap .22s}@keyframes flap{from{transform:scaleY(.2)}}
+.bulb:hover .glass{filter:brightness(1.12)}.bulb:active .lampy{transform:translateY(4px)}
+.total{margin:18px auto 2px;width:max-content;max-width:94vw;font:600 clamp(16px,2.4vw,20px) Fredoka,sans-serif;padding:8px 20px;border-radius:999px;background:rgba(14,16,44,.78);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}.total b{color:#ffd75e;letter-spacing:.06em}
+.msg{min-height:1.7em;font:600 clamp(18px,2.8vw,24px) Fredoka,sans-serif;color:#8ff0b4;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.row2{display:flex;gap:10px;justify-content:center;margin-top:4px}
+.won .bulb .lampy{animation:hop .45s calc(var(--i)*.05s)}@keyframes hop{40%{transform:translateY(-16px) rotate(4deg)}}
+@media (max-height:560px){.lead,.bar h1 small{display:none}.box{display:grid;justify-items:center;grid-template-columns:auto minmax(0,460px);column-gap:34px;width:min(96vw,800px)}.bulbs{grid-row:1/6;grid-column:2;width:100%;align-self:center}.target{font-size:19px;padding:6px 10px 6px 16px}.target b{font-size:40px}.glass{margin:0 -4%}.worth{font-size:18px}.bit{font-size:26px;margin-top:6px;width:40px}.total{margin:8px 0 0;padding:4px 14px;font-size:15px}.msg{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.lampy,.bit,.won .lampy{animation:none!important}}
 /* THEME-CSS */
-.tt-bulbs{--tt-bg:radial-gradient(circle at 50% 35%,#2c3170 0,#151845 60%,#0b0d2a 100%);--tt-panel:rgba(12,14,40,.88);--tt-learn-sh:#0b0d2a;--tt-chip-sh:#0b0d2a;--tt-accent:#ffd23c;--tt-learn-head:#3d3fb0;--tt-chip-ink:#151845}
-.tt-bulbs .bulb.on circle.g{animation:bbGlow 1.6s ease-in-out infinite alternate}
-@keyframes bbGlow{from{opacity:.35}to{opacity:.85}}
-.tt-bulbs .flip{animation:bbFlip 4s steps(1) infinite}
-@keyframes bbFlip{0%,49%{opacity:1}50%,100%{opacity:0}}
-.tt-bulbs .flip2{animation:bbFlip 4s steps(1) infinite reverse}
-.tt-bulbs .digits{animation:bbScroll 30s linear infinite}
-@keyframes bbScroll{to{transform:translateX(-800px)}}
-.tt-bulbs .ftg-blurb{border:3px solid rgba(255,210,60,.35)}
-:root{--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-w:800;--ftg-logo-ink:#0b0d2a}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#151845;text-shadow:0 4px 0 #151845}
-.stat b{color:#3d3fb0}.card-box h2{color:#3d3fb0}
-:root{--ftg-display:"VT323"}.tt-bulbs .ftg-logo{font-size:clamp(70px,14vw,170px)}.tt-bulbs .ftg-learn b{font-size:26px}.hud .name,.bar h1{font-size:36px!important}.card-box h2{font-size:46px}
+
 /* /THEME-CSS */
 </style>
 </head>
@@ -53,7 +53,7 @@
   <div class="stat"><b id="solved">0</b><span>SOLVED</span></div>
 </div>
 <div class="stage"><div class="box">
-  <p>Each bulb is worth a number. Turn bulbs <b>on</b> (1) or <b>off</b> (0) so they add up to the target.</p>
+  <p class="lead">Each bulb is worth a number. Turn bulbs <b>on</b> (1) or <b>off</b> (0) so they add up to the target.</p>
   <div class="target">Make <b id="target">0</b></div>
   <div class="bulbs" id="bulbs"></div>
   <div class="total">Your total: <b id="total">0</b> &nbsp;·&nbsp; Binary: <b id="bin" style="font-family:ui-monospace,monospace">0000</b></div>
@@ -66,20 +66,20 @@ const $ = (id) => document.getElementById(id);
 let bits = 4, state = [], target = 0, solved = 0, online = false, kit;
 function build() {
   state = Array(bits).fill(0);
-  $("bulbs").innerHTML = state.map((_, i) => { const v = 2 ** (bits - 1 - i); return `<button class="bulb" data-i="${i}" aria-label="Bulb worth ${v}"><div class="glass">${v}</div><div class="base"></div><div class="bit">0</div></button>`; }).join("");
+  $("bulbs").innerHTML = state.map((_, i) => { const v = 2 ** (bits - 1 - i); return `<button class="bulb" data-i="${i}" style="--i:${i}" aria-pressed="false" aria-label="Bulb worth ${v}"><span class="lampy"><span class="glass"><i></i><i></i></span><span class="worth">${v}</span></span><span class="bit">0</span></button>`; }).join("");
   $("bulbs").querySelectorAll(".bulb").forEach((b) => (b.onclick = () => { state[b.dataset.i] ^= 1; draw(); }));
 }
 const totalOf = () => state.reduce((s, b, i) => s + b * 2 ** (bits - 1 - i), 0);
 function newTarget() {
   const max = 2 ** bits - 1;
   do { target = 1 + Math.floor(Math.random() * max); } while (target === totalOf());
-  state.fill(0); $("target").textContent = target; $("msg").textContent = ""; draw();
+  $("bulbs").classList.remove("won"); state.fill(0); $("target").textContent = target; $("msg").textContent = ""; draw();
 }
 function draw() {
-  $("bulbs").querySelectorAll(".bulb").forEach((b, i) => { b.classList.toggle("on", !!state[i]); b.querySelector(".bit").textContent = state[i]; });
+  $("bulbs").querySelectorAll(".bulb").forEach((b, i) => { b.classList.toggle("on", !!state[i]); b.setAttribute("aria-pressed", !!state[i]); b.querySelector(".bit").textContent = state[i]; });
   const t = totalOf(); $("total").textContent = t; $("bin").textContent = state.join("");
   if (t === target) {
-    solved++; $("solved").textContent = solved;
+    $("bulbs").classList.add("won"); solved++; $("solved").textContent = solved;
     if (online) kit.progress({ score: solved, pct: Math.min(1, solved / 20), text: String(solved) });
     $("msg").textContent = ["Brilliant!", "You think like a computer!", "Nailed it!", "Binary boss!"][solved % 4];
     if (solved % 5 === 0 && bits < 7) { bits++; $("lvl").textContent = bits - 3; $("msg").textContent += " New bulb unlocked!"; setTimeout(() => { build(); newTarget(); }, 1200); }
@@ -91,26 +91,11 @@ function reset() { bits = 4; solved = 0; $("solved").textContent = 0; $("lvl").t
 $("skip").onclick = newTarget;
 $("hint").onclick = () => { $("msg").textContent = `Hint: the biggest bulb you need is ${2 ** Math.floor(Math.log2(target))}.`; };
 /* THEME-JS */
-// title screen: a row of hanging bulbs counting in binary, with place values underneath and 1s and 0s scrolling past
-const THEME = (() => {
-  const vals = [128, 64, 32, 16, 8, 4, 2, 1], on = [0, 0, 1, 0, 1, 0, 1, 1];
-  const bulb = (i) => { const x = 120 + i * 194, lit = on[i];
-    const glass = (c) => `<path d="M${x - 36} ${330} a42 42 0 1 1 72 0 q-12 16 -12 34 h-48 q0 -18 -12 -34Z" fill="${c}" stroke="#0b0d2a" stroke-width="6"/>`;
-    return `<g class="bulb${lit ? " on" : ""}"><line x1="${x}" y1="0" x2="${x}" y2="230" stroke="#555a8a" stroke-width="5"/><rect x="${x - 20}" y="226" width="40" height="26" rx="4" fill="#9ea3c8" stroke="#0b0d2a" stroke-width="5"/>
-      ${lit ? `<circle class="g" cx="${x}" cy="300" r="95" fill="#ffe066"/>${glass("#fff3a0")}` : (i === 3 ? `<g class="flip"><circle class="g" cx="${x}" cy="300" r="95" fill="#ffe066" opacity=".5"/>${glass("#fff3a0")}</g><g class="flip2">${glass("#3a3f78")}</g>` : glass("#3a3f78"))}
-      <path d="M${x - 14} 300 l8 -14 l6 14 l6 -14 l8 14" stroke="${lit ? "#f08c00" : "#555a8a"}" stroke-width="4" fill="none"/>
-      <text x="${x}" y="440" text-anchor="middle" font-family="Lexend" font-weight="800" font-size="46" fill="${lit ? "#ffd23c" : "#6a6fa8"}">${lit ? 1 : 0}</text>
-      <text x="${x}" y="484" text-anchor="middle" font-family="Lexend" font-weight="600" font-size="24" fill="#9ea3c8">${vals[i]}</text></g>`; };
-  const digits = Array.from({ length: 160 }, (_, i) => `<text x="${i * 20}" y="880" font-family="Lexend" font-size="22" fill="#3d4290">${(i * 7) % 3 ? 1 : 0}</text>`).join("");
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${vals.map((_, i) => bulb(i)).join("")}<g class="digits">${digits}</g></svg>`;
-  return {
-    cls: "tt-bulbs",
-    logo: [["#fff7b0", "#ffd23c", "#f0a000"], ["#c5c8ff", "#7c80ff", "#3d3fb0"]],
-    art,
-    learn: { icon: "💡", title: "Count like a computer", text: "Each bulb is worth double the one beside it: 1, 2, 4, 8, 16… Turn bulbs on to add up to the number. (Up there: 32 + 8 + 2 + 1 = 43.)" },
-    chips: () => [["💡", "Bulbs", "On = 1, off = 0"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "4–6"]]
-  };
-})();
+const THEME = {
+  key: "art/binary-bulbs/key.webp", bg: "art/binary-bulbs/room.webp", logo3d: "art/binary-bulbs/logo.webp", motes: "#ffd98a",
+  learn: { icon: "💡", title: "Count like a computer", text: "Each bulb is worth double the one beside it: 1, 2, 4, 8, 16. Turn bulbs on to add up to the number." },
+  chips: () => [["💡", "Bulbs", "On = 1, off = 0"], ["👥", "Play", "Solo or race your class"], ["🎂", "Years", "4–6"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
   theme: THEME,

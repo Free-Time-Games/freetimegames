@@ -13,48 +13,38 @@
 <meta name="arcade:author"      content="Camp Kanga">
 <meta name="arcade:tags"        content="classic, board game, strategy, logic, 2 player, online multiplayer">
 <link rel="stylesheet" href="lib/ftg-ui.css">
+<link rel="stylesheet" href="lib/ftg-ui2.css">
 <script src="lib/net-config.js"></script>
 <script src="lib/ftg-kit.js"></script>
+<script src="lib/ftg-sfx.js"></script>
 <style>
 .wrap{display:flex;gap:22px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
-.board{--s:min(92vw,calc(100vh - 190px),600px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
-  border-radius:16px;overflow:hidden;box-shadow:0 0 0 10px #fff,0 0 0 13px #1d2147,0 14px 0 6px #1d2147,0 30px 50px rgba(10,30,70,.35)}
-.sq{position:relative;border:0;padding:0;margin:0;display:grid;place-items:center;cursor:pointer;background:#fff3d6;
-  font-size:calc(var(--s) / 8 * .74);line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif}
-.sq.d{background:#5fbf6a}
-.sq.last{background:#ffe27a}.sq.d.last{background:#c9d94a}
-.sq.sel{background:#ffc93c!important}
-.sq.check{background:radial-gradient(circle,#ff5a5f 0%,#ff5a5f55 55%,transparent 75%),#fff3d6}
-.sq.d.check{background:radial-gradient(circle,#ff5a5f 0%,#ff5a5f55 55%,transparent 75%),#5fbf6a}
-.sq .pc{pointer-events:none;transition:transform .15s}
-.sq .pc.w{color:#fff;text-shadow:0 0 2px #1d2147,0 0 2px #1d2147,0 0 2px #1d2147,0 3px 0 rgba(29,33,71,.45)}
-.sq .pc.b{color:#1d2147;text-shadow:0 0 2px #fff,0 0 1px #fff,0 3px 0 rgba(0,0,0,.25)}
-.sq.sel .pc{transform:scale(1.1) translateY(-3px)}
-.sq.mv::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(29,33,71,.35)}
-.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:5px solid rgba(29,33,71,.35)}
-.coord{position:absolute;font:900 11px var(--ftg-body,Nunito),sans-serif;color:rgba(29,33,71,.6);pointer-events:none}
-.coord.f{right:4px;bottom:2px}.coord.r{left:4px;top:3px}
+.board{--s:min(94vw,calc((100vh - 150px) * 1.02),760px);width:var(--s);height:calc(var(--s) * .9787);position:relative;background:url(art/chess/board.webp) center/100% 100%;filter:drop-shadow(0 26px 30px rgba(3,5,18,.55))}
+.sqs{position:absolute;left:7.447%;top:10.61%;width:85.106%;height:78.78%;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.sq{position:relative;border:0;padding:0;margin:0;background:none;cursor:pointer}
+.sq:focus-visible{outline-offset:-3px;border-radius:4px;z-index:1}
+.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:2%;border-radius:4px;background:rgba(255,201,60,.34);box-shadow:inset 0 0 12px rgba(255,214,110,.75)}
+.sq.sel::before{background:rgba(255,201,60,.62);box-shadow:inset 0 0 16px #ffe9a8,0 0 18px rgba(255,201,60,.6)}
+.pc{position:absolute;pointer-events:none;-webkit-user-drag:none;transition:transform .16s var(--ease)}
+.sq.sel .pc{transform:translateY(-9%)}
+.pc{width:160%;left:-30%;bottom:-14%}
+.sq.check::before{content:"";position:absolute;inset:0;border-radius:4px;background:radial-gradient(ellipse,rgba(255,50,60,.95),rgba(255,50,60,.35) 60%,transparent 78%);animation:ckPulse .9s ease-in-out infinite alternate}
+@keyframes ckPulse{to{opacity:.55}}
+.sq.mv::after,.sq.cap::after{content:"";position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff0b8,#ffc93c 60%,#d99a00);box-shadow:0 2px 6px rgba(0,0,0,.5);transition:.12s}
+.sq.mv:hover::after{width:46%;height:46%}
+.sq.cap::after{width:88%;height:88%;background:none;border:4px solid #ffc93c;box-shadow:0 0 12px rgba(255,201,60,.8),inset 0 0 10px rgba(255,201,60,.6)}
+.coord{position:absolute;font:700 calc(var(--s) * .017) Fredoka,sans-serif;color:#f3d9a6;opacity:.85;pointer-events:none}
+.coord.f{left:0;right:0;text-align:center;top:112%}.coord.r{right:114%;top:0;bottom:0;display:grid;place-items:center}
 .side{width:min(92vw,260px);display:flex;flex-direction:column;gap:12px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-.panel h3{margin:0 0 8px;font:600 15px var(--ftg-head,Fredoka),sans-serif;color:var(--muted)}
-.caps{min-height:30px;font-size:24px;line-height:1.1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif;word-break:break-all}
-.caps .w{color:#fff;text-shadow:0 0 2px #1d2147,0 0 2px #1d2147}.caps .b{color:#1d2147}
+.caps{min-height:34px;display:flex;flex-wrap:wrap}
+.caps img{height:44px;margin:0 -9px -4px -5px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .moves{max-height:180px;overflow:auto;font-weight:700;font-size:14px;color:var(--text);columns:2}
 @media (max-width:900px){.side{width:min(92vw,600px);flex-direction:row;flex-wrap:wrap}.side .panel{flex:1;min-width:160px}}
-@media (max-height:560px){.board{--s:min(92vw,calc(100vh - 100px),600px)}}
+@media (max-height:560px){.board{--s:min(92vw,calc((100vh - 96px) * 1.02),760px)}}
 /* short landscape screens (phones sideways): captured pieces and moves sit beside the board, not under it */
-@media (max-height:560px) and (min-aspect-ratio:4/3){.wrap{flex-wrap:nowrap;align-items:center}.board{--s:min(calc(100vh - 124px),calc(100vw - 290px),600px)}.side{width:min(30vw,220px);flex-direction:column;flex-wrap:nowrap}.side .panel{min-width:0;flex:none;padding:10px 12px}.moves{max-height:calc(100vh - 250px)}}
+@media (max-height:560px) and (min-aspect-ratio:4/3){.wrap{flex-wrap:nowrap;align-items:center}.board{--s:min(calc((100vh - 96px) * 1.02),calc(100vw - 270px),760px)}.side{width:min(30vw,220px);flex-direction:column;flex-wrap:nowrap}.side .panel{min-width:0;flex:none;padding:10px 12px}.moves{max-height:calc(100vh - 250px)}}
 /* THEME-CSS */
-.tt-chess{--tt-bg:linear-gradient(rgba(16,22,50,.82),rgba(16,22,50,.92)),repeating-conic-gradient(#3a4a80 0 25%,#1a2346 0 50%) 0 0/160px 160px;--tt-panel:rgba(14,18,40,.9);--tt-learn-sh:#0e1228;--tt-chip-sh:#0e1228;--tt-accent:#ffd23c;--tt-learn-head:#2a3a78;--tt-chip-ink:#1a2346}
-.tt-chess .pc{font-size:230px;fill:#f5ecd5;stroke:#0e1228;stroke-width:6px;paint-order:stroke fill}
-.tt-chess .pc.dk{fill:#2a3a78;stroke:#ffd23c}
-.tt-chess .fl{animation:chFloat 5s ease-in-out infinite}
-@keyframes chFloat{50%{transform:translateY(-24px) rotate(3deg)}}
-.tt-chess .path circle{animation:ftgTw 2s ease-in-out infinite}
-:root{--ftg-head:"Lexend";--ftg-body:"Atkinson Hyperlegible";--ftg-logo-w:700;--ftg-logo-ink:#0e1228}
-.bar h1,.hud .name{font-family:var(--ftg-display),var(--ftg-head,Fredoka),sans-serif;color:#ffd23c;-webkit-text-stroke-color:#0e1228;text-shadow:0 4px 0 #0e1228}
-.stat b,.card-box h2{color:#2a3a78}
-:root{--ftg-display:"Cinzel Decorative"}.tt-chess .ftg-logo{font-size:clamp(50px,10vw,118px)}.tt-chess .ftg-learn b{font-size:17px}
+.stat b{color:#fff}
 /* /THEME-CSS */
 </style>
 </head>
@@ -73,7 +63,7 @@
 <div class="status" id="status" aria-live="polite"></div>
 <div class="stage">
   <div class="wrap">
-    <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+    <div class="board"><div class="sqs" id="squares" role="grid" aria-label="Chess board"></div></div>
     <div class="side">
       <div class="panel"><h3>Captured</h3><div class="caps" id="capW"></div><div class="caps" id="capB"></div></div>
       <div class="panel"><h3>Moves</h3><ol class="moves" id="moves"></ol></div>
@@ -84,7 +74,8 @@
 
 <script>
 (() => {
-const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const SND = FTGSfx("ftg.chess.mute");
+const pic = (p) => `art/chess/${isW(p) ? "w" : "b"}${lower(p)}.webp`;
 const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const FILES = "abcdefgh";
 const isW = (p) => p && p === p.toUpperCase();
@@ -234,7 +225,20 @@ function bestMove(s, depth) {
 }
 
 /* ---------- UI ---------- */
-const boardEl = document.getElementById("board");
+const boardEl = document.getElementById("squares");
+"kqrbnpKQRBNP".split("").forEach((p) => (new Image().src = pic(p))); // ready before the first move
+/* pieces are pictures made with the art studio; the last move is played as a slide, even if the board is redrawn half way */
+let anim = null;
+const ART = "art/chess/";
+function cellOf(sq) { return boardEl.querySelector(`[data-sq="${sq}"]`); }
+function animateMove() {
+  if (!anim) return; const a = anim, t = performance.now() - a.t0; if (t > a.ms + 260) { anim = null; return; }
+  const to = cellOf(a.path[a.path.length - 1]), el = to && to.querySelector(".pc"); if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const B = to.getBoundingClientRect(), n = a.path.length - 1, fr = [];
+  a.path.forEach((q, i) => { const A = cellOf(q).getBoundingClientRect(), x = A.left - B.left, y = A.top - B.top; if (i) { const P = cellOf(a.path[i - 1]).getBoundingClientRect(); fr.push({ offset: (i - 0.5) / n, transform: `translate(${(x + P.left - B.left) / 2}px,${(y + P.top - B.top) / 2 - B.height * a.lift}px)`, easing: "ease-in" }); } fr.push({ offset: i / n, transform: `translate(${x}px,${y}px)`, easing: "ease-out" }); });
+  to.style.zIndex = 2; const an = el.animate(fr, { duration: a.ms, fill: "backwards" }); an.currentTime = t; an.onfinish = () => (to.style.zIndex = "");
+  a.gone.forEach(([sq, src]) => { const g = document.createElement("img"); g.className = "pc"; g.src = src; g.alt = ""; cellOf(sq).appendChild(g); const f = g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0, transform: "translateY(-30%) scale(.8)" }], { duration: a.ms + 240, fill: "both" }); f.currentTime = t; f.onfinish = () => g.remove(); });
+}
 let state, history, sel = -1, targets = [], lastMove = null, mode = 1, over = false, thinking = false, log = [];
 let online = false, myColor = "w", flip = false, kit;
 const sqOrder = () => (flip ? [...Array(64).keys()].reverse() : [...Array(64).keys()]);
@@ -254,16 +258,16 @@ function draw() {
     const cls = ["sq", (r + c) % 2 ? "d" : "", sq === sel ? "sel" : "", lastMove && (sq === lastMove.from || sq === lastMove.to) ? "last" : "",
       t ? (p || t.epCap !== undefined ? "cap" : "mv") : "", sq === chk ? "check" : ""].join(" ");
     html += `<button class="${cls}" data-sq="${sq}" aria-label="${sqName(sq)}${p ? " " + (isW(p) ? "white " : "black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[lower(p)] : ""}">` +
-      (p ? `<span class="pc ${isW(p) ? "w" : "b"}">${GLYPH[lower(p)]}︎</span>` : "") +
-      (c === (flip ? 0 : 7) ? `<span class="coord r" style="left:auto;right:4px">${8 - r}</span>` : "") + (r === (flip ? 0 : 7) ? `<span class="coord f" style="right:auto;left:4px">${FILES[c]}</span>` : "") + "</button>";
+      (p ? `<img class="pc" src="${pic(p)}" alt="" draggable="false">` : "") +
+      (c === (flip ? 7 : 0) ? `<span class="coord r">${8 - r}</span>` : "") + (r === (flip ? 0 : 7) ? `<span class="coord f">${FILES[c]}</span>` : "") + "</button>";
   }
-  boardEl.innerHTML = html;
+  boardEl.innerHTML = html; animateMove();
   const caps = { w: [], b: [] };
   const count = (s) => { const m = {}; s.b.forEach((p) => p && (m[p] = (m[p] || 0) + 1)); return m; };
   const now = count(state), init = count(startState());
   for (const p of "QRBNPqrbnp") { const lost = (init[p] || 0) - (now[p] || 0); for (let i = 0; i < Math.max(0, lost); i++) caps[isW(p) ? "w" : "b"].push(p); }
-  document.getElementById("capW").innerHTML = caps.b.map((p) => `<span class="b">${GLYPH[lower(p)]}︎</span>`).join("");
-  document.getElementById("capB").innerHTML = caps.w.map((p) => `<span class="w">${GLYPH[lower(p)]}︎</span>`).join("");
+  document.getElementById("capW").innerHTML = caps.b.map((p) => `<img src="${pic(p)}" alt="">`).join("");
+  document.getElementById("capB").innerHTML = caps.w.map((p) => `<img src="${pic(p)}" alt="">`).join("");
   document.getElementById("moves").innerHTML = log.reduce((a, m, i) => (i % 2 ? a : a + `<li>${m} ${log[i + 1] || ""}</li>`), "");
   const st = document.getElementById("status");
   const who = state.turn === "w" ? "White" : "Black";
@@ -285,6 +289,8 @@ function play(m, remote) {
   if (online && !remote) kit.send({ mv: { from: m.from, to: m.to } });
   history.push({ state, lastMove, log: log.slice() });
   log.push(notation(state, m));
+  anim = { path: [m.from, m.to], gone: m.cap ? [[m.epCap !== undefined ? m.epCap : m.to, pic(m.cap)]] : [], t0: performance.now(), ms: 300, lift: lower(m.piece) === "n" ? 0.9 : 0.25 };
+  setTimeout(() => SND.tock(m.cap), 250);
   state = make(state, m); lastMove = m; sel = -1; targets = [];
   draw(); checkEnd();
   if (!over && mode && !online && state.turn === "b") {
@@ -300,7 +306,7 @@ function checkEnd() {
     if (inCheck(state, state.turn)) { const winner = state.turn === "w" ? "Black" : "White"; t = "Checkmate!"; p = online ? (winner[0].toLowerCase() === myColor ? "You won the game. Brilliant!" : `${winner} wins this time. Rematch?`) : mode ? (winner === "White" ? "You beat the computer. Brilliant!" : "The computer wins this time. Try again?") : `${winner} wins the game.`; }
     else { t = "Stalemate"; p = "No legal moves, so it's a draw."; }
   } else if (pieces.length === 2) { t = "Draw"; p = "Only the kings are left."; }
-  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => document.getElementById("over").classList.add("on"), 400); draw(); }
+  if (t) { over = true; document.getElementById("overT").textContent = t; document.getElementById("overP").textContent = p; setTimeout(() => { document.getElementById("over").classList.add("on"); if (/Brilliant|wins the game/.test(p)) { FTGKit.confetti(); SND.win(); } }, 900); draw(); }
 }
 boardEl.addEventListener("click", (e) => {
   const b = e.target.closest(".sq"); if (!b || over || thinking) return;
@@ -330,23 +336,15 @@ document.getElementById("new").onclick = again;
 document.getElementById("again").onclick = again;
 document.getElementById("look").onclick = () => document.getElementById("over").classList.remove("on");
 /* THEME-JS */
-// title screen: big chess pieces floating either side, with a knight's L-shaped move marked out
-const THEME = (() => {
-  const pc = (x, y, g, dk, d) => `<g transform="translate(${x} ${y})"><g class="fl" style="animation-delay:${d}s"><text class="pc${dk ? " dk" : ""}" text-anchor="middle">${g}</text></g></g>`;
-  const path = [[1280, 380], [1280, 300], [1280, 220], [1360, 220]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="12" fill="#ffd23c" style="animation-delay:${i * 0.25}s"/>`).join("");
-  const art = `<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    ${pc(170, 560, "♛", false, 0)}${pc(330, 820, "♜", true, -1.2)}${pc(110, 870, "♟", false, -2.4)}
-    ${pc(1290, 620, "♞", true, -0.6)}${pc(1460, 520, "♚", false, -1.8)}${pc(1460, 880, "♝", false, -3)}<g class="path">${path}</g></svg>`;
-  return {
-    cls: "tt-chess",
-    logo: [["#fff3bf", "#ffd23c", "#c99400"], ["#dfe6ff", "#8fa2e8", "#3a4a9a"]],
-    art,
-    learn: { icon: "♟️", title: "Plan, predict, checkmate", text: "Every piece moves its own way. Before you move, think about what your opponent will do next." },
-    chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "2–6"], ["🧠", "Learn", "Planning ahead"]]
-  };
-})();
+// title screen picture and 3D lettering: made with the art studio (scripts/art)
+const THEME = {
+  key: "art/chess/key.webp", logo3d: "art/chess/logo.webp", motes: "#ffd890",
+  learn: { icon: "♟️", title: "Plan, predict, checkmate", text: "Every piece moves its own way. Before you move, think about what your opponent will do next." },
+  chips: () => [["👥", "Play", "Computer, friend or online"], ["🎂", "Years", "2–6"], ["🧠", "Learn", "Planning ahead"]]
+};
 /* /THEME-JS */
 kit = FTGKit.create({
+  snd: SND,
   theme: THEME,
   slug: "chess", title: "Chess", kind: "versus",
   blurb: "The classic game of strategy. Take on the computer, play a friend on this device, or host an online game and share the code.",
